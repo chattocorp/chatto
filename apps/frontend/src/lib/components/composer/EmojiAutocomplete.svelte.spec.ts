@@ -7,10 +7,10 @@ import { page } from 'vitest/browser';
 import { searchEmojis } from '$lib/emoji';
 
 beforeEach(() => {
-  emojiPreferences.tone = 0;
+  emojiPreferences.savedTone = null;
 });
 afterEach(() => {
-  emojiPreferences.tone = 0;
+  emojiPreferences.savedTone = null;
 });
 
 function renderAutocomplete(props: {
@@ -93,19 +93,27 @@ describe('EmojiAutocomplete', () => {
   it('shows a short base label while selecting the preferred tone', () => {
     const onSelect = vi.fn();
     const { container, component } = renderAutocomplete({ query: 'wave', onSelect });
-    emojiPreferences.tone = 5;
+    emojiPreferences.savedTone = 5;
     flushSync();
     expect(container.textContent).toContain(':wave:');
     expect(container.textContent).not.toContain('skin-tone-');
     component.handleKeyDown(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
     flushSync();
-    expect(container.querySelector('.menu-item-active')?.textContent).toContain('👋🏾');
-    expect(onSelect).not.toHaveBeenCalled();
-    component.handleKeyDown(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('👋🏾', 'wave::skin-tone-5', 'Enter');
+  });
+  it('asks once on Tab and remembers yellow for the next selection', () => {
+    const onSelect = vi.fn();
+    const first = renderAutocomplete({ query: 'wave', onSelect });
+    const tab = () => new KeyboardEvent('keydown', { key: 'Tab', cancelable: true });
+    first.component.handleKeyDown(tab());
     flushSync();
     expect(onSelect).not.toHaveBeenCalled();
-    component.handleKeyDown(new KeyboardEvent('keydown', { key: 'Tab', cancelable: true }));
-    expect(onSelect).toHaveBeenCalledWith('👋🏿', 'wave::skin-tone-6', 'Tab');
+    first.component.handleKeyDown(tab());
+    expect(emojiPreferences.savedTone).toBe(0);
+    first.unmount();
+    const next = renderAutocomplete({ query: 'wave', onSelect });
+    next.component.handleKeyDown(tab());
+    expect(onSelect).toHaveBeenCalledTimes(2);
   });
   it('Escape returns to the selected emoji without inserting or changing the saved tone', () => {
     const onSelect = vi.fn();
@@ -120,7 +128,7 @@ describe('EmojiAutocomplete', () => {
     expect(container.querySelector('.menu-item-active')?.textContent).toContain(':thumbsdown:');
     expect(onSelect).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
-    expect(emojiPreferences.tone).toBe(0);
+    expect(emojiPreferences.savedTone).toBeNull();
   });
   it('shows familiar names for thumb aliases', () => {
     const { container } = renderAutocomplete({ query: 'Thum' });
@@ -179,7 +187,7 @@ describe('EmojiAutocomplete', () => {
 
     it('Tab inserts a sole fuzzy match using the saved tone', () => {
       const onSelect = vi.fn();
-      emojiPreferences.tone = 5;
+      emojiPreferences.savedTone = 5;
       const { component } = render(EmojiAutocomplete, {
         query: 'wave',
         results: [{ name: 'wave', emoji: '👋', tags: [] }],

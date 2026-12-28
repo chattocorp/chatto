@@ -15,6 +15,7 @@
       "message_post_interactions": "Répondre dans les fils que vous avez créés, où vous avez été mentionné directement ou reçu un message privé",
       "message_post_in_thread": "Publier des réponses dans un fil de discussion",
       "message_attach": "Joindre des fichiers aux messages",
+      "genui_publish": "Joindre et actualiser des vues GenUI dans ses propres messages",
       "message_echo": "Lors de la publication dans un fil de discussion, affichez également le message dans le canal principal",
       "message_pin": "Épingler et détacher des messages",
       "message_manage": "Modifier et supprimer les messages des autres utilisateurs",

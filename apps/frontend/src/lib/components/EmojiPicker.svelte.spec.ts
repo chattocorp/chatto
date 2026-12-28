@@ -24,7 +24,7 @@ function renderPicker(
 
 beforeEach(() => {
   uploadAllowed.value = false;
-  emojiPreferences.tone = 0;
+  emojiPreferences.savedTone = null;
   localStorage.clear();
   __resetRecentEmojisForTests();
 });
@@ -156,20 +156,27 @@ describe('EmojiPicker', () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('👋🏽');
     expect(new EmojiPreferences().tone).toBe(4);
   });
+  it('uses the saved tone immediately for another emoji', async () => {
+    emojiPreferences.savedTone = 4;
+    const onSelect = vi.fn();
+    const { container } = renderPicker({ onSelect });
+    await type(searchInput(container), 'thumb');
+    (container.querySelector('button[title="+1::skin-tone-4"]') as HTMLButtonElement).click();
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('👍🏽');
+  });
   it.each(['Tab', 'Enter'])(
-    'preselects the saved tone and supports arrows and %s confirmation',
+    'starts on yellow and supports arrows and %s confirmation',
     async (key) => {
-      emojiPreferences.tone = 4;
       const onSelect = vi.fn();
       const { container } = renderPicker({ onSelect });
       await type(searchInput(container), 'thumb');
-      (container.querySelector('button[title="+1::skin-tone-4"]') as HTMLButtonElement).click();
+      (container.querySelector('button[title="+1"]') as HTMLButtonElement).click();
       flushSync();
-      expect(document.activeElement).toBe(container.querySelector('[data-emoji-tone="4"]'));
+      expect(document.activeElement).toBe(container.querySelector('[data-emoji-tone="0"]'));
       await userEvent.keyboard('{ArrowDown}');
-      expect(document.activeElement).toBe(container.querySelector('[data-emoji-tone="5"]'));
+      expect(document.activeElement).toBe(container.querySelector('[data-emoji-tone="2"]'));
       await userEvent.keyboard(`{${key}}`);
-      expect(onSelect).toHaveBeenCalledExactlyOnceWith('👍🏾');
+      expect(onSelect).toHaveBeenCalledExactlyOnceWith('👍🏻');
     }
   );
   it.each(['Escape', 'Back'])(
@@ -190,7 +197,7 @@ describe('EmojiPicker', () => {
       expect(container.querySelector('[data-emoji-tone]')).toBeNull();
       expect(onClose).not.toHaveBeenCalled();
       expect(onSelect).not.toHaveBeenCalled();
-      expect(emojiPreferences.tone).toBe(0);
+      expect(emojiPreferences.savedTone).toBeNull();
     }
   );
   describe('default state (no search)', () => {
@@ -341,7 +348,7 @@ describe('EmojiPicker', () => {
 });
 
 afterEach(async () => {
-  emojiPreferences.tone = 0;
+  emojiPreferences.savedTone = null;
   await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
   await page.viewport(1280, 720);
 });

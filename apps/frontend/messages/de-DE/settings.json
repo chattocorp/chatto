@@ -58,7 +58,7 @@
         "permissions": "Serverweite Rollenvorgaben verwalten",
         "security": "Registrierungsbeschränkungen und Kontoschutz",
         "appearance": "Gestalte die App mit Farben, Designs und Anzeigeoptionen",
-        "composer": "Wähle deinen Nachrichteneditor und wie du Nachrichten sendest",
+        "composer": "Wähle deinen Editor, die Sendetaste und die Hautfarbe für Emojis",
         "voice": "Richte Mikrofon, Lautsprecher und Anrufeinstellungen ein",
         "system": "Prüfe Serverzustand, Speicher und Hintergrundaufgaben",
         "event_log": "Sieh dir Serverereignisse an und untersuche Änderungen",

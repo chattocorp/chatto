@@ -342,7 +342,7 @@
   title={m('chat.management_nav.members')}
   icon="iconify icon-[uil--users-alt]"
   count={totalCount}
-  noPadding
+  layout="flush"
 >
   {#if isUniversal}
     <div class="border-b border-border panel-section">

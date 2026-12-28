@@ -75,6 +75,8 @@
   beforeNavigate(() => navigationVisits.leave());
   let stopPageFade = () => {};
   onNavigate(({ from, to }) => {
+    // Remove inert before the next room mounts and focuses its composer.
+    if (sidebarNav.isMobile) sidebarNav.close();
     dismissFloatingMenus();
     stopPageFade();
     stopViewTransition();
@@ -164,7 +166,6 @@
       recentQuickSwitcher.record(userPath(activeServerId, page.params.userId));
     // The room can mount after this event while the server completes its snapshot.
     appUi.loadVisibleRoomMembers();
-    if (sidebarNav.isMobile) sidebarNav.close();
     // Only a completed exit changes the active catalogs; canceled navigation
     // must leave management ready for subsequent language changes.
     const management = '/chat/[serverId]/manage';

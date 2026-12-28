@@ -3,6 +3,7 @@ syntax = "proto3";
 package chatto.realtime.v1;
 
 import "chatto/api/v1/common.proto";
+import "chatto/api/v1/message_ui.proto";
 import "chatto/api/v1/presence.proto";
 import "chatto/api/v1/rooms.proto";
 
@@ -262,6 +263,44 @@ message VoiceCallEndedEvent {
   string room_id = 1;
   // ID of the call session.
   string call_id = 2;
+}
+
+// Private to the author. The envelope identifies the reader and submission time.
+// This event cannot be replayed. Deduplicate across sessions by interaction_id.
+message MessageUIInteractionRequestedEvent {
+  // Stable identity of this activation across retries.
+  string interaction_id = 1;
+  // Room containing the original message.
+  string room_id = 2;
+  // Original message ID even when activated through an echo.
+  string message_event_id = 3;
+  // Reader's effective view at submission.
+  chatto.api.v1.MessageUIView view = 4;
+  // Enabled action in the accepted document.
+  string action_id = 5;
+  // Original JSON value. Absent when the button has no data.
+  optional string data_json = 6;
+  // Present only for an explicit submission. Treat values as private user input.
+  MessageUIFormSubmission submission = 7;
+}
+
+// Validated fields from the authenticated actor, separate from application data.
+message MessageUIFormSubmission {
+  // Identity of the form enclosing the button in the accepted view.
+  string form_id = 1;
+  // Enabled fields sorted by name. Applications must still check their own rules.
+  repeated chatto.api.v1.MessageUIFieldValue fields = 2;
+}
+
+// Cursorless notice to refetch the authorized view. Refresh after every reconnect.
+message MessageUIChangedEvent {
+  // Room containing the original message.
+  string room_id = 1;
+  // Original message ID, including for echoes.
+  string message_event_id = 2;
+  // If true, also refresh Message.has_ui. The UI may have been attached or
+  // removed. Notices can arrive out of order. Always read the current state.
+  bool presence_changed = 3;
 }
 
 // MessagePostedEvent reports a new room message.

@@ -78,7 +78,7 @@ puts scopes there. The caller owns the data, the column headings and the cells.
   }
 </script>
 
-<Panel {title} {subtitle} {fillHeight} noPadding>
+<Panel {title} {subtitle} {fillHeight} layout="flush">
   {#snippet actions()}
     <div class="w-full md:w-80">
       <ShortcutTextInput

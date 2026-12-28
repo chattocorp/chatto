@@ -187,19 +187,111 @@ test.describe('Mobile Navigation', () => {
       await expect(page.locator('[data-sidebar-dragging="true"]')).toHaveCount(0);
       await expect(page.getByTestId('mobile-sidebar-backdrop')).toHaveCSS('opacity', '0');
     };
-    await touchDrag(page, 80, 320, 28, assertThreadDragging);
-    await room.expectThreadRouteClosed();
-    await expect(roomList).not.toBeVisible();
+    // Hold the real Svelte outro open so neither check depends on machine speed.
+    async function dismissAndPauseExit(y: number) {
+      await pane.evaluate((node) => {
+        node.addEventListener(
+          'outrostart',
+          () => {
+            requestAnimationFrame(() => {
+              for (const animation of node.getAnimations()) {
+                if (!(animation instanceof CSSTransition)) animation.pause();
+              }
+            });
+          },
+          { once: true }
+        );
+      });
+      await touchDrag(page, 80, 320, y, assertThreadDragging);
+      await room.expectThreadRouteClosed();
+      await expect(pane).toHaveAttribute('inert');
+      await expect
+        .poll(() =>
+          pane.evaluate((node) =>
+            node.getAnimations().some((animation) => animation.playState === 'paused')
+          )
+        )
+        .toBe(true);
+      await expect(roomList).not.toBeVisible();
+    }
+    await dismissAndPauseExit(28);
 
     await page.goBack();
     await room.expectThreadPaneVisible();
-    await touchDrag(page, 80, 320, 200, assertThreadDragging);
-    await room.expectThreadRouteClosed();
-    await expect(page.getByTestId('thread-pane')).toHaveCount(0);
-    await expect(roomList).not.toBeVisible();
+    await expect(pane).not.toHaveAttribute('inert');
+    await expect.poll(async () => (await pane.boundingBox())?.x).toBe(0);
+    await dismissAndPauseExit(200);
 
     await touchDrag(page, 80, 320, 200);
     await expect(roomList).toBeVisible();
+    await pane.evaluate((node) => node.getAnimations().forEach((animation) => animation.finish()));
+    await expect(pane).toHaveCount(0);
+  });
+
+  test('the drawer owns presses, focus and Escape above an open thread', async ({
+    page,
+    chatPage
+  }) => {
+    await createAndLoginTestUser(page);
+    await chatPage.goto();
+    const room = await chatPage.enterRoom('general');
+    const link = chatPage.getRoomLink('general');
+    await expect(link).toHaveCSS('height', '32px');
+    const message = await room.sendMessage('Drawer over thread');
+    await message.openThread();
+    await room.expectThreadPaneVisible();
+    const threadURL = page.url();
+    await page.setViewportSize({ width: 390, height: 650 });
+    const toggle = page.getByTitle('Toggle sidebar', { exact: true });
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const pane = page.getByTestId('thread-pane');
+    const back = pane.locator('button').first();
+    await back.focus();
+    await expect(back).not.toBeFocused();
+    await link.scrollIntoViewIfNeeded();
+    await expect(link).toHaveCSS('height', '32px');
+    await expect
+      .poll(() =>
+        page.getByTestId('server-sidebar').evaluate((node) => node.getBoundingClientRect().x)
+      )
+      .toBe(68);
+    const box = (await link.boundingBox())!;
+    const client = await page.context().newCDPSession(page);
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: box.x + 60, y: box.y + box.height / 2 }]
+    });
+    await client.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    await page.keyboard.press('Escape');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeFocused();
+    await expect(page).toHaveURL(threadURL);
+    await expect(pane).toBeInViewport();
+    await page.keyboard.press('Escape');
+    await room.expectThreadRouteClosed();
+    await toggle.tap();
+    await expect(pane).toHaveCount(0);
+    const input = room.messageInput;
+    await input.focus();
+    await expect(input).not.toBeFocused();
+  });
+
+  test('choosing the current room from the drawer dismisses Members', async ({
+    page,
+    chatPage
+  }) => {
+    await createAndLoginTestUser(page);
+    await chatPage.goto();
+    const room = await chatPage.enterRoom('general');
+    await page.setViewportSize({ width: 390, height: 650 });
+    await room.openMembersPanel();
+    const extras = page.getByTestId('room-sidebar-mobile-pane');
+    await expect(extras).toBeVisible();
+    await touchDrag(page, 80, 320, 200);
+    await chatPage.getRoomLink('general').tap();
+    await expect(page.getByTestId('server-sidebar')).not.toBeInViewport();
+    await expect(extras).not.toBeVisible();
   });
 
   test('sidebar ignores mouse drags in the narrow layout', async ({ page, chatPage }) => {
@@ -387,4 +479,20 @@ test.describe('Mobile Navigation', () => {
     // Sidebar should be hidden
     await expect(generalLink).not.toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
   });
+});
+
+test('a narrow mouse window focuses the composer after drawer navigation', async ({
+  page,
+  chatPage
+}) => {
+  await createAndLoginTestUser(page);
+  await chatPage.goto();
+  const room = await chatPage.enterRoom('general');
+  await chatPage.createRoom('mouse-navigation');
+  await page.setViewportSize({ width: 390, height: 650 });
+  const toggle = page.getByTitle('Toggle sidebar', { exact: true });
+  await toggle.click();
+  await chatPage.getRoomLink('general').click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(room.messageInput).toBeFocused();
 });

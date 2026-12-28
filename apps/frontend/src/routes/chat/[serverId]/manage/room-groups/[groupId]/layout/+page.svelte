@@ -247,7 +247,7 @@
   />
 {:else}
   <p class="text-sm text-muted">{m('admin.layout.hint')}</p>
-  <Panel title={m('admin.layout.items')} count={active.length} noPadding compactActions>
+  <Panel title={m('admin.layout.items')} count={active.length} layout="flush" compactActions>
     {#snippet actions()}
       <Button
         bind:element={add}
@@ -286,7 +286,7 @@
       ><LoadRetry message={m('admin.layout.archive_error')} onretry={layout.retryArchives} /></Panel
     >
   {:else if archived.length}
-    <Panel title={m('admin.rooms_admin.archived')} count={archived.length} noPadding>
+    <Panel title={m('admin.rooms_admin.archived')} count={archived.length} layout="flush">
       <SortableRow items={archived} label={m('admin.rooms_admin.archived')}>
         {#snippet extra(item)}
           {#if item.entry.kind === 'room' && item.entry.manageable}

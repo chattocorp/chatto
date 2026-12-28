@@ -306,7 +306,7 @@
             ? m('chat.role_scope.server_owner')
             : m('admin.permissions.users_with_role') + ' · ' + m('chat.role_scope.server')}
           icon="iconify icon-[uil--users-alt]"
-          noPadding
+          layout="flush"
         >
           {#if role.name === 'everyone'}
             <p class="panel-section text-muted">{m('admin.permissions.everyone_implicit')}</p>

@@ -3,6 +3,7 @@ import {
   NotificationSignalKind,
   type NotificationOccurrenceItem
 } from '@chatto/client/api/notifications';
+import { messagePreviewText } from '$lib/render/messagePreviewText';
 import type { ServerStateStore } from '@chatto/client/server/store';
 import { formatAccountName } from '@chatto/client/timeline/accountName';
 import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
@@ -35,7 +36,11 @@ export function desktopNotificationContent(
       !event.event.deletedAt &&
       event.actorResolution !== 'deleted'
     ) {
-      preview = event.event.body ?? '';
+      preview = messagePreviewText(
+        event.event.body,
+        event.event.attachments.length,
+        event.event.hasUI
+      );
     }
   }
   const actor =

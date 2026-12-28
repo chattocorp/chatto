@@ -5,7 +5,7 @@ colours and similar visual settings. It uses native radio keyboard behaviour and
 marks the selected option with a ring and a check. The owner applies and saves
 changes. Use `ChoiceGroup` for options that need only text.
 -->
-<script lang="ts" generics="T extends string">
+<script lang="ts" generics="T extends string | number">
   import type { Snippet } from 'svelte';
   import type { ClassValue } from 'svelte/elements';
 
@@ -24,11 +24,11 @@ changes. Use `ChoiceGroup` for options that need only text.
     /** Accessible name of the group. */
     label: string;
     options: readonly T[];
-    value: T;
+    value: T | null;
     /** Visible name of an option. */
     optionLabel: (option: T) => string;
     /** Attribute that gives each option its own palette. Its value is the option. */
-    scope: 'data-accent' | 'data-tone';
+    scope?: 'data-accent' | 'data-tone';
     /** Grid column classes. Container queries refer to the width of the picker. */
     columns: string;
     /** Surface of each swatch. */
@@ -36,20 +36,20 @@ changes. Use `ChoiceGroup` for options that need only text.
     /** Use lower swatches with a smaller check. */
     compact?: boolean;
     /** Decorative content of each swatch. */
-    sample?: Snippet;
+    sample?: Snippet<[T]>;
     onchange: (value: T) => void;
   } = $props();
   const groupName = $props.id();
 </script>
 
 <div class="@container">
-  <fieldset class={['grid gap-3', columns]}>
+  <fieldset class={['grid gap-x-3 gap-y-5', columns]}>
     <legend class="sr-only">{label}</legend>
     {#each options as option (option)}
       {@const selected = value === option}
       <label
         class="hover-lift-group relative flex min-w-0 cursor-pointer flex-col gap-2 rounded-lg"
-        {...{ [scope]: option }}
+        {...scope ? { [scope]: option } : {}}
       >
         <!-- Keep the native focus target inside its swatch when the page scrolls. -->
         <input
@@ -69,7 +69,7 @@ changes. Use `ChoiceGroup` for options that need only text.
           ]}
           aria-hidden="true"
         >
-          {@render sample?.()}
+          {@render sample?.(option)}
           {#if selected}
             <span
               class={[
@@ -86,7 +86,7 @@ changes. Use `ChoiceGroup` for options that need only text.
         </span>
         <span
           class={[
-            'max-w-full text-center break-words',
+            'max-w-full text-center break-words trim-label-end',
             selected ? 'font-semibold text-text-top' : 'text-muted'
           ]}>{optionLabel(option)}</span
         >

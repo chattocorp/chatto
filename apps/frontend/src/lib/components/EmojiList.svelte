@@ -31,7 +31,7 @@
   }
 </script>
 
-<Panel title={m('emoji.custom')} count={rows.length} noPadding>
+<Panel title={m('emoji.custom')} count={rows.length} layout="flush">
   <ul class="divide-y divide-border">
     {#each rows as row (row.id)}
       {@const image = thumbnail(row)}

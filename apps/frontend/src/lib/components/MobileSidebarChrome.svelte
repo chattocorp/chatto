@@ -27,7 +27,22 @@
       sidebarNav.setPanelWidth(null);
     };
   }
+
+  function dismissDrawer(event: KeyboardEvent) {
+    if (
+      event.key !== 'Escape' ||
+      !sidebarNav.drawerOpen ||
+      event.defaultPrevented ||
+      document.querySelector(':popover-open, dialog[open], [role="dialog"][aria-modal="true"]')
+    )
+      return;
+    event.preventDefault();
+    sidebarNav.close();
+    document.querySelector<HTMLElement>('[data-sidebar-toggle]')?.focus({ preventScroll: true });
+  }
 </script>
+
+<svelte:window onkeydown={dismissDrawer} />
 
 {#if sidebarNav.isMobile}
   <button

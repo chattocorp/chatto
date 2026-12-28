@@ -206,7 +206,7 @@ Rows are notification causes. Columns follow the current navigation layout.
   title={m('settings.notifications.policy.title')}
   subtitle={m('settings.notifications.policy.description')}
   icon="iconify icon-[uil--table]"
-  noPadding
+  layout="flush"
 >
   {#snippet actions()}
     <div class="w-full md:w-80">

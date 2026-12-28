@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} από {users}",
+    "skin_tone": "Απόχρωση δέρματος emoji",
     "tone_default": "Προεπιλεγμένο κίτρινο",
     "tone_light": "Ανοιχτός",
     "tone_medium_light": "Μέτρια ανοιχτός",

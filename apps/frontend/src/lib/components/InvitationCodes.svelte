@@ -141,7 +141,7 @@
 <Panel
   title={m('admin.invitations.list_title')}
   icon="iconify icon-[uil--envelope-share]"
-  noPadding
+  layout="flush"
 >
   {#snippet actions()}
     <Button size="sm" disabled={createInvitationMutation.isPending} onclick={openCreateDialog}>

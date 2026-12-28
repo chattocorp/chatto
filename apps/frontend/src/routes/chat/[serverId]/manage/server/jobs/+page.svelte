@@ -133,7 +133,7 @@
           <Hint tone="danger">{loadError}</Hint>
         {/if}
 
-        <Panel title={m('chat.management_nav.jobs')} noPadding>
+        <Panel title={m('chat.management_nav.jobs')} layout="flush">
           {#snippet actions()}
             <SegmentedControl
               label={m('admin.common.status')}

@@ -15,6 +15,7 @@
       "message_post_interactions": "Başlattığın, doğrudan anıldığın veya doğrudan mesaj aldığın ileti dizilerinde yanıtlama",
       "message_post_in_thread": "Yanıtları bir ileti dizisinde yayınlama",
       "message_attach": "Mesajlara dosya ekleyin",
+      "genui_publish": "Kendi mesajlarına GenUI görünümleri ekleme ve güncelleme",
       "message_echo": "Bir konuya mesaj gönderirken mesajı ana kanalda da gösterin",
       "message_pin": "Mesajları sabitleme ve sabitlemeyi kaldırma",
       "message_manage": "Diğer kullanıcıların mesajlarını düzenleyin ve silin",

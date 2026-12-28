@@ -6,6 +6,7 @@ import {
 import {
   Extension,
   InputRule,
+  wrappingInputRule,
   markInputRule,
   markPasteRule,
   mergeAttributes,
@@ -15,6 +16,7 @@ import {
 } from '@tiptap/core';
 import type { Node as ProseMirrorNode, Schema } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
+import { BulletList } from '@tiptap/extension-list';
 import StarterKit from '@tiptap/starter-kit';
 import Bold, {
   starInputRegex,
@@ -28,7 +30,8 @@ import { inlinePills } from './inlinePills';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import { Markdown } from '@tiptap/markdown';
 import Placeholder from '@tiptap/extension-placeholder';
-import { lowlight, normalizeCodeLanguage, resolveCodeLanguage } from '$lib/codeHighlighting';
+import { normalizeCodeLanguage } from '$lib/codeLanguage';
+import { lowlight, resolveCodeLanguage } from '$lib/codeHighlighting';
 import { createCodeLanguageDetectionPlugin } from './codeLanguageDetection';
 import { isDefaultEmptyDocument, isHttpMarkdownAutolink } from './markdown';
 import { FootnoteDefinition, FootnoteReference } from './footnotes';
@@ -36,7 +39,7 @@ import { FootnoteDefinition, FootnoteReference } from './footnotes';
 const markdownLinkInputRegex = /(^|\s)\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)$/;
 const markdownAutolinkInputRegex = /(^|\s)<(https?:\/\/[^\s<>]+)>$/i;
 const codeFenceLineRegex = /^```([\w-]+)?$/;
-const markdownBulletListLineRegex = /^[ \t]{0,3}[-+*]\s(.*)$/;
+const markdownBulletListLineRegex = /^[ \t]{0,3}[-*]\s(.*)$/;
 const markdownOrderedListLineRegex = /^[ \t]{0,3}(\d{1,9})[.)]\s(.*)$/;
 
 /** Use the Markdown parser's emphasis boundaries, including its code exclusions. */
@@ -608,12 +611,18 @@ export function createComposerExtensions(placeholder: string, context?: Map<unkn
   return [
     StarterKit.configure({
       // Keep the composer subset aligned with the rendered message markdown.
+      bulletList: false,
       codeBlock: false,
       bold: false,
       underline: false,
       horizontalRule: false,
       trailingNode: false,
       link: false
+    }),
+    BulletList.extend({
+      addInputRules() {
+        return [wrappingInputRule({ find: /^\s*([-*])\s$/, type: this.type })];
+      }
     }),
     ComposerBold.configure(),
     ComposerUnderline.configure(),

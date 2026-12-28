@@ -39,6 +39,9 @@ can slide out before its rows are removed.
     persistKey?: string;
     /** Collapsed state when no preference is stored. */
     defaultCollapsed?: boolean;
+    /** Open a non-persistent section when attention is needed. The user can still fold it.
+     * When the condition clears, restore the default. */
+    autoExpand?: boolean;
     keepVisibleWhenCollapsed?: (item: T) => boolean;
     /** Optional stable selector for the disclosure button. */
     testid?: string;
@@ -57,17 +60,25 @@ can slide out before its rows are removed.
     contextMenuTrigger,
     persistKey,
     defaultCollapsed = false,
+    autoExpand = false,
     keepVisibleWhenCollapsed,
     testid
   }: Props = $props();
 
-  let localCollapsed = $derived(defaultCollapsed);
+  // An inline condition can rerun on refresh. Only a change in its result resets the fold.
+  const needsAttention = $derived(autoExpand);
+  let localCollapsed = $derived(needsAttention ? false : defaultCollapsed);
   const collapsed = $derived(
     !!label && (persistKey ? loadCollapsed(persistKey, defaultCollapsed) : localCollapsed)
   );
   const visibleItems = $derived(
     collapsed ? items.filter((entry) => keepVisibleWhenCollapsed?.(entry) ?? false) : items
   );
+
+  /** Reveal the content when a link targets this section. */
+  export function expand(): void {
+    if (collapsed) toggle();
+  }
 
   function toggle(): void {
     if (persistKey) saveCollapsed(persistKey, !collapsed);

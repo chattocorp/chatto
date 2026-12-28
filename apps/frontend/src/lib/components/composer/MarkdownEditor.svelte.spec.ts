@@ -118,6 +118,25 @@ describe('MarkdownEditor', () => {
     expect(updates.at(-1)).toBe(api.getText());
   });
 
+  it('keeps leading plus signs outside lists on Enter and toolbar changes', async () => {
+    const ready: ComposerEditorApi[] = [];
+    const formatting: ComposerFormattingState[] = [];
+    await renderEditor({
+      onReady: (api: ComposerEditorApi) => ready.push(api),
+      onFormattingStateChange: (state: ComposerFormattingState) => formatting.push(state)
+    });
+    await vi.waitFor(() => expect(ready).toHaveLength(1));
+    const api = ready[0]!;
+    api.setContent('+ first');
+    api.focus('end');
+    expect(formatting.at(-1)?.bulletList).toBe(false);
+    api.performEnter();
+    expect(api.getText()).toBe('+ first\n');
+    api.setContent('+ first');
+    api.toggleFormatting('bulletList');
+    expect(api.getText()).toBe('- + first');
+  });
+
   it('applies block formatting and reports the active source syntax', async () => {
     const formatting: ComposerFormattingState[] = [];
     const readyApis: ComposerEditorApi[] = [];
@@ -305,6 +324,24 @@ describe('MarkdownEditor', () => {
 
     api.focus();
     expect(getComputedStyle(content!).caretColor).toBe(getComputedStyle(content!).color);
+  });
+
+  it.each([
+    ['```\n<svg/>\n```', '.hljs-tag'],
+    ['```\nconst answer = "yes";\n```', '.hljs-keyword']
+  ])('highlights unlabelled code without rewriting %s', async (source, selector) => {
+    const readyApis: ComposerEditorApi[] = [];
+    const { container } = await renderEditor({
+      onReady: (api: ComposerEditorApi) => readyApis.push(api)
+    });
+    await vi.waitFor(() => expect(readyApis).toHaveLength(1));
+    readyApis[0].setContent(source);
+    await vi.waitFor(() =>
+      expect(container.querySelector('.cm-code-fence ' + selector)).toBeTruthy()
+    );
+    expect(
+      [...container.querySelectorAll('.cm-code-fence')].map((line) => line.textContent).join('\n')
+    ).toBe(source);
   });
 
   it('highlights programming syntax inside labelled code fences', async () => {

@@ -60,6 +60,7 @@
     "@tiptap/extension-bold": "3.31.3",
     "@tiptap/extension-code-block-lowlight": "3.31.3",
     "@tiptap/extension-link": "3.31.3",
+    "@tiptap/extension-list": "3.31.3",
     "@tiptap/extension-placeholder": "^3.31.3",
     "@tiptap/extension-underline": "3.31.3",
     "@tiptap/markdown": "3.31.3",

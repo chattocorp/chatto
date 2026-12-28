@@ -1,76 +1,58 @@
-<!--
-@component
-
-Overview section of the System page: the health summary, server counts,
-JetStream account usage, and the broker connection. Each health check links
-to the section that shows its details.
--->
+<!-- @component Load one shared diagnostics snapshot and provide manual refresh. -->
 <script lang="ts">
-  import { formatBytes, formatNumber } from '$lib/components/admin';
-  import { StatCard } from '$lib/ui';
+  import { getAdminSystemInfo } from '$lib/api/adminDiagnostics';
   import { m } from '$lib/i18n/messages';
-  import BrokerPanel from './BrokerPanel.svelte';
-  import JetStreamUsagePanel from './JetStreamUsagePanel.svelte';
-  import SystemHealthPanel from './SystemHealthPanel.svelte';
-  import { useSystem } from './systemContext';
+  import { adminQueryKeys } from '$lib/query/admin';
+  import { createQuery } from '$lib/query/client';
+  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { IconButton, Hint, LoadingDots, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
+  import { errorMessage } from '$lib/utils/errorMessage';
+  import SystemContent from './SystemContent.svelte';
 
-  const system = useSystem();
-  const systemInfo = $derived(system.info);
+  const serverScope = useServerScope();
 
-  const streams = $derived(systemInfo.nats.streams);
-  /** Chatto's event log; other streams hold derived or bounded data. */
-  const eventStream = $derived(streams.find((stream) => stream.name === 'EVT') ?? null);
-  const averageEventBytes = $derived(
-    eventStream && eventStream.messages > 0 ? eventStream.bytes / eventStream.messages : 0
-  );
+  const systemInfoQuery = createQuery(() => {
+    const activeConnection = serverScope.connection;
+    return {
+      queryKey: adminQueryKeys.systemInfo(serverScope),
+      queryFn: ({ signal }) => getAdminSystemInfo(activeConnection.apiConfig, { signal })
+    };
+  });
+
+  const systemInfo = $derived(systemInfoQuery.data ?? null);
+  const loading = $derived(systemInfoQuery.isPending);
+  const error = $derived(systemInfoQuery.error ? errorMessage(systemInfoQuery.error) : null);
 </script>
 
-<SystemHealthPanel info={systemInfo} />
+<PageTitle
+  title={m('admin.common.server_admin_page_title', { title: m('chat.management_nav.system') })}
+/>
 
-{#if systemInfo.statsAvailable || systemInfo.natsAvailable}
-  <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
-    {#if systemInfo.statsAvailable}
-      <StatCard
-        value={formatNumber(systemInfo.stats.userCount)}
-        label={m('admin.system.overview.users')}
-        icon="iconify icon-[uil--users-alt]"
+<div class="pane-page">
+  <PaneHeader
+    title={m('chat.management_nav.system')}
+    subtitle={m('settings.overview.descriptions.system')}
+  >
+    {#snippet actions()}
+      <IconButton
+        size="header"
+        icon="icon-[uil--sync]"
+        label={m('admin.system.refresh')}
+        disabled={systemInfoQuery.isFetching}
+        onclick={() => systemInfoQuery.refetch()}
       />
-      <StatCard
-        value={formatNumber(systemInfo.stats.channelRoomCount)}
-        label={m('admin.system.overview.rooms')}
-        icon="iconify icon-[uil--comments]"
-        subtitle={m('admin.system.overview.direct_messages_count', {
-          count: systemInfo.stats.dmRoomCount
-        })}
-      />
-    {/if}
-    {#if systemInfo.natsAvailable}
-      <StatCard
-        value={formatNumber(eventStream?.messages ?? 0)}
-        label={m('admin.system.overview.events')}
-        icon="iconify icon-[uil--history]"
-        subtitle={m('admin.system.average_message_size', {
-          size: formatBytes(averageEventBytes)
-        })}
-      />
-      <StatCard
-        value={formatBytes(systemInfo.nats.totalBytes)}
-        label={m('admin.system.overview.stored_data')}
-        icon="iconify icon-[uil--database]"
-        subtitle={m('admin.system.overview.stored_data_subtitle_count', {
-          count: streams.length
-        })}
-      />
-    {/if}
-  </div>
-{/if}
+    {/snippet}
+  </PaneHeader>
 
-<div class="grid items-start gap-6 lg:grid-cols-2">
-  <JetStreamUsagePanel
-    account={systemInfo.account}
-    accountAvailable={systemInfo.accountAvailable}
-    nats={systemInfo.nats}
-    natsAvailable={systemInfo.natsAvailable}
-  />
-  <BrokerPanel connection={systemInfo.connection} />
+  {#if systemInfo}
+    <SystemContent info={systemInfo} {error} />
+  {:else}
+    <PaneContent>
+      {#if loading}
+        <LoadingDots class="h-40 w-full" label={m('admin.system.loading')} />
+      {:else if error}
+        <Hint tone="danger">{error}</Hint>
+      {/if}
+    </PaneContent>
+  {/if}
 </div>

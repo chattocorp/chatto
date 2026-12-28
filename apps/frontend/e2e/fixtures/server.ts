@@ -197,7 +197,7 @@ export async function startServer(
             CHATTO_BOOTSTRAP_BOTS_0_API_KEY_NAME: 'E2E',
             CHATTO_BOOTSTRAP_BOTS_0_CREDENTIAL_FILE: bootstrapBotCredentialFile,
             CHATTO_BOOTSTRAP_BOTS_0_PERMISSIONS:
-              'room.join,room.list,message.read,message.post-in-thread',
+              'room.join,room.list,message.read,message.post-in-thread,genui.publish',
             CHATTO_BOOTSTRAP_BOTS_0_ROOMS: 'general'
           }
         : {}),

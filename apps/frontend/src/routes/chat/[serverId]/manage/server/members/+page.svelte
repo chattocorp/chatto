@@ -126,7 +126,7 @@
       <Panel
         title={m('chat.management_nav.members')}
         count={initialLoading ? undefined : totalCount}
-        noPadding
+        layout="flush"
       >
         <DataTable
           label={m('chat.management_nav.members')}

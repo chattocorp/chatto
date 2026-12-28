@@ -200,13 +200,13 @@
   <PaneHeader {title} subtitle={m('settings.app_preferences.subtitle')} />
   <PaneContent>
     <div class="flex max-w-3xl flex-col gap-6">
-      <Panel noPadding title={m('common.keyboard_shortcuts.app')}>
+      <Panel layout="flush" title={m('common.keyboard_shortcuts.app')}>
         <div class="selectable-list">
           {#each appShortcutActions as action (action)}{@render row(action)}{/each}
         </div>
       </Panel>
       {#if desktopMuteShortcut()}
-        <Panel noPadding title={m('common.keyboard_shortcuts.system')}
+        <Panel layout="flush" title={m('common.keyboard_shortcuts.system')}
           ><div class="selectable-list">
             {@render row(
               'mute'

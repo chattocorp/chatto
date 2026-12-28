@@ -1,3 +1,4 @@
+import { normalizeLanguageToken } from '$lib/codeLanguage';
 import { syntaxTree } from '@codemirror/language';
 import {
   StateEffect,
@@ -14,14 +15,6 @@ import {
   type ViewUpdate
 } from '@codemirror/view';
 
-type HighlightTreeNode =
-  | { type: 'text'; value: string }
-  | {
-      type: 'element';
-      properties?: { className?: unknown };
-      children?: HighlightTreeNode[];
-    };
-
 type CodeHighlightingModule = typeof import('$lib/codeHighlighting');
 
 type CodeFence = {
@@ -32,12 +25,6 @@ type CodeFence = {
   blockFrom: number;
   blockTo: number;
   closed: boolean;
-};
-
-type HighlightSpan = {
-  from: number;
-  to: number;
-  classes: string;
 };
 
 const plainTextLanguages = new Set(['text', 'txt', 'plain', 'plaintext']);
@@ -63,15 +50,6 @@ const codeBodyState = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field)
 });
 
-function normalizedLanguageToken(value: string): string {
-  return (
-    value
-      .trim()
-      .toLowerCase()
-      .match(/[a-z0-9+#_.-]+/)?.[0] ?? ''
-  );
-}
-
 function collectCodeFences(state: EditorState): CodeFence[] {
   const fences: CodeFence[] = [];
 
@@ -83,11 +61,11 @@ function collectCodeFences(state: EditorState): CodeFence[] {
       const codeMarks = node.node.getChildren('CodeMark');
 
       const language = languageNode
-        ? normalizedLanguageToken(state.doc.sliceString(languageNode.from, languageNode.to))
+        ? normalizeLanguageToken(state.doc.sliceString(languageNode.from, languageNode.to))
         : null;
 
       fences.push({
-        language: language && !plainTextLanguages.has(language) ? language : null,
+        language,
         code: codeNode ? state.doc.sliceString(codeNode.from, codeNode.to) : '',
         from: codeNode?.from ?? node.to,
         to: codeNode?.to ?? node.to,
@@ -125,59 +103,31 @@ function codeBodyDecorations(state: EditorState): DecorationSet {
   return Decoration.set(ranges, true);
 }
 
-/** Convert Lowlight's nested HAST token tree into non-overlapping CodeMirror spans. */
-export function highlightTreeSpans(nodes: HighlightTreeNode[]): HighlightSpan[] {
-  const spans: HighlightSpan[] = [];
-  let offset = 0;
-
-  function visit(node: HighlightTreeNode, inheritedClasses: string[]): void {
-    if (node.type === 'text') {
-      const from = offset;
-      offset += node.value.length;
-      if (inheritedClasses.length > 0 && offset > from) {
-        spans.push({ from, to: offset, classes: inheritedClasses.join(' ') });
-      }
-      return;
-    }
-
-    const className = node.properties?.className;
-    const ownClasses = Array.isArray(className)
-      ? className.filter((value): value is string => typeof value === 'string')
-      : typeof className === 'string'
-        ? [className]
-        : [];
-    const classes = [...inheritedClasses, ...ownClasses];
-    for (const child of node.children ?? []) visit(child, classes);
-  }
-
-  for (const node of nodes) visit(node, []);
-  return spans;
-}
-
 async function getCodeHighlighting(): Promise<CodeHighlightingModule> {
   codeHighlightingPromise ??= import('$lib/codeHighlighting');
   return codeHighlightingPromise;
 }
 
-async function buildDecorations(fences: CodeFence[]): Promise<DecorationSet> {
-  const highlightedFences = fences.filter(
-    (fence): fence is CodeFence & { language: string } => fence.language !== null
-  );
-  if (highlightedFences.length === 0) return Decoration.none;
-
+async function buildDecorations(
+  fences: CodeFence[],
+  guesses: Map<string, Promise<string | null>>
+): Promise<DecorationSet> {
   const codeHighlighting = await getCodeHighlighting();
-  await codeHighlighting.ensureCodeLanguagesLoaded(
-    highlightedFences.map((fence) => fence.language)
+  await Promise.all(
+    fences.map(async (fence) => {
+      if (!fence.language) {
+        const guess = guesses.get(fence.code) ?? codeHighlighting.detectCodeLanguage(fence.code);
+        guesses.set(fence.code, guess);
+        fence.language = await guess;
+      }
+      await codeHighlighting.ensureCodeLanguageLoaded(fence.language);
+    })
   );
 
-  const ranges = highlightedFences.flatMap((fence) => {
-    const language = codeHighlighting.resolveCodeLanguage(fence.language);
-    if (!language || !codeHighlighting.isCodeLanguageLoaded(language)) return [];
-
-    const result = codeHighlighting.lowlight.highlight(language, fence.code) as {
-      children: HighlightTreeNode[];
-    };
-    return highlightTreeSpans(result.children).map((span) =>
+  const ranges = fences.flatMap((fence) => {
+    const spans = codeHighlighting.highlightCodeSpans(fence.language, fence.code);
+    if (!spans) return [];
+    return spans.map((span) =>
       Decoration.mark({ class: span.classes }).range(fence.from + span.from, fence.from + span.to)
     );
   });
@@ -188,6 +138,8 @@ async function buildDecorations(fences: CodeFence[]): Promise<DecorationSet> {
 const codeHighlightPlugin = ViewPlugin.fromClass(
   class {
     #generation = 0;
+    #guesses = new Map<string, Promise<string | null>>();
+    #timer?: ReturnType<typeof setTimeout>;
     #destroyed = false;
 
     constructor(view: EditorView) {
@@ -199,6 +151,7 @@ const codeHighlightPlugin = ViewPlugin.fromClass(
     }
 
     destroy(): void {
+      clearTimeout(this.#timer);
       this.#destroyed = true;
       this.#generation += 1;
     }
@@ -206,25 +159,34 @@ const codeHighlightPlugin = ViewPlugin.fromClass(
     #refresh(view: EditorView): void {
       const generation = ++this.#generation;
       const document = view.state.doc;
-      const fences = collectCodeFences(view.state).filter((fence) => fence.language !== null);
+      const fences = collectCodeFences(view.state).filter(
+        (fence) => fence.code && !plainTextLanguages.has(fence.language ?? '')
+      );
+      clearTimeout(this.#timer);
+      const pending = new Set(fences.filter((f) => !f.language).map((f) => f.code));
+      for (const code of this.#guesses.keys()) if (!pending.has(code)) this.#guesses.delete(code);
       if (fences.length === 0) return;
-
-      void buildDecorations(fences)
-        .then((decorations) => {
-          if (this.#destroyed || generation !== this.#generation || view.state.doc !== document)
-            return;
-          view.dispatch({ effects: setCodeHighlights.of(decorations) });
-        })
-        .catch((error: unknown) => {
-          if (this.#destroyed || generation !== this.#generation || view.state.doc !== document)
-            return;
-          console.warn('[MarkdownEditor] Failed to highlight fenced code:', error);
-        });
+      const refresh = () => {
+        void buildDecorations(fences, this.#guesses)
+          .then((decorations) => {
+            if (this.#destroyed || generation !== this.#generation || view.state.doc !== document)
+              return;
+            view.dispatch({ effects: setCodeHighlights.of(decorations) });
+          })
+          .catch((error: unknown) => {
+            if (this.#destroyed || generation !== this.#generation || view.state.doc !== document)
+              return;
+            console.warn('[MarkdownEditor] Failed to highlight fenced code:', error);
+          });
+      };
+      if ([...pending].some((code) => !this.#guesses.has(code)))
+        this.#timer = setTimeout(refresh, 120);
+      else refresh();
     }
   }
 );
 
-/** Highlight labelled Markdown code fences with Chatto's shared Lowlight registry. */
+/** Highlight Markdown code fences with Chatto's shared Lowlight registry. */
 export const codeFenceHighlighting: Extension = [
   codeBodyState,
   codeHighlightState,

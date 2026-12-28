@@ -117,6 +117,12 @@ describe('embeddedMessageLinks', () => {
 });
 
 describe('isDeletedMessage', () => {
+  it('distinguishes a UI-only post from a retracted one', () => {
+    expect(isDeletedMessage(message({ body: '', hasUI: true }))).toBe(false);
+    expect(
+      isDeletedMessage(message({ body: '', hasUI: true, deletedAt: '2026-07-10T10:00:00Z' }))
+    ).toBe(true);
+  });
   it('keeps attachment-only messages visible and tombstones empty messages', () => {
     expect(isDeletedMessage(message({ body: null }))).toBe(true);
     expect(
@@ -210,6 +216,14 @@ describe('buildMessageReplyPreview', () => {
       deletedName: 'Deleted user',
       getDisplayName: (actor) => actor.displayName
     });
+
+  it('uses the interactive label only for a live UI-only reply', () => {
+    const uiOnly = { body: '', hasUI: true };
+    expect(preview(uiOnly).body).toBe('Interactive message');
+    expect(preview({ ...uiOnly, body: 'Lunch?' }).body).toBe('Lunch?');
+    expect(preview({ ...uiOnly, attachments: [attachment('image/png')] }).body).toBeNull();
+    expect(preview({ ...uiOnly, deletedAt: '2026-07-10T10:00:00Z' }).body).toBeNull();
+  });
 
   it.each([null, '', ' \n\t '])('uses attachments when the body is %j', (body) => {
     expect(preview({ body, attachments: [attachment('image/png')] })).toMatchObject({

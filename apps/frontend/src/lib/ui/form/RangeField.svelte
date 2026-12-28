@@ -56,14 +56,14 @@ pointer positions match the drawn grip while keyboard behaviour stays native.
 </script>
 
 <label for={id} class={['flex flex-col', disabled && 'opacity-60']}>
-  <span class="flex items-center justify-between gap-3 text-base">
+  <span class="flex items-center justify-between gap-3 pt-1.5 text-base">
     <span class="flex min-w-0 items-center gap-2 font-medium text-text">
       {#if icon}
         <span class={['iconify shrink-0 text-base text-muted', icon]} aria-hidden="true"></span>
       {/if}
-      <span>{label}</span>
+      <span class="cap-centered">{label}</span>
     </span>
-    <span class="shrink-0 text-muted tabular-nums">{displayValue}</span>
+    <span class="shrink-0 text-muted tabular-nums cap-centered">{displayValue}</span>
   </span>
   <span class="range-track" style:--range-progress={progress}>
     <span class="pointer-events-none absolute inset-0" aria-hidden="true">

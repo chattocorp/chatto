@@ -1,0 +1,589 @@
+{
+  "progress without max": {
+    "version": 1,
+    "root": { "type": "progress", "label": "Copy", "value": 1 }
+  },
+  "progress without value": {
+    "version": 1,
+    "root": { "type": "progress", "label": "Copy", "max": 1 }
+  },
+  "progress overflow": {
+    "version": 1,
+    "root": { "type": "progress", "label": "Copy", "value": 2, "max": 1 }
+  },
+  "badge tone": { "version": 1, "root": { "type": "badge", "label": "Open", "tone": "red" } },
+  "empty details": { "version": 1, "root": { "type": "keyValueList", "items": [] } },
+  "too many items": {
+    "version": 1,
+    "root": {
+      "type": "keyValueList",
+      "items": [
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" }
+      ]
+    }
+  },
+  "choice outside form": {
+    "version": 1,
+    "root": {
+      "type": "choice",
+      "name": "slot",
+      "label": "Slot",
+      "options": [{ "label": "AM", "value": "am" }]
+    }
+  },
+  "choice default": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "f",
+      "children": [
+        {
+          "type": "choice",
+          "name": "slot",
+          "label": "Slot",
+          "options": [{ "label": "AM", "value": "am" }],
+          "value": "no"
+        }
+      ]
+    }
+  },
+  "choice duplicate": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "f",
+      "children": [
+        {
+          "type": "choice",
+          "name": "slot",
+          "label": "Slot",
+          "options": [
+            { "label": "AM", "value": "am" },
+            { "label": "AM", "value": "am" }
+          ]
+        }
+      ]
+    }
+  },
+  "choice empty": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "f",
+      "children": [
+        {
+          "type": "choice",
+          "name": "slot",
+          "label": "Slot",
+          "options": [{ "label": "None", "value": "" }]
+        }
+      ]
+    }
+  },
+  "choice appearance": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "f",
+      "children": [
+        {
+          "type": "choice",
+          "name": "slot",
+          "label": "Slot",
+          "options": [{ "label": "AM", "value": "am" }],
+          "appearance": "list"
+        }
+      ]
+    }
+  },
+  "checkbox value": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "f",
+      "children": [{ "type": "checkbox", "name": "terms", "label": "Agree", "value": "false" }]
+    }
+  },
+  "duplicate selection field": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "f",
+      "children": [
+        {
+          "type": "choice",
+          "name": "slot",
+          "label": "Slot",
+          "options": [{ "label": "AM", "value": "am" }]
+        },
+        { "type": "checkbox", "name": "slot", "label": "Agree" }
+      ]
+    }
+  },
+  "checkbox group": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "f",
+      "children": [
+        {
+          "type": "fieldGroup",
+          "label": "Group",
+          "children": [{ "type": "checkbox", "name": "terms", "label": "Agree" }]
+        }
+      ]
+    }
+  },
+  "meterValueText": {
+    "version": 1,
+    "root": { "type": "meter", "label": "Pizza", "value": 1, "max": 2, "valueText": "1 vote" }
+  },
+  "missingVersion": { "root": { "type": "divider" } },
+  "version": {
+    "version": 2,
+    "root": {
+      "type": "stack",
+      "children": [
+        {
+          "type": "text",
+          "variant": "heading",
+          "text": "Where should we have lunch?"
+        },
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "button",
+              "label": "Pizza",
+              "action": {
+                "id": "vote-pizza",
+                "data": {
+                  "vote": "pizza"
+                }
+              }
+            },
+            {
+              "type": "button",
+              "label": "Sushi",
+              "action": {
+                "id": "vote-sushi",
+                "data": {
+                  "vote": "sushi"
+                }
+              }
+            },
+            {
+              "type": "button",
+              "label": "Burgers",
+              "action": {
+                "id": "vote-burgers",
+                "data": {
+                  "vote": "burgers"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "unknown": {
+    "version": 1,
+    "root": {
+      "type": "image"
+    }
+  },
+  "extra": {
+    "version": 1,
+    "root": {
+      "type": "text",
+      "variant": "heading",
+      "text": "Where should we have lunch?",
+      "html": true
+    }
+  },
+  "empty": {
+    "version": 1,
+    "root": {
+      "type": "stack",
+      "children": []
+    }
+  },
+  "gap": {
+    "version": 1,
+    "root": {
+      "type": "row",
+      "gap": 2,
+      "children": [
+        {
+          "type": "text",
+          "variant": "heading",
+          "text": "Where should we have lunch?"
+        }
+      ]
+    }
+  },
+  "label": {
+    "version": 1,
+    "root": {
+      "type": "button",
+      "label": "   ",
+      "action": {
+        "id": "vote-pizza",
+        "data": {
+          "vote": "pizza"
+        }
+      }
+    }
+  },
+  "duplicate": {
+    "version": 1,
+    "root": {
+      "type": "stack",
+      "children": [
+        {
+          "type": "button",
+          "label": "Pizza",
+          "action": {
+            "id": "vote-pizza",
+            "data": {
+              "vote": "pizza"
+            }
+          }
+        },
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "button",
+              "label": "Pizza",
+              "action": {
+                "id": "vote-pizza",
+                "data": {
+                  "vote": "pizza"
+                }
+              },
+              "disabled": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "missingAction": {
+    "version": 1,
+    "root": {
+      "type": "button",
+      "label": "Go"
+    }
+  },
+  "actionData": {
+    "version": 1,
+    "root": {
+      "type": "button",
+      "label": "Pizza",
+      "action": {
+        "id": "a",
+        "data": []
+      }
+    }
+  },
+  "actionId": {
+    "version": 1,
+    "root": {
+      "type": "button",
+      "label": "Pizza",
+      "action": {
+        "id": ""
+      }
+    }
+  },
+  "meter": {
+    "version": 1,
+    "root": {
+      "type": "meter",
+      "label": "Votes",
+      "value": 2,
+      "max": 1
+    }
+  },
+  "zeroMax": {
+    "version": 1,
+    "root": {
+      "type": "meter",
+      "label": "Results",
+      "max": 0,
+      "value": 0
+    }
+  },
+  "variant": {
+    "version": 1,
+    "root": {
+      "type": "text",
+      "variant": "html",
+      "text": "Where should we have lunch?"
+    }
+  },
+  "emptyText": {
+    "version": 1,
+    "root": {
+      "type": "text",
+      "text": ""
+    }
+  },
+  "wrong section property": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "setup",
+      "children": [
+        {
+          "type": "stack",
+          "title": "Title",
+          "children": [
+            {
+              "type": "button",
+              "label": "Add option",
+              "action": {
+                "id": "add-option"
+              },
+              "variant": "quiet",
+              "icon": "plus"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "section title missing": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "setup",
+      "children": [
+        {
+          "type": "section",
+          "children": [
+            {
+              "type": "button",
+              "label": "Add option",
+              "action": {
+                "id": "add-option"
+              },
+              "variant": "quiet",
+              "icon": "plus"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "button icon": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "setup",
+      "children": [
+        {
+          "type": "button",
+          "label": "Add option",
+          "action": {
+            "id": "add-option"
+          },
+          "variant": "quiet",
+          "icon": "url"
+        }
+      ]
+    }
+  },
+  "actions with text": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "setup",
+      "children": [
+        {
+          "type": "actions",
+          "children": [
+            {
+              "type": "text",
+              "variant": "heading",
+              "text": "Create a poll"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "group button first": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "setup",
+      "children": [
+        {
+          "type": "fieldGroup",
+          "label": "Options",
+          "children": [
+            {
+              "type": "button",
+              "label": "Add option",
+              "action": {
+                "id": "add-option"
+              },
+              "variant": "quiet",
+              "icon": "plus"
+            },
+            {
+              "type": "input",
+              "name": "option-1",
+              "label": "Option 1",
+              "required": true,
+              "maxLength": 80
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "group no fields": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "setup",
+      "children": [
+        {
+          "type": "fieldGroup",
+          "label": "Options",
+          "children": [
+            {
+              "type": "button",
+              "label": "Add option",
+              "action": {
+                "id": "add-option"
+              },
+              "variant": "quiet",
+              "icon": "plus"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "group submit": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "setup",
+      "children": [
+        {
+          "type": "fieldGroup",
+          "label": "Options",
+          "children": [
+            {
+              "type": "input",
+              "name": "option-1",
+              "label": "Option 1",
+              "required": true,
+              "maxLength": 80
+            },
+            {
+              "type": "button",
+              "label": "Create poll",
+              "action": {
+                "id": "create",
+                "submit": true
+              },
+              "variant": "primary"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "group wrong child": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "setup",
+      "children": [
+        {
+          "type": "fieldGroup",
+          "label": "Options",
+          "children": [
+            {
+              "type": "text",
+              "variant": "heading",
+              "text": "Create a poll"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "group missing label": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "setup",
+      "children": [
+        {
+          "type": "fieldGroup",
+          "children": [
+            {
+              "type": "input",
+              "name": "option-1",
+              "label": "Option 1",
+              "required": true,
+              "maxLength": 80
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "label on stack": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "setup",
+      "children": [
+        {
+          "type": "stack",
+          "label": "Oops",
+          "children": [
+            {
+              "type": "button",
+              "label": "Add option",
+              "action": {
+                "id": "add-option"
+              },
+              "variant": "quiet",
+              "icon": "plus"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

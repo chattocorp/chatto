@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sidebarNav } from '$lib/state/globals.svelte';
   import type { Snippet } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -42,7 +43,11 @@
     <SettingsSidebar overviewHref={resolve('/chat/preferences')} {groups} />
   </ServerSidebar>
 
-  <div class="flex min-h-0 min-w-0 flex-1 flex-col" data-navigation-content>
+  <div
+    class="flex min-h-0 min-w-0 flex-1 flex-col"
+    data-navigation-content
+    inert={sidebarNav.drawerOpen}
+  >
     {@render children?.()}
   </div>
 {/if}

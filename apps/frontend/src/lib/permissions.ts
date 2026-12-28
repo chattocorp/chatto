@@ -126,6 +126,10 @@ const PERMISSION_TEXT: Record<string, PermissionText> = {
     description: () => m('permissions.descriptions.message_attach'),
     help: () => m('rbac.permission_help.message_attach')
   },
+  'genui.publish': {
+    description: () => m('permissions.descriptions.genui_publish'),
+    help: () => m('permissions.descriptions.genui_publish')
+  },
   'message.echo': {
     description: () => m('permissions.descriptions.message_echo'),
     help: () => m('rbac.permission_help.message_echo')

@@ -27,6 +27,7 @@
   let {
     event,
     userStore,
+    liveServer,
     messageStore: providedMessageStore,
     roomId = 'room-1',
     serverId = 'remote-server',
@@ -45,6 +46,7 @@
   }: {
     event: TimelineEventView;
     userStore?: UserStore;
+    liveServer?: ServerStateStore;
     /** Use a real store to test lazy reply hydration. */
     messageStore?: MessagesStore;
     roomId?: string;
@@ -65,25 +67,31 @@
   } = $props();
 
   const connection = {} as ServerConnection;
-  const users = untrack(() => userStore ?? new UserStore());
-  const store = {
-    projection: { users },
-    notifications: { hasThreadNotification: () => false },
-    readViews: { covers: () => false },
-    serverInfo: { messageEditWindowSeconds: 31_536_000 },
-    viewerUser: { id: 'viewer', login: 'viewer', settings: undefined },
-    viewerId: 'viewer',
-    permissions: { canStartDMs: false },
-    presence: new Map(),
-    mentionRoles: { roles: [], load: async () => true },
-    rooms: {
-      pins: () => ({
-        isPinned: (_messageEventId: string, hydratedStatus = false) => pinStatus ?? hydratedStatus,
-        create: async () => undefined,
-        remove: async () => undefined
-      })
-    }
-  } as unknown as ServerStateStore;
+  const { users, providedServer } = untrack(() => ({
+    users: userStore ?? new UserStore(),
+    providedServer: liveServer
+  }));
+  const store =
+    providedServer ??
+    ({
+      projection: { users },
+      notifications: { hasThreadNotification: () => false },
+      readViews: { covers: () => false },
+      serverInfo: { messageEditWindowSeconds: 31_536_000 },
+      viewerUser: { id: 'viewer', login: 'viewer', settings: undefined },
+      viewerId: 'viewer',
+      permissions: { canStartDMs: false },
+      presence: new Map(),
+      mentionRoles: { roles: [], load: async () => true },
+      rooms: {
+        pins: () => ({
+          isPinned: (_messageEventId: string, hydratedStatus = false) =>
+            pinStatus ?? hydratedStatus,
+          create: async () => undefined,
+          remove: async () => undefined
+        })
+      }
+    } as unknown as ServerStateStore);
   setServerUiForTests(store, { activeCallRooms: { getParticipantCallPresence: () => null } });
 
   provideServerScope({

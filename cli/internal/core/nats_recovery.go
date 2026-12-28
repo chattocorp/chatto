@@ -197,6 +197,9 @@ func (c *ChattoCore) verifyNATSRecovery(ctx context.Context) error {
 	if err := c.WaitForProjectionsCurrent(ctx); err != nil {
 		return fmt.Errorf("projection recovery: %w", err)
 	}
+	if err := c.messageUI.resynchronize(ctx); err != nil {
+		return fmt.Errorf("message UI recovery: %w", err)
+	}
 	if err := c.readStateModel.Resync(ctx); err != nil {
 		return fmt.Errorf("read state recovery: %w", err)
 	}

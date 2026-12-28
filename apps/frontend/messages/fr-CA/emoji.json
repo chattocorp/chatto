@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} par {users}",
+    "skin_tone": "Teint des émojis",
     "tone_default": "Jaune par défaut",
     "tone_light": "Claire",
     "tone_medium_light": "Moyennement claire",

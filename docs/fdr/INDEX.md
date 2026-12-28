@@ -27,10 +27,10 @@ Run `mise sync-server-messages` after updating those texts.
 | #                                                           | Feature                               | Status       | Last reviewed |
 | ----------------------------------------------------------- | ------------------------------------- | ------------ | ------------- |
 | [FDR-001](FDR-001-roles-and-permissions.md)                 | Roles & Permissions (RBAC)            | Active       | 2026-12-27    |
-| [FDR-002](FDR-002-replies-and-threads.md)                   | Replies & Threads                     | Active       | 2026-12-26    |
+| [FDR-002](FDR-002-replies-and-threads.md)                   | Replies & Threads                     | Active       | 2026-12-27    |
 | [FDR-003](FDR-003-thread-reply-echo.md)                     | Thread Reply Echo                     | Active       | 2026-09-18    |
 | [FDR-004](FDR-004-message-editing-and-deletion.md)          | Message Editing & Deletion            | Active       | 2026-12-22    |
-| [FDR-005](FDR-005-reactions.md)                             | Reactions                             | Active       | 2026-12-26    |
+| [FDR-005](FDR-005-reactions.md)                             | Reactions                             | Active       | 2026-12-28    |
 | [FDR-006](FDR-006-mentions.md)                              | @Mentions                             | Active       | 2026-12-27    |
 | [FDR-007](FDR-007-direct-messages.md)                       | Direct Messages                       | Active       | 2026-12-26    |
 | [FDR-008](FDR-008-file-attachments-and-video.md)            | File Attachments & Video Processing   | Active       | 2026-12-25    |
@@ -47,7 +47,7 @@ Run `mise sync-server-messages` after updating those texts.
 | [FDR-019](FDR-019-room-lifecycle.md)                        | Room Lifecycle                        | Active       | 2026-12-27    |
 | [FDR-020](FDR-020-server-branding-and-configuration.md)     | Server Branding & Configuration       | Active       | 2026-09-18    |
 | [FDR-021](FDR-021-admin-dashboard.md)                       | Admin Dashboard & System Monitoring   | Active       | 2026-12-20    |
-| [FDR-022](FDR-022-user-profile.md)                          | User Profile                          | Active       | 2026-12-22    |
+| [FDR-022](FDR-022-user-profile.md)                          | User Profile                          | Active       | 2026-12-28    |
 | [FDR-023](FDR-023-authentication-and-sessions.md)           | Authentication & Sessions             | Active       | 2026-12-26    |
 | [FDR-024](FDR-024-permission-inspection-tool.md)            | Permission Inspection Tool            | Active       | 2026-12-27    |
 | [FDR-025](FDR-025-user-search-and-member-directory.md)      | User Search & Member Directory        | Active       | 2026-09-27    |
@@ -57,13 +57,13 @@ Run `mise sync-server-messages` after updating those texts.
 | [FDR-029](FDR-029-chatto-shields.md)                        | Chatto Shields                        | Active       | 2026-08-23    |
 | [FDR-030](FDR-030-inline-message-timestamps.md)             | Inline Message Timestamps             | Active       | 2026-10-15    |
 | [FDR-031](FDR-031-client-server-compatibility-discovery.md) | Client–Server Compatibility Discovery | Experimental | 2026-12-26    |
-| [FDR-032](FDR-032-message-formatting.md)                    | Message Formatting                    | Active       | 2026-12-26    |
+| [FDR-032](FDR-032-message-formatting.md)                    | Message Formatting                    | Active       | 2026-12-28    |
 | [FDR-033](FDR-033-message-search.md)                        | Message Search                        | Experimental | 2026-12-22    |
 | [FDR-034](FDR-034-chatto-desktop.md)                        | Chatto Desktop                        | Experimental | 2026-12-12    |
 | [FDR-035](FDR-035-slow-mode.md)                             | Slow Mode                             | Active       | 2026-10-15    |
 | [FDR-036](FDR-036-invite-links.md)                          | Invitation Codes                      | Active       | 2026-10-30    |
 | [FDR-037](FDR-037-pinned-messages.md)                       | Pinned Messages                       | Active       | 2026-10-12    |
-| [FDR-038](FDR-038-bot-accounts.md)                          | Bot Accounts                          | Experimental | 2026-11-19    |
+| [FDR-038](FDR-038-bot-accounts.md)                          | Bot Accounts                          | Experimental | 2026-12-25    |
 | [FDR-039](FDR-039-message-access-and-interactions.md)       | Message Access & Interactions         | Experimental | 2026-12-27    |
 | [FDR-040](FDR-040-backup-and-restore.md)                    | Backup and Restore                    | Active       | 2026-12-26    |
 | [FDR-041](FDR-041-transactional-email-delivery.md)          | Transactional Email Delivery          | Active       | 2026-11-17    |
@@ -97,3 +97,4 @@ Run `mise sync-server-messages` after updating those texts.
 | [FDR-069](FDR-069-delayed-message-erasure.md)               | Delayed Message Erasure               | Active       | 2026-12-22    |
 | [FDR-071](FDR-071-custom-emoji.md)                          | Custom Emoji                          | Beta         | 2026-12-23    |
 | [FDR-072](FDR-072-feature-catalog.md)                       | Feature Catalog                       | Active       | 2026-12-26    |
+| [FDR-075](FDR-075-message-attached-genui.md)                | Message-Attached GenUI                | Experimental | 2026-12-28    |

@@ -50,7 +50,11 @@ describe('RangeField', () => {
     const field = input.closest('label') as HTMLLabelElement;
     const track = container.querySelector('.range-track') as HTMLElement;
     expect(track.style.getPropertyValue('--range-progress')).toBe('0.5');
-    expect(input.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    const target = input.getBoundingClientRect();
+    const grip = track.querySelector('.range-grip')!.getBoundingClientRect();
+    expect(target.height).toBe(44);
+    expect(target.bottom).toBe(field.getBoundingClientRect().bottom);
+    expect(target.bottom - grip.bottom).toBeCloseTo(8);
     expect(field.getBoundingClientRect().width).toBeCloseTo(
       field.parentElement!.getBoundingClientRect().width
     );

@@ -30,6 +30,11 @@ token with `[core].secret_key`; RUNTIME_STATE stores no raw token.
 
 Format: key, encoding, TTL, then contents.
 
+- `message_ui.{roomId}.{messageId}`, `MessageUIEnvelope`, no TTL.
+  The original author's encrypted snapshot holds shared UI and up to 128
+  overrides or clear markers. Each personal document also uses the viewer's
+  message key. Limit the encoded value to 256 KiB. See [ADR-139](../adr/ADR-139-message-genui-latest-views.md).
+
 Read state and notifications:
 
 - `read.room.{userId}.{roomId}`: raw event ID, no TTL. Individual room read position;

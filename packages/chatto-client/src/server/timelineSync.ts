@@ -2,7 +2,7 @@ import { resolveEmoji } from '../messaging/emojiShortcodes.js';
 import type { MessageResource } from '../api/messageResources.js';
 import type { UserAvatarUserView } from '../timeline/users.js';
 import { messagePostedPayload } from '../api/roomTimeline.js';
-import type { TimelineEventView } from '../timeline/timelineEvents.js';
+import { TimelineEventKind, type TimelineEventView } from '../timeline/timelineEvents.js';
 import { Message } from '@chatto/api-types/api/v1/message_types_pb';
 import type { MessagesStore } from '../room/messages/MessagesStore.js';
 import type { RealtimeEvent } from '@chatto/api-types/realtime/v1/realtime_pb';
@@ -170,6 +170,22 @@ export class TimelineSync {
       read = this.#reconciler.enqueue(roomId, target, target === id && insert, cursor);
     }
     if (read) this.#options.track(read, generation);
+  }
+
+  /** Reconcile retained messages in batches without replacing pages or scroll anchors. */
+  refreshUIAccess(cursor: string): void {
+    const generation = this.#options.generation();
+    for (const [roomId, room] of this.#options.rooms.entries()) {
+      const ids = new Set<string>();
+      for (const store of this.#options.rooms.timelines(roomId)) {
+        for (const { id, event } of store.events)
+          if (event.kind === TimelineEventKind.MessagePosted && !event.deletedAt) ids.add(id);
+      }
+      for (const pin of room.pins?.items ?? []) if (pin.message) ids.add(pin.message.id);
+      let read: Promise<void> | undefined;
+      for (const id of ids) read = this.#reconciler.enqueue(roomId, id, false, cursor);
+      if (read) this.#options.track(read, generation);
+    }
   }
 
   /** Counts and previews cannot be merged locally. A missing name means an unseen deletion. */

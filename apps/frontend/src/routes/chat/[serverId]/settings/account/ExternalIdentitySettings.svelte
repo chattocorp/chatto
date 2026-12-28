@@ -559,7 +559,7 @@
   <DisconnectContinuation ondisconnect={continueDisconnect} />
 {/if}
 
-<Panel title={m('settings.account.sso.title')} icon="iconify icon-[uil--link]" noPadding>
+<Panel title={m('settings.account.sso.title')} icon="iconify icon-[uil--link]" layout="flush">
   {#if loading}
     <LoadingDots class="h-32 w-full" label={m('settings.account.sso.loading')} />
   {:else}

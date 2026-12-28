@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} fra {users}",
+    "skin_tone": "Hudtone for emojier",
     "tone_default": "Standard gul",
     "tone_light": "Lys",
     "tone_medium_light": "Mellomlys",

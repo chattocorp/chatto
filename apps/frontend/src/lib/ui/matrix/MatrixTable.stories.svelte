@@ -203,7 +203,7 @@
   <div class="flex w-full max-w-5xl flex-col gap-3">
     <p class="text-muted">{manyColumns.length} rooms. Scroll horizontally to see every column.</p>
     <div class="flex h-[32rem] min-h-0 flex-col">
-      <Panel noPadding fillHeight>
+      <Panel layout="flush" fillHeight>
         <MatrixTable
           {rows}
           columns={manyColumns}

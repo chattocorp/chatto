@@ -15,6 +15,7 @@
       "message_post_interactions": "在你发起、被直接提及或收到私信的话题中回复",
       "message_post_in_thread": "在话题串中发布回复",
       "message_attach": "在消息中添加附件",
+      "genui_publish": "在自己的消息中添加和更新 GenUI 视图",
       "message_echo": "在话题串中发布消息时，同时在主频道中显示该消息",
       "message_pin": "置顶和取消置顶消息",
       "message_manage": "编辑和删除其他用户的消息",

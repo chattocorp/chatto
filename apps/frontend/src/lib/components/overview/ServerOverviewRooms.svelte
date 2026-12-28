@@ -50,7 +50,12 @@
   });
 </script>
 
-<Panel title={m('chat.overview.rooms_to_join')} count={candidates.length} compactActions noPadding>
+<Panel
+  title={m('chat.overview.rooms_to_join')}
+  count={candidates.length}
+  compactActions
+  layout="flush"
+>
   {#snippet actions()}
     <Button
       bind:element={showAllLink}

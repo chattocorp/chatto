@@ -91,6 +91,13 @@ Publishers derive these subjects in
 - `live.sync.user.{userId}.presence_preference`
 - `live.sync.room.{kind}.{roomId}.user_typing`
 
+- `live.sync.user.{userId}.message_ui` for personal views
+- `live.sync.room.{kind}.{roomId}.message_ui` for shared views
+
+Both carry a message and room reference. Room notices also indicate when UI appears or disappears. Neither has a replay cursor.
+
+- [`live.sync.user.{userId}.message_ui_interaction`](../../cli/internal/core/message_ui_action.go) carries a private, cursorless activation with the accepted view, action data and any submitted fields to the original author.
+
 ## NATS service subjects
 
 Queue group `svc.chatto_ext.search.v1`. Payloads are `chatto.search.v1`

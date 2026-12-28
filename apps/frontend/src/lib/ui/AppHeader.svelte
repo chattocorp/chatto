@@ -131,6 +131,7 @@
       <button
         type="button"
         class="app-header-icon"
+        data-sidebar-toggle
         onclick={() => sidebarNav.toggle()}
         aria-label={m('ui.toggle_sidebar')}
         aria-expanded={sidebarNav.isOpen}

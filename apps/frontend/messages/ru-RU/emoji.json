@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} от {users}",
+    "skin_tone": "Тон кожи эмодзи",
     "tone_default": "Стандартный жёлтый",
     "tone_light": "Светлый",
     "tone_medium_light": "Умеренно светлый",

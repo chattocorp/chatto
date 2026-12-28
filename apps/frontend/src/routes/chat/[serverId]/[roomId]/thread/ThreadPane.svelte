@@ -59,7 +59,7 @@
     roomFormat?: RoomFormat;
     isDirectMessage?: boolean;
     threadRootEventId: string;
-    onClose: () => void;
+    onClose: () => void | Promise<void>;
     canPostInThread?: boolean;
     canAttach?: boolean;
     canEchoMessage?: boolean;
@@ -240,7 +240,8 @@
 <div
   id={paneId}
   class={[
-    'flex min-h-0 min-w-0 flex-col overflow-hidden border-s border-border bg-background motion-safe:data-swipe-dismissed:transition-[translate] motion-safe:data-swipe-dismissed:duration-150 motion-safe:data-swipe-dismissed:ease-out',
+    'flex min-h-0 min-w-0 flex-col overflow-hidden border-s border-border bg-background',
+    swipeToClose && 'mobile-thread-overlay',
     presentation === 'split'
       ? 'relative w-[var(--thread-pane-width)] shrink-0'
       : 'absolute inset-y-0 end-0 z-10 w-full inline-end-overlay-shadow lg:w-[90%]'
@@ -251,8 +252,8 @@
   {@attach revealThread}
   style:--thread-pane-width={`${threadPaneWidth.value}px`}
   transition:fly|global={{
-    x: fromInlineEndOffset(presentation === 'overlay' ? 48 : 24),
-    ...expoOutTransition(180)
+    x: swipeToClose ? 0 : fromInlineEndOffset(presentation === 'overlay' ? 48 : 24),
+    ...expoOutTransition(swipeToClose ? undefined : 180)
   }}
 >
   {#if presentation === 'split'}

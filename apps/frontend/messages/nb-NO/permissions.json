@@ -15,6 +15,7 @@
       "message_post_interactions": "Svare i tråder du startet, der du ble nevnt direkte eller mottok en direktemelding",
       "message_post_in_thread": "Legg inn svar i en tråd",
       "message_attach": "Legg ved filer til meldinger",
+      "genui_publish": "Legg til og oppdater GenUI-visninger i egne meldinger",
       "message_echo": "Når du poster i en tråd, må du også vise meldingen i hovedkanalen",
       "message_pin": "Fest og løsne meldinger",
       "message_manage": "Rediger og slett andre brukeres meldinger",

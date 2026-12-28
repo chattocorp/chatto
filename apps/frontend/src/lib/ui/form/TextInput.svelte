@@ -23,6 +23,7 @@
     maxlength,
     autofocus = false,
     leadingIcon,
+    leadingText,
     trailingText,
     leading,
     trailing,
@@ -53,6 +54,8 @@
     autofocus?: boolean;
     /** Iconify class name (e.g. `'icon-[uil--search]'`). Renders a leading icon inside the input. */
     leadingIcon?: string;
+    /** Decorative prefix of up to two digits. Clicks pass through to the input. */
+    leadingText?: string;
     /** Short trailing label rendered inside the input (e.g. a unit like `"px"`). */
     trailingText?: string;
     /**
@@ -104,12 +107,18 @@
         'input',
         prominent && 'min-h-12 text-xl font-medium placeholder:font-normal',
         leadingIcon && 'ps-8',
-        leading && 'ps-10',
+        (leading || leadingText) && 'ps-10',
         (trailingText || trailing) && 'pe-10'
       ]}
       aria-invalid={error ? 'true' : undefined}
       aria-describedby={error ? `${id}-error` : description ? `${id}-description` : undefined}
     />
+    {#if leadingText}
+      <span
+        class="pointer-events-none absolute start-1 top-1/2 w-8 -translate-y-1/2 text-center text-sm text-muted tabular-nums"
+        aria-hidden="true">{leadingText}</span
+      >
+    {/if}
     {#if leading}
       <div class="absolute inset-y-0 start-1 flex items-center">{@render leading()}</div>
     {/if}

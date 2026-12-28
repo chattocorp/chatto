@@ -157,7 +157,7 @@ export function panGesture(node: HTMLElement, config: PanGestureConfig) {
     while (samples.length > 2 && samples[0].t < cutoff) samples.shift();
   }
 
-  function end(x: number, y: number) {
+  function end(x: number, y: number, timeStamp: number) {
     if (!claimed) {
       const movedFar =
         Math.abs(x - startX) >= LONG_PRESS_CANCEL_PX ||
@@ -167,10 +167,9 @@ export function panGesture(node: HTMLElement, config: PanGestureConfig) {
       return;
     }
     const dPrim = primary(x, y) - primary(startX, startY);
-    const last = samples[samples.length - 1];
-    const first = samples[0];
-    const dt = last.t - first.t;
-    const v = dt > 0 ? (last.v - first.v) / dt : 0;
+    // A stationary hold produces no moves. Age samples against the release itself.
+    const first = samples.find((sample) => timeStamp - sample.t <= VELOCITY_SAMPLE_MS);
+    const v = first && timeStamp > first.t ? (primary(x, y) - first.v) / (timeStamp - first.t) : 0;
     cfg.onEnd?.(dPrim, v);
     reset();
   }
@@ -194,7 +193,7 @@ export function panGesture(node: HTMLElement, config: PanGestureConfig) {
 
   function onUp(e: PointerEvent) {
     if (e.pointerId !== pointerId) return;
-    end(e.clientX, e.clientY);
+    end(e.clientX, e.clientY, e.timeStamp);
   }
 
   function onCancel(e: PointerEvent) {
@@ -239,7 +238,7 @@ export function panGesture(node: HTMLElement, config: PanGestureConfig) {
     if (touchId === null) return;
     const touch = touchById(e.changedTouches, touchId);
     if (!touch) return;
-    end(touch.clientX, touch.clientY);
+    end(touch.clientX, touch.clientY, e.timeStamp);
   }
 
   function onTouchCancel(e: TouchEvent) {

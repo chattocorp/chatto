@@ -58,7 +58,7 @@
         "permissions": "Sunucu genelindeki rol varsayılanlarını yönetin",
         "security": "Kayıt kısıtlamaları ve hesap koruması",
         "appearance": "Uygulamayı renkler, temalar ve görüntüleme seçenekleriyle kişiselleştirin",
-        "composer": "Mesaj düzenleyicinizi ve mesaj gönderme yönteminizi seçin",
+        "composer": "Mesaj düzenleyicinizi, gönderme tuşunu ve emoji ten rengini seçin",
         "voice": "Mikrofonunuzu, hoparlörlerinizi ve arama tercihlerinizi ayarlayın",
         "system": "Sunucu sağlığını, depolamayı ve arka plan görevlerini kontrol edin",
         "event_log": "Sunucu olaylarını keşfedin ve değişiklikleri inceleyin",

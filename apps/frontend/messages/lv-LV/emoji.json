@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} no {users}",
+    "skin_tone": "Emocijzīmju ādas tonis",
     "tone_default": "Noklusējuma dzeltenais",
     "tone_light": "Gaišs",
     "tone_medium_light": "Vidēji gaišs",

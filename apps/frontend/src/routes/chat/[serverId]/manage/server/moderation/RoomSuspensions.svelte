@@ -137,7 +137,7 @@
   <Hint tone="danger">{error}</Hint>
 {/if}
 
-<Panel title={m('admin.moderation.suspensions_title')} noPadding>
+<Panel title={m('admin.moderation.suspensions_title')} layout="flush">
   <DataTable
     label={m('admin.moderation.suspensions_title')}
     items={bans}

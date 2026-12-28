@@ -9,12 +9,18 @@ The group is one Tab stop. The arrow keys select the next or previous option,
 as in a native radio group.
 -->
 <script lang="ts" generics="T extends string | number">
+  import FieldFootnote from './form/FieldFootnote.svelte';
+  const id = $props.id();
+
   let {
     label,
     options,
     value,
     disabled = false,
     dense = false,
+    required,
+    error,
+    description,
     onchange
   }: {
     /** Accessible name of the group. */
@@ -25,6 +31,10 @@ as in a native radio group.
     disabled?: boolean;
     /** Reduces the space between rows, for long lists and compact dialogs. */
     dense?: boolean;
+    /** Form state. A validation error replaces the hint. */
+    required?: boolean;
+    error?: string;
+    description?: string;
     /** Called for each click or arrow key, also for a click on the selected row. */
     onchange: (value: T, event: MouseEvent) => void;
   } = $props();
@@ -49,7 +59,14 @@ as in a native radio group.
   }
 </script>
 
-<div class={['flex flex-col', dense ? 'gap-1' : 'gap-2']} role="radiogroup" aria-label={label}>
+<div
+  class={['flex flex-col', dense ? 'gap-1' : 'gap-2']}
+  role="radiogroup"
+  aria-label={label}
+  aria-required={required}
+  aria-invalid={error ? true : undefined}
+  aria-describedby={error ? id + '-error' : description ? id + '-description' : undefined}
+>
   {#each options as option (option.value)}
     {@const selected = option.value === value}
     <button
@@ -82,3 +99,4 @@ as in a native radio group.
     </button>
   {/each}
 </div>
+<FieldFootnote {id} {error} {description} />

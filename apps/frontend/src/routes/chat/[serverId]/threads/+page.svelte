@@ -16,6 +16,7 @@
   import { page } from '$app/state';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { m } from '$lib/i18n/messages';
+  import { messagePreviewText } from '$lib/render/messagePreviewText';
   import {
     LoadingDots,
     EmptyState,
@@ -266,7 +267,11 @@
   function messageExcerpt(event: FollowedThread['rootMessage']): string {
     if (!event || event.event.kind !== 'messagePosted') return m('chat.threads.message_missing');
     if (event.event.deletedAt) return m('room.message.deleted');
-    const body = event.event.body?.trim();
+    const body = messagePreviewText(
+      event.event.body?.trim(),
+      event.event.attachments.length,
+      event.event.hasUI
+    );
     if (body) return body;
     if (event.event.attachments.length > 1) {
       return m('message_preview.attachments_count', { count: event.event.attachments.length });
