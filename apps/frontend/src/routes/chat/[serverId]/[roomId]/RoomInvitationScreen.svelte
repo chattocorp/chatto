@@ -138,7 +138,7 @@
 {#if confirmingDecline}
   <ConfirmDialog
     title={m('room.invitation.decline_title')}
-    actionLabel={m('room.invitation.decline')}
+    actionLabel={m('room.invitation.decline_title')}
     loading={answering}
     onconfirm={() => void answer(false)}
     onclose={() => (declineInvitationId = null)}

@@ -599,7 +599,16 @@ describe('MessageComposer', () => {
         await userEvent.keyboard('Hello world');
         await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}');
         await page.getByRole('button', { name: 'Insert emoji', exact: true }).click();
-        await page.getByRole('textbox', { name: 'Search emojis...' }).fill('grinning');
+        const search = page.getByRole('textbox', { name: 'Search emojis...' });
+        if (!touch) {
+          await search.fill('wave');
+          await page.getByTitle('wave', { exact: true }).click();
+          await userEvent.keyboard('{Escape}');
+          await expect.element(search).toHaveValue('wave');
+          await userEvent.keyboard('{Escape}');
+          await expect.element(search).toHaveValue('');
+        }
+        await search.fill('grinning');
         await page.getByTitle('grinning', { exact: true }).click();
         await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
         await settleEditorFocus();
@@ -1548,6 +1557,31 @@ describe('MessageComposer', () => {
       await userEvent.keyboard('{Tab}');
       await vi.waitFor(() => expect(editor.textContent).toBe('@alice '));
     });
+
+    it.each(['Tab', 'Enter'])(
+      'wraps and confirms with %s when search returns the same members',
+      async (key) => {
+        roomStateMock.members = [roomMember('alice'), roomMember('alicia')];
+        const search = deferred<RoomMember[]>();
+        mentionSearchMock.mockReturnValue(search.promise);
+        const { container } = renderMessageComposer({ roomId: 'mention-wrap-after-search' });
+        const editor = await findEditor(container);
+        await typeEditorKeys(editor, '@ali');
+        await vi.waitFor(() => expect(mentionSearchMock).toHaveBeenCalledWith('ali'));
+        await userEvent.keyboard('{ArrowDown}');
+        await vi.waitFor(() =>
+          expect(container.querySelector('.menu-item-active')?.textContent).toContain('@alicia')
+        );
+
+        // Even when every result is already loaded, the popup receives a new list.
+        search.resolve(roomStateMock.members);
+        await search.promise;
+        await tick();
+        await userEvent.keyboard(`{ArrowDown}{${key}}`);
+        await vi.waitFor(() => expect(editor.textContent).toBe('@alice '));
+        expect(mutationMock).not.toHaveBeenCalled();
+      }
+    );
 
     it('keeps the chosen mention when search results arrive before it is confirmed', async () => {
       roomStateMock.members = [roomMember('alice'), roomMember('alicia')];
@@ -4980,7 +5014,7 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, '@all hello');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       await expect
         .element(getByText('This message contains a mention that may notify multiple people.'))
         .toBeInTheDocument();
@@ -5009,7 +5043,7 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, '@mods hello');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       expect(mutationMock).not.toHaveBeenCalled();
     });
 
@@ -5032,7 +5066,7 @@ describe('MessageComposer', () => {
         roles: [{ name: 'mods', isSystem: false, position: 10, pingable: false }]
       });
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       expect(mutationMock).not.toHaveBeenCalled();
     });
 
@@ -5046,7 +5080,7 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, '@mods hello');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       expect(mutationMock).not.toHaveBeenCalled();
     });
 
@@ -5076,7 +5110,7 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, '@all with attachment');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       expect(mutationMock).not.toHaveBeenCalled();
 
       await userEvent.click(getByRole('button', { name: 'Cancel' }));
@@ -5098,7 +5132,7 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, '@all will retry');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
-      await expect.element(getByRole('dialog', { name: 'Send mention?' })).toBeInTheDocument();
+      await expect.element(getByRole('dialog', { name: 'Send mention' })).toBeInTheDocument();
       await userEvent.click(getByRole('button', { name: 'Send anyway' }));
 
       await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());

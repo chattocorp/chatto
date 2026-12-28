@@ -186,7 +186,7 @@
     {#if confirmingClear}
       <ConfirmDialog
         title={wording.clearNotice}
-        actionLabel={m('room.notice.clear')}
+        actionLabel={m('room.notice.clear_confirm_action')}
         actionIcon="iconify icon-[uil--trash-alt]"
         onconfirm={() => {
           confirmingClear = false;

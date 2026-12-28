@@ -2,7 +2,7 @@
   import SettingsOverview from '$lib/components/settings/SettingsOverview.svelte';
   import { useSettingsManagementNav } from '$lib/navigation/settingsManagementNav';
   import { serverIdToSegment } from '$lib/navigation';
-  import { getSettingsNavGroups } from '$lib/navigation/settingsNav';
+  import { getSettingsNavGroups, type SettingsNavItem } from '$lib/navigation/settingsNav';
   import { useServerScope } from '$lib/state/server/scope.svelte';
 
   const scope = useServerScope();
@@ -12,7 +12,11 @@
     getSettingsNavGroups({
       serverId: scope.serverId,
       serverSegment,
-      managementNavItems: managementItems()
+      managementNavItems: managementItems().map((item): SettingsNavItem =>
+        item.feature
+          ? { ...item, serverMaturity: scope.store.serverInfo.featureMaturity(item.feature) }
+          : item
+      )
     })
   );
   const privilegedMode = $derived(scope.store.projection.viewer?.privilegedMode);

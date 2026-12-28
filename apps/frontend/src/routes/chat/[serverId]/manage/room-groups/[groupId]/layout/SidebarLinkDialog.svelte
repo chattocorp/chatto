@@ -73,7 +73,7 @@
 
 <FormDialog
   visible
-  title={link ? m('room.management.edit_link') : m('room.management.create_link')}
+  title={link ? m('room.management.edit_link') : m('room.management.new_link')}
   size="sm"
   submitLabel={link ? m('common.save') : m('room.management.create_link')}
   submitIcon={link ? undefined : 'iconify icon-[uil--plus]'}

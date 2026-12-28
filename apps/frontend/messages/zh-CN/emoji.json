@@ -21,6 +21,7 @@
     "zoom": "缩放",
     "sample": "你好！",
     "remove": "删除 :{name}:？",
+    "delete": "删除表情",
     "wait": "请在 {seconds} 秒后重试"
   }
 }

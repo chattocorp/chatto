@@ -21,6 +21,7 @@
     "zoom": "Powiększenie",
     "sample": "Cześć!",
     "remove": "Usunąć :{name}:?",
+    "delete": "Usuń emoji",
     "wait": "Spróbuj za {seconds} s"
   }
 }

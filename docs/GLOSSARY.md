@@ -28,7 +28,7 @@ Names for visible surfaces and component groupings. When a name here disagrees w
 
 **Room invitation** — A request for an existing human server member to join a channel room in a room group. It appears in the room list and welcome screen, expires after seven days, and grants membership only after acceptance. All current room members can see pending invitees and their invitation expiry. Only the sender and recipient can read the invitation. It is distinct from a server invite link. See [FDR-051](fdr/FDR-051-room-invitations.md).
 
-**Room directory** — The **Rooms** page at `/chat/{server}/rooms`, which the sidebar **Rooms** entry opens. It lists visible channel rooms by room group, in a panel for each room group. With search text, it shows one ranked list of matching rooms instead. It has a membership filter, **Join**, **Join all**, a **New room** action where the viewer has `room.create` and a **Manage group** button where the viewer has `room.manage`. The server Overview shows a short list of rooms to join from it. It is different from the server read model `RoomDirectoryReadModel`. See [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
+**Room directory** — The **Rooms** page at `/chat/{server}/rooms`, which the sidebar **Rooms** entry opens. It lists visible channel rooms by room group, in a panel for each room group. With search text, it shows one ranked list of matching rooms instead. It has a membership filter, **Join**, **Join all**, a **New room** action where the viewer has `room.create` and a **Group settings** button where the viewer has `room.manage`. The server Overview shows a short list of rooms to join from it. It is different from the server read model `RoomDirectoryReadModel`. See [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
 
 **Room View** — The main central area showing the current room: message list plus the composer at the bottom. Not "the chat area" — _Room View_ is the canonical name.
 
@@ -90,6 +90,8 @@ User-facing concepts. If a user might say the word, it goes here.
 
 **Server Directory** — Client page at `/chat/servers` that shows registered servers, known servers, and their cached Neighborhoods in one grid, in that order. The Server Gutter opens this page. Address lookup adds a known server; modal lookup also registers and opens it when compatible sign-in is available. Only registered and explicitly discovered servers supply discovery results. Selecting a card's recommendation line opens all its sources in a dialog. See [FDR-042](fdr/FDR-042-chatto-neighbors.md).
 
+**Feature maturity** — The stage of a feature in a Chatto release. It describes stability and support. Server capabilities and local opt-ins determine availability separately. See [FDR-073](fdr/FDR-073-feature-catalog.md), [FDR-031](fdr/FDR-031-client-server-compatibility-discovery.md) and [FDR-059](fdr/FDR-059-client-experimental-features.md).
+
 **Client application** — Browser, desktop, mobile app, or integration that a user authorizes to access a Chatto server; its stable identity comes from CIMD or a built-in registration. A client appears in server administration after completing at least one user-approved authorization. Administrators may label it trusted or block it, but trust never replaces user consent. See [ADR-071](adr/ADR-071-cimd-identified-open-oauth-clients.md) and [FDR-023](fdr/FDR-023-authentication-and-sessions.md).
 
 **MCP server** — Optional Chatto public HTTP integration that lets an agent host discover and call bounded user-scoped tools through the Model Context Protocol. It rejects system keys. See [FDR-043](fdr/FDR-043-model-context-protocol-integration.md) and [ADR-085](adr/ADR-085-agent-integration-through-mcp.md).
@@ -102,7 +104,7 @@ User-facing concepts. If a user might say the word, it goes here.
 
 **Personal API key** — A bearer credential for one human account with optional protected role selection. See [FDR-070](fdr/FDR-070-personal-api-keys.md).
 
-**System API key** — A configuration-only bearer credential for the system actor. It requires an allowed source address and bypasses authorization. See [FDR-072](fdr/FDR-072-system-api-keys.md).
+**System API key** — A configuration-only bearer credential for the system actor. It requires an allowed source address and bypasses authorization. See [FDR-073](fdr/FDR-073-system-api-keys.md).
 
 **Bot API key** — One of a bot account's named, non-expiring bearer credentials. Chatto shows the raw key only when it creates the key and stores only its durable verifier. Each key can be revoked independently. See [FDR-038](fdr/FDR-038-bot-accounts.md).
 
@@ -126,6 +128,8 @@ another address does not change the selection. See
 **Room Format** — The channel setting that determines how Chatto presents the room. Chat opens the timeline. Call opens the wide call pane and keeps the timeline available. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
 **Room notice** — One current Markdown notice for a channel room's members. A correction preserves device-local dismissals; explicit republishing makes the notice appear again. See [FDR-054](fdr/FDR-054-room-notices.md).
+
+**Default room** — A public channel that eligible people join automatically when Chatto creates their account. They can leave at any time. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
 **Universal room** — Channel room that behaves as joined for every server member currently eligible to join it, without writing per-user membership events. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
@@ -241,6 +245,8 @@ Infrastructure jargon. If only contributors say the word, it goes here.
 **Remote image proxy** — Server route that serves images from other hosts, such as provider avatars and Neighborhood logos, so the browser does not contact those hosts. The server fetches each image and resizes it to a preset (`avatar` or `banner`) with the image transform pipeline, which caches the result in `ASSET_CACHE`. It serves only the combinations of preset and source URL that it signed itself, at `/assets/remote/{preset}/...`. Implemented in `cli/internal/core/remoteimage` and `cli/internal/http_server/remote_images.go`. See [ADR-128](adr/ADR-128-remote-image-proxy.md).
 
 **Admin API** — Public ConnectRPC administrative surface in `chatto.admin.v1`. It checks account permissions or a system key for selected procedures. See [FDR-028](fdr/FDR-028-operator-api-and-cli.md).
+
+**Operator API** — Deprecated local services on a private Unix socket. The API and `chatto operator …` commands remain available until 0.8.0.
 
 **Operator CLI** — Command-line client for the public ConnectRPC API. It uses a configured server URL and API key. See [FDR-028](fdr/FDR-028-operator-api-and-cli.md).
 

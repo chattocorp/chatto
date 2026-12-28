@@ -195,7 +195,7 @@ buttons, and context menus in the row keep their own behaviour.
         <tr
           class={[
             'data-table-row border-b border-border last:border-0',
-            hoverable ? 'hover:bg-surface/70' : ''
+            hoverable ? 'hover:bg-surface-hover/70' : ''
           ]}
         >
           {@render row(item)}

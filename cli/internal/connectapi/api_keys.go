@@ -28,6 +28,7 @@ func personalKeyInterceptor(next connect.UnaryFunc) connect.UnaryFunc {
 				apiv1connect.MyAccountServiceRequestEmailVerificationProcedure,
 				apiv1connect.MyAccountServiceConfirmEmailVerificationProcedure,
 				apiv1connect.MyAccountServiceSetPrimaryEmailProcedure,
+				apiv1connect.MyAccountServiceRemoveVerifiedEmailProcedure,
 				apiv1connect.MyAccountServiceStartExternalIdentityLinkProcedure,
 				apiv1connect.MyAccountServiceDisconnectExternalIdentityProcedure,
 				apiv1connect.MyAccountServiceRequestAccountDeletionProcedure,

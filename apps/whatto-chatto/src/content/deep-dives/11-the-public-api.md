@@ -78,9 +78,9 @@ A service is a thin transport layer. The operation itself, with its permission c
 
 ## Who makes the request?
 
-The CLI uses the same ConnectRPC services as other clients (ADR-139). Chatto distinguishes a person, a bot and the system. A person can use a session or a personal API key. The `ApiKeyService` manages keys for people and bots.
+New CLI commands use the same ConnectRPC services as other clients (ADR-139). The deprecated `chatto operator` commands still use a private socket until 0.8.0. Chatto distinguishes a person, a bot and the system. A person can use a session or a personal API key. The `ApiKeyService` manages keys for people and bots.
 
-A system key has no account. The server checks its configured address ranges and permits only specific methods. On those methods, the system bypasses permission checks. Rules such as keeping the last sign-in method still apply. The server records the configured key name on writes (FDR-072).
+A system key has no account. The server checks its configured address ranges and permits only specific methods. On those methods, the system bypasses permission checks. Rules such as keeping the last sign-in method still apply. The server records the configured key name on writes (FDR-073).
 
 ## Packages and promises
 
@@ -102,7 +102,9 @@ A machine checks this. For each pull request, CI compares the `.proto` files wit
 
 A self-hosted server can be older or newer than the app that connects to it. The server reports its version through `ServerDiscoveryService.GetServer`. Each client decides which server versions it supports (FDR-031). The bundled app checks two limits. The lower limit lets it connect. The higher limit is the oldest version that supports all features. Between the two limits, Server information lists the affected features and the version that each one needs. The server does not decide which clients it accepts, because it cannot know the clients of the future.
 
-Additive evolution makes this possible. An older client ignores new fields. A newer client finds that a field is absent and uses a fallback.
+When `ListFeatures` includes product IDs, Server information also shows the product catalog. The app groups capabilities by product and shows the maturity that the server reports. The list describes the release. A server can disable a feature in the list.
+
+Additive evolution makes this possible. An older client ignores new fields. A newer client finds that a field is absent and uses a fallback. For example, the settings overview uses the feature maturity from the selected server's `ListFeatures` response. If the server omits the field or the client does not recognise its value, the app uses its own catalog.
 
 ## Read the code
 

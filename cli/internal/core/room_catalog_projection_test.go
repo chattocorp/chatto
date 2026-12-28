@@ -13,6 +13,7 @@ import (
 func TestRoomCreationMetadataSurvivesUpdatesAndSnapshots(t *testing.T) {
 	p := NewRoomDirectoryProjection()
 	event := roomCreatedEvent("room", "General", "", evtv1.RoomKind_ROOM_KIND_CHANNEL)
+	event.GetRoomCreated().DefaultRoom = true
 	event.CreatedAt = timestamppb.New(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
 	wantSeconds := event.CreatedAt.Seconds
 	require.NoError(t, p.Apply(event, 1))
@@ -28,6 +29,7 @@ func TestRoomCreationMetadataSurvivesUpdatesAndSnapshots(t *testing.T) {
 	require.NoError(t, restored.Restore(snapshot))
 	room, ok = restored.Catalog.Get("room")
 	require.True(t, ok)
+	require.True(t, room.DefaultRoom)
 	require.Equal(t, wantSeconds, room.GetCreatedAt().GetSeconds())
 	require.Equal(t, "Renamed", room.GetName())
 }

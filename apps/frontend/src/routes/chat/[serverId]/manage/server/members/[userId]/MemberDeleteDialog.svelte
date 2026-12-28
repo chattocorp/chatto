@@ -54,7 +54,7 @@
   visible
   title={m('admin.member_delete.title')}
   size="sm"
-  submitLabel={m('admin.member_delete.submit')}
+  submitLabel={m('admin.member_delete.title')}
   submitTone="danger"
   submitIcon="iconify icon-[uil--trash-alt]"
   submitLoadingText={m('admin.member_delete.deleting')}

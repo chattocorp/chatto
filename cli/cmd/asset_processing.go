@@ -51,7 +51,7 @@ func runAssetProcessing(configPath string) {
 		log.Fatal("Failed to create asset-processing environment", "error", err)
 	}
 	if err := runtimeunit.Run(ctx, env, unit); err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, runtimeLogError(err))
 		os.Exit(1)
 	}
 }

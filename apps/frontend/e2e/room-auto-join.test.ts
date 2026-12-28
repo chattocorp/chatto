@@ -1,12 +1,39 @@
 import { expect } from '@playwright/test';
-import { createAndLoginTestUser } from './fixtures/testUser';
+import { createRoomViaConnect, getDefaultRoomGroupIdViaConnect } from './fixtures/connectHelpers';
+import { createAndLoginTestUser, loginAsAdminAndUsePrimaryServer } from './fixtures/testUser';
 import { withServerUser } from './fixtures/serverUser';
 import { test } from './setup';
 import * as routes from './routes';
 import { TIMEOUTS } from './constants';
 
 test.describe('Room auto-join', () => {
-  test('user is auto-joined to default rooms when opening the server', async ({
+  test('a new member joins a channel marked as default in room settings', async ({
+    page,
+    browser,
+    serverURL
+  }) => {
+    await loginAsAdminAndUsePrimaryServer(page);
+    const group = await getDefaultRoomGroupIdViaConnect(page);
+    const id = await createRoomViaConnect(page, 'welcome', group);
+    await page.goto(routes.serverAdminRooms + '/' + id);
+    const setting = page.locator('#room-settings-default');
+    await expect(setting).toBeEnabled();
+    await page.getByText('Default room', { exact: true }).click();
+    await expect(setting).toBeChecked();
+    const save = page
+      .locator('form')
+      .filter({ has: setting })
+      .getByRole('button', { name: 'Save changes' });
+    await save.click();
+    await expect(page.getByText('Room updated', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(setting).toBeChecked();
+    await withServerUser(browser, serverURL, async ({ chatPage }) => {
+      await expect(chatPage.getRoomLink('welcome')).toBeVisible();
+    });
+  });
+
+  test('new members see the seeded default and Universal rooms', async ({
     page,
     chatPage,
     browser,
@@ -18,12 +45,12 @@ test.describe('Room auto-join', () => {
 
     // User B: Create account and open the server
     await withServerUser(browser!, serverURL, async ({ page: page2, chatPage: chatPage2 }) => {
-      // Verify User B sees both default auto-join rooms in the sidebar
+      // Verify User B sees both seeded rooms in the sidebar
       // "general" should be visible (auto-joined)
       const generalRoom = chatPage2.getRoomLink('general');
       await expect(generalRoom).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
 
-      // "announcements" should be visible (auto-joined)
+      // "announcements" should be visible through Universal membership
       const announcementsRoom = chatPage2.getRoomLink('announcements');
       await expect(announcementsRoom).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
 

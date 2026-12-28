@@ -216,7 +216,7 @@ provide all domain labels and cell content with snippets.
             class="bg-background p-0 text-start font-normal"
           >
             <div
-              class="sticky start-0 box-border px-3 pt-3 pb-1 break-words whitespace-normal [&_*]:break-words [&_*]:whitespace-normal"
+              class="sticky start-0 box-border px-4 pt-3 pb-1 break-words whitespace-normal [&_*]:break-words [&_*]:whitespace-normal"
               style:width={`${availableWidth}px`}
             >
               {@render rowHeader(row, rowActive)}

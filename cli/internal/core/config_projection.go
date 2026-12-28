@@ -16,6 +16,8 @@ type ConfigProjection struct {
 	events.MemoryProjection
 	server serverConfigState
 	users  map[string]*userConfigState
+	// deletedUsers has the ID of every deleted account.
+	deletedUsers map[string]struct{}
 }
 
 type serverConfigState struct {
@@ -49,7 +51,7 @@ type userConfigState struct {
 }
 
 func NewConfigProjection() *ConfigProjection {
-	return &ConfigProjection{server: serverConfigState{neighbors: make(map[string]Neighbor)}, users: make(map[string]*userConfigState)}
+	return &ConfigProjection{server: serverConfigState{neighbors: make(map[string]Neighbor)}, users: make(map[string]*userConfigState), deletedUsers: make(map[string]struct{})}
 }
 
 func (p *ConfigProjection) Subjects() []string {
@@ -200,11 +202,20 @@ func (p *ConfigProjection) applyLocked(event *evtv1.Event) {
 		p.applyLegacyUserPreferencesLocked(e.UserServerPreferencesChanged)
 	case *evtv1.Event_UserAccountDeleted:
 		p.server.emojis.detach(e.UserAccountDeleted.GetUserId())
-		delete(p.users, e.UserAccountDeleted.GetUserId())
+		if userID := e.UserAccountDeleted.GetUserId(); userID != "" {
+			delete(p.users, userID)
+			p.deletedUsers[userID] = struct{}{}
+		}
 	}
 }
 
+// ensureUserLocked returns the settings row that an event changes. For a
+// deleted account it returns a row that the projection does not keep: settings
+// use another OCC position than account deletion, so they can commit after it.
 func (p *ConfigProjection) ensureUserLocked(userID string) *userConfigState {
+	if _, deleted := p.deletedUsers[userID]; deleted {
+		return &userConfigState{}
+	}
 	if p.users == nil {
 		p.users = make(map[string]*userConfigState)
 	}

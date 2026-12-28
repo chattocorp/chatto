@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -39,6 +40,24 @@ func (s tailOutage) GetLastMsgForSubject(ctx context.Context, subject string) (*
 		return nil, err
 	}
 	return s.Stream.GetLastMsgForSubject(ctx, subject)
+}
+
+// retryLog counts the retry warnings of a running service.
+type retryLog struct {
+	mu   sync.Mutex
+	text strings.Builder
+}
+
+func (l *retryLog) Write(record []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.text.Write(record)
+}
+
+func (l *retryLog) retries() int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return strings.Count(l.text.String(), "OIDC signing-key reconciliation failed; retrying")
 }
 
 // answerOutage stores the event, then loses the answer.
@@ -119,7 +138,7 @@ func TestRunContinuesRotationAfterNATSTimeouts(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			var logs strings.Builder
+			var logs retryLog
 			var elapsed atomic.Int64
 			start := time.Now()
 			service := NewService(publisher, handle, keyvault.New(keys), "https://auth.example", 24*time.Hour,
@@ -138,7 +157,9 @@ func TestRunContinuesRotationAfterNATSTimeouts(t *testing.T) {
 			runDone := make(chan error, 1)
 			go func() { runDone <- service.Run(runContext) }()
 			for {
-				if state, _ := service.State(); state.HasPrepared {
+				// The projection can show the event before Run logs its lost
+				// answer, and Run does not log an error after cancellation.
+				if state, _ := service.State(); state.HasPrepared && logs.retries() >= timeouts {
 					break
 				}
 				select {
@@ -156,8 +177,8 @@ func TestRunContinuesRotationAfterNATSTimeouts(t *testing.T) {
 			if err := <-runDone; err != nil {
 				t.Fatalf("Run after cancellation = %v", err)
 			}
-			if got := strings.Count(logs.String(), "OIDC signing-key reconciliation failed; retrying"); got != timeouts {
-				t.Fatalf("logged %d retries, want %d:\n%s", got, timeouts, logs.String())
+			if got := logs.retries(); got != timeouts {
+				t.Fatalf("logged %d retries, want %d:\n%s", got, timeouts, logs.text.String())
 			}
 		})
 	}

@@ -168,7 +168,10 @@ describe('Room invitation welcome screen', () => {
       .toBeVisible();
     await page.getByRole('button', { name: 'Decline', exact: true }).click();
     expect(invitations.declineRoomInvitation).not.toHaveBeenCalled();
-    await page.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Decline invitation', exact: true })
+      .click();
     await vi.waitFor(() => expect(invitations.declineRoomInvitation).toHaveBeenCalledOnce());
     expect(receivedRequest(invitations.declineRoomInvitation)).toMatchObject({
       invitationId: 'invite-1'
@@ -183,10 +186,15 @@ describe('Room invitation welcome screen', () => {
     render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
     await page.getByRole('button', { name: 'Decline', exact: true }).click();
     expect(invitations.declineRoomInvitation).not.toHaveBeenCalled();
-    await page.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Decline invitation', exact: true })
+      .click();
     await expect.element(page.getByRole('alert')).toBeVisible();
     await expect
-      .element(page.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }))
+      .element(
+        page.getByRole('dialog').getByRole('button', { name: 'Decline invitation', exact: true })
+      )
       .toBeEnabled();
     expect(goto).not.toHaveBeenCalled();
   });
@@ -208,7 +216,10 @@ describe('Room invitation welcome screen', () => {
     render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
     await page.getByRole('button', { name: 'Decline', exact: true }).click();
     expect(invitations.declineRoomInvitation).not.toHaveBeenCalled();
-    await page.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Decline invitation', exact: true })
+      .click();
     await vi.waitFor(() => expect(invitations.declineRoomInvitation).toHaveBeenCalledOnce());
     scope.current = false;
     finish();

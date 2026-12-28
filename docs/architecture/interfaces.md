@@ -28,10 +28,14 @@ the services mounted by `Handlers()`
 
 System API keys use the same listener. The [system key policy](../../cli/internal/http_server/system_keys.go)
 requires a configured verifier, client CIDR and an exact procedure match before
-dispatch. [FDR-072](../fdr/FDR-072-system-api-keys.md) lists the supported operations.
+dispatch. [FDR-073](../fdr/FDR-073-system-api-keys.md) lists the supported operations.
 Anonymous services and reflection reject these credentials. The public administration and import services use the same domain models as the CLI.
 The CLI uses this listener. Only builds with `bootstrap` or `test_endpoints`
 mount `chatto.development.v1.DevelopmentSeedService` for system keys.
+
+The separate [Operator API](../fdr/FDR-028-operator-api-and-cli.md) is deprecated
+until removal in 0.8.0. Only its private Unix socket mounts `OperatorHandlers()`.
+It is disabled by default. The legacy CLI uses that socket exclusively.
 
 ## HTTP routes
 

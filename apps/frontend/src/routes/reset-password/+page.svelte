@@ -52,9 +52,8 @@
 
 <AuthLayout title={m('auth.reset_password.title')}>
   {#if !token}
-    <Hint tone="danger">
-      <p class="mb-2 font-medium">{m('auth.reset_password.invalid_title')}</p>
-      <p class="text-sm">{m('auth.reset_password.invalid_text')}</p>
+    <Hint tone="danger" title={m('auth.reset_password.invalid_title')}>
+      {m('auth.reset_password.invalid_text')}
     </Hint>
 
     <p class="mt-6 text-center">

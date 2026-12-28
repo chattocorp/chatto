@@ -24,7 +24,6 @@
 
   const scope = useServerScope();
   const info = $derived(scope.store.serverInfo);
-  const title = $derived(m('room.create.conversation_title'));
   let selected = $state<RoomMemberCandidate[]>([]);
   const people = $derived([
     ...(dmPartner ? [dmPartner] : []),
@@ -42,7 +41,7 @@
 
 <RoomCreationForm
   bind:visible
-  {title}
+  title={m('room.create.conversation_title')}
   submitLabel={m('room.create.start_conversation')}
   submitIcon="iconify icon-[uil--user-plus]"
   room={{ name: '', private: true }}
@@ -54,12 +53,6 @@
     onroomcreated?.(id);
   }}
 >
-  {#snippet titleContent()}
-    <span class="flex items-center gap-2 text-lg sm:text-xl">
-      <span class="iconify icon-[ph--users-three] size-6 shrink-0" aria-hidden="true"></span>
-      <bdi>{title}</bdi>
-    </span>
-  {/snippet}
   {#snippet children(loading)}
     <RoomInvitees
       id="create-room-people"

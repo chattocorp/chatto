@@ -21,6 +21,7 @@
     "zoom": "縮放",
     "sample": "你好！",
     "remove": "刪除 :{name}:？",
+    "delete": "刪除表情符號",
     "wait": "請在 {seconds} 秒後重試"
   }
 }

@@ -21,6 +21,7 @@
     "zoom": "Přiblížení",
     "sample": "Ahoj!",
     "remove": "Smazat :{name}:?",
+    "delete": "Smazat emoji",
     "wait": "Zkuste to za {seconds} s"
   }
 }

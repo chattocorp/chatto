@@ -10,14 +10,14 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
-var configSnapshotContractID = snapshotContractID("v3", &projectionv1.ConfigProjectionSnapshot{})
+var configSnapshotContractID = snapshotContractID("v4", &projectionv1.ConfigProjectionSnapshot{})
 
 func (*ConfigProjection) SnapshotContractID() string { return configSnapshotContractID }
 
 func (p *ConfigProjection) Snapshot() ([]byte, error) {
 	p.RLock()
 	defer p.RUnlock()
-	snapshot := &projectionv1.ConfigProjectionSnapshot{RegistrationAdmission: p.server.registrationAdmission, ServerName: p.server.serverName, Description: p.server.description, WelcomeMessage: p.server.welcomeMessage, Motd: p.server.motd, Logo: cloneAssetRecord(p.server.logo), Banner: cloneAssetRecord(p.server.banner)}
+	snapshot := &projectionv1.ConfigProjectionSnapshot{RegistrationAdmission: p.server.registrationAdmission, ServerName: p.server.serverName, Description: p.server.description, WelcomeMessage: p.server.welcomeMessage, Motd: p.server.motd, Logo: cloneAssetRecord(p.server.logo), Banner: cloneAssetRecord(p.server.banner), DeletedUserIds: sortedMapKeys(p.deletedUsers)}
 	for _, id := range p.server.emojis.ids {
 		snapshot.CustomEmojis = append(snapshot.CustomEmojis, p.server.emojis.rows[id])
 	}
@@ -88,6 +88,11 @@ func (p *ConfigProjection) Restore(data []byte) error {
 		}
 		server.neighbors[row.GetId()] = Neighbor{ID: row.GetId(), Origin: row.GetOrigin(), Revision: row.GetRevision()}
 	}
+	deletedUsers := make(map[string]struct{}, len(snapshot.GetDeletedUserIds()))
+	if err := insertUniqueIDs(deletedUsers, snapshot.GetDeletedUserIds(),
+		"config snapshot has empty deleted user ID", "config snapshot repeats deleted user"); err != nil {
+		return err
+	}
 	users := make(map[string]*userConfigState, len(snapshot.GetUsers()))
 	for _, row := range snapshot.GetUsers() {
 		if row.GetUserId() == "" {
@@ -95,6 +100,9 @@ func (p *ConfigProjection) Restore(data []byte) error {
 		}
 		if _, duplicate := users[row.GetUserId()]; duplicate {
 			return fmt.Errorf("config snapshot repeats user %q", row.GetUserId())
+		}
+		if _, deleted := deletedUsers[row.GetUserId()]; deleted {
+			return fmt.Errorf("config snapshot has settings of deleted user %q", row.GetUserId())
 		}
 		user := &userConfigState{
 			roomGroupModesByGroup: make(map[string]*evtv1.NotificationDeliveryModes),
@@ -129,7 +137,7 @@ func (p *ConfigProjection) Restore(data []byte) error {
 		users[row.GetUserId()] = user
 	}
 	p.Lock()
-	p.server, p.users = server, users
+	p.server, p.users, p.deletedUsers = server, users, deletedUsers
 	p.Unlock()
 	return nil
 }

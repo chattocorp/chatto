@@ -88,7 +88,7 @@ describe('identity-link window page', () => {
 
   it('waits for a confirmation before it starts the link', async () => {
     const screen = open(link);
-    await expect.element(screen.getByRole('heading', { name: 'Link GitHub?' })).toBeVisible();
+    await expect.element(screen.getByRole('heading', { name: 'Link GitHub' })).toBeVisible();
     await expect
       .element(screen.getByRole('button', { name: 'Continue with GitHub' }))
       .toBeEnabled();
@@ -227,7 +227,7 @@ describe('identity-link window page', () => {
     const close = vi.spyOn(window, 'close').mockImplementation(() => {});
     const screen = open(query);
     await expect.element(screen.getByText(message, { exact: false })).toBeVisible();
-    await expect.element(screen.getByRole('heading', { name: 'Link GitHub?' })).toBeVisible();
+    await expect.element(screen.getByRole('heading', { name: 'Link GitHub' })).toBeVisible();
     expect(close).not.toHaveBeenCalled();
     await screen.getByRole('button', { name: 'Try again' }).click();
     expect(mocks.leavePage).toHaveBeenCalledWith(

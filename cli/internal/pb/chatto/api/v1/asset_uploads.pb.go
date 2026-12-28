@@ -80,6 +80,64 @@ func (AssetUploadStatus) EnumDescriptor() ([]byte, []int) {
 	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{0}
 }
 
+// Parameters of an upload that sends the file directly to the storage provider
+// of the server. The file is split into parts of equal size, and the last part
+// contains the remaining bytes. Part n starts at byte (n - 1) * part_size. Send
+// parts in any order, also in parallel. Sending a part again replaces it.
+type DirectAssetUpload struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Size in bytes of each part except the last.
+	PartSize int64 `protobuf:"varint,1,opt,name=part_size,json=partSize,proto3" json:"part_size,omitempty"`
+	// Number of parts. Part numbers start at 1 and end at this value.
+	PartCount     int32 `protobuf:"varint,2,opt,name=part_count,json=partCount,proto3" json:"part_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DirectAssetUpload) Reset() {
+	*x = DirectAssetUpload{}
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DirectAssetUpload) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DirectAssetUpload) ProtoMessage() {}
+
+func (x *DirectAssetUpload) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DirectAssetUpload.ProtoReflect.Descriptor instead.
+func (*DirectAssetUpload) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *DirectAssetUpload) GetPartSize() int64 {
+	if x != nil {
+		return x.PartSize
+	}
+	return 0
+}
+
+func (x *DirectAssetUpload) GetPartCount() int32 {
+	if x != nil {
+		return x.PartCount
+	}
+	return 0
+}
+
 // Current server-side state for one room-scoped attachment upload.
 type AssetUpload struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -89,26 +147,32 @@ type AssetUpload struct {
 	RoomId string `protobuf:"bytes,2,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	// Current upload status.
 	Status AssetUploadStatus `protobuf:"varint,3,opt,name=status,proto3,enum=chatto.api.v1.AssetUploadStatus" json:"status,omitempty"`
-	// Number of bytes committed so far.
+	// Number of bytes committed so far. Always zero for a direct upload.
 	CommittedOffset int64 `protobuf:"varint,4,opt,name=committed_offset,json=committedOffset,proto3" json:"committed_offset,omitempty"`
 	// Total declared file size in bytes.
 	Size int64 `protobuf:"varint,5,opt,name=size,proto3" json:"size,omitempty"`
-	// Maximum accepted chunk size in bytes.
+	// Maximum accepted chunk size in bytes. Zero for a direct upload.
 	MaxChunkSize int32 `protobuf:"varint,6,opt,name=max_chunk_size,json=maxChunkSize,proto3" json:"max_chunk_size,omitempty"`
 	// SHA-256 digest of the complete file, lowercase hexadecimal.
 	Sha256 string `protobuf:"bytes,7,opt,name=sha256,proto3" json:"sha256,omitempty"`
-	// Upload expiry. Each committed chunk extends it while the upload is open.
+	// Upload expiry. While the upload is open, each committed chunk extends it to
+	// 15 minutes from that time. An open direct upload expires 24 hours after its
+	// creation, and nothing extends it.
 	// Clients should create a new upload after this time.
 	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	// Asset ID after completion.
-	AssetId       string `protobuf:"bytes,9,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
+	AssetId string `protobuf:"bytes,9,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
+	// Present if the client must send the file directly to the storage provider.
+	// Absent if the client must send chunks with UploadChunk. The value does not
+	// change during an upload.
+	Direct        *DirectAssetUpload `protobuf:"bytes,10,opt,name=direct,proto3" json:"direct,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AssetUpload) Reset() {
 	*x = AssetUpload{}
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[0]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -120,7 +184,7 @@ func (x *AssetUpload) String() string {
 func (*AssetUpload) ProtoMessage() {}
 
 func (x *AssetUpload) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[0]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -133,7 +197,7 @@ func (x *AssetUpload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssetUpload.ProtoReflect.Descriptor instead.
 func (*AssetUpload) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{0}
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *AssetUpload) GetUploadId() string {
@@ -199,6 +263,13 @@ func (x *AssetUpload) GetAssetId() string {
 	return ""
 }
 
+func (x *AssetUpload) GetDirect() *DirectAssetUpload {
+	if x != nil {
+		return x.Direct
+	}
+	return nil
+}
+
 // Upload on behalf of an existing account. Only system keys may set this.
 type ImportUploadContext struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -212,7 +283,7 @@ type ImportUploadContext struct {
 
 func (x *ImportUploadContext) Reset() {
 	*x = ImportUploadContext{}
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[1]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -224,7 +295,7 @@ func (x *ImportUploadContext) String() string {
 func (*ImportUploadContext) ProtoMessage() {}
 
 func (x *ImportUploadContext) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[1]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -237,7 +308,7 @@ func (x *ImportUploadContext) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportUploadContext.ProtoReflect.Descriptor instead.
 func (*ImportUploadContext) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{1}
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ImportUploadContext) GetAuthorId() string {
@@ -261,21 +332,28 @@ type CreateUploadRequest struct {
 	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	// Original filename supplied by the client.
 	Filename string `protobuf:"bytes,2,opt,name=filename,proto3" json:"filename,omitempty"`
-	// MIME content type. Empty values are treated as application/octet-stream.
+	// Declared MIME type. The completed asset can have a corrected image type
+	// or application/octet-stream for an empty, malformed or mismatched type.
 	ContentType string `protobuf:"bytes,3,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
 	// Required total file size in bytes.
 	Size int64 `protobuf:"varint,4,opt,name=size,proto3" json:"size,omitempty"`
 	// Required SHA-256 digest of the complete file, lowercase hexadecimal.
 	Sha256 string `protobuf:"bytes,5,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	// Permits the server to select a direct upload to its storage provider, which
+	// then receives the client's IP address. The server decides for each upload.
+	// If the client cannot reach the storage provider, cancel the upload and
+	// create a new one without this field.
+	AllowDirectUpload bool `protobuf:"varint,8,opt,name=allow_direct_upload,json=allowDirectUpload,proto3" json:"allow_direct_upload,omitempty"`
 	// Required for a system key. Forbidden for account credentials.
-	ImportContext *ImportUploadContext `protobuf:"bytes,8,opt,name=import_context,json=importContext,proto3" json:"import_context,omitempty"`
+	// System uploads must use chunks and cannot set allow_direct_upload.
+	ImportContext *ImportUploadContext `protobuf:"bytes,9,opt,name=import_context,json=importContext,proto3" json:"import_context,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateUploadRequest) Reset() {
 	*x = CreateUploadRequest{}
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[2]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -287,7 +365,7 @@ func (x *CreateUploadRequest) String() string {
 func (*CreateUploadRequest) ProtoMessage() {}
 
 func (x *CreateUploadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[2]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -300,7 +378,7 @@ func (x *CreateUploadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateUploadRequest.ProtoReflect.Descriptor instead.
 func (*CreateUploadRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{2}
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *CreateUploadRequest) GetRoomId() string {
@@ -338,6 +416,13 @@ func (x *CreateUploadRequest) GetSha256() string {
 	return ""
 }
 
+func (x *CreateUploadRequest) GetAllowDirectUpload() bool {
+	if x != nil {
+		return x.AllowDirectUpload
+	}
+	return false
+}
+
 func (x *CreateUploadRequest) GetImportContext() *ImportUploadContext {
 	if x != nil {
 		return x.ImportContext
@@ -356,7 +441,7 @@ type CreateUploadResponse struct {
 
 func (x *CreateUploadResponse) Reset() {
 	*x = CreateUploadResponse{}
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[3]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -368,7 +453,7 @@ func (x *CreateUploadResponse) String() string {
 func (*CreateUploadResponse) ProtoMessage() {}
 
 func (x *CreateUploadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[3]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -381,7 +466,7 @@ func (x *CreateUploadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateUploadResponse.ProtoReflect.Descriptor instead.
 func (*CreateUploadResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{3}
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CreateUploadResponse) GetUpload() *AssetUpload {
@@ -408,7 +493,7 @@ type UploadChunkRequest struct {
 
 func (x *UploadChunkRequest) Reset() {
 	*x = UploadChunkRequest{}
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[4]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -420,7 +505,7 @@ func (x *UploadChunkRequest) String() string {
 func (*UploadChunkRequest) ProtoMessage() {}
 
 func (x *UploadChunkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[4]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -433,7 +518,7 @@ func (x *UploadChunkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadChunkRequest.ProtoReflect.Descriptor instead.
 func (*UploadChunkRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{4}
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *UploadChunkRequest) GetUploadId() string {
@@ -475,7 +560,7 @@ type UploadChunkResponse struct {
 
 func (x *UploadChunkResponse) Reset() {
 	*x = UploadChunkResponse{}
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[5]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -487,7 +572,7 @@ func (x *UploadChunkResponse) String() string {
 func (*UploadChunkResponse) ProtoMessage() {}
 
 func (x *UploadChunkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[5]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -500,12 +585,189 @@ func (x *UploadChunkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadChunkResponse.ProtoReflect.Descriptor instead.
 func (*UploadChunkResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{5}
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *UploadChunkResponse) GetUpload() *AssetUpload {
 	if x != nil {
 		return x.Upload
+	}
+	return nil
+}
+
+// Request for signed URLs for parts of a direct upload.
+type CreateUploadPartUrlsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required upload session ID.
+	UploadId string `protobuf:"bytes,1,opt,name=upload_id,json=uploadId,proto3" json:"upload_id,omitempty"`
+	// Required part numbers, each from 1 to the part count of the upload.
+	PartNumbers   []int32 `protobuf:"varint,2,rep,packed,name=part_numbers,json=partNumbers,proto3" json:"part_numbers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateUploadPartUrlsRequest) Reset() {
+	*x = CreateUploadPartUrlsRequest{}
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateUploadPartUrlsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateUploadPartUrlsRequest) ProtoMessage() {}
+
+func (x *CreateUploadPartUrlsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateUploadPartUrlsRequest.ProtoReflect.Descriptor instead.
+func (*CreateUploadPartUrlsRequest) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *CreateUploadPartUrlsRequest) GetUploadId() string {
+	if x != nil {
+		return x.UploadId
+	}
+	return ""
+}
+
+func (x *CreateUploadPartUrlsRequest) GetPartNumbers() []int32 {
+	if x != nil {
+		return x.PartNumbers
+	}
+	return nil
+}
+
+// Signed URL that accepts one part of a direct upload.
+type AssetUploadPartUrl struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Part number.
+	PartNumber int32 `protobuf:"varint,1,opt,name=part_number,json=partNumber,proto3" json:"part_number,omitempty"`
+	// URL for one HTTP PUT request with the bytes of the part as its body.
+	// Content-Length must equal size. Do not use chunked transfer encoding, and
+	// do not send an Authorization header or cookies. Any 2xx response means that
+	// the part is stored. Treat the URL as a secret.
+	Url string `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
+	// Exact number of bytes that the URL accepts.
+	Size int64 `protobuf:"varint,3,opt,name=size,proto3" json:"size,omitempty"`
+	// Time after which the storage provider rejects the URL.
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AssetUploadPartUrl) Reset() {
+	*x = AssetUploadPartUrl{}
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AssetUploadPartUrl) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AssetUploadPartUrl) ProtoMessage() {}
+
+func (x *AssetUploadPartUrl) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AssetUploadPartUrl.ProtoReflect.Descriptor instead.
+func (*AssetUploadPartUrl) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *AssetUploadPartUrl) GetPartNumber() int32 {
+	if x != nil {
+		return x.PartNumber
+	}
+	return 0
+}
+
+func (x *AssetUploadPartUrl) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *AssetUploadPartUrl) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *AssetUploadPartUrl) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+// Response containing signed part URLs.
+type CreateUploadPartUrlsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One URL for each requested part, in the order of the request.
+	PartUrls      []*AssetUploadPartUrl `protobuf:"bytes,1,rep,name=part_urls,json=partUrls,proto3" json:"part_urls,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateUploadPartUrlsResponse) Reset() {
+	*x = CreateUploadPartUrlsResponse{}
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateUploadPartUrlsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateUploadPartUrlsResponse) ProtoMessage() {}
+
+func (x *CreateUploadPartUrlsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateUploadPartUrlsResponse.ProtoReflect.Descriptor instead.
+func (*CreateUploadPartUrlsResponse) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *CreateUploadPartUrlsResponse) GetPartUrls() []*AssetUploadPartUrl {
+	if x != nil {
+		return x.PartUrls
 	}
 	return nil
 }
@@ -521,7 +783,7 @@ type GetUploadRequest struct {
 
 func (x *GetUploadRequest) Reset() {
 	*x = GetUploadRequest{}
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[6]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -533,7 +795,7 @@ func (x *GetUploadRequest) String() string {
 func (*GetUploadRequest) ProtoMessage() {}
 
 func (x *GetUploadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[6]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -546,7 +808,7 @@ func (x *GetUploadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUploadRequest.ProtoReflect.Descriptor instead.
 func (*GetUploadRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{6}
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetUploadRequest) GetUploadId() string {
@@ -567,7 +829,7 @@ type GetUploadResponse struct {
 
 func (x *GetUploadResponse) Reset() {
 	*x = GetUploadResponse{}
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[7]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -579,7 +841,7 @@ func (x *GetUploadResponse) String() string {
 func (*GetUploadResponse) ProtoMessage() {}
 
 func (x *GetUploadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[7]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -592,7 +854,7 @@ func (x *GetUploadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUploadResponse.ProtoReflect.Descriptor instead.
 func (*GetUploadResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{7}
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetUploadResponse) GetUpload() *AssetUpload {
@@ -613,7 +875,7 @@ type CompleteUploadRequest struct {
 
 func (x *CompleteUploadRequest) Reset() {
 	*x = CompleteUploadRequest{}
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[8]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -625,7 +887,7 @@ func (x *CompleteUploadRequest) String() string {
 func (*CompleteUploadRequest) ProtoMessage() {}
 
 func (x *CompleteUploadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[8]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -638,7 +900,7 @@ func (x *CompleteUploadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteUploadRequest.ProtoReflect.Descriptor instead.
 func (*CompleteUploadRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{8}
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CompleteUploadRequest) GetUploadId() string {
@@ -661,7 +923,7 @@ type CompleteUploadResponse struct {
 
 func (x *CompleteUploadResponse) Reset() {
 	*x = CompleteUploadResponse{}
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[9]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -673,7 +935,7 @@ func (x *CompleteUploadResponse) String() string {
 func (*CompleteUploadResponse) ProtoMessage() {}
 
 func (x *CompleteUploadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[9]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -686,7 +948,7 @@ func (x *CompleteUploadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteUploadResponse.ProtoReflect.Descriptor instead.
 func (*CompleteUploadResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{9}
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CompleteUploadResponse) GetUpload() *AssetUpload {
@@ -714,7 +976,7 @@ type CancelUploadRequest struct {
 
 func (x *CancelUploadRequest) Reset() {
 	*x = CancelUploadRequest{}
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[10]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -726,7 +988,7 @@ func (x *CancelUploadRequest) String() string {
 func (*CancelUploadRequest) ProtoMessage() {}
 
 func (x *CancelUploadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[10]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -739,7 +1001,7 @@ func (x *CancelUploadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelUploadRequest.ProtoReflect.Descriptor instead.
 func (*CancelUploadRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{10}
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CancelUploadRequest) GetUploadId() string {
@@ -760,7 +1022,7 @@ type CancelUploadResponse struct {
 
 func (x *CancelUploadResponse) Reset() {
 	*x = CancelUploadResponse{}
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[11]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -772,7 +1034,7 @@ func (x *CancelUploadResponse) String() string {
 func (*CancelUploadResponse) ProtoMessage() {}
 
 func (x *CancelUploadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[11]
+	mi := &file_chatto_api_v1_asset_uploads_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -785,7 +1047,7 @@ func (x *CancelUploadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelUploadResponse.ProtoReflect.Descriptor instead.
 func (*CancelUploadResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{11}
+	return file_chatto_api_v1_asset_uploads_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CancelUploadResponse) GetUpload() *AssetUpload {
@@ -799,7 +1061,11 @@ var File_chatto_api_v1_asset_uploads_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_asset_uploads_proto_rawDesc = "" +
 	"\n" +
-	"!chatto/api/v1/asset_uploads.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fchatto/api/v1/attachments.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd0\x02\n" +
+	"!chatto/api/v1/asset_uploads.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fchatto/api/v1/attachments.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"O\n" +
+	"\x11DirectAssetUpload\x12\x1b\n" +
+	"\tpart_size\x18\x01 \x01(\x03R\bpartSize\x12\x1d\n" +
+	"\n" +
+	"part_count\x18\x02 \x01(\x05R\tpartCount\"\x8a\x03\n" +
 	"\vAssetUpload\x12\x1b\n" +
 	"\tupload_id\x18\x01 \x01(\tR\buploadId\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x128\n" +
@@ -810,19 +1076,22 @@ const file_chatto_api_v1_asset_uploads_proto_rawDesc = "" +
 	"\x06sha256\x18\a \x01(\tR\x06sha256\x129\n" +
 	"\n" +
 	"expires_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12\x19\n" +
-	"\basset_id\x18\t \x01(\tR\aassetId\"[\n" +
+	"\basset_id\x18\t \x01(\tR\aassetId\x128\n" +
+	"\x06direct\x18\n" +
+	" \x01(\v2 .chatto.api.v1.DirectAssetUploadR\x06direct\"[\n" +
 	"\x13ImportUploadContext\x12$\n" +
 	"\tauthor_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\bauthorId\x12\x1e\n" +
 	"\n" +
 	"historical\x18\x02 \x01(\bR\n" +
-	"historical\"\xce\x02\n" +
+	"historical\"\xfe\x02\n" +
 	"\x13CreateUploadRequest\x12 \n" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12#\n" +
 	"\bfilename\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\bfilename\x12!\n" +
 	"\fcontent_type\x18\x03 \x01(\tR\vcontentType\x12\x1b\n" +
 	"\x04size\x18\x04 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\x04size\x12-\n" +
-	"\x06sha256\x18\x05 \x01(\tB\x15\xbaH\x12r\x102\x0e^[a-f0-9]{64}$R\x06sha256\x12I\n" +
-	"\x0eimport_context\x18\b \x01(\v2\".chatto.api.v1.ImportUploadContextR\rimportContextJ\x04\b\x06\x10\aJ\x04\b\a\x10\bR\x14thread_root_event_idR\x14also_send_to_channel\"J\n" +
+	"\x06sha256\x18\x05 \x01(\tB\x15\xbaH\x12r\x102\x0e^[a-f0-9]{64}$R\x06sha256\x12.\n" +
+	"\x13allow_direct_upload\x18\b \x01(\bR\x11allowDirectUpload\x12I\n" +
+	"\x0eimport_context\x18\t \x01(\v2\".chatto.api.v1.ImportUploadContextR\rimportContextJ\x04\b\x06\x10\aJ\x04\b\a\x10\bR\x14thread_root_event_idR\x14also_send_to_channel\"J\n" +
 	"\x14CreateUploadResponse\x122\n" +
 	"\x06upload\x18\x01 \x01(\v2\x1a.chatto.api.v1.AssetUploadR\x06upload\"\xb8\x01\n" +
 	"\x12UploadChunkRequest\x12$\n" +
@@ -831,7 +1100,19 @@ const file_chatto_api_v1_asset_uploads_proto_rawDesc = "" +
 	"\acontent\x18\x03 \x01(\fB\a\xbaH\x04z\x02\x10\x01R\acontent\x128\n" +
 	"\fchunk_sha256\x18\x04 \x01(\tB\x15\xbaH\x12r\x102\x0e^[a-f0-9]{64}$R\vchunkSha256\"I\n" +
 	"\x13UploadChunkResponse\x122\n" +
-	"\x06upload\x18\x01 \x01(\v2\x1a.chatto.api.v1.AssetUploadR\x06upload\"8\n" +
+	"\x06upload\x18\x01 \x01(\v2\x1a.chatto.api.v1.AssetUploadR\x06upload\"z\n" +
+	"\x1bCreateUploadPartUrlsRequest\x12$\n" +
+	"\tupload_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\buploadId\x125\n" +
+	"\fpart_numbers\x18\x02 \x03(\x05B\x12\xbaH\x0f\x92\x01\f\b\x01\x10\x10\x18\x01\"\x04\x1a\x02(\x01R\vpartNumbers\"\x96\x01\n" +
+	"\x12AssetUploadPartUrl\x12\x1f\n" +
+	"\vpart_number\x18\x01 \x01(\x05R\n" +
+	"partNumber\x12\x10\n" +
+	"\x03url\x18\x02 \x01(\tR\x03url\x12\x12\n" +
+	"\x04size\x18\x03 \x01(\x03R\x04size\x129\n" +
+	"\n" +
+	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"^\n" +
+	"\x1cCreateUploadPartUrlsResponse\x12>\n" +
+	"\tpart_urls\x18\x01 \x03(\v2!.chatto.api.v1.AssetUploadPartUrlR\bpartUrls\"8\n" +
 	"\x10GetUploadRequest\x12$\n" +
 	"\tupload_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\buploadId\"G\n" +
 	"\x11GetUploadResponse\x122\n" +
@@ -849,10 +1130,11 @@ const file_chatto_api_v1_asset_uploads_proto_rawDesc = "" +
 	"\x1fASSET_UPLOAD_STATUS_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18ASSET_UPLOAD_STATUS_OPEN\x10\x01\x12!\n" +
 	"\x1dASSET_UPLOAD_STATUS_COMPLETED\x10\x02\x12!\n" +
-	"\x1dASSET_UPLOAD_STATUS_CANCELLED\x10\x032\xcb\x03\n" +
+	"\x1dASSET_UPLOAD_STATUS_CANCELLED\x10\x032\xbc\x04\n" +
 	"\x12AssetUploadService\x12W\n" +
 	"\fCreateUpload\x12\".chatto.api.v1.CreateUploadRequest\x1a#.chatto.api.v1.CreateUploadResponse\x12T\n" +
-	"\vUploadChunk\x12!.chatto.api.v1.UploadChunkRequest\x1a\".chatto.api.v1.UploadChunkResponse\x12N\n" +
+	"\vUploadChunk\x12!.chatto.api.v1.UploadChunkRequest\x1a\".chatto.api.v1.UploadChunkResponse\x12o\n" +
+	"\x14CreateUploadPartUrls\x12*.chatto.api.v1.CreateUploadPartUrlsRequest\x1a+.chatto.api.v1.CreateUploadPartUrlsResponse\x12N\n" +
 	"\tGetUpload\x12\x1f.chatto.api.v1.GetUploadRequest\x1a .chatto.api.v1.GetUploadResponse\x12]\n" +
 	"\x0eCompleteUpload\x12$.chatto.api.v1.CompleteUploadRequest\x1a%.chatto.api.v1.CompleteUploadResponse\x12W\n" +
 	"\fCancelUpload\x12\".chatto.api.v1.CancelUploadRequest\x1a#.chatto.api.v1.CancelUploadResponseB\xbe\x01\n" +
@@ -871,49 +1153,58 @@ func file_chatto_api_v1_asset_uploads_proto_rawDescGZIP() []byte {
 }
 
 var file_chatto_api_v1_asset_uploads_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chatto_api_v1_asset_uploads_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_chatto_api_v1_asset_uploads_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_chatto_api_v1_asset_uploads_proto_goTypes = []any{
-	(AssetUploadStatus)(0),         // 0: chatto.api.v1.AssetUploadStatus
-	(*AssetUpload)(nil),            // 1: chatto.api.v1.AssetUpload
-	(*ImportUploadContext)(nil),    // 2: chatto.api.v1.ImportUploadContext
-	(*CreateUploadRequest)(nil),    // 3: chatto.api.v1.CreateUploadRequest
-	(*CreateUploadResponse)(nil),   // 4: chatto.api.v1.CreateUploadResponse
-	(*UploadChunkRequest)(nil),     // 5: chatto.api.v1.UploadChunkRequest
-	(*UploadChunkResponse)(nil),    // 6: chatto.api.v1.UploadChunkResponse
-	(*GetUploadRequest)(nil),       // 7: chatto.api.v1.GetUploadRequest
-	(*GetUploadResponse)(nil),      // 8: chatto.api.v1.GetUploadResponse
-	(*CompleteUploadRequest)(nil),  // 9: chatto.api.v1.CompleteUploadRequest
-	(*CompleteUploadResponse)(nil), // 10: chatto.api.v1.CompleteUploadResponse
-	(*CancelUploadRequest)(nil),    // 11: chatto.api.v1.CancelUploadRequest
-	(*CancelUploadResponse)(nil),   // 12: chatto.api.v1.CancelUploadResponse
-	(*timestamppb.Timestamp)(nil),  // 13: google.protobuf.Timestamp
-	(*Asset)(nil),                  // 14: chatto.api.v1.Asset
+	(AssetUploadStatus)(0),               // 0: chatto.api.v1.AssetUploadStatus
+	(*DirectAssetUpload)(nil),            // 1: chatto.api.v1.DirectAssetUpload
+	(*AssetUpload)(nil),                  // 2: chatto.api.v1.AssetUpload
+	(*ImportUploadContext)(nil),          // 3: chatto.api.v1.ImportUploadContext
+	(*CreateUploadRequest)(nil),          // 4: chatto.api.v1.CreateUploadRequest
+	(*CreateUploadResponse)(nil),         // 5: chatto.api.v1.CreateUploadResponse
+	(*UploadChunkRequest)(nil),           // 6: chatto.api.v1.UploadChunkRequest
+	(*UploadChunkResponse)(nil),          // 7: chatto.api.v1.UploadChunkResponse
+	(*CreateUploadPartUrlsRequest)(nil),  // 8: chatto.api.v1.CreateUploadPartUrlsRequest
+	(*AssetUploadPartUrl)(nil),           // 9: chatto.api.v1.AssetUploadPartUrl
+	(*CreateUploadPartUrlsResponse)(nil), // 10: chatto.api.v1.CreateUploadPartUrlsResponse
+	(*GetUploadRequest)(nil),             // 11: chatto.api.v1.GetUploadRequest
+	(*GetUploadResponse)(nil),            // 12: chatto.api.v1.GetUploadResponse
+	(*CompleteUploadRequest)(nil),        // 13: chatto.api.v1.CompleteUploadRequest
+	(*CompleteUploadResponse)(nil),       // 14: chatto.api.v1.CompleteUploadResponse
+	(*CancelUploadRequest)(nil),          // 15: chatto.api.v1.CancelUploadRequest
+	(*CancelUploadResponse)(nil),         // 16: chatto.api.v1.CancelUploadResponse
+	(*timestamppb.Timestamp)(nil),        // 17: google.protobuf.Timestamp
+	(*Asset)(nil),                        // 18: chatto.api.v1.Asset
 }
 var file_chatto_api_v1_asset_uploads_proto_depIdxs = []int32{
 	0,  // 0: chatto.api.v1.AssetUpload.status:type_name -> chatto.api.v1.AssetUploadStatus
-	13, // 1: chatto.api.v1.AssetUpload.expires_at:type_name -> google.protobuf.Timestamp
-	2,  // 2: chatto.api.v1.CreateUploadRequest.import_context:type_name -> chatto.api.v1.ImportUploadContext
-	1,  // 3: chatto.api.v1.CreateUploadResponse.upload:type_name -> chatto.api.v1.AssetUpload
-	1,  // 4: chatto.api.v1.UploadChunkResponse.upload:type_name -> chatto.api.v1.AssetUpload
-	1,  // 5: chatto.api.v1.GetUploadResponse.upload:type_name -> chatto.api.v1.AssetUpload
-	1,  // 6: chatto.api.v1.CompleteUploadResponse.upload:type_name -> chatto.api.v1.AssetUpload
-	14, // 7: chatto.api.v1.CompleteUploadResponse.asset:type_name -> chatto.api.v1.Asset
-	1,  // 8: chatto.api.v1.CancelUploadResponse.upload:type_name -> chatto.api.v1.AssetUpload
-	3,  // 9: chatto.api.v1.AssetUploadService.CreateUpload:input_type -> chatto.api.v1.CreateUploadRequest
-	5,  // 10: chatto.api.v1.AssetUploadService.UploadChunk:input_type -> chatto.api.v1.UploadChunkRequest
-	7,  // 11: chatto.api.v1.AssetUploadService.GetUpload:input_type -> chatto.api.v1.GetUploadRequest
-	9,  // 12: chatto.api.v1.AssetUploadService.CompleteUpload:input_type -> chatto.api.v1.CompleteUploadRequest
-	11, // 13: chatto.api.v1.AssetUploadService.CancelUpload:input_type -> chatto.api.v1.CancelUploadRequest
-	4,  // 14: chatto.api.v1.AssetUploadService.CreateUpload:output_type -> chatto.api.v1.CreateUploadResponse
-	6,  // 15: chatto.api.v1.AssetUploadService.UploadChunk:output_type -> chatto.api.v1.UploadChunkResponse
-	8,  // 16: chatto.api.v1.AssetUploadService.GetUpload:output_type -> chatto.api.v1.GetUploadResponse
-	10, // 17: chatto.api.v1.AssetUploadService.CompleteUpload:output_type -> chatto.api.v1.CompleteUploadResponse
-	12, // 18: chatto.api.v1.AssetUploadService.CancelUpload:output_type -> chatto.api.v1.CancelUploadResponse
-	14, // [14:19] is the sub-list for method output_type
-	9,  // [9:14] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	17, // 1: chatto.api.v1.AssetUpload.expires_at:type_name -> google.protobuf.Timestamp
+	1,  // 2: chatto.api.v1.AssetUpload.direct:type_name -> chatto.api.v1.DirectAssetUpload
+	3,  // 3: chatto.api.v1.CreateUploadRequest.import_context:type_name -> chatto.api.v1.ImportUploadContext
+	2,  // 4: chatto.api.v1.CreateUploadResponse.upload:type_name -> chatto.api.v1.AssetUpload
+	2,  // 5: chatto.api.v1.UploadChunkResponse.upload:type_name -> chatto.api.v1.AssetUpload
+	17, // 6: chatto.api.v1.AssetUploadPartUrl.expires_at:type_name -> google.protobuf.Timestamp
+	9,  // 7: chatto.api.v1.CreateUploadPartUrlsResponse.part_urls:type_name -> chatto.api.v1.AssetUploadPartUrl
+	2,  // 8: chatto.api.v1.GetUploadResponse.upload:type_name -> chatto.api.v1.AssetUpload
+	2,  // 9: chatto.api.v1.CompleteUploadResponse.upload:type_name -> chatto.api.v1.AssetUpload
+	18, // 10: chatto.api.v1.CompleteUploadResponse.asset:type_name -> chatto.api.v1.Asset
+	2,  // 11: chatto.api.v1.CancelUploadResponse.upload:type_name -> chatto.api.v1.AssetUpload
+	4,  // 12: chatto.api.v1.AssetUploadService.CreateUpload:input_type -> chatto.api.v1.CreateUploadRequest
+	6,  // 13: chatto.api.v1.AssetUploadService.UploadChunk:input_type -> chatto.api.v1.UploadChunkRequest
+	8,  // 14: chatto.api.v1.AssetUploadService.CreateUploadPartUrls:input_type -> chatto.api.v1.CreateUploadPartUrlsRequest
+	11, // 15: chatto.api.v1.AssetUploadService.GetUpload:input_type -> chatto.api.v1.GetUploadRequest
+	13, // 16: chatto.api.v1.AssetUploadService.CompleteUpload:input_type -> chatto.api.v1.CompleteUploadRequest
+	15, // 17: chatto.api.v1.AssetUploadService.CancelUpload:input_type -> chatto.api.v1.CancelUploadRequest
+	5,  // 18: chatto.api.v1.AssetUploadService.CreateUpload:output_type -> chatto.api.v1.CreateUploadResponse
+	7,  // 19: chatto.api.v1.AssetUploadService.UploadChunk:output_type -> chatto.api.v1.UploadChunkResponse
+	10, // 20: chatto.api.v1.AssetUploadService.CreateUploadPartUrls:output_type -> chatto.api.v1.CreateUploadPartUrlsResponse
+	12, // 21: chatto.api.v1.AssetUploadService.GetUpload:output_type -> chatto.api.v1.GetUploadResponse
+	14, // 22: chatto.api.v1.AssetUploadService.CompleteUpload:output_type -> chatto.api.v1.CompleteUploadResponse
+	16, // 23: chatto.api.v1.AssetUploadService.CancelUpload:output_type -> chatto.api.v1.CancelUploadResponse
+	18, // [18:24] is the sub-list for method output_type
+	12, // [12:18] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_chatto_api_v1_asset_uploads_proto_init() }
@@ -928,7 +1219,7 @@ func file_chatto_api_v1_asset_uploads_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_api_v1_asset_uploads_proto_rawDesc), len(file_chatto_api_v1_asset_uploads_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   12,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -6,7 +6,7 @@
 > replaces the stored Badge marker. Badge attention is computed from the
 > Server Content View and the read boundary when it is read. The materializer no longer writes Badge state.
 
-**Updated:** 2026-12-23
+**Updated:** 2026-12-25
 
 ## Context
 
@@ -305,12 +305,12 @@ emit a synthetic event: every read prunes expired state, and a projection timer
 accelerates realtime convergence. Dismissal cleanup retries retain their
 content-free signal coordinate through this entire grace period.
 
-### Push delivery consumes the signal log directly
+### Push delivery starts from the signal log
 
-There is no notification work-queue stream. The
-`chatto-notification-alert-delivery-v1` durable pull consumer filters
-`notifications.signalled` directly and runs through `events.DurableWorker`.
-It waits for the notification projection through the delivered stream
+The `chatto-notification-alert-delivery-v1` durable pull consumer filters
+`notifications.signalled` and queues a `notification_alert` job
+([ADR-123](ADR-123-durable-background-jobs.md)).
+The job waits for the notification projection through the delivered stream
 sequence, reloads current occurrence state, and revalidates policy, visibility,
 exact reaction/target existence, DND, and push subscription ownership.
 
@@ -323,6 +323,13 @@ before acknowledging. A notification already made terminal by read, removal,
 or expiry needs no additional alert-resolution fact; redelivery is an ack-only
 no-op. Provider delivery remains at least once: a crash after provider
 acceptance but before the terminal fact commits can duplicate a push.
+
+When no device accepts an alert and some failures need a retry, the worker
+records each HTTP 401 or 403 in `MEMORY_CACHE` for the remaining alert window.
+A retry on any replica can then skip that subscription revision for that
+occurrence. A new save or another occurrence gets a fresh attempt. These
+markers are optional. A cache failure or a restore can cause another request,
+but must never prevent delivery. A 404 or 410 removes only the revision sent.
 
 ### Compatibility
 

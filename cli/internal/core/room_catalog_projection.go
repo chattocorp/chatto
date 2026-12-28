@@ -48,6 +48,7 @@ type roomCatalogEntry struct {
 	threadSlowModeSeconds *uint32
 	threadingMode         evtv1.RoomThreadingMode
 	format                evtv1.RoomFormat
+	defaultRoom           bool
 	showMembershipEvents  bool
 	notice                *readmodel.RoomNotice
 }
@@ -94,6 +95,7 @@ func (p *RoomCatalogProjection) Apply(event *evtv1.Event, seq uint64) error {
 			private:              c.GetPrivate(),
 			threadingMode:        c.GetThreadingMode(),
 			format:               c.GetFormat(),
+			defaultRoom:          c.GetDefaultRoom(),
 			showMembershipEvents: true,
 		}
 	case *evtv1.Event_RoomUpdated:
@@ -133,6 +135,10 @@ func (p *RoomCatalogProjection) Apply(event *evtv1.Event, seq uint64) error {
 	case *evtv1.Event_RoomFormatChanged:
 		if entry := p.rooms[e.RoomFormatChanged.GetRoomId()]; entry != nil {
 			entry.format = e.RoomFormatChanged.GetFormat()
+		}
+	case *evtv1.Event_RoomDefaultChanged:
+		if entry := p.rooms[e.RoomDefaultChanged.GetRoomId()]; entry != nil {
+			entry.defaultRoom = e.RoomDefaultChanged.GetDefaultRoom()
 		}
 	case *evtv1.Event_RoomMembershipEventsVisibilityChanged:
 		if entry := p.rooms[e.RoomMembershipEventsVisibilityChanged.GetRoomId()]; entry != nil {
@@ -190,6 +196,20 @@ func (p *RoomCatalogProjection) AllByKind(kind evtv1.RoomKind) []*readmodel.Room
 		}
 	}
 	return out
+}
+
+// defaultRoomIDs includes dormant settings for the account batch limit.
+func (p *RoomCatalogProjection) defaultRoomIDs(activeOnly bool) []string {
+	p.RLock()
+	defer p.RUnlock()
+	var ids []string
+	for id, room := range p.rooms {
+		if room.defaultRoom && room.kind == evtv1.RoomKind_ROOM_KIND_CHANNEL && !room.private &&
+			(!activeOnly || (!room.universal && !room.archived)) {
+			ids = append(ids, id)
+		}
+	}
+	return ids
 }
 
 // Count returns the number of rooms in the catalog. Useful for
@@ -254,6 +274,7 @@ func entryToRoom(id string, entry *roomCatalogEntry) *readmodel.Room {
 		ThreadSlowModeSeconds: entry.threadSlowModeSeconds,
 		ThreadingMode:         normalizedRoomThreadingMode(entry.kind, entry.threadingMode),
 		Format:                effectiveRoomFormat(entry.kind, entry.format),
+		DefaultRoom:           entry.defaultRoom,
 		ShowMembershipEvents:  entry.showMembershipEvents,
 	}
 	// Callers can change nested timestamps, notice state, and optional values

@@ -271,7 +271,7 @@
 
 <FormDialog
   bind:visible={createVisible}
-  title={m('settings.bots.create_title')}
+  title={m('settings.bots.create')}
   size="sm"
   submitLabel={m('settings.bots.create')}
   submitIcon="iconify icon-[uil--plus]"

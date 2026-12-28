@@ -546,7 +546,7 @@ describe('Bot detail page', () => {
     mocks.goto.mockImplementationOnce(async () => navigate({ type: 'goto', cancel }));
     buttonByText(container, 'Delete').click();
     flushSync();
-    buttonByText(container.querySelector('dialog[open]')!, 'Delete').click();
+    buttonByText(container.querySelector('dialog[open]')!, 'Delete bot').click();
     await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledOnce());
     expect(cancel).not.toHaveBeenCalled();
   });

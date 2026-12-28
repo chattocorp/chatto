@@ -7,7 +7,7 @@ and account identity, room and message reads, posting, and room membership.
 
 ## Overview
 
-**Planned migration (FDR-072).** Socket removal retires the proposed
+**Planned migration (FDR-073).** Socket removal in 0.8.0 retires the proposed
 socket bridge. System keys remain unavailable to MCP.
 
 Chatto's Model Context Protocol (MCP) integration lets an agent host inspect a

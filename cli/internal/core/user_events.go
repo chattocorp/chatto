@@ -18,6 +18,16 @@ func (c *ChattoCore) appendUserEvent(ctx context.Context, userID string, event *
 	return c.appendUserEventWithDecision(ctx, userID, event, filter, nil, check)
 }
 
+// appendUserProfileEvent appends event only if the account still exists at the
+// same user position, so that a deletion that commits first wins.
+func (c *ChattoCore) appendUserProfileEvent(ctx context.Context, userID string, event *evtv1.Event) error {
+	_, err := c.appendUserEvent(ctx, userID, event, "", func() error {
+		_, err := c.GetUser(ctx, userID)
+		return err
+	})
+	return err
+}
+
 func (c *ChattoCore) appendUserEventWithDecision(ctx context.Context, userID string, event *evtv1.Event, filter string, decision *caseDecision, check func() error) (uint64, error) {
 	if filter == "" {
 		filter = evtstream.UserAggregate(userID).AllEventsFilter()

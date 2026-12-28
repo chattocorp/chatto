@@ -5,13 +5,11 @@ Edits the description of one message attachment.
 -->
 <script lang="ts">
   import { errorMessage } from '$lib/utils/errorMessage';
-  import { untrack } from 'svelte';
   import type { EditAttachmentDescriptionModalState } from '$lib/modal';
   import { createMessageAPI } from '@chatto/client/api/messages';
   import { serverConnectionManager, serverRegistry } from '$lib/client';
   import { m } from '$lib/i18n/messages';
-  import { FormDialog } from '$lib/ui';
-  import { TextArea } from '$lib/ui/form';
+  import AttachmentDescriptionDialog from '$lib/components/AttachmentDescriptionDialog.svelte';
 
   let {
     modal,
@@ -21,14 +19,10 @@ Edits the description of one message attachment.
     onclose: () => void;
   } = $props();
 
-  let description = $state(untrack(() => modal.description));
   let loading = $state(false);
   let error = $state<string | null>(null);
-  const descriptionLength = $derived(Array.from(description.trim()).length);
-  const tooLong = $derived(descriptionLength > 1000);
 
-  async function save() {
-    if (loading || tooLong) return;
+  async function save(description: string) {
     loading = true;
     error = null;
     try {
@@ -51,21 +45,10 @@ Edits the description of one message attachment.
   }
 </script>
 
-<FormDialog
-  visible
-  title={m('room.attachment.description_title')}
+<AttachmentDescriptionDialog
+  initialDescription={modal.description}
   {loading}
-  disabled={tooLong}
   {error}
-  onsubmit={save}
+  onsave={save}
   {onclose}
->
-  <TextArea
-    id="attachment-description"
-    label={m('room.attachment.description_label')}
-    description={m('room.attachment.description_help')}
-    rows={6}
-    bind:value={description}
-    error={tooLong ? m('room.attachment.description_too_long', { max: 1000 }) : undefined}
-  />
-</FormDialog>
+/>

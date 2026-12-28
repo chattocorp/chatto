@@ -1,9 +1,10 @@
 <!-- @component
 Wraps a user name or avatar in a room system event. When `onOpenUser` is set,
-a click or right-click opens the user context menu, anchored at the wrapped
-content. Without `onOpenUser`, the content renders unchanged.
+a click anchors the user menu and a right-click opens it at the pointer. Without `onOpenUser`, the content renders unchanged.
 -->
 <script lang="ts">
+  import type { OpenMessageUser } from '../messages/messageUserInteractions.svelte';
+  import { userMenuTrigger } from '$lib/components/users/UserMenuState.svelte';
   import type { Snippet } from 'svelte';
   import type { ClassValue } from 'svelte/elements';
   import type { UserAvatarUserView } from '@chatto/client/timeline/users';
@@ -11,30 +12,30 @@ content. Without `onOpenUser`, the content renders unchanged.
   let {
     user,
     onOpenUser,
+    onfocus,
+    onblur,
     class: className,
     children
   }: {
     user: UserAvatarUserView;
-    onOpenUser?: (user: UserAvatarUserView, anchorRect: DOMRect) => void;
+    onOpenUser?: OpenMessageUser;
+    onfocus?: () => void;
+    onblur?: (event: FocusEvent) => void;
     class?: ClassValue;
     children: Snippet;
   } = $props();
 
-  function openUser(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
-    onOpenUser?.(user, event.currentTarget.getBoundingClientRect());
-  }
+  const trigger = userMenuTrigger((placement) => onOpenUser?.(user, placement));
 </script>
 
 {#if onOpenUser}
   <button
     type="button"
     class={['cursor-pointer', className]}
-    onclick={openUser}
-    oncontextmenu={(event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      openUser(event);
-    }}
+    {onfocus}
+    {onblur}
+    onclick={(event) => onOpenUser?.(user, event.currentTarget)}
+    {@attach trigger}
   >
     {@render children()}
   </button>

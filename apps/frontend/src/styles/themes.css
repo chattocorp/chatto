@@ -110,6 +110,13 @@
     )
   );
   --color-surface-selected: var(--color-surface-strong);
+  /* At high contrast, `surface` becomes equal to `background`. Hovered and
+     keyboard-selected rows then need the firmer fill to stay visible. */
+  --color-surface-hover: color-mix(
+    in srgb,
+    var(--color-surface),
+    var(--color-surface-strong) var(--contrast-strong-mix)
+  );
 
   /* Form-field surface — distinct from any container surface so inputs
      never disappear into a dialog or panel. Pure white in light mode

@@ -87,7 +87,28 @@
     },
     "server_info": {
       "title": "Serverinformation",
-      "details": "Serveruppgifter"
+      "details": "Serveruppgifter",
+      "features": "Funktioner",
+      "search_features": "Sök efter funktioner",
+      "client_only": "Endast i klienten",
+      "maturity": "Mognadsgrad",
+      "all_maturities": "Alla mognadsgrader",
+      "hide_client_only": "Dölj funktioner som bara finns i klienten",
+      "since_version": "Från version {version}",
+      "capabilities_count": {
+        "one": "{count} delfunktion",
+        "other": "{count} delfunktioner"
+      },
+      "category": "Kategori",
+      "all_categories": "Alla kategorier",
+      "categories": {
+        "accounts": "Konton",
+        "administration": "Administration",
+        "apps": "Appar",
+        "integrations": "Integrationer",
+        "messaging": "Meddelanden",
+        "notifications": "Aviseringar"
+      }
     },
     "compatibility": {
       "older_frontend": "Din app stöder inte alla funktioner på den här servern",

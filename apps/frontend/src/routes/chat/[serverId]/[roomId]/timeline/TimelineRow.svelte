@@ -1,10 +1,14 @@
 <!-- @component Renders one virtualized timeline item without adding a DOM wrapper. -->
 <script lang="ts">
+  import type { OpenMessageUser } from '../messages/messageUserInteractions.svelte';
+  import { isNetworkError } from '@chatto/client/api/connect';
   import { m } from '$lib/i18n/messages';
+  import { isLoadingOlder } from '$lib/state/room/timelineViewport';
+  import { LoadRetry } from '$lib/ui';
+  import { loadErrorMessage } from '$lib/utils/errorMessage';
   import DaySeparator from '$lib/components/DaySeparator.svelte';
-  import type { MessagesStore, RoomMember } from '$lib/state/room';
+  import type { MessagesStore } from '$lib/state/room';
   import type { TimelineEventView } from '@chatto/client/timeline/timelineEvents';
-  import type { UserAvatarUserView } from '@chatto/client/timeline/users';
   import type { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import type { MessageActionOverlayState } from '../messages/messageActionOverlayState.svelte';
   import type { OpenThreadHandler } from '../thread/threadOpenOptions';
@@ -27,7 +31,8 @@
     messagePlaybackHandler,
     threadingMode,
     isSystemGroupExpanded,
-    setSystemGroupExpanded
+    setSystemGroupExpanded,
+    onRetryOlderPage
   }: {
     grouped: boolean;
     item: VirtualItem | undefined;
@@ -38,11 +43,12 @@
     getOpenThreadHandler: (event: TimelineEventView) => OpenThreadHandler | undefined;
     activeCallId: string | null;
     onOpenCall: (() => void) | undefined;
-    openUserMenu: (user: UserAvatarUserView | RoomMember, anchorRect: DOMRect | null) => void;
+    openUserMenu: OpenMessageUser;
     messagePlaybackHandler: (key: string) => (active: boolean) => void;
     threadingMode: RoomThreadingMode;
     isSystemGroupExpanded: (events: TimelineEventView[]) => boolean;
     setSystemGroupExpanded: (events: TimelineEventView[], expanded: boolean) => void;
+    onRetryOlderPage: () => void;
   } = $props();
 </script>
 
@@ -52,6 +58,13 @@
   <div class="pt-10 pb-2 text-center text-sm text-muted">
     {m(grouped ? 'room.timeline.beginning_room' : 'room.timeline.beginning')}
   </div>
+{:else if item.type === 'older-page-error'}
+  <LoadRetry
+    onretry={onRetryOlderPage}
+    message={loadErrorMessage(messageStore.olderPageError, m('room.timeline.load_failed'))}
+    autoRetry={isNetworkError(messageStore.olderPageError)}
+    retrying={isLoadingOlder(messageStore)}
+  />
 {:else if item.type === 'day-separator'}
   <DaySeparator label={item.label} />
 {:else if item.type === 'unread-separator'}

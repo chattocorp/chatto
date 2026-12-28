@@ -206,7 +206,8 @@ async function settleDirectorySearch(): Promise<void> {
 
 function buttonByText(root: ParentNode, text: string): HTMLButtonElement {
   const button = [...root.querySelectorAll('button')].find(
-    (candidate) => candidate.textContent?.trim() === text
+    (candidate) =>
+      candidate.textContent?.trim() === text || candidate.getAttribute('aria-label') === text
   );
   if (!(button instanceof HTMLButtonElement)) throw new Error(`Button not found: ${text}`);
   return button;
@@ -422,7 +423,7 @@ describe('RoomMembersPanel', () => {
 
     expect(container.textContent).toContain('Membership is automatic in Universal rooms.');
     expect(container.querySelector('#room-member-picker')).toBeNull();
-    expect(container.textContent).not.toContain('Remove member');
+    expect(container.querySelector('button[aria-label="Remove member"]')).toBeNull();
   });
 
   it('keeps archived room membership read-only', async () => {
@@ -434,7 +435,7 @@ describe('RoomMembersPanel', () => {
       'Membership cannot be changed while this room is archived.'
     );
     expect(container.querySelector('#room-member-picker')).toBeNull();
-    expect(container.textContent).not.toContain('Remove member');
+    expect(container.querySelector('button[aria-label="Remove member"]')).toBeNull();
   });
 
   it('keeps identities dormant after room removal until an authorized remount', async () => {

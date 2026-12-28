@@ -199,7 +199,7 @@ func TestRoomModelWaitForDirectoryAndTimeline(t *testing.T) {
 	if _, ok := directory.Catalog.Get("R-both"); !ok {
 		t.Fatal("directory catalog did not catch up")
 	}
-	if got := timeline.RoomEventCount("R-both"); got != 1 {
+	if got := timeline.VisibleRoomEventCount("R-both"); got != 1 {
 		t.Fatalf("timeline room event count = %d, want 1", got)
 	}
 }

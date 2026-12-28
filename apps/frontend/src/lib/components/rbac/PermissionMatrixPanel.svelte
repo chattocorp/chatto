@@ -78,7 +78,7 @@ puts scopes there. The caller owns the data, the column headings and the cells.
 
 <Panel {title} {subtitle} {fillHeight} noPadding>
   {#snippet actions()}
-    <div class="w-80 max-w-full">
+    <div class="w-full md:w-80">
       <ShortcutTextInput
         id="permission-filter"
         testid="permission-filter"

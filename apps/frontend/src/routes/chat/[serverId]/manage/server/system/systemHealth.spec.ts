@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminSystemInfo } from '$lib/api/adminDiagnostics';
 import {
+  pendingWork,
   highestLimitUsage,
   liveKitWebhooksRejected,
   overallHealth,
@@ -122,10 +123,20 @@ function statusOf(snapshot: AdminSystemInfo) {
 }
 
 describe('systemHealthChecks', () => {
+  it('counts only reported queues and distinguishes an empty queue from missing data', () => {
+    const excluded = [worker('inactive'), worker('unavailable')].map((w) => ({
+      ...w,
+      pendingCount: '12'
+    }));
+    expect(pendingWork(excluded)).toBeNull();
+    expect(pendingWork([...excluded, { ...worker('healthy'), pendingCount: '0' }])).toBe(0n);
+    expect(pendingWork([...excluded, { ...worker('working'), pendingCount: '9' }])).toBe(9n);
+  });
+
   it('reports a healthy snapshot as ok', () => {
     const checks = systemHealthChecks(info());
 
-    expect(checks.map((check) => check.status)).toEqual(['ok', 'ok', 'ok', 'ok', 'ok']);
+    expect(checks.map((check) => check.status)).toEqual(['ok', 'ok', 'ok', 'ok']);
     expect(overallHealth(checks)).toBe('ok');
     expect(checks.find((check) => check.id === 'workers')?.detail).toEqual({
       kind: 'workers_running',
@@ -172,7 +183,7 @@ describe('systemHealthChecks', () => {
     expect(statusOf(failedAndStalled).projections).toBe('critical');
   });
 
-  it('keeps projection lag and consumer backlog as details of an ok status', () => {
+  it('does not raise an alert for projection lag or a transient consumer backlog', () => {
     const snapshot = info({
       projections: [projection({ lag: 4 }), projection({ key: 'users', started: false })],
       nats: { ...info().nats, totalConsumerPending: 3, totalAckPending: 2 }
@@ -183,10 +194,6 @@ describe('systemHealthChecks', () => {
     expect(checks.find((check) => check.id === 'projections')?.detail).toEqual({
       kind: 'projections_catching_up',
       count: 2
-    });
-    expect(checks.find((check) => check.id === 'backlog')?.detail).toEqual({
-      kind: 'backlog_waiting',
-      count: 5
     });
   });
 
@@ -216,7 +223,6 @@ describe('systemHealthChecks', () => {
       broker: 'ok',
       projections: 'unknown',
       workers: 'unknown',
-      backlog: 'unknown',
       storage: 'unknown'
     });
     expect(overallHealth(systemHealthChecks(snapshot))).toBe('ok');

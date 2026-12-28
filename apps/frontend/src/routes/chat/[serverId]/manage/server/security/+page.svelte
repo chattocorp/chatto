@@ -270,7 +270,9 @@
         noPadding
       >
         {#if oauthClientsQuery.error}
-          <div class="p-5"><Hint tone="danger">{errorMessage(oauthClientsQuery.error)}</Hint></div>
+          <div class="panel-section">
+            <Hint tone="danger">{errorMessage(oauthClientsQuery.error)}</Hint>
+          </div>
         {/if}
         {#if oauthClientsQuery.data !== undefined}
           <ul

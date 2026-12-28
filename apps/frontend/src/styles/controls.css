@@ -11,9 +11,14 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-/* Inputs and segmented tracks share a rounded frame. */
+/* Form controls and segmented tracks share a rounded frame. */
 @utility control-frame {
   @apply rounded-xl border border-input-border;
+}
+
+/* Fields and option rows grow when their content wraps. */
+@utility field-frame {
+  @apply min-h-10 control-frame px-3 py-1.5;
 }
 
 /* A padded, quiet track separates mode selection from text entry. */
@@ -21,10 +26,13 @@
   @apply control-frame border-text/10 bg-surface/60;
 }
 
-/* The selected segment contrasts with its track. */
+/* The selected segment contrasts with its track. High contrast makes both fills
+ * equal in light themes, so the segment also gains an edge. */
 @utility segmented-selection {
   @apply rounded-lg;
   background-color: var(--segmented-fill);
+  outline: 1px solid var(--color-contrast-border);
+  outline-offset: -1px;
 }
 
 @utility btn {
@@ -200,7 +208,7 @@
 }
 
 @utility btn-secondary {
-  @apply btn bg-surface-emphasized/60 text-text;
+  @apply btn border-(--color-contrast-border) bg-surface-emphasized/60 text-text;
   @apply hover:bg-surface-emphasized active:bg-surface-strong;
 }
 
@@ -424,8 +432,8 @@
 }
 
 @utility input {
-  @apply min-h-10 w-full control-frame bg-input px-3 py-1.5 text-text;
-  @apply placeholder:text-muted/70;
+  @apply field-frame w-full bg-input text-text;
+  @apply placeholder:text-muted/70 placeholder-shown:text-ellipsis;
   @apply transition-colors duration-100;
   @apply focus:border-action focus:outline-none;
   @apply aria-invalid:border-error;
@@ -529,9 +537,16 @@
 /* Option rows, shared by Checkbox and ChoiceGroup. The components
  * own the indicator shape and any error colours. */
 @utility option-row {
-  @apply flex cursor-pointer items-start gap-2 rounded-lg border border-border p-3 text-start leading-5;
+  @apply field-frame cursor-pointer border-border text-start leading-5;
+  /* Center the row but keep the indicator beside the first line. */
+  @apply grid grid-cols-[auto_1fr] content-center items-start gap-2;
+
   @apply transition-[background-color,border-color] feedback-quick;
-  @apply hover:border-input-border hover:bg-surface;
+  @apply hover:border-input-border hover:bg-surface-hover;
+
+  &:has(.option-description) {
+    @apply py-3;
+  }
 }
 
 @utility option-row-selected {
@@ -544,7 +559,7 @@
 }
 
 @utility option-indicator {
-  @apply grid h-5 w-5 shrink-0 place-items-center border-2 border-muted text-transparent;
+  @apply grid h-5 w-5 place-items-center border-2 border-muted text-transparent;
   @apply transition-[background-color,border-color,color] feedback-quick;
 }
 

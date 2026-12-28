@@ -3,7 +3,6 @@ package core
 import (
 	"fmt"
 
-	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
 )
@@ -31,10 +30,15 @@ func NewRoomDirectoryProjection() *RoomDirectoryProjection {
 }
 
 func (p *RoomDirectoryProjection) Subjects() []string {
-	return []string{evtstream.RoomSubjectFilter()}
+	return p.Bans.Subjects()
 }
 
 func (p *RoomDirectoryProjection) Apply(event *evtv1.Event, seq uint64) error {
+	// Only the suspensions use account deletion. The catalog sequence guards
+	// room name claims and must stay a position in the room history.
+	if event.GetUserAccountDeleted() != nil {
+		return p.Bans.Apply(event, seq)
+	}
 	if err := p.Catalog.Apply(event, seq); err != nil {
 		return err
 	}

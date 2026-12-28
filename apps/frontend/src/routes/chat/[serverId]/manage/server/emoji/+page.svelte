@@ -90,8 +90,8 @@
 {#if replace}<EmojiUploadDialog {replace} onclose={() => (replace = undefined)} />{/if}
 {#if remove}
   <ConfirmDialog
-    title={m('common.delete')}
-    actionLabel={m('common.delete')}
+    title={m('emoji.delete')}
+    actionLabel={m('emoji.delete')}
     actionIcon="iconify icon-[uil--trash-alt]"
     loading={deleting}
     onconfirm={confirmDelete}

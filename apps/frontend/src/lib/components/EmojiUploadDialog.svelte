@@ -153,7 +153,7 @@
     />
   {/if}
   <label
-    class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-border p-4 text-center text-sm focus-within:ring-2 hover:bg-surface"
+    class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-border p-4 text-center text-sm focus-within:ring-2 hover:bg-surface-hover"
     ondragover={(e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -177,7 +177,9 @@
     <span aria-hidden="true" class="iconify icon-[uil--image-upload] text-2xl"></span>{m(
       'emoji.choose'
     )}
-    <span class="text-muted">PNG · JPEG · WebP · GIF · ≤ 2 MiB · ≤ 2048 × 2048 px</span>
+    <span class="text-balance text-muted"
+      >PNG · JPEG · WebP · GIF · ≤&nbsp;2&nbsp;MiB · ≤&nbsp;2048&nbsp;×&nbsp;2048&nbsp;px</span
+    >
   </label>
   {#if photo}
     {@const src = userPreferences.reducedMotion ? photo.still : photo.src}

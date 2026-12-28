@@ -143,7 +143,7 @@ func TestMentionablesSnapshotKeepsLastAppliedLoginSource(t *testing.T) {
 	require.NoError(t, restored.Restore(payload))
 	require.Equal(t, "U1", restored.Availability("First", nil).OwnerID)
 	claim, _ := restored.claims.Get(mentionableOwner{kind: mentionableOwnerUser, id: "U1"})
-	require.Equal(t, "E1", claim.login.GetId())
+	require.Equal(t, "E1", claim.login.eventID)
 }
 
 func mentionableHandles(p *MentionablesProjection) map[mentionableOwner]string {
@@ -228,6 +228,34 @@ func TestMentionablesSnapshotRejectsInvalidSourcesAndKeyFailures(t *testing.T) {
 
 	snapshot := &projectionv1.MentionablesProjectionSnapshot{}
 	require.NoError(t, proto.Unmarshal(payload, snapshot))
+	// A missing key in the store may suppress a valid login. It must not
+	// suppress a structurally invalid source.
+	shredded := NewMentionablesProjection(staticProjectionKeyWrapper{unwrapErr: encryption.ErrKeyNotFound}, staticProjectionDEKStore{})
+	for name, damage := range map[string]func(*projectionv1.MentionableUserLoginSnapshot){
+		"missing user":       func(row *projectionv1.MentionableUserLoginSnapshot) { row.UserId = "" },
+		"missing login":      func(row *projectionv1.MentionableUserLoginSnapshot) { row.Login = nil },
+		"missing event":      func(row *projectionv1.MentionableUserLoginSnapshot) { row.Login.EventId = "" },
+		"wrong event":        func(row *projectionv1.MentionableUserLoginSnapshot) { row.Login.EventType = "user_bio_changed" },
+		"wrong purpose":      func(row *projectionv1.MentionableUserLoginSnapshot) { row.Login.Purpose = "display_name" },
+		"missing ciphertext": func(row *projectionv1.MentionableUserLoginSnapshot) { row.Login.Encrypted = nil },
+		"missing epoch":      func(row *projectionv1.MentionableUserLoginSnapshot) { row.Login.Encrypted.ContentKeyEpoch = 0 },
+	} {
+		t.Run(name, func(t *testing.T) {
+			bad := proto.CloneOf(snapshot)
+			damage(bad.UserLoginSources[0])
+			data, err := proto.Marshal(bad)
+			require.NoError(t, err)
+			require.Error(t, shredded.Restore(data))
+		})
+	}
+	// A different, well-formed event ID fails authentication with an intact key.
+	changed := proto.CloneOf(snapshot)
+	changed.UserLoginSources[0].Login.EventId = "E2"
+	data, err := proto.Marshal(changed)
+	require.NoError(t, err)
+	require.Error(t, p.Restore(data))
+	require.False(t, p.Availability("SecretLogin", nil).Available)
+
 	snapshot.UserLoginSources = append(snapshot.UserLoginSources, snapshot.UserLoginSources[0])
 	repeated, err := proto.Marshal(snapshot)
 	require.NoError(t, err)
@@ -243,6 +271,5 @@ func TestMentionablesSnapshotRejectsInvalidSourcesAndKeyFailures(t *testing.T) {
 	snapshot.Keys = nil
 	invalid, err := proto.Marshal(snapshot)
 	require.NoError(t, err)
-	shredded := NewMentionablesProjection(staticProjectionKeyWrapper{unwrapErr: encryption.ErrKeyNotFound}, staticProjectionDEKStore{})
 	checkRejected(shredded.Restore(invalid))
 }

@@ -153,7 +153,7 @@
               class={[
                 'command-palette-result',
                 item.kind === 'message' ? 'items-start py-2' : '',
-                index === model.selectedIndex ? 'bg-surface text-text-top' : ''
+                index === model.selectedIndex ? 'bg-surface-hover text-text-top' : ''
               ]}
               onclick={() => model.select(item)}
               onpointermove={() => model.selectIndex(index)}

@@ -1,9 +1,12 @@
 package cmd
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -12,6 +15,8 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/runtimeunit"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/nats-io/nats.go"
+	"github.com/stretchr/testify/require"
+	"golang.org/x/sync/errgroup"
 )
 
 type failingRuntimeUnit struct {
@@ -165,5 +170,114 @@ func TestCloseNATSConnectionWaitsForDrainToComplete(t *testing.T) {
 	}
 	if !nc.IsClosed() {
 		t.Fatal("expected NATS connection to be closed after drain")
+	}
+}
+
+// startupCore holds one startup step open until the service fails or the
+// caller requests shutdown.
+type startupCore struct {
+	step    string
+	entered chan struct{}
+	stopped chan struct{}
+	failure error
+	signal  context.CancelFunc
+}
+
+func (c *startupCore) Run(ctx context.Context) error {
+	defer close(c.stopped)
+	select {
+	case <-c.entered:
+		if c.failure != nil {
+			return c.failure
+		}
+		c.signal()
+	case <-ctx.Done():
+	}
+	<-ctx.Done()
+	return fmt.Errorf("stop core: %w", ctx.Err())
+}
+
+func (c *startupCore) wait(ctx context.Context, step string) error {
+	if c.step != step {
+		return nil
+	}
+	close(c.entered)
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func (c *startupCore) WaitForBoot(ctx context.Context) error {
+	return c.wait(ctx, "boot")
+}
+
+func (c *startupCore) SeedDefaultRooms(ctx context.Context) error {
+	return c.wait(ctx, "seed")
+}
+
+func TestRunServerServices(t *testing.T) {
+	failure := errors.New("projector failed")
+	setupErr := errors.New("HTTP setup failed")
+	for _, tc := range []struct {
+		name, step              string
+		coreErr, setupErr, want error
+	}{
+		{"failure before boot", "boot", failure, nil, failure},
+		{"failure during seeding", "seed", failure, nil, failure},
+		{"failure after boot", "serve", failure, nil, failure},
+		{"client canceled", "serve", context.Canceled, nil, context.Canceled},
+		{"wrapped client cancellation", "boot", fmt.Errorf("consumer: %w", context.Canceled), nil, context.Canceled},
+		{"setup failed", "serve", nil, setupErr, setupErr},
+		{"signal during boot", "boot", nil, nil, nil},
+		{"signal after boot", "serve", nil, nil, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+			defer cancel()
+			parent, signal := context.WithCancel(ctx)
+			defer signal()
+			c := &startupCore{
+				step: tc.step, entered: make(chan struct{}), stopped: make(chan struct{}),
+				failure: tc.coreErr, signal: signal,
+			}
+			err := runServerServices(parent, c, func() {}, func(ctx context.Context, g *errgroup.Group) error {
+				if tc.setupErr != nil {
+					// An optional unit can already be running when HTTP setup fails.
+					g.Go(func() error {
+						<-ctx.Done()
+						return ctx.Err()
+					})
+					return tc.setupErr
+				}
+				// HTTP shutdown succeeds. Core returns a wrapped cancellation.
+				_ = c.wait(ctx, "serve")
+				return nil
+			})
+			require.NoError(t, ctx.Err())
+			var logs bytes.Buffer
+			code := serverExitCode(parent, err, log.New(&logs))
+			if tc.want == nil {
+				require.Zero(t, code)
+				require.Empty(t, logs.String())
+			} else {
+				require.ErrorIs(t, err, tc.want)
+				require.Equal(t, 1, code)
+				require.Equal(t, 1, strings.Count(logs.String(), tc.want.Error()))
+			}
+			select {
+			case <-c.stopped:
+			default:
+				t.Fatal("returned before core stopped")
+			}
+		})
+	}
+}
+
+func TestServerExitCodeRedactsConnectionDetails(t *testing.T) {
+	var logs bytes.Buffer
+	err := errors.New("connect nats://example:private@localhost:4222?key=hidden: dial tcp 192.0.2.1:4222: refused")
+	require.Equal(t, 1, serverExitCode(t.Context(), err, log.New(&logs)))
+	require.Contains(t, logs.String(), "refused")
+	for _, value := range []string{"example", "private", "hidden", "192.0.2.1"} {
+		require.NotContains(t, logs.String(), value)
 	}
 }

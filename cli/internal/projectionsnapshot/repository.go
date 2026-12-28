@@ -187,33 +187,12 @@ func NewRepository(blobs BlobStore, opts RepositoryOptions) (*Repository, error)
 func (r *Repository) Backend() string { return r.blobs.Backend() }
 
 func (r *Repository) Save(ctx context.Context, input SaveInput) (LoadedSnapshot, error) {
-	if !validProjectionKey(input.ProjectionKey) || !validContractID(input.ContractID) || input.StreamName == "" {
-		return LoadedSnapshot{}, fmt.Errorf("snapshot projection key, contract id, and stream name are required")
+	if err := r.validateSaveInput(input); err != nil {
+		return LoadedSnapshot{}, err
 	}
-	if input.StreamIdentity == "" {
-		return LoadedSnapshot{}, fmt.Errorf("snapshot stream identity is required")
-	}
-	if len(input.Payload) > r.maxPayloadSize {
-		return LoadedSnapshot{}, fmt.Errorf("snapshot payload exceeds %d bytes", r.maxPayloadSize)
-	}
-	pointer, pointerRevision, err := r.loadPointerAtRevision(ctx, input.ProjectionKey, input.ContractID)
-	switch {
-	case err == nil:
-	case errors.Is(err, ErrSnapshotNotFound):
-		pointer = &projectionv1.ProjectionSnapshotPointer{}
-	case errors.Is(err, errInvalidPointer):
-		r.logWarn("Projection snapshot pointer invalid; replacing it", input.ProjectionKey, "pointer_read", err)
-		pointer = &projectionv1.ProjectionSnapshotPointer{}
-	default:
-		return LoadedSnapshot{}, fmt.Errorf("read snapshot pointer: %w", err)
-	}
-	if pointer == nil {
-		pointer = &projectionv1.ProjectionSnapshotPointer{}
-	}
-	if pointer.GetCurrentGenerationId() != "" &&
-		pointer.GetCurrentStreamIdentity() == input.StreamIdentity &&
-		input.CutoffSequence < pointer.GetCurrentCutoffSequence() {
-		return LoadedSnapshot{}, fmt.Errorf("%w: cutoff %d is older than current cutoff %d", ErrSnapshotRegressed, input.CutoffSequence, pointer.GetCurrentCutoffSequence())
+	pointer, pointerRevision, err := r.pointerForSave(ctx, input.ProjectionKey, input.ContractID, input.StreamIdentity, input.CutoffSequence)
+	if err != nil {
+		return LoadedSnapshot{}, err
 	}
 	if input.RefreshAge > 0 &&
 		pointer.GetCurrentGenerationId() != "" &&
@@ -232,61 +211,17 @@ func (r *Repository) Save(ctx context.Context, input SaveInput) (LoadedSnapshot,
 		}
 	}
 
-	createdAt := r.now().UTC()
-	var generationID [generationIDSize]byte
-	if _, err := io.ReadFull(r.rand, generationID[:]); err != nil {
-		return LoadedSnapshot{}, fmt.Errorf("generate snapshot id: %w", err)
-	}
-	generationIDText := generationIDString(generationID)
-	payloadHash := sha256.Sum256(input.Payload)
-	generation := &projectionv1.ProjectionSnapshotGeneration{
-		GenerationId:    generationIDText,
-		StreamName:      input.StreamName,
-		CutoffSequence:  input.CutoffSequence,
-		ProjectionKey:   input.ProjectionKey,
-		CompatibilityId: input.ContractID,
-		ProducerVersion: r.producerVersion,
-		CreatedAt:       timestamppb.New(createdAt),
-		Payload:         input.Payload,
-		PayloadSize:     uint64(len(input.Payload)),
-		PayloadSha256:   payloadHash[:],
-		StreamIdentity:  input.StreamIdentity,
-	}
-	plain, err := proto.MarshalOptions{Deterministic: true}.Marshal(generation)
-	if err != nil {
-		return LoadedSnapshot{}, fmt.Errorf("marshal snapshot generation: %w", err)
-	}
-	compressed, err := compress(plain)
+	generation, objectKey, err := r.writeUnpublishedGeneration(ctx, input, r.now().UTC())
 	if err != nil {
 		return LoadedSnapshot{}, err
-	}
-	sealed, err := r.codec.seal(generationID, compressed)
-	if err != nil {
-		return LoadedSnapshot{}, fmt.Errorf("encrypt snapshot generation: %w", err)
-	}
-	if len(sealed) > maxEncryptedSize {
-		return LoadedSnapshot{}, fmt.Errorf("encrypted snapshot exceeds %d bytes", maxEncryptedSize)
-	}
-	objectKey := r.generationObjectKey(input.ProjectionKey, input.ContractID, generationIDText)
-	if err := r.blobs.Put(ctx, objectKey, sealed, contentType); err != nil {
-		return LoadedSnapshot{}, fmt.Errorf("write snapshot generation: %w", err)
 	}
 
 	dropped := pointer.GetPreviousGenerationId()
 	droppedContract := pointer.GetPreviousCompatibilityId()
-	pointer.PreviousGenerationId = pointer.GetCurrentGenerationId()
-	pointer.PreviousCutoffSequence = pointer.GetCurrentCutoffSequence()
-	pointer.PreviousStreamIdentity = pointer.GetCurrentStreamIdentity()
-	pointer.PreviousCompatibilityId = pointer.GetCurrentCompatibilityId()
-	pointer.PreviousCreatedAt = pointer.GetCurrentCreatedAt()
-	pointer.CurrentGenerationId = generationIDText
-	pointer.CurrentCutoffSequence = input.CutoffSequence
-	pointer.CurrentStreamIdentity = input.StreamIdentity
-	pointer.CurrentCompatibilityId = input.ContractID
-	pointer.CurrentCreatedAt = timestamppb.New(createdAt)
+	rotatePointer(pointer, input.ContractID, generation)
 	if err := r.savePointer(ctx, input.ProjectionKey, input.ContractID, pointer, pointerRevision); err != nil {
 		if cleanupErr := r.blobs.Delete(ctx, objectKey); cleanupErr != nil && !errors.Is(cleanupErr, ErrBlobNotFound) {
-			r.logWarn("Unpublished projection snapshot cleanup failed", input.ProjectionKey, "publish_rollback", cleanupErr, "generation_id", generationIDText)
+			r.logWarn("Unpublished projection snapshot cleanup failed", input.ProjectionKey, "publish_rollback", cleanupErr, "generation_id", generation.GenerationID)
 		}
 		return LoadedSnapshot{}, fmt.Errorf("publish snapshot pointer: %w", err)
 	}
@@ -295,7 +230,97 @@ func (r *Repository) Save(ctx context.Context, input SaveInput) (LoadedSnapshot,
 			r.logWarn("Projection snapshot cleanup failed", input.ProjectionKey, "cleanup", err)
 		}
 	}
-	return LoadedSnapshot{GenerationID: generationIDText, CutoffSequence: input.CutoffSequence, StreamIdentity: input.StreamIdentity, Payload: input.Payload, CreatedAt: createdAt, ProducerVersion: r.producerVersion}, nil
+	return generation, nil
+}
+
+func (r *Repository) validateSaveInput(input SaveInput) error {
+	if !validProjectionKey(input.ProjectionKey) || !validContractID(input.ContractID) || input.StreamName == "" {
+		return fmt.Errorf("snapshot projection key, contract id, and stream name are required")
+	}
+	if input.StreamIdentity == "" {
+		return fmt.Errorf("snapshot stream identity is required")
+	}
+	if len(input.Payload) > r.maxPayloadSize {
+		return fmt.Errorf("snapshot payload exceeds %d bytes", r.maxPayloadSize)
+	}
+	return nil
+}
+
+// pointerForSave keeps the observed revision even when the pointer is invalid.
+// A concurrent replacement must still cause a publication conflict.
+func (r *Repository) pointerForSave(ctx context.Context, key, contract, identity string, cutoff uint64) (*projectionv1.ProjectionSnapshotPointer, uint64, error) {
+	pointer, pointerRevision, err := r.loadPointerAtRevision(ctx, key, contract)
+	switch {
+	case err == nil:
+	case errors.Is(err, ErrSnapshotNotFound):
+		pointer = &projectionv1.ProjectionSnapshotPointer{}
+	case errors.Is(err, errInvalidPointer):
+		r.logWarn("Projection snapshot pointer invalid; replacing it", key, "pointer_read", err)
+		pointer = &projectionv1.ProjectionSnapshotPointer{}
+	default:
+		return nil, 0, fmt.Errorf("read snapshot pointer: %w", err)
+	}
+	if pointer.GetCurrentGenerationId() != "" &&
+		pointer.GetCurrentStreamIdentity() == identity &&
+		cutoff < pointer.GetCurrentCutoffSequence() {
+		return nil, 0, fmt.Errorf("%w: cutoff %d is older than current cutoff %d", ErrSnapshotRegressed, cutoff, pointer.GetCurrentCutoffSequence())
+	}
+	return pointer, pointerRevision, nil
+}
+
+func rotatePointer(pointer *projectionv1.ProjectionSnapshotPointer, contractID string, generation LoadedSnapshot) {
+	pointer.PreviousGenerationId = pointer.GetCurrentGenerationId()
+	pointer.PreviousCutoffSequence = pointer.GetCurrentCutoffSequence()
+	pointer.PreviousStreamIdentity = pointer.GetCurrentStreamIdentity()
+	pointer.PreviousCompatibilityId = pointer.GetCurrentCompatibilityId()
+	pointer.PreviousCreatedAt = pointer.GetCurrentCreatedAt()
+	pointer.CurrentGenerationId = generation.GenerationID
+	pointer.CurrentCutoffSequence = generation.CutoffSequence
+	pointer.CurrentStreamIdentity = generation.StreamIdentity
+	pointer.CurrentCompatibilityId = contractID
+	pointer.CurrentCreatedAt = timestamppb.New(generation.CreatedAt)
+}
+
+func (r *Repository) writeUnpublishedGeneration(ctx context.Context, input SaveInput, createdAt time.Time) (LoadedSnapshot, string, error) {
+	if err := r.validateSaveInput(input); err != nil {
+		return LoadedSnapshot{}, "", err
+	}
+	var generationID [generationIDSize]byte
+	if _, err := io.ReadFull(r.rand, generationID[:]); err != nil {
+		return LoadedSnapshot{}, "", fmt.Errorf("generate snapshot id: %w", err)
+	}
+	id := generationIDString(generationID)
+	payloadHash := sha256.Sum256(input.Payload)
+	generation := &projectionv1.ProjectionSnapshotGeneration{
+		GenerationId: id, StreamName: input.StreamName, CutoffSequence: input.CutoffSequence,
+		ProjectionKey: input.ProjectionKey, CompatibilityId: input.ContractID,
+		ProducerVersion: r.producerVersion, CreatedAt: timestamppb.New(createdAt),
+		Payload: input.Payload, PayloadSize: uint64(len(input.Payload)), PayloadSha256: payloadHash[:],
+		StreamIdentity: input.StreamIdentity,
+	}
+	plain, err := proto.MarshalOptions{Deterministic: true}.Marshal(generation)
+	if err != nil {
+		return LoadedSnapshot{}, "", fmt.Errorf("marshal snapshot generation: %w", err)
+	}
+	compressed, err := compress(plain)
+	if err != nil {
+		return LoadedSnapshot{}, "", err
+	}
+	sealed, err := r.codec.seal(generationID, compressed)
+	if err != nil {
+		return LoadedSnapshot{}, "", fmt.Errorf("encrypt snapshot generation: %w", err)
+	}
+	if len(sealed) > maxEncryptedSize {
+		return LoadedSnapshot{}, "", fmt.Errorf("encrypted snapshot exceeds %d bytes", maxEncryptedSize)
+	}
+	objectKey := r.generationObjectKey(input.ProjectionKey, input.ContractID, id)
+	if err := r.blobs.Put(ctx, objectKey, sealed, contentType); err != nil {
+		return LoadedSnapshot{}, "", fmt.Errorf("write snapshot generation: %w", err)
+	}
+	return LoadedSnapshot{
+		GenerationID: id, CutoffSequence: input.CutoffSequence, StreamIdentity: input.StreamIdentity,
+		Payload: input.Payload, CreatedAt: createdAt, ProducerVersion: r.producerVersion,
+	}, objectKey, nil
 }
 
 func (r *Repository) Load(ctx context.Context, projectionKey, contractID, streamName, streamIdentity string, maxCutoff uint64) (LoadedSnapshot, error) {

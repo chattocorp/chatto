@@ -197,7 +197,7 @@ describe('job queue list', () => {
     await expect.element(deletes.nth(1)).toBeEnabled();
     await deletes.nth(0).click();
     const dialog = screen.getByRole('dialog');
-    await expect.element(dialog.getByText('Delete this job?')).toBeVisible();
+    await expect.element(dialog.getByRole('heading', { name: 'Delete job' })).toBeVisible();
     await expect
       .element(dialog.getByText('The work of this job is abandoned. You cannot retry it later.'))
       .toBeVisible();

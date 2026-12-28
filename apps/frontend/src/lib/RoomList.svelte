@@ -462,6 +462,10 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     } else if (room.viewerIsMember && activeCallRooms.has(room.id) && wasCallIconClick(event)) {
       event.preventDefault();
       void openAndJoinRoomCall(serverScope, appUi, room.id);
+    } else if (sidebarNav.drawerOpen && room.id === activeRoomId && isPlainClick(event)) {
+      // A completed selection returns to this room. A press can still become a scroll.
+      appUi.closeMobileRoomSidebarPanel();
+      if (appUi.activeRoomSidebarProfileUserId) appUi.closeRoomSidebarProfile('mobile');
     }
   }
 
@@ -611,22 +615,19 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
         /></span
       >
     {:else}
-      <span class="relative flex size-5 shrink-0 items-center justify-center">
-        {#if isJoined || isCallRoom}
-          {@const icon = roomIcon(room)}
-          {@const iconLabel = icon.labelKey ? m(icon.labelKey) : undefined}
-          <span
-            class={['sidebar-icon', icon.className, showUnread ? 'text-text-top' : 'text-muted']}
-            role={iconLabel ? 'img' : undefined}
-            aria-label={iconLabel}
-            title={room.isUniversal && !isCallRoom
-              ? m('room.directory.universal_title')
-              : iconLabel}>{icon.text}</span
-          >
-        {:else}
-          {@render roomAccessIcon(room)}
-        {/if}
-      </span>
+      {#if isJoined || isCallRoom}
+        {@const icon = roomIcon(room)}
+        {@const iconLabel = icon.labelKey ? m(icon.labelKey) : undefined}
+        <span
+          class={['sidebar-icon', icon.className, showUnread ? 'text-text-top' : 'text-muted']}
+          role={iconLabel ? 'img' : undefined}
+          aria-label={iconLabel}
+          title={room.isUniversal && !isCallRoom ? m('room.directory.universal_title') : iconLabel}
+          >{icon.text}</span
+        >
+      {:else}
+        {@render roomAccessIcon(room)}
+      {/if}
       {@const { label, memberNames, suffix } = roomTitle(room)}
       {#if memberNames}
         <span class="flex min-w-0 flex-1 overflow-hidden" title={label}>
@@ -724,12 +725,8 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
         if (!target.valid) event.preventDefault();
       }}
     >
-      <span class="relative flex size-5 shrink-0 items-center justify-center">
-        <span
-          aria-hidden="true"
-          class="iconify sidebar-icon icon-[uil--external-link-alt] text-muted"
-        ></span>
-      </span>
+      <span aria-hidden="true" class="iconify sidebar-icon icon-[uil--external-link-alt] text-muted"
+      ></span>
       <span class="flex-1 truncate">{item.link.label}</span>
     </a>
   {/if}

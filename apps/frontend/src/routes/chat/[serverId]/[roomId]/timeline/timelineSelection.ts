@@ -27,17 +27,20 @@ export function selectionEndpointKeys(
   container: Element
 ): TimelineSelectionKeys | null {
   if (!selection?.anchorNode || !selection.focusNode) return null;
-  const anchor = itemKey(selection.anchorNode, container);
-  const focus = itemKey(selection.focusNode, container);
+  const anchor = timelineItemKey(selection.anchorNode, container);
+  const focus = timelineItemKey(selection.focusNode, container);
   return anchor && focus ? { anchor, focus } : null;
 }
 
-function itemKey(node: Node, container: Element) {
-  if (!container.contains(node)) return null;
+/** Resolve a selection endpoint or focus target within this timeline. */
+export function timelineItemKey(node: EventTarget | null, container: Element): string | null {
+  if (!(node instanceof Node) || !container.contains(node)) return null;
   const element = node instanceof Element ? node : node.parentElement;
-  return element
-    ?.closest(`[${TIMELINE_ITEM_KEY_ATTRIBUTE}]`)
-    ?.getAttribute(TIMELINE_ITEM_KEY_ATTRIBUTE);
+  return (
+    element
+      ?.closest(`[${TIMELINE_ITEM_KEY_ATTRIBUTE}]`)
+      ?.getAttribute(TIMELINE_ITEM_KEY_ATTRIBUTE) ?? null
+  );
 }
 
 /**

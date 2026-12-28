@@ -21,6 +21,7 @@
     "zoom": "Tālummaiņa",
     "sample": "Sveiki!",
     "remove": "Dzēst :{name}:?",
+    "delete": "Dzēst emocijzīmi",
     "wait": "Mēģini vēlreiz pēc {seconds} s"
   }
 }

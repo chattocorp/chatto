@@ -1,10 +1,10 @@
 # Operator API migration inventory
 
 Baseline `63fab2268a`. [ADR-139](../adr/ADR-139-public-api-principals.md) defines the target.
-The public contracts now cover all production rows. The CLI and consumers now use public ConnectRPC. The server no longer mounts the socket or Operator services. The table classifies each change
+The public contracts now cover all production rows. New commands and first-party tools use public ConnectRPC. The optional socket and legacy commands remain available through 0.7.x. The table classifies each change
 against the baseline. The [system key guide](../../apps/docs-website/src/content/docs/guides/operations/security.mdx#system-api-keys)
 lists the enabled procedures.
-The last socket implementation at `8f12cc9fd7` had 29 production operations, one development operation and one retired declaration. Each row below is a separate acceptance test.
+The socket implementation has 29 production operations, one development operation and one retired declaration. Each row below is a separate acceptance test.
 
 Targets use `chatto.admin.v1` unless marked **API** (`chatto.api.v1`).
 Reuse means an existing contract now accepts the system principal.
@@ -14,7 +14,7 @@ access on reused methods. Initially allow only system keys for new administrativ
 commands, sensitive selectors and historical inputs. A user with the owner role
 cannot supply those inputs. Reject them before lookup or mutation.
 
-[System key coverage](../fdr/FDR-072-system-api-keys.md) expands per procedure.
+[System key coverage](../fdr/FDR-073-system-api-keys.md) expands per procedure.
 Before adding moderation methods, preserve the configured key name in the
 redacted moderation audit view. Keep the action and payload redaction rules.
 
@@ -122,4 +122,11 @@ commands have different delivery and attribution rules.
 4. Keep the migration guide current for scripts, containers, development tasks, end-to-end
    fixtures and generated clients. Publish the command and configuration mapping.
    Test a supported upgrade with existing bot keys, data and an interrupted import.
-   Ensure old clients fail clearly and no socket or operator route remains.
+   Verify legacy commands against the private socket and reject Operator routes on TCP.
+
+## Removal in 0.8.0
+
+Remove `cli/internal/legacyoperator`, its command registration, the socket listener,
+Operator handlers, configuration and schemas. Update the catalog, CI checks,
+license coverage and guides. Keep public CLI tests, receipt and upload format
+tests, and the legacy journal locator. Check that no socket or Operator route remains.

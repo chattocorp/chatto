@@ -1,13 +1,16 @@
-# FDR-028: Operator CLI
+# FDR-028: Operator API and CLI
 
-**Status:** Active
+**Status:** Deprecated
 **Last reviewed:** 2026-12-23
 
 ## Overview
 
 The CLI uses public ConnectRPC per [ADR-139](../adr/ADR-139-public-api-principals.md).
 Set `CHATTO_SERVER_URL` and supply `CHATTO_API_KEY` through the environment.
-Commands preserve their output and prompts. The server no longer opens an Operator socket.
+Only the local Operator API and `chatto operator …` commands are deprecated.
+They keep their commands, prompts, output, socket configuration and import
+journal format through 0.7.x. Remove both in 0.8.0. New top-level commands
+use the public API, even when the socket is enabled.
 
 ## Behavior
 
@@ -85,9 +88,18 @@ Commands preserve their output and prompts. The server no longer opens an Operat
 
 ### 1–5. Public transport and migration
 
-**Decision:** ADR-139 supersedes the local configuration, socket, access and deployment decisions. Use the public listener and the key rules in [FDR-072](FDR-072-system-api-keys.md).
-**Why:** One API serves local recovery, remote provisioning and import clients.
-**Tradeoff:** Access to the host alone no longer authenticates a CLI command. Restore the listener and configure a key before recovery. The server ignores retired socket settings and warns at startup. The CLI uses the old path only to identify import journals. It changes the binding after a successful authenticated check and before any write. Validation alone leaves it unchanged.
+**Decision:** Use the public listener and [system keys](FDR-073-system-api-keys.md)
+for new automation. Until 0.8.0, `[operator_api]` can enable a separate Unix
+socket at `/tmp/chatto/operator.sock` or the configured path. The default is off.
+The server requires a private parent directory and socket mode `0600`.
+Socket clients need filesystem access and receive no system key identity.
+
+**Why:** Operators can test remote access before changing local recovery scripts.
+
+**Tradeoff:** Both transports must honor the same import receipts. The public
+CLI changes a legacy journal binding only after an authenticated check, before
+any write. Validation leaves the binding unchanged. A migrated journal cannot
+be resumed through the socket.
 
 ### 6. Development data uses ordinary domain operations
 
@@ -150,7 +162,7 @@ issuer migration still needs explicit subject mappings and a separate design.
 ## Permissions
 
 The current CLI uses the authority of the supplied key. System keys follow
-[FDR-072](FDR-072-system-api-keys.md). Account keys retain account permissions.
+[FDR-073](FDR-073-system-api-keys.md). Account keys retain account permissions.
 In Docker, pass both CLI variables only to the client process.
 
 ## Related

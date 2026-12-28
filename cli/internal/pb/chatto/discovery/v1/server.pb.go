@@ -23,6 +23,67 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Maturity of a product feature in this server release.
+type FeatureMaturity int32
+
+const (
+	// No maturity information. Treat unknown values the same way.
+	FeatureMaturity_FEATURE_MATURITY_UNSPECIFIED FeatureMaturity = 0
+	// Supported for normal use.
+	FeatureMaturity_FEATURE_MATURITY_STABLE FeatureMaturity = 1
+	// Ready for wider testing. Details can still change.
+	FeatureMaturity_FEATURE_MATURITY_BETA FeatureMaturity = 2
+	// Behavior can change substantially between releases.
+	FeatureMaturity_FEATURE_MATURITY_EXPERIMENTAL FeatureMaturity = 3
+	// Still supported but may be removed in a future release.
+	FeatureMaturity_FEATURE_MATURITY_DEPRECATED FeatureMaturity = 4
+)
+
+// Enum value maps for FeatureMaturity.
+var (
+	FeatureMaturity_name = map[int32]string{
+		0: "FEATURE_MATURITY_UNSPECIFIED",
+		1: "FEATURE_MATURITY_STABLE",
+		2: "FEATURE_MATURITY_BETA",
+		3: "FEATURE_MATURITY_EXPERIMENTAL",
+		4: "FEATURE_MATURITY_DEPRECATED",
+	}
+	FeatureMaturity_value = map[string]int32{
+		"FEATURE_MATURITY_UNSPECIFIED":  0,
+		"FEATURE_MATURITY_STABLE":       1,
+		"FEATURE_MATURITY_BETA":         2,
+		"FEATURE_MATURITY_EXPERIMENTAL": 3,
+		"FEATURE_MATURITY_DEPRECATED":   4,
+	}
+)
+
+func (x FeatureMaturity) Enum() *FeatureMaturity {
+	p := new(FeatureMaturity)
+	*p = x
+	return p
+}
+
+func (x FeatureMaturity) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (FeatureMaturity) Descriptor() protoreflect.EnumDescriptor {
+	return file_chatto_discovery_v1_server_proto_enumTypes[0].Descriptor()
+}
+
+func (FeatureMaturity) Type() protoreflect.EnumType {
+	return &file_chatto_discovery_v1_server_proto_enumTypes[0]
+}
+
+func (x FeatureMaturity) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use FeatureMaturity.Descriptor instead.
+func (FeatureMaturity) EnumDescriptor() ([]byte, []int) {
+	return file_chatto_discovery_v1_server_proto_rawDescGZIP(), []int{0}
+}
+
 // Request for public server metadata.
 type GetServerRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -144,7 +205,8 @@ type ListFeaturesRequest struct {
 	// and omitted values, use English.
 	Locale *string `protobuf:"bytes,1,opt,name=locale,proto3,oneof" json:"locale,omitempty"`
 	// Return only features introduced strictly after this Chatto
-	// release. Omit for the complete catalog. Must be a full Semantic Version,
+	// release. Entries without a known version are excluded.
+	// Omit for the complete catalog. Must be a full Semantic Version,
 	// including any prerelease stage; invalid or empty values are INVALID_ARGUMENT.
 	// Third-party clients should omit this filter and use stable feature IDs.
 	IntroducedAfterVersion *string `protobuf:"bytes,2,opt,name=introduced_after_version,json=introducedAfterVersion,proto3,oneof" json:"introduced_after_version,omitempty"`
@@ -196,7 +258,9 @@ func (x *ListFeaturesRequest) GetIntroducedAfterVersion() string {
 	return ""
 }
 
-// Advisory features supported by this server software, in display order.
+// Published products and finer-grained discovery entries for this Chatto
+// release, in display order. Products can include features of other apps.
+// Only use IDs documented for capability checks to infer server support.
 // An empty list means no entries match, not that every feature is supported.
 type ListFeaturesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -244,7 +308,7 @@ func (x *ListFeaturesResponse) GetFeatures() []*ServerFeature {
 }
 
 // A product feature that an older frontend can describe without knowing its
-// implementation. This is upgrade guidance, not permission, configuration,
+// implementation. This is display and upgrade guidance, not permission, configuration,
 // API negotiation, or a minimum version required to connect.
 type ServerFeature struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -254,12 +318,21 @@ type ServerFeature struct {
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// Localised explanation for users. Render as plain text.
 	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	// First Chatto release with support for this feature in the server and
-	// bundled frontend.
+	// First Chatto release with this feature. Empty if unknown.
+	// A product and its individual capabilities can have different versions.
 	// Third-party clients use the ID with their own support policy instead.
 	IntroducedVersion string `protobuf:"bytes,4,opt,name=introduced_version,json=introducedVersion,proto3" json:"introduced_version,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Stage of the product feature this entry belongs to. Older servers omit it.
+	// Never use maturity to infer availability or grant access.
+	Maturity FeatureMaturity `protobuf:"varint,5,opt,name=maturity,proto3,enum=chatto.discovery.v1.FeatureMaturity" json:"maturity,omitempty"`
+	// Stable product ID. Equals id on the product itself. Older servers leave
+	// this empty. A filtered response can omit the corresponding product.
+	ProductId string `protobuf:"bytes,6,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	// True for app-only features that need no dedicated server support.
+	// Older servers omit this field.
+	ClientOnly    *bool `protobuf:"varint,7,opt,name=client_only,json=clientOnly,proto3,oneof" json:"client_only,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ServerFeature) Reset() {
@@ -318,6 +391,27 @@ func (x *ServerFeature) GetIntroducedVersion() string {
 		return x.IntroducedVersion
 	}
 	return ""
+}
+
+func (x *ServerFeature) GetMaturity() FeatureMaturity {
+	if x != nil {
+		return x.Maturity
+	}
+	return FeatureMaturity_FEATURE_MATURITY_UNSPECIFIED
+}
+
+func (x *ServerFeature) GetProductId() string {
+	if x != nil {
+		return x.ProductId
+	}
+	return ""
+}
+
+func (x *ServerFeature) GetClientOnly() bool {
+	if x != nil && x.ClientOnly != nil {
+		return *x.ClientOnly
+	}
+	return false
 }
 
 // Request for the public Neighbor directory.
@@ -592,12 +686,18 @@ const file_chatto_discovery_v1_server_proto_rawDesc = "" +
 	"\a_localeB\x1b\n" +
 	"\x19_introduced_after_version\"V\n" +
 	"\x14ListFeaturesResponse\x12>\n" +
-	"\bfeatures\x18\x01 \x03(\v2\".chatto.discovery.v1.ServerFeatureR\bfeatures\"\x84\x01\n" +
+	"\bfeatures\x18\x01 \x03(\v2\".chatto.discovery.v1.ServerFeatureR\bfeatures\"\x9b\x02\n" +
 	"\rServerFeature\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12-\n" +
-	"\x12introduced_version\x18\x04 \x01(\tR\x11introducedVersion\"\x16\n" +
+	"\x12introduced_version\x18\x04 \x01(\tR\x11introducedVersion\x12@\n" +
+	"\bmaturity\x18\x05 \x01(\x0e2$.chatto.discovery.v1.FeatureMaturityR\bmaturity\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x06 \x01(\tR\tproductId\x12$\n" +
+	"\vclient_only\x18\a \x01(\bH\x00R\n" +
+	"clientOnly\x88\x01\x01B\x0e\n" +
+	"\f_client_only\"\x16\n" +
 	"\x14ListNeighborsRequest\"B\n" +
 	"\x15ListNeighborsResponse\x12\x18\n" +
 	"\aorigins\x18\x01 \x03(\tR\aoriginsJ\x04\b\x02\x10\x03R\tneighbors\" \n" +
@@ -609,7 +709,13 @@ const file_chatto_discovery_v1_server_proto_rawDesc = "" +
 	"\x16recommended_by_origins\x18\x04 \x03(\tR\x14recommendedByOrigins\"\xa3\x01\n" +
 	"\x1fListNeighborhoodServersResponse\x12A\n" +
 	"\aservers\x18\x01 \x03(\v2'.chatto.discovery.v1.NeighborhoodServerR\aservers\x12=\n" +
-	"\frefreshed_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vrefreshedAt2\xdc\x03\n" +
+	"\frefreshed_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vrefreshedAt*\xaf\x01\n" +
+	"\x0fFeatureMaturity\x12 \n" +
+	"\x1cFEATURE_MATURITY_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17FEATURE_MATURITY_STABLE\x10\x01\x12\x19\n" +
+	"\x15FEATURE_MATURITY_BETA\x10\x02\x12!\n" +
+	"\x1dFEATURE_MATURITY_EXPERIMENTAL\x10\x03\x12\x1f\n" +
+	"\x1bFEATURE_MATURITY_DEPRECATED\x10\x042\xdc\x03\n" +
 	"\x16ServerDiscoveryService\x12_\n" +
 	"\tGetServer\x12%.chatto.discovery.v1.GetServerRequest\x1a&.chatto.discovery.v1.GetServerResponse\"\x03\x90\x02\x01\x12h\n" +
 	"\fListFeatures\x12(.chatto.discovery.v1.ListFeaturesRequest\x1a).chatto.discovery.v1.ListFeaturesResponse\"\x03\x90\x02\x01\x12k\n" +
@@ -629,44 +735,47 @@ func file_chatto_discovery_v1_server_proto_rawDescGZIP() []byte {
 	return file_chatto_discovery_v1_server_proto_rawDescData
 }
 
+var file_chatto_discovery_v1_server_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_chatto_discovery_v1_server_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_chatto_discovery_v1_server_proto_goTypes = []any{
-	(*GetServerRequest)(nil),                // 0: chatto.discovery.v1.GetServerRequest
-	(*GetServerResponse)(nil),               // 1: chatto.discovery.v1.GetServerResponse
-	(*ListFeaturesRequest)(nil),             // 2: chatto.discovery.v1.ListFeaturesRequest
-	(*ListFeaturesResponse)(nil),            // 3: chatto.discovery.v1.ListFeaturesResponse
-	(*ServerFeature)(nil),                   // 4: chatto.discovery.v1.ServerFeature
-	(*ListNeighborsRequest)(nil),            // 5: chatto.discovery.v1.ListNeighborsRequest
-	(*ListNeighborsResponse)(nil),           // 6: chatto.discovery.v1.ListNeighborsResponse
-	(*ListNeighborhoodServersRequest)(nil),  // 7: chatto.discovery.v1.ListNeighborhoodServersRequest
-	(*NeighborhoodServer)(nil),              // 8: chatto.discovery.v1.NeighborhoodServer
-	(*ListNeighborhoodServersResponse)(nil), // 9: chatto.discovery.v1.ListNeighborhoodServersResponse
-	(*v1.ServerPublicProfile)(nil),          // 10: chatto.api.v1.ServerPublicProfile
-	(*v1.ServerLogin)(nil),                  // 11: chatto.api.v1.ServerLogin
-	(*v1.CustomEmojiDisplay)(nil),           // 12: chatto.api.v1.CustomEmojiDisplay
-	(*timestamppb.Timestamp)(nil),           // 13: google.protobuf.Timestamp
+	(FeatureMaturity)(0),                    // 0: chatto.discovery.v1.FeatureMaturity
+	(*GetServerRequest)(nil),                // 1: chatto.discovery.v1.GetServerRequest
+	(*GetServerResponse)(nil),               // 2: chatto.discovery.v1.GetServerResponse
+	(*ListFeaturesRequest)(nil),             // 3: chatto.discovery.v1.ListFeaturesRequest
+	(*ListFeaturesResponse)(nil),            // 4: chatto.discovery.v1.ListFeaturesResponse
+	(*ServerFeature)(nil),                   // 5: chatto.discovery.v1.ServerFeature
+	(*ListNeighborsRequest)(nil),            // 6: chatto.discovery.v1.ListNeighborsRequest
+	(*ListNeighborsResponse)(nil),           // 7: chatto.discovery.v1.ListNeighborsResponse
+	(*ListNeighborhoodServersRequest)(nil),  // 8: chatto.discovery.v1.ListNeighborhoodServersRequest
+	(*NeighborhoodServer)(nil),              // 9: chatto.discovery.v1.NeighborhoodServer
+	(*ListNeighborhoodServersResponse)(nil), // 10: chatto.discovery.v1.ListNeighborhoodServersResponse
+	(*v1.ServerPublicProfile)(nil),          // 11: chatto.api.v1.ServerPublicProfile
+	(*v1.ServerLogin)(nil),                  // 12: chatto.api.v1.ServerLogin
+	(*v1.CustomEmojiDisplay)(nil),           // 13: chatto.api.v1.CustomEmojiDisplay
+	(*timestamppb.Timestamp)(nil),           // 14: google.protobuf.Timestamp
 }
 var file_chatto_discovery_v1_server_proto_depIdxs = []int32{
-	10, // 0: chatto.discovery.v1.GetServerResponse.profile:type_name -> chatto.api.v1.ServerPublicProfile
-	11, // 1: chatto.discovery.v1.GetServerResponse.login:type_name -> chatto.api.v1.ServerLogin
-	12, // 2: chatto.discovery.v1.GetServerResponse.custom_emojis:type_name -> chatto.api.v1.CustomEmojiDisplay
-	4,  // 3: chatto.discovery.v1.ListFeaturesResponse.features:type_name -> chatto.discovery.v1.ServerFeature
-	10, // 4: chatto.discovery.v1.NeighborhoodServer.profile:type_name -> chatto.api.v1.ServerPublicProfile
-	8,  // 5: chatto.discovery.v1.ListNeighborhoodServersResponse.servers:type_name -> chatto.discovery.v1.NeighborhoodServer
-	13, // 6: chatto.discovery.v1.ListNeighborhoodServersResponse.refreshed_at:type_name -> google.protobuf.Timestamp
-	0,  // 7: chatto.discovery.v1.ServerDiscoveryService.GetServer:input_type -> chatto.discovery.v1.GetServerRequest
-	2,  // 8: chatto.discovery.v1.ServerDiscoveryService.ListFeatures:input_type -> chatto.discovery.v1.ListFeaturesRequest
-	5,  // 9: chatto.discovery.v1.ServerDiscoveryService.ListNeighbors:input_type -> chatto.discovery.v1.ListNeighborsRequest
-	7,  // 10: chatto.discovery.v1.ServerDiscoveryService.ListNeighborhoodServers:input_type -> chatto.discovery.v1.ListNeighborhoodServersRequest
-	1,  // 11: chatto.discovery.v1.ServerDiscoveryService.GetServer:output_type -> chatto.discovery.v1.GetServerResponse
-	3,  // 12: chatto.discovery.v1.ServerDiscoveryService.ListFeatures:output_type -> chatto.discovery.v1.ListFeaturesResponse
-	6,  // 13: chatto.discovery.v1.ServerDiscoveryService.ListNeighbors:output_type -> chatto.discovery.v1.ListNeighborsResponse
-	9,  // 14: chatto.discovery.v1.ServerDiscoveryService.ListNeighborhoodServers:output_type -> chatto.discovery.v1.ListNeighborhoodServersResponse
-	11, // [11:15] is the sub-list for method output_type
-	7,  // [7:11] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	11, // 0: chatto.discovery.v1.GetServerResponse.profile:type_name -> chatto.api.v1.ServerPublicProfile
+	12, // 1: chatto.discovery.v1.GetServerResponse.login:type_name -> chatto.api.v1.ServerLogin
+	13, // 2: chatto.discovery.v1.GetServerResponse.custom_emojis:type_name -> chatto.api.v1.CustomEmojiDisplay
+	5,  // 3: chatto.discovery.v1.ListFeaturesResponse.features:type_name -> chatto.discovery.v1.ServerFeature
+	0,  // 4: chatto.discovery.v1.ServerFeature.maturity:type_name -> chatto.discovery.v1.FeatureMaturity
+	11, // 5: chatto.discovery.v1.NeighborhoodServer.profile:type_name -> chatto.api.v1.ServerPublicProfile
+	9,  // 6: chatto.discovery.v1.ListNeighborhoodServersResponse.servers:type_name -> chatto.discovery.v1.NeighborhoodServer
+	14, // 7: chatto.discovery.v1.ListNeighborhoodServersResponse.refreshed_at:type_name -> google.protobuf.Timestamp
+	1,  // 8: chatto.discovery.v1.ServerDiscoveryService.GetServer:input_type -> chatto.discovery.v1.GetServerRequest
+	3,  // 9: chatto.discovery.v1.ServerDiscoveryService.ListFeatures:input_type -> chatto.discovery.v1.ListFeaturesRequest
+	6,  // 10: chatto.discovery.v1.ServerDiscoveryService.ListNeighbors:input_type -> chatto.discovery.v1.ListNeighborsRequest
+	8,  // 11: chatto.discovery.v1.ServerDiscoveryService.ListNeighborhoodServers:input_type -> chatto.discovery.v1.ListNeighborhoodServersRequest
+	2,  // 12: chatto.discovery.v1.ServerDiscoveryService.GetServer:output_type -> chatto.discovery.v1.GetServerResponse
+	4,  // 13: chatto.discovery.v1.ServerDiscoveryService.ListFeatures:output_type -> chatto.discovery.v1.ListFeaturesResponse
+	7,  // 14: chatto.discovery.v1.ServerDiscoveryService.ListNeighbors:output_type -> chatto.discovery.v1.ListNeighborsResponse
+	10, // 15: chatto.discovery.v1.ServerDiscoveryService.ListNeighborhoodServers:output_type -> chatto.discovery.v1.ListNeighborhoodServersResponse
+	12, // [12:16] is the sub-list for method output_type
+	8,  // [8:12] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_chatto_discovery_v1_server_proto_init() }
@@ -675,18 +784,20 @@ func file_chatto_discovery_v1_server_proto_init() {
 		return
 	}
 	file_chatto_discovery_v1_server_proto_msgTypes[2].OneofWrappers = []any{}
+	file_chatto_discovery_v1_server_proto_msgTypes[4].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_discovery_v1_server_proto_rawDesc), len(file_chatto_discovery_v1_server_proto_rawDesc)),
-			NumEnums:      0,
+			NumEnums:      1,
 			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_chatto_discovery_v1_server_proto_goTypes,
 		DependencyIndexes: file_chatto_discovery_v1_server_proto_depIdxs,
+		EnumInfos:         file_chatto_discovery_v1_server_proto_enumTypes,
 		MessageInfos:      file_chatto_discovery_v1_server_proto_msgTypes,
 	}.Build()
 	File_chatto_discovery_v1_server_proto = out.File

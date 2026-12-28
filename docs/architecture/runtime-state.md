@@ -76,7 +76,7 @@ Account workflows:
 - `email_otp.{hmac(subject)}.challenge`: JSON, same TTL. Attempt and issue
   counters.
 - `registration_completion.{hmac}`: JSON, 15 minutes.
-- `password_reset.{hmac}`: JSON, 1 hour.
+- `password_reset.{hmac}`: JSON with the verified email event ID on new links, 1 hour.
 - `password_reset_request.{hmac(userId)}`: reservation, 5 minutes.
 - `account_deletion_token.{hmac}`: JSON, 15 minutes.
 - `external_identity_create.{hmac}`: JSON, 15 minutes. Pending account
@@ -95,7 +95,8 @@ Messages, assets, and previews:
 - `message_import.{systemActorId}.{uuid}`: protobuf `MessagePostClaim`,
   30 minutes. Operator historical import claim.
 - `asset_upload.{uploadId}`: JSON, 15 minutes after the last committed chunk
-  while open, 24 hours when complete. Attachment upload session.
+  while open, 24 hours when complete. A direct upload to S3 has a fixed expiry
+  24 hours after its creation while open (ADR-138). Attachment upload session.
 - `link_preview.{urlHash}`: protobuf `CachedLinkPreview`, 24 hours (1 hour
   after a failed fetch).
 - `link_preview_token.{hmac}`: JSON, 30 minutes. Composer link-preview token.
@@ -114,6 +115,7 @@ Keys and other records:
 
 ## MEMORY_CACHE keys
 
+- [`push_rejected.{recipientHmac}.{occurrenceHmac}.{revisionHmac}`](../../cli/internal/core/push.go): empty value, TTL until the alert deadline. HTTP 401 or 403 for one subscription revision.
 - `rate_limit.{bucket}.{hmac}`: 8-byte GCRA timestamp, TTL until the key is
   idle. Shared rate-limit state
   ([`rate_limits.go`](../../cli/internal/core/rate_limits.go), ADR-131).

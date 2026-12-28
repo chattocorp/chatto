@@ -153,17 +153,31 @@ test('search, filter, focus and scroll return with Back and reset on a new visit
   await row.press('Enter');
   await expect(page.getByTestId('room-join-preview')).toBeVisible();
   for (let i = 0; i < 2; i++) {
+    // Sample the first frame with directory rows. Polling only the final
+    // position misses a flash of the unfiltered list at the top.
+    const firstFrame = await page.evaluateHandle(() => {
+      const sample = { top: -1 };
+      function record() {
+        const row = document.querySelector('[data-directory-room]');
+        if (row) sample.top = row.closest('[role=region]')!.scrollTop;
+        else requestAnimationFrame(record);
+      }
+      requestAnimationFrame(record);
+      return sample;
+    });
     await page.goBack();
     await expect(search).toHaveValue(query);
     await expect(filter).toBeChecked();
     await expect(row).toBeFocused();
     await expect.poll(top).toBe(previous);
+    await expect.poll(() => firstFrame.evaluate((sample) => sample.top)).toBe(previous);
     if (!i) {
       await page.goForward();
       await expect(page.getByTestId('room-join-preview')).toBeVisible();
     }
   }
   expect(page.url()).not.toContain('cafe');
+  expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain(query);
   expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain(query);
   await page.reload();
   await expect(search).toHaveValue('');

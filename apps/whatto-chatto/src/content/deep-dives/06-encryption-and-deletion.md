@@ -29,7 +29,9 @@ message text, login, display name, verified email
 
 Both stores are key-value buckets: a JetStream store that keeps the latest value for each key. The log records only that a DEK exists and which KEK wraps it. It never contains key material.
 
-Only the key management service (KMS) of Chatto touches a KEK. It is a small interface with four operations: create a key, wrap a DEK, unwrap a DEK, and shred a key. It names each key by an opaque reference, not by a user ID. The default KMS runs in the server process and keeps the KEKs in `ENCRYPTION_KEYS`.
+Core and standalone search use the same function to select their key providers (ADR-141). Each process runs the built-in key management service (KMS). It keeps KEKs in `ENCRYPTION_KEYS`.
+
+The key wrapper can create a KEK, check that it exists, wrap a DEK, unwrap a DEK, and shred a KEK. It uses an opaque reference for each new KEK. To read messages from before Chatto used DEKs, both processes use a separate interface that returns the original user key.
 
 A shared key for all users would not work. The deletion of one account would then affect the data of all other users (FDR-018).
 
@@ -64,6 +66,8 @@ The request is durable. A background worker reads the request facts from the log
 
 One limit applies when more than one server process runs. Each process keeps the keys that it unwrapped in memory, for 5 minutes at most, so that it does not read the key store for each request. After a process applies the request, its normal key lookup returns no key, even from memory. A process that has not yet applied the request can still use a key from its memory until the 5 minutes end (ADR-007).
 
+The request also starts an account cleanup job immediately. If the process stops before it records the account deletion, the job records it. The job retries unfinished steps, such as removal of channel memberships and avatar files (FDR-018).
+
 Other users see the result live. Their apps get a `UserAccountDeletedEvent` and discard the profile and the loaded message text of that user (FDR-018). The messages become placeholders.
 
 ## Time to review reports
@@ -77,6 +81,8 @@ An open report refers to the exact message version that the member shared (FDR-0
 Attachments are not encrypted with the key of the user. The same is true for files derived from them, such as thumbnails. Key destruction does not affect them. Account deletion records an `AssetDeletedEvent` for each such file and removes the stored bytes explicitly (ADR-007).
 
 The deletion of one message destroys no key. Chatto stores message text in a private body fact, separate from the public fact that a message was posted. A delete appends a public retraction, and a durable job then erases the body from the log (FDR-004).
+
+The reason for a room suspension is not encrypted. Account deletion removes the suspensions of that user from the Moderation page, server memory, and new projection snapshots. The log keeps the original fact with its reason, as part of the moderation history (FDR-018).
 
 Projection snapshots are a cache of derived state on disk. Chatto encrypts them with a key derived from the server secret, not with user keys. For this reason, a snapshot must not contain decrypted personal data or plain message text (ADR-050). Sensitive fields stay encrypted with the user keys inside the snapshot, so crypto-shredding also applies there.
 

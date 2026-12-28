@@ -110,12 +110,16 @@ func TestComponentizedProjectionPreparationFailureIsAtomic(t *testing.T) {
 		ProjectorOptions{},
 	))
 
-	failureSeq, err := projector.applyEvent(typedDecodedEvent[int]{event: 2, id: "event"}, "evt.test.changed", 7)
+	failureSeq, err := projector.applyEvent(t.Context(), typedDecodedEvent[int]{event: 2, id: "event"}, "evt.test.changed", 7)
 	if err == nil {
 		t.Fatal("applyEvent succeeded despite component preparation failure")
 	}
 	if failureSeq != 7 {
 		t.Fatalf("failure sequence = %d, want 7", failureSeq)
+	}
+	// A reader can enter as soon as applyEvent releases the barrier.
+	if readErr := projector.WithReadBarrier(func(uint64) error { return nil }); !errors.Is(readErr, err) {
+		t.Fatalf("read after failed preparation = %v, want failure wrapping %v", readErr, err)
 	}
 	if first.Value() != 0 || second.Value() != 0 {
 		t.Fatalf("component values = (%d, %d), want unchanged", first.Value(), second.Value())
@@ -169,7 +173,7 @@ func TestComponentizedProjectionCommitAndReadShareBarrier(t *testing.T) {
 
 	applied := make(chan error, 1)
 	go func() {
-		_, err := projector.applyEvent(typedDecodedEvent[int]{event: 3, id: "event"}, "evt.test.changed", 11)
+		_, err := projector.applyEvent(t.Context(), typedDecodedEvent[int]{event: 3, id: "event"}, "evt.test.changed", 11)
 		applied <- err
 	}()
 	<-prepared

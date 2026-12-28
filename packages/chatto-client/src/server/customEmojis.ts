@@ -1,3 +1,4 @@
+import { Demand } from './demand.js';
 import {
   CustomEmoji,
   CustomEmojiSelectionAvailability
@@ -30,10 +31,19 @@ export class CustomEmojiStore {
   readonly #deletedNames = new Set<string>();
   #unknownDeletion = false;
 
-  constructor(api: Reads, deletedUser: (id: string) => boolean, regroup: Regroup) {
+  constructor(
+    api: Reads,
+    deletedUser: (id: string) => boolean,
+    regroup: Regroup,
+    private readonly demand = new Demand()
+  ) {
     this.#api = api;
     this.#deletedUser = deletedUser;
     this.#regroup = regroup;
+  }
+  /** Keep the catalogue current until release. A no-op with createClient(). */
+  retain() {
+    return this.demand.retain();
   }
   get status() {
     return this.#status.get();

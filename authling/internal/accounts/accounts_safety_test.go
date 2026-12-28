@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/chattocorp/chatto/authling/internal/config"
@@ -284,5 +285,40 @@ func TestLoginRejectsCredentialChangesDuringVerification(t *testing.T) {
 				t.Fatalf("stale login error = %v", err)
 			}
 		})
+	}
+}
+
+// interruptedKeys times out for the next failures reads.
+type interruptedKeys struct {
+	jetstream.KeyValue
+	failures atomic.Int32
+}
+
+func (k *interruptedKeys) Get(ctx context.Context, key string) (jetstream.KeyValueEntry, error) {
+	if k.failures.Add(-1) >= 0 {
+		return nil, context.DeadlineExceeded
+	}
+	return k.KeyValue.Get(ctx, key)
+}
+
+func TestReplicaContinuesAfterKeyStoreInterruption(t *testing.T) {
+	fixture := newSafetyFixture(t, t.TempDir(), nil)
+	keys := &interruptedKeys{KeyValue: fixture.keys}
+	replica, _, _ := newSafetyReplica(t, fixture.js, fixture.stream, keys)
+	keys.failures.Store(3)
+	const password = "a deliberately uncommon password"
+	account, err := fixture.service.CreateLocal(t.Context(), "interrupted@example.invalid", password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := accountTestContext(t)
+	if err := replica.handle.Projector().WaitForCurrent(ctx); err != nil {
+		t.Fatalf("replica did not continue: %v", err)
+	}
+	if keys.failures.Load() >= 0 {
+		t.Fatal("replica did not meet the interruption")
+	}
+	if signedIn, err := replica.AuthenticateLocal(ctx, "interrupted@example.invalid", password); err != nil || signedIn.ID != account.ID {
+		t.Fatalf("sign-in on replica: %v", err)
 	}
 }

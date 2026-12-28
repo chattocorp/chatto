@@ -297,7 +297,7 @@ test.describe('Bot account lifecycle', () => {
     const newOwner = await createHumanOwner(page, suffix);
 
     await page.getByRole('button', { name: 'Create bot', exact: true }).click();
-    const createDialog = page.getByRole('dialog', { name: 'Create bot account' });
+    const createDialog = page.getByRole('dialog', { name: 'Create bot' });
     await createDialog.getByRole('textbox', { name: 'Username' }).fill(botLogin);
     await createDialog.getByRole('textbox', { name: 'Display name' }).fill(botDisplayName);
     await expect(createDialog.getByRole('textbox', { name: 'Key name' })).toHaveCount(0);
@@ -525,7 +525,7 @@ test.describe('Bot account lifecycle', () => {
 
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     const deleteDialog = page.getByRole('dialog', { name: 'Delete bot' });
-    await deleteDialog.getByRole('button', { name: 'Delete', exact: true }).click();
+    await deleteDialog.getByRole('button', { name: 'Delete bot', exact: true }).click();
     await page.waitForURL(routes.serverAdminBots);
     await expect(page.getByText('Bot deleted', { exact: true })).toBeVisible();
 

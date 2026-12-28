@@ -98,6 +98,12 @@
   @apply overflow-hidden;
 }
 
+/* Padded block inside a panel without its own padding, such as a form above a
+ * table. Its content starts below the panel title, also when the panel is flat. */
+@utility panel-section {
+  @apply p-5 max-md:px-4;
+}
+
 /* Small uppercase label that names a group of items, such as a room group in
  * the sidebar or a section of the server Overview. Callers set the colour. */
 /* Titles outside a pane header or Panel. See "Titles" in DESIGN_SYSTEM.md. */
@@ -171,7 +177,7 @@
 }
 
 @utility selectable-list-item {
-  @apply rounded-md transition-colors feedback-quick hover:bg-surface focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-action;
+  @apply rounded-md transition-colors feedback-quick hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-2 focus-visible:outline-action;
 }
 
 /* Compact framed surface for inline rows inside forms, dialogs, and settings. */

@@ -55,4 +55,4 @@ the current account. Calls do not retain protected role selections. System-only 
 ## Related
 
 - **ADRs:** [ADR-139](../adr/ADR-139-public-api-principals.md), ADR-046, ADR-096, ADR-105, ADR-127
-- **FDRs:** FDR-018, FDR-023, FDR-038, FDR-046, FDR-072
+- **FDRs:** FDR-018, FDR-023, FDR-038, FDR-046, FDR-073

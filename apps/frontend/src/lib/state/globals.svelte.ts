@@ -69,7 +69,24 @@ export class SidebarNavState {
     }
   }
 
+  /** A maximized call hides the drawer even in a narrow window. */
+  private wideCall = $state(false);
+
+  suspendDrawer() {
+    this.wideCall = true;
+    if (this.isMobile) this.close();
+    return () => {
+      this.wideCall = false;
+    };
+  }
+
+  get drawerOpen() {
+    return this.isMobile && this.isOpen && !this.wideCall;
+  }
+
   toggle() {
+    this.cancelDrag();
+    if (this.isMobile && this.wideCall) return;
     if (this._isMobile) {
       this.isOpen = !this.isOpen;
       return;
@@ -104,13 +121,19 @@ export class SidebarNavState {
   }
 
   close() {
+    this.cancelDrag();
     this.isOpen = false;
     if (!this._isMobile) {
       this.setDesktopOpen(false);
     }
   }
 
+  cancelDrag() {
+    this.dragOffset = null;
+  }
+
   startDrag() {
+    if (!this.isMobile || this.wideCall) return;
     this.dragBaselineOpen = this.isOpen;
     this.dragOffset = 0;
   }
@@ -128,12 +151,13 @@ export class SidebarNavState {
   endDrag(velocityPxPerMs: number) {
     if (this.dragOffset === null) return;
     const finalProgress = this.progress;
+    const fling = Math.abs(this.dragOffset) >= 32;
     this.dragOffset = null;
 
     const VELOCITY_THRESHOLD = 0.5;
-    if (velocityPxPerMs > VELOCITY_THRESHOLD) {
+    if (fling && velocityPxPerMs > VELOCITY_THRESHOLD) {
       this.isOpen = true;
-    } else if (velocityPxPerMs < -VELOCITY_THRESHOLD) {
+    } else if (fling && velocityPxPerMs < -VELOCITY_THRESHOLD) {
       this.isOpen = false;
     } else {
       this.isOpen = finalProgress >= 0.5;

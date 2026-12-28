@@ -13,7 +13,7 @@ option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/ev
 // USER EVENTS
 //
 // Top-level Event oneof tags owned by this file:
-//   - 700-732: durable user aggregate events on evt.user.{userId}.*
+//   - 700-734 (732 unused): durable user aggregate events on evt.user.{userId}.*
 //
 // Keep these tags coordinated with event.proto. Message-internal field numbers
 // are local to each message and do not consume top-level Event tag space.
@@ -161,6 +161,17 @@ message UserVerifiedEmailAddedEvent {
 message UserPrimaryEmailChangedEvent {
   string user_id = 1;
   string verified_email_event_id = 2;
+}
+
+// Removes the named verification and records the account audit fact.
+message UserVerifiedEmailRemovedEvent {
+  string user_id = 1;
+  // ID of the current non-primary UserVerifiedEmailAddedEvent. A later
+  // verification of the same address has a different ID.
+  string verified_email_event_id = 2;
+  // Audit digest only. Projection identity comes from the verification ID.
+  string email_hash = 3;
+  AuditRequestMetadata request = 4;
 }
 
 message UserPasswordHashChangedEvent {

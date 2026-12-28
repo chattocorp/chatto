@@ -34,12 +34,19 @@ lists every durable consumer for the owner-only diagnostics.
   `emoji_cleanup` through `chatto-effect-handoff-v2`. Before each upload,
   [emoji storage](../../cli/internal/core/emoji_storage.go) schedules
   `emoji_upload_check` to remove abandoned objects.
+- Abandoned direct uploads: before each S3 multipart upload,
+  [direct uploads](../../cli/internal/core/asset_uploads_direct.go) schedule
+  `direct_upload_check`, which removes the parts and an unrecorded object
+  (ADR-138).
 - Server branding replacement cleanup: logo and banner facts;
   `chatto-effect-handoff-v2`; `branding_cleanup` job.
 - User content-key and KEK shredding: `UserKeyShreddingRequestedEvent`;
   `chatto-effect-handoff-v2`; `user_key_shredding` job.
   This job, report key deletion, message body erasure and asset cleanup use the optional source
   deadline as the earliest job start (FDR-066, FDR-068 and FDR-069).
+- [Account deletion cleanup](../../cli/internal/core/user_deletion.go):
+  `UserKeyShreddingRequestedEvent` through `chatto-effect-handoff-v2` starts
+  `account_deletion_cleanup` without a delay (ADR-123).
 - Runtime credential cleanup: `UserAccountDeletedEvent`;
   `chatto-effect-handoff-v2`; `runtime_credential_cleanup` job.
 - Push credential cleanup: `UserAccountDeletedEvent`;

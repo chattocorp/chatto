@@ -487,7 +487,9 @@ type RoomCreatedEvent struct {
 	// Private membership setting in the source fact.
 	Private bool `protobuf:"varint,7,opt,name=private,proto3" json:"private,omitempty"`
 	// Format of the new channel.
-	Format        v1.RoomFormat `protobuf:"varint,8,opt,name=format,proto3,enum=chatto.api.v1.RoomFormat" json:"format,omitempty"`
+	Format v1.RoomFormat `protobuf:"varint,8,opt,name=format,proto3,enum=chatto.api.v1.RoomFormat" json:"format,omitempty"`
+	// New eligible human accounts join this channel unless it is universal.
+	DefaultRoom   bool `protobuf:"varint,9,opt,name=default_room,json=defaultRoom,proto3" json:"default_room,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -576,6 +578,13 @@ func (x *RoomCreatedEvent) GetFormat() v1.RoomFormat {
 		return x.Format
 	}
 	return v1.RoomFormat(0)
+}
+
+func (x *RoomCreatedEvent) GetDefaultRoom() bool {
+	if x != nil {
+		return x.DefaultRoom
+	}
+	return false
 }
 
 // RoomFormatChangedEvent reports a change to the format of a channel.
@@ -3683,6 +3692,61 @@ func (x *CustomEmojiDeletedEvent) GetName() string {
 	return ""
 }
 
+// RoomDefaultChangedEvent changes automatic joins for future accounts only.
+type RoomDefaultChangedEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ID of the public channel.
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Universal membership takes precedence while enabled.
+	DefaultRoom   bool `protobuf:"varint,2,opt,name=default_room,json=defaultRoom,proto3" json:"default_room,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RoomDefaultChangedEvent) Reset() {
+	*x = RoomDefaultChangedEvent{}
+	mi := &file_chatto_realtime_v1_events_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RoomDefaultChangedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RoomDefaultChangedEvent) ProtoMessage() {}
+
+func (x *RoomDefaultChangedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_realtime_v1_events_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RoomDefaultChangedEvent.ProtoReflect.Descriptor instead.
+func (*RoomDefaultChangedEvent) Descriptor() ([]byte, []int) {
+	return file_chatto_realtime_v1_events_proto_rawDescGZIP(), []int{64}
+}
+
+func (x *RoomDefaultChangedEvent) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *RoomDefaultChangedEvent) GetDefaultRoom() bool {
+	if x != nil {
+		return x.DefaultRoom
+	}
+	return false
+}
+
 var File_chatto_realtime_v1_events_proto protoreflect.FileDescriptor
 
 const file_chatto_realtime_v1_events_proto_rawDesc = "" +
@@ -3705,7 +3769,7 @@ const file_chatto_realtime_v1_events_proto_rawDesc = "" +
 	"\trole_name\x18\x02 \x01(\tR\broleName\":\n" +
 	"\x1bRolePermissionsChangedEvent\x12\x1b\n" +
 	"\trole_name\x18\x01 \x01(\tR\broleName\"\x1f\n" +
-	"\x1dViewerPermissionsChangedEvent\"\xc2\x02\n" +
+	"\x1dViewerPermissionsChangedEvent\"\xe5\x02\n" +
 	"\x10RoomCreatedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -3714,7 +3778,8 @@ const file_chatto_realtime_v1_events_proto_rawDesc = "" +
 	"\tuniversal\x18\x05 \x01(\bR\tuniversal\x12G\n" +
 	"\x0ethreading_mode\x18\x06 \x01(\x0e2 .chatto.api.v1.RoomThreadingModeR\rthreadingMode\x12\x18\n" +
 	"\aprivate\x18\a \x01(\bR\aprivate\x121\n" +
-	"\x06format\x18\b \x01(\x0e2\x19.chatto.api.v1.RoomFormatR\x06format\"d\n" +
+	"\x06format\x18\b \x01(\x0e2\x19.chatto.api.v1.RoomFormatR\x06format\x12!\n" +
+	"\fdefault_room\x18\t \x01(\bR\vdefaultRoom\"d\n" +
 	"\x16RoomFormatChangedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x121\n" +
 	"\x06format\x18\x02 \x01(\x0e2\x19.chatto.api.v1.RoomFormatR\x06format\"a\n" +
@@ -3877,7 +3942,10 @@ const file_chatto_realtime_v1_events_proto_rawDesc = "" +
 	"\x0fcustom_emoji_id\x18\x01 \x01(\tR\rcustomEmojiId\"U\n" +
 	"\x17CustomEmojiDeletedEvent\x12&\n" +
 	"\x0fcustom_emoji_id\x18\x01 \x01(\tR\rcustomEmojiId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name*\xb2\x01\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"U\n" +
+	"\x17RoomDefaultChangedEvent\x12\x17\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12!\n" +
+	"\fdefault_room\x18\x02 \x01(\bR\vdefaultRoom*\xb2\x01\n" +
 	"\x1aAssetProcessingFailureCode\x12-\n" +
 	")ASSET_PROCESSING_FAILURE_CODE_UNSPECIFIED\x10\x00\x123\n" +
 	"/ASSET_PROCESSING_FAILURE_CODE_PROCESSING_FAILED\x10\x01\x120\n" +
@@ -3897,7 +3965,7 @@ func file_chatto_realtime_v1_events_proto_rawDescGZIP() []byte {
 }
 
 var file_chatto_realtime_v1_events_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chatto_realtime_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 64)
+var file_chatto_realtime_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 65)
 var file_chatto_realtime_v1_events_proto_goTypes = []any{
 	(AssetProcessingFailureCode)(0),                    // 0: chatto.realtime.v1.AssetProcessingFailureCode
 	(*RoleCreatedEvent)(nil),                           // 1: chatto.realtime.v1.RoleCreatedEvent
@@ -3964,25 +4032,26 @@ var file_chatto_realtime_v1_events_proto_goTypes = []any{
 	(*CustomEmojiCreatedEvent)(nil),                    // 62: chatto.realtime.v1.CustomEmojiCreatedEvent
 	(*CustomEmojiImageReplacedEvent)(nil),              // 63: chatto.realtime.v1.CustomEmojiImageReplacedEvent
 	(*CustomEmojiDeletedEvent)(nil),                    // 64: chatto.realtime.v1.CustomEmojiDeletedEvent
-	(v1.RoomKind)(0),                                   // 65: chatto.api.v1.RoomKind
-	(v1.RoomThreadingMode)(0),                          // 66: chatto.api.v1.RoomThreadingMode
-	(v1.RoomFormat)(0),                                 // 67: chatto.api.v1.RoomFormat
-	(v1.PresenceStatus)(0),                             // 68: chatto.api.v1.PresenceStatus
+	(*RoomDefaultChangedEvent)(nil),                    // 65: chatto.realtime.v1.RoomDefaultChangedEvent
+	(v1.RoomKind)(0),                                   // 66: chatto.api.v1.RoomKind
+	(v1.RoomThreadingMode)(0),                          // 67: chatto.api.v1.RoomThreadingMode
+	(v1.RoomFormat)(0),                                 // 68: chatto.api.v1.RoomFormat
+	(v1.PresenceStatus)(0),                             // 69: chatto.api.v1.PresenceStatus
 }
 var file_chatto_realtime_v1_events_proto_depIdxs = []int32{
-	65, // 0: chatto.realtime.v1.RoomCreatedEvent.kind:type_name -> chatto.api.v1.RoomKind
-	66, // 1: chatto.realtime.v1.RoomCreatedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
-	67, // 2: chatto.realtime.v1.RoomCreatedEvent.format:type_name -> chatto.api.v1.RoomFormat
-	67, // 3: chatto.realtime.v1.RoomFormatChangedEvent.format:type_name -> chatto.api.v1.RoomFormat
-	66, // 4: chatto.realtime.v1.RoomThreadingModeChangedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
+	66, // 0: chatto.realtime.v1.RoomCreatedEvent.kind:type_name -> chatto.api.v1.RoomKind
+	67, // 1: chatto.realtime.v1.RoomCreatedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
+	68, // 2: chatto.realtime.v1.RoomCreatedEvent.format:type_name -> chatto.api.v1.RoomFormat
+	68, // 3: chatto.realtime.v1.RoomFormatChangedEvent.format:type_name -> chatto.api.v1.RoomFormat
+	67, // 4: chatto.realtime.v1.RoomThreadingModeChangedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
 	31, // 5: chatto.realtime.v1.MessagePostedEvent.mentions:type_name -> chatto.realtime.v1.MessageMention
-	65, // 6: chatto.realtime.v1.MessagePostedEvent.room_kind:type_name -> chatto.api.v1.RoomKind
+	66, // 6: chatto.realtime.v1.MessagePostedEvent.room_kind:type_name -> chatto.api.v1.RoomKind
 	27, // 7: chatto.realtime.v1.MessageMention.direct:type_name -> chatto.realtime.v1.DirectUserMention
 	28, // 8: chatto.realtime.v1.MessageMention.role:type_name -> chatto.realtime.v1.RoleMessageMention
 	29, // 9: chatto.realtime.v1.MessageMention.here:type_name -> chatto.realtime.v1.HereMessageMention
 	30, // 10: chatto.realtime.v1.MessageMention.all:type_name -> chatto.realtime.v1.AllMessageMention
 	0,  // 11: chatto.realtime.v1.AssetProcessingFailedEvent.failure_code:type_name -> chatto.realtime.v1.AssetProcessingFailureCode
-	68, // 12: chatto.realtime.v1.PresenceChangedEvent.status:type_name -> chatto.api.v1.PresenceStatus
+	69, // 12: chatto.realtime.v1.PresenceChangedEvent.status:type_name -> chatto.api.v1.PresenceStatus
 	13, // [13:13] is the sub-list for method output_type
 	13, // [13:13] is the sub-list for method input_type
 	13, // [13:13] is the sub-list for extension type_name
@@ -4011,7 +4080,7 @@ func file_chatto_realtime_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_realtime_v1_events_proto_rawDesc), len(file_chatto_realtime_v1_events_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   64,
+			NumMessages:   65,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

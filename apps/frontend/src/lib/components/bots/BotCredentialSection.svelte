@@ -111,6 +111,7 @@
 
 <!-- @component Manages one named bot-credential collection, including create, show-once, and revoke dialogs. -->
 <BotIntegrationSection
+  limitNotice={readOnly?.message ?? (!readOnly && atLimit ? labels.limitReached : undefined)}
   title={labels.title}
   description={labels.description}
   {testId}
@@ -139,13 +140,7 @@
       >
         <span class="iconify icon-[uil--times-circle]" aria-hidden="true"></span>
       </Button>
-    {/if}{/snippet}
-  {#snippet footer()}
-    {#if readOnly?.message || (!readOnly && atLimit)}<div
-        class="border-t border-border px-5 py-3 text-muted"
-      >
-        {readOnly?.message ?? labels.limitReached}
-      </div>{/if}
+    {/if}
   {/snippet}
 </BotIntegrationSection>
 

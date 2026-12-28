@@ -80,12 +80,12 @@ for (const signedInAtOrigin of [false, true]) {
       await page.getByRole('button', { name: 'Disconnect', exact: true }).click();
       await page
         .getByRole('dialog')
-        .getByRole('button', { name: 'Disconnect', exact: true })
+        .getByRole('button', { name: 'Disconnect provider', exact: true })
         .click();
       await page.locator('#sso-disconnect-current-password').fill('testpassword123');
       await page
         .getByRole('dialog')
-        .getByRole('button', { name: 'Disconnect', exact: true })
+        .getByRole('button', { name: 'Disconnect provider', exact: true })
         .click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Link', exact: true })).toBeVisible();

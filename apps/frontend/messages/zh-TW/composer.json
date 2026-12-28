@@ -14,7 +14,7 @@
     "esc_to_cancel": "即可取消",
     "editing": "編輯訊息",
     "send_anyway": "仍要傳送",
-    "role_mention_confirm_title": "要傳送提及嗎？",
+    "role_mention_confirm_title": "傳送提及",
     "role_mention_confirm_body": "此訊息包含可能會通知多人的提及。",
     "link_url": "連結 URL",
     "open_link": "開啟連結",

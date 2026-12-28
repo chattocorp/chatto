@@ -92,6 +92,22 @@ message SetPrimaryEmailResponse {
   repeated VerifiedEmail verified_emails = 1;
 }
 
+// Remove one secondary verified address from the authenticated account.
+message RemoveVerifiedEmailRequest {
+  // Address to remove. Select a different primary address first.
+  string email = 1 [(buf.validate.field).string = {email: true, max_len: 254}];
+  // User ID that the client expects to be authenticated.
+  string expected_user_id = 2 [(buf.validate.field).string.min_len = 1];
+  // Optional password proof when the session is no longer fresh and
+  // the server permits password sign-in.
+  string current_password = 3 [(buf.validate.field).string.max_len = 128];
+}
+
+// Verified addresses that remain after removal.
+message RemoveVerifiedEmailResponse {
+  repeated VerifiedEmail verified_emails = 1;
+}
+
 // Request the authenticated user's display preferences. Human and bot accounts
 // use the same operation; no target account ID is accepted.
 message GetSettingsRequest {}
@@ -177,6 +193,11 @@ service MyAccountService {
   // FAILED_PRECONDITION when the authenticated account does not match
   // expected_user_id.
   rpc SetPrimaryEmail(SetPrimaryEmailRequest) returns (SetPrimaryEmailResponse);
+  // Releases a secondary verified address for verification by another account.
+  // Requires fresh authentication. Returns NOT_FOUND for an unverified address
+  // and FAILED_PRECONDITION for a primary address, stale authentication or an
+  // unexpected account. The last verified address is always primary.
+  rpc RemoveVerifiedEmail(RemoveVerifiedEmailRequest) returns (RemoveVerifiedEmailResponse);
   // Reads the authenticated user's display preferences without changing them.
   // Returns default settings when none have been saved.
   rpc GetSettings(GetSettingsRequest) returns (GetSettingsResponse);

@@ -165,7 +165,9 @@ type RoomCreatedEvent struct {
 	// Channel membership is explicit and self-service joins are disabled.
 	Private bool `protobuf:"varint,9,opt,name=private,proto3" json:"private,omitempty"`
 	// Channel format at creation. Historical channel rooms default to CHAT.
-	Format        RoomFormat `protobuf:"varint,10,opt,name=format,proto3,enum=chatto.core.evt.v1.RoomFormat" json:"format,omitempty"`
+	Format RoomFormat `protobuf:"varint,10,opt,name=format,proto3,enum=chatto.core.evt.v1.RoomFormat" json:"format,omitempty"`
+	// New eligible human accounts join this channel unless it is universal.
+	DefaultRoom   bool `protobuf:"varint,11,opt,name=default_room,json=defaultRoom,proto3" json:"default_room,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -261,6 +263,13 @@ func (x *RoomCreatedEvent) GetFormat() RoomFormat {
 		return x.Format
 	}
 	return RoomFormat_ROOM_FORMAT_UNSPECIFIED
+}
+
+func (x *RoomCreatedEvent) GetDefaultRoom() bool {
+	if x != nil {
+		return x.DefaultRoom
+	}
+	return false
 }
 
 type RoomUpdatedEvent struct {
@@ -1385,6 +1394,61 @@ func (x *RoomInvitationDeclinedEvent) GetSenderId() string {
 	return ""
 }
 
+// RoomDefaultChangedEvent changes automatic joins for future accounts only.
+type RoomDefaultChangedEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ID of the public channel.
+	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Universal membership takes precedence while enabled.
+	DefaultRoom   bool `protobuf:"varint,2,opt,name=default_room,json=defaultRoom,proto3" json:"default_room,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RoomDefaultChangedEvent) Reset() {
+	*x = RoomDefaultChangedEvent{}
+	mi := &file_chatto_core_evt_v1_room_events_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RoomDefaultChangedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RoomDefaultChangedEvent) ProtoMessage() {}
+
+func (x *RoomDefaultChangedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_room_events_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RoomDefaultChangedEvent.ProtoReflect.Descriptor instead.
+func (*RoomDefaultChangedEvent) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_room_events_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *RoomDefaultChangedEvent) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *RoomDefaultChangedEvent) GetDefaultRoom() bool {
+	if x != nil {
+		return x.DefaultRoom
+	}
+	return false
+}
+
 var File_chatto_core_evt_v1_room_events_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_room_events_proto_rawDesc = "" +
@@ -1393,7 +1457,7 @@ const file_chatto_core_evt_v1_room_events_proto_rawDesc = "" +
 	"\x16RoomNoticeChangedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x12\n" +
 	"\x04body\x18\x02 \x01(\tR\x04body\x12\x1c\n" +
-	"\tannounced\x18\x03 \x01(\bR\tannounced\"\xfb\x02\n" +
+	"\tannounced\x18\x03 \x01(\bR\tannounced\"\x9e\x03\n" +
 	"\x10RoomCreatedEvent\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12 \n" +
@@ -1404,7 +1468,8 @@ const file_chatto_core_evt_v1_room_events_proto_rawDesc = "" +
 	"\apurpose\x18\b \x01(\tR\apurpose\x12\x18\n" +
 	"\aprivate\x18\t \x01(\bR\aprivate\x126\n" +
 	"\x06format\x18\n" +
-	" \x01(\x0e2\x1e.chatto.core.evt.v1.RoomFormatR\x06formatJ\x04\b\x01\x10\x02R\bspace_id\"\x9c\x01\n" +
+	" \x01(\x0e2\x1e.chatto.core.evt.v1.RoomFormatR\x06format\x12!\n" +
+	"\fdefault_room\x18\v \x01(\bR\vdefaultRoomJ\x04\b\x01\x10\x02R\bspace_id\"\x9c\x01\n" +
 	"\x10RoomUpdatedEvent\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12 \n" +
@@ -1478,7 +1543,10 @@ const file_chatto_core_evt_v1_room_events_proto_rawDesc = "" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12#\n" +
 	"\rinvitation_id\x18\x02 \x01(\tR\finvitationId\x12!\n" +
 	"\frecipient_id\x18\x03 \x01(\tR\vrecipientId\x12\x1b\n" +
-	"\tsender_id\x18\x04 \x01(\tR\bsenderId*\xd0\x01\n" +
+	"\tsender_id\x18\x04 \x01(\tR\bsenderId\"U\n" +
+	"\x17RoomDefaultChangedEvent\x12\x17\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12!\n" +
+	"\fdefault_room\x18\x02 \x01(\bR\vdefaultRoom*\xd0\x01\n" +
 	"\x1aCallParticipantEventSource\x12-\n" +
 	")CALL_PARTICIPANT_EVENT_SOURCE_UNSPECIFIED\x10\x00\x12&\n" +
 	"\"CALL_PARTICIPANT_EVENT_SOURCE_USER\x10\x01\x12)\n" +
@@ -1499,7 +1567,7 @@ func file_chatto_core_evt_v1_room_events_proto_rawDescGZIP() []byte {
 }
 
 var file_chatto_core_evt_v1_room_events_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chatto_core_evt_v1_room_events_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_chatto_core_evt_v1_room_events_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_chatto_core_evt_v1_room_events_proto_goTypes = []any{
 	(CallParticipantEventSource)(0),                    // 0: chatto.core.evt.v1.CallParticipantEventSource
 	(*RoomNoticeChangedEvent)(nil),                     // 1: chatto.core.evt.v1.RoomNoticeChangedEvent
@@ -1523,22 +1591,23 @@ var file_chatto_core_evt_v1_room_events_proto_goTypes = []any{
 	(*RoomInvitationCreatedEvent)(nil),                 // 19: chatto.core.evt.v1.RoomInvitationCreatedEvent
 	(*RoomInvitationAcceptedEvent)(nil),                // 20: chatto.core.evt.v1.RoomInvitationAcceptedEvent
 	(*RoomInvitationDeclinedEvent)(nil),                // 21: chatto.core.evt.v1.RoomInvitationDeclinedEvent
-	(RoomKind)(0),                                      // 22: chatto.core.evt.v1.RoomKind
-	(RoomThreadingMode)(0),                             // 23: chatto.core.evt.v1.RoomThreadingMode
-	(RoomFormat)(0),                                    // 24: chatto.core.evt.v1.RoomFormat
-	(*timestamppb.Timestamp)(nil),                      // 25: google.protobuf.Timestamp
+	(*RoomDefaultChangedEvent)(nil),                    // 22: chatto.core.evt.v1.RoomDefaultChangedEvent
+	(RoomKind)(0),                                      // 23: chatto.core.evt.v1.RoomKind
+	(RoomThreadingMode)(0),                             // 24: chatto.core.evt.v1.RoomThreadingMode
+	(RoomFormat)(0),                                    // 25: chatto.core.evt.v1.RoomFormat
+	(*timestamppb.Timestamp)(nil),                      // 26: google.protobuf.Timestamp
 }
 var file_chatto_core_evt_v1_room_events_proto_depIdxs = []int32{
-	22, // 0: chatto.core.evt.v1.RoomCreatedEvent.kind:type_name -> chatto.core.evt.v1.RoomKind
-	23, // 1: chatto.core.evt.v1.RoomCreatedEvent.threading_mode:type_name -> chatto.core.evt.v1.RoomThreadingMode
-	24, // 2: chatto.core.evt.v1.RoomCreatedEvent.format:type_name -> chatto.core.evt.v1.RoomFormat
-	23, // 3: chatto.core.evt.v1.RoomThreadingModeChangedEvent.threading_mode:type_name -> chatto.core.evt.v1.RoomThreadingMode
-	24, // 4: chatto.core.evt.v1.RoomFormatChangedEvent.format:type_name -> chatto.core.evt.v1.RoomFormat
+	23, // 0: chatto.core.evt.v1.RoomCreatedEvent.kind:type_name -> chatto.core.evt.v1.RoomKind
+	24, // 1: chatto.core.evt.v1.RoomCreatedEvent.threading_mode:type_name -> chatto.core.evt.v1.RoomThreadingMode
+	25, // 2: chatto.core.evt.v1.RoomCreatedEvent.format:type_name -> chatto.core.evt.v1.RoomFormat
+	24, // 3: chatto.core.evt.v1.RoomThreadingModeChangedEvent.threading_mode:type_name -> chatto.core.evt.v1.RoomThreadingMode
+	25, // 4: chatto.core.evt.v1.RoomFormatChangedEvent.format:type_name -> chatto.core.evt.v1.RoomFormat
 	0,  // 5: chatto.core.evt.v1.CallParticipantJoinedEvent.source:type_name -> chatto.core.evt.v1.CallParticipantEventSource
 	0,  // 6: chatto.core.evt.v1.CallParticipantLeftEvent.source:type_name -> chatto.core.evt.v1.CallParticipantEventSource
 	0,  // 7: chatto.core.evt.v1.CallStartedEvent.source:type_name -> chatto.core.evt.v1.CallParticipantEventSource
 	0,  // 8: chatto.core.evt.v1.CallEndedEvent.source:type_name -> chatto.core.evt.v1.CallParticipantEventSource
-	25, // 9: chatto.core.evt.v1.RoomInvitationCreatedEvent.expires_at:type_name -> google.protobuf.Timestamp
+	26, // 9: chatto.core.evt.v1.RoomInvitationCreatedEvent.expires_at:type_name -> google.protobuf.Timestamp
 	10, // [10:10] is the sub-list for method output_type
 	10, // [10:10] is the sub-list for method input_type
 	10, // [10:10] is the sub-list for extension type_name
@@ -1561,7 +1630,7 @@ func file_chatto_core_evt_v1_room_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_evt_v1_room_events_proto_rawDesc), len(file_chatto_core_evt_v1_room_events_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   21,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

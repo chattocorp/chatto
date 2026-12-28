@@ -2,6 +2,13 @@ import { sha256 } from 'js-sha256';
 import { Code, ConnectError } from '@connectrpc/connect';
 import { AssetUploadService } from '@chatto/api-types/api/v1/asset_uploads_connect';
 import { createChattoClient, skipNetworkRetry, type ConnectAPIConfig } from './connect.js';
+import { DirectUploadRoute, DirectUploadUnavailableError, sendFileParts } from './directUpload.js';
+import {
+  isTransientUploadError,
+  maxUploadRetries,
+  retryUploadRequest,
+  uploadRetryDelay
+} from './uploadRetry.js';
 
 export type UploadedAsset = {
   assetId: string;
@@ -23,25 +30,69 @@ const initialChunkSize = 256 * 1024;
 const minimumChunkSize = 64 * 1024;
 const targetChunkDurationMs = 15_000;
 const chunkTimeoutMs = 60_000;
-const maxRetries = 4;
+/** The fallback to chunks waits for a cancellation, so the limit is short. */
+const cancelTimeoutMs = 5_000;
 
-/** Uploads one sequential, checksummed chunk at a time, adapting to request duration. */
+/**
+ * Uploads attachments on the route that the server selects: in parts directly
+ * to its storage provider, or in sequential, checksummed chunks. If the storage
+ * provider is not reachable, this API uses chunks from then on (ADR-138). Keep
+ * one instance for each connection, so that later uploads skip the failure.
+ */
 export function createAssetUploadAPI(config: ConnectAPIConfig) {
   const client = createChattoClient(AssetUploadService, config);
+  const direct = new DirectUploadRoute();
+
+  async function createUpload(options: UploadAttachmentOptions, fullHash: string) {
+    const created = await client.createUpload({
+      roomId: options.roomId,
+      filename: options.file.name || 'attachment',
+      contentType: options.file.type || 'application/octet-stream',
+      size: BigInt(options.file.size),
+      sha256: fullHash,
+      allowDirectUpload: direct.available
+    });
+    const upload = created.upload;
+    if (!upload?.uploadId) {
+      throw new Error('upload did not return an upload id');
+    }
+    return upload;
+  }
+
+  async function completeUpload(uploadId: string): Promise<UploadedAsset> {
+    // Completion returns the same asset when its previous response was lost.
+    const completed = await retryUploadRequest(() => client.completeUpload({ uploadId }));
+    if (!completed.asset?.id) {
+      throw new Error('completed upload did not return an asset id');
+    }
+    return {
+      assetId: completed.asset.id,
+      filename: completed.asset.filename,
+      contentType: completed.asset.contentType,
+      size: completed.asset.size,
+      width: completed.asset.width,
+      height: completed.asset.height
+    };
+  }
+
+  /** Release server storage early. The server also removes expired uploads. */
+  async function cancelUpload(uploadId: string) {
+    await client.cancelUpload({ uploadId }, { timeoutMs: cancelTimeoutMs }).catch(() => undefined);
+  }
 
   return {
     async uploadAttachment(options: UploadAttachmentOptions): Promise<UploadedAsset> {
       const fullHash = await fileSHA256(options.file);
-      const created = await client.createUpload({
-        roomId: options.roomId,
-        filename: options.file.name || 'attachment',
-        contentType: options.file.type || 'application/octet-stream',
-        size: BigInt(options.file.size),
-        sha256: fullHash
-      });
-      const upload = created.upload;
-      if (!upload?.uploadId) {
-        throw new Error('upload did not return an upload id');
+      let upload = await createUpload(options, fullHash);
+      if (upload.direct) {
+        try {
+          await sendFileParts(client, direct, upload.uploadId, upload.direct, options);
+          return await completeUpload(upload.uploadId);
+        } catch (err) {
+          await cancelUpload(upload.uploadId);
+          if (!(err instanceof DirectUploadUnavailableError)) throw err;
+          upload = await createUpload(options, fullHash);
+        }
       }
 
       let offset = checkedOffset(upload.committedOffset, 0, options.file.size);
@@ -108,7 +159,7 @@ export function createAssetUploadAPI(config: ConnectAPIConfig) {
             options.onProgress?.(offset, options.file.size);
             continue;
           }
-          if (!isTransientUploadError(err) || chunkRetryCount >= maxRetries) throw err;
+          if (!isTransientUploadError(err) || chunkRetryCount >= maxUploadRetries) throw err;
           await uploadRetryDelay(chunkRetryCount++);
           continue;
         }
@@ -116,21 +167,7 @@ export function createAssetUploadAPI(config: ConnectAPIConfig) {
         options.onProgress?.(offset, options.file.size);
       }
 
-      // Completion returns the same asset when its previous response was lost.
-      const completed = await retryUploadRequest(() =>
-        client.completeUpload({ uploadId: upload.uploadId })
-      );
-      if (!completed.asset?.id) {
-        throw new Error('completed upload did not return an asset id');
-      }
-      return {
-        assetId: completed.asset.id,
-        filename: completed.asset.filename,
-        contentType: completed.asset.contentType,
-        size: completed.asset.size,
-        width: completed.asset.width,
-        height: completed.asset.height
-      };
+      return completeUpload(upload.uploadId);
     }
   };
 }
@@ -141,39 +178,6 @@ function checkedOffset(value: bigint | undefined, minimum: number, maximum: numb
     throw new Error('upload returned an invalid committed offset');
   }
   return Number(value);
-}
-
-/** Retry transport failures and temporary server pressure, never authorization or validation errors. */
-function isTransientUploadError(error: unknown): boolean {
-  const err = ConnectError.from(error);
-  return (
-    err.code === Code.Unavailable ||
-    err.code === Code.DeadlineExceeded ||
-    err.code === Code.ResourceExhausted ||
-    err.code === Code.Aborted ||
-    // The server maps storage failures, including session OCC conflicts, to Internal.
-    err.code === Code.Internal ||
-    // Connect wraps fetch network failures as Unknown with a TypeError cause.
-    (err.code === Code.Unknown && err.cause instanceof TypeError)
-  );
-}
-
-/** Retry only operations whose session ID is already known. */
-async function retryUploadRequest<T>(request: () => Promise<T>): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await request();
-    } catch (err) {
-      if (!isTransientUploadError(err) || attempt >= maxRetries) throw err;
-      await uploadRetryDelay(attempt);
-    }
-  }
-}
-
-/** Bounded exponential delay with jitter avoids synchronized retries after an outage. */
-async function uploadRetryDelay(attempt: number): Promise<void> {
-  const delay = Math.min(8_000, 500 * 2 ** attempt) * (0.5 + Math.random() * 0.5);
-  await new Promise<void>((resolve) => setTimeout(resolve, delay));
 }
 
 async function fileSHA256(file: File): Promise<string> {

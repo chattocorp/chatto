@@ -111,8 +111,10 @@ var connectErrorCodes = []struct {
 	{connect.CodeFailedPrecondition, []error{
 		core.ErrCallParticipationRequired,
 		core.ErrRoomArchived,
+		core.ErrUploadRouteMismatch,
 		core.ErrRoomThreadingPolicy,
 		core.ErrEditWindowExpired,
+		core.ErrPrimaryEmailRemoval,
 		core.ErrFreshAuthRequired,
 		core.ErrPasswordAlreadySet,
 		core.ErrLoginChangeCooldown,

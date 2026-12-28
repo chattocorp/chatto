@@ -271,3 +271,14 @@ func TestCLIRefusesRedirects(t *testing.T) {
 		t.Fatal("expected safe redirect error")
 	}
 }
+
+// A process may have both destinations configured during the 0.7.x migration.
+// A missing local socket must never redirect legacy commands to the live URL.
+func TestOperatorCommandDoesNotFallBackToPublicAPI(t *testing.T) {
+	env := newOperatorCLITestEnv(t)
+	t.Setenv("CHATTO_OPERATOR_API_SOCKET_PATH", t.TempDir()+"/missing.sock")
+	if _, err := env.execute(t, "operator", "user", "list", "--json"); err == nil || !strings.Contains(err.Error(), "missing.sock") {
+		t.Fatalf("legacy command did not attempt the configured socket: %v", err)
+	}
+	env.run(t, "user", "list", "--json")
+}

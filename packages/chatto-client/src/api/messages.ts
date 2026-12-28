@@ -54,6 +54,7 @@ export type UpdateMessageResult = {
 
 export function createMessageAPI(config: ConnectAPIConfig) {
   const client = createChattoClient(MessageService, config);
+  const assetUploads = createAssetUploadAPI(config);
   /** Snapshot one logical send, including attachment preparation, for explicit retries. */
   function prepareMessage(input: CreateMessageInput): MessageSendOperation<CreateMessageResult> {
     input = {
@@ -70,7 +71,7 @@ export function createMessageAPI(config: ConnectAPIConfig) {
         if (generation !== config.dataGeneration?.()) throw new StaleResponseError(false);
       },
       prepare: async (idempotencyKey) => {
-        const uploadedAttachments = await uploadMessageAttachments(config, input, uploads);
+        const uploadedAttachments = await uploadMessageAttachments(assetUploads, input, uploads);
         const uploadedAttachmentAssetIds = uploadedAttachments.map(({ assetId }) => assetId);
         const uploadedAssetIDByFile = new Map(
           uploadedAttachments.map(({ file, assetId }) => [file, assetId] as const)
@@ -191,20 +192,19 @@ export function createMessageAPI(config: ConnectAPIConfig) {
 }
 
 async function uploadMessageAttachments(
-  config: ConnectAPIConfig,
+  assetUploads: ReturnType<typeof createAssetUploadAPI>,
   input: CreateMessageInput,
   prepared: Map<File, Promise<{ file: File; assetId: string }>>
 ) {
   const files = input.attachments;
   if (!files?.length) return [];
-  const uploads = createAssetUploadAPI(config);
   const results = await Promise.allSettled(
     files.map((file) => {
       const existing = prepared.get(file);
       if (existing) return existing;
       const upload = (async () => {
         try {
-          const asset = await uploads.uploadAttachment({
+          const asset = await assetUploads.uploadAttachment({
             roomId: input.roomId,
             file,
             onProgress: (committedBytes, totalBytes) => {

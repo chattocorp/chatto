@@ -241,7 +241,7 @@ test.describe('External identity confirmation flows', () => {
     }, `/chat/-/settings/account?link_provider=discord-main&link_user=${user.id}`);
     const popup = await popupPromise;
     await expect(popup).toHaveURL(/\/sso\/link\?/);
-    await expect(popup.getByRole('heading', { name: 'Link Discord?' })).toBeVisible();
+    await expect(popup.getByRole('heading', { name: 'Link Discord' })).toBeVisible();
     await expect(popup.getByRole('button', { name: 'Toggle sidebar' })).toHaveCount(0);
 
     await popup.getByRole('button', { name: 'Continue with Discord' }).click();
@@ -321,7 +321,7 @@ test.describe('External identity confirmation flows', () => {
     );
 
     await row.getByRole('button', { name: 'Link', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Link Discord?' });
+    const dialog = page.getByRole('dialog', { name: 'Link Discord' });
     await dialog.getByLabel('Chatto password').fill(user.password);
     expect(context.pages()).toHaveLength(1);
     const popupPromise = page.waitForEvent('popup');

@@ -89,7 +89,30 @@
     },
     "server_info": {
       "title": "Informacje o serwerze",
-      "details": "Szczegóły serwera"
+      "details": "Szczegóły serwera",
+      "features": "Funkcje",
+      "search_features": "Szukaj funkcji",
+      "client_only": "Tylko po stronie klienta",
+      "maturity": "Dojrzałość",
+      "all_maturities": "Wszystkie poziomy dojrzałości",
+      "hide_client_only": "Ukryj funkcje działające tylko po stronie klienta",
+      "since_version": "Od wersji {version}",
+      "capabilities_count": {
+        "one": "{count} podfunkcja",
+        "few": "{count} podfunkcje",
+        "many": "{count} podfunkcji",
+        "other": "{count} podfunkcji"
+      },
+      "category": "Kategoria",
+      "all_categories": "Wszystkie kategorie",
+      "categories": {
+        "accounts": "Konta",
+        "administration": "Administracja",
+        "apps": "Aplikacje",
+        "integrations": "Integracje",
+        "messaging": "Wiadomości",
+        "notifications": "Powiadomienia"
+      }
     },
     "compatibility": {
       "older_frontend": "Twoja aplikacja nie obsługuje wszystkich funkcji tego serwera",

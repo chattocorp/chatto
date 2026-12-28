@@ -22,7 +22,6 @@
     void disabled;
     return null;
   });
-  const anchor = $derived(trigger?.getBoundingClientRect());
 
   async function closePicker() {
     const button = trigger;
@@ -62,7 +61,12 @@
 </CompactActionButton>
 
 {#if trigger}
-  <ContextMenu {anchor} role="dialog" ariaLabel={m('composer.insert_emoji')} onclose={closePicker}>
+  <ContextMenu
+    anchor={trigger}
+    role="dialog"
+    ariaLabel={m('composer.insert_emoji')}
+    onclose={closePicker}
+  >
     <EmojiPicker {serverId} onSelect={insertEmoji} onClose={closePicker} />
   </ContextMenu>
 {/if}

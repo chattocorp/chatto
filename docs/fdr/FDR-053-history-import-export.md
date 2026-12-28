@@ -5,14 +5,14 @@
 
 ## Overview
 
-**Planned migration (FDR-072).** Run `chatto import PATH` with a system
+**Public transport (FDR-073).** Run `chatto import PATH` with a system
 key over public ConnectRPC. Keep local validation, progress files, recovery
 and historical delivery rules. Only the transport and credential change.
 
 Operators will import and export channel history using CHIEF (Chatto Import/Export Format).
 Converters for Slack and other platforms will produce that format. The first
 implementation provides a draft specification, schemas, examples, conformance
-tests, and a native importer with durable recovery. Export remains planned.
+tests, and a native importer with durable recovery. Native export remains planned. It will use public ConnectRPC with a system key. The offline Slack converter needs no server credential.
 The Slack converter produces this format, including local original file bytes.
 It preserves source account states and declares unavailable data. Conversion
 does not require a Chatto server; destination validation remains a separate step.

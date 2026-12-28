@@ -20,7 +20,7 @@
         <a
           href={resolve(`/help/[topic]#${heading.id}`, { topic })}
           class={[
-            'block rounded-e-md py-2 pe-3 text-sm leading-snug text-muted transition-colors hover:bg-surface hover:text-text-top focus-visible:outline-2 focus-visible:outline-action',
+            'block rounded-e-md py-2 pe-3 text-sm leading-snug text-muted transition-colors hover:bg-surface-hover hover:text-text-top focus-visible:outline-2 focus-visible:outline-action',
             heading.depth === 3 ? 'ps-7' : 'ps-3 font-medium'
           ]}>{heading.title}</a
         >

@@ -34,15 +34,22 @@ keys cannot satisfy a fresh sign-in check. Treat a system key as root access.
 
 ## Migrate scripts
 
-Replace `chatto operator user list` with `chatto user list`. Remove
-`operator` in the same way for room, asset, message and import commands.
-Remove the old socket and configuration flags. The CLI reads only the two
-environment variables above. The server no longer opens a Unix socket.
-Before you upgrade, record the old socket path for unfinished imports.
-Use the new binary to generate a [system key](/guides/operations/security/#system-api-keys).
-Configure the hash and allowed addresses before starting the new server.
-Remove `[operator_api]` and all `CHATTO_OPERATOR_API_*` settings.
-Update scripts and the server together. Test access with `chatto user list`.
+The Operator API and `chatto operator …` commands are deprecated in 0.7.0.
+They continue to work through 0.7.x and will be removed in **0.8.0**.
+Existing scripts, including `docker compose exec chatto chatto operator user list`,
+can still use the optional local socket without a system key.
+The legacy commands use `--operator-socket`, `CHATTO_OPERATOR_API_SOCKET_PATH`,
+or the configuration selected by `--config`, in that order. They never
+switch to the network. The new commands never fall back to the socket.
+
+1. [Configure a system key](/guides/operations/security/#system-api-keys) and restart the server.
+2. Set the two environment variables above. Test access with `chatto user list`.
+3. Replace `chatto operator user list` with `chatto user list`. Remove
+   `operator` from room, asset, message, import and development seed commands too.
+   Remove socket and configuration flags from the new commands.
+4. Save the old socket path for unfinished imports. Follow the journal migration
+   steps below before switching an import. After all clients have migrated,
+   remove `[operator_api]` and `CHATTO_OPERATOR_API_*` settings and restart.
 
 ## Import a portable archive
 

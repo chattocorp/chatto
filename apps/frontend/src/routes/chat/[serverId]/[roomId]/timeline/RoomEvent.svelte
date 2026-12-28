@@ -1,7 +1,7 @@
 <script lang="ts">
+  import type { OpenMessageUser } from '../messages/messageUserInteractions.svelte';
   import type { TimelineEventView } from '@chatto/client/timeline/timelineEvents';
-  import type { MessagesStore, RoomMember } from '$lib/state/room';
-  import type { UserAvatarUserView } from '@chatto/client/timeline/users';
+  import type { MessagesStore } from '$lib/state/room';
   import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
   import MessageEvent from '../messages/MessageEvent.svelte';
   import SystemEvent from './SystemEvent.svelte';
@@ -32,7 +32,7 @@
     onOpenThread?: OpenThreadHandler;
     activeCallId?: string | null;
     onOpenCall?: () => void;
-    onOpenUser?: (user: UserAvatarUserView | RoomMember, anchorRect: DOMRect | null) => void;
+    onOpenUser?: OpenMessageUser;
     /** Report whether any message attachment needs playback retention. */
     onPlaybackChange?: (active: boolean) => void;
     threadingMode?: RoomThreadingMode;

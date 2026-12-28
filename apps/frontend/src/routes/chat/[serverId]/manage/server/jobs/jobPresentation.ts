@@ -36,6 +36,8 @@ export function knownJobTypeLabel(type: string): string | null {
       return m('admin.jobs.emoji_cleanup');
     case 'emoji_upload_check':
       return m('admin.jobs.emoji_upload_check');
+    case 'direct_upload_check':
+      return m('admin.jobs.direct_upload_check');
     case 'branding_cleanup':
       return m('admin.jobs.branding_cleanup');
     case 'asset_cleanup':
@@ -48,6 +50,8 @@ export function knownJobTypeLabel(type: string): string | null {
       return m('admin.jobs.push_subscription_cleanup');
     case 'report_key_erasure':
       return m('admin.jobs.report_key_erasure');
+    case 'account_deletion_cleanup':
+      return m('admin.jobs.account_deletion_cleanup');
     case 'user_key_shredding':
       return m('admin.jobs.user_key_shredding');
     case 'notification_alert':

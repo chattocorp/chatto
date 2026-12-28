@@ -14,7 +14,8 @@ import (
 
 // v4 ends membership on standalone removals.
 // v5 honors invitation cutoffs recorded on restricted joins.
-var roomDirectorySnapshotContractID = snapshotContractID("v5", &projectionv1.RoomDirectoryProjectionSnapshot{})
+// v6 removes the suspensions of deleted accounts.
+var roomDirectorySnapshotContractID = snapshotContractID("v6", &projectionv1.RoomDirectoryProjectionSnapshot{})
 
 func (*RoomDirectoryProjection) SnapshotContractID() string {
 	return roomDirectorySnapshotContractID
@@ -28,7 +29,7 @@ func (p *RoomDirectoryProjection) Snapshot() ([]byte, error) {
 	defer p.Membership.RUnlock()
 	defer p.Bans.RUnlock()
 
-	snapshot := &projectionv1.RoomDirectoryProjectionSnapshot{CatalogSequence: p.Catalog.seq}
+	snapshot := &projectionv1.RoomDirectoryProjectionSnapshot{CatalogSequence: p.Catalog.seq, DeletedUserIds: sortedMapKeys(p.Bans.deletedUsers)}
 	for _, roomID := range sortedMapKeys(p.Catalog.rooms) {
 		entry := p.Catalog.rooms[roomID]
 		snapshot.Rooms = append(snapshot.Rooms, &projectionv1.RoomSnapshot{
@@ -38,6 +39,7 @@ func (p *RoomDirectoryProjection) Snapshot() ([]byte, error) {
 			SlowModeSeconds: entry.slowModeSeconds,
 			// Keep the raw enum; runtime reads normalize unknown future values.
 			ThreadingMode: entry.threadingMode, Format: entry.format, ThreadSlowModeSeconds: entry.threadSlowModeSeconds,
+			DefaultRoom:          entry.defaultRoom,
 			ShowMembershipEvents: entry.showMembershipEvents,
 			CreatedAt:            entry.createdAt, Purpose: entry.purpose, Notice: snapshotRoomNotice(entry.notice),
 		})
@@ -102,6 +104,7 @@ func (p *RoomDirectoryProjection) Restore(data []byte) error {
 			private:               room.GetPrivate(),
 			threadingMode:         room.GetThreadingMode(),
 			format:                room.GetFormat(),
+			defaultRoom:           room.GetDefaultRoom(),
 			showMembershipEvents:  room.GetShowMembershipEvents(),
 			threadSlowModeSeconds: room.ThreadSlowModeSeconds,
 		}
@@ -129,10 +132,18 @@ func (p *RoomDirectoryProjection) Restore(data []byte) error {
 			}
 		}
 	}
+	deletedUsers := make(map[string]struct{}, len(snapshot.GetDeletedUserIds()))
+	if err := insertUniqueIDs(deletedUsers, snapshot.GetDeletedUserIds(),
+		"room directory snapshot has empty deleted user ID", "room directory snapshot repeats deleted user"); err != nil {
+		return err
+	}
 	bans := newRoomUserTable[RoomBan]()
 	for _, row := range snapshot.GetBans() {
 		if row.GetRoomId() == "" || row.GetUserId() == "" || row.GetReason() == "" {
 			return fmt.Errorf("room directory snapshot has invalid ban")
+		}
+		if _, deleted := deletedUsers[row.GetUserId()]; deleted {
+			return fmt.Errorf("room directory snapshot has ban of deleted user %q", row.GetUserId())
 		}
 		createdAt, err := snapshotTime(row.GetCreatedAt())
 		if err != nil {
@@ -158,7 +169,7 @@ func (p *RoomDirectoryProjection) Restore(data []byte) error {
 	p.Bans.Lock()
 	p.Catalog.rooms, p.Catalog.seq = rooms, snapshot.GetCatalogSequence()
 	p.Membership.members = members
-	p.Bans.rows = bans
+	p.Bans.rows, p.Bans.deletedUsers = bans, deletedUsers
 	p.Bans.Unlock()
 	p.Membership.Unlock()
 	p.Catalog.Unlock()

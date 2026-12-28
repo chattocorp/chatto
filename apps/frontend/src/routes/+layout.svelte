@@ -41,7 +41,7 @@
   import { AppUiState, provideAppUiState } from '$lib/state/appUi.svelte';
   import ServerRuntimeCoordinator from '$lib/state/server/ServerRuntimeCoordinator.svelte';
   import { ToastContainer } from '$lib/ui/toast';
-  import { AppHeader, Frame } from '$lib/ui';
+  import { AppHeader, dismissFloatingMenus, Frame } from '$lib/ui';
   import AppCallControls from '$lib/components/voice/AppCallControls.svelte';
   import '../app.css';
   import { desktopUpdates } from '$lib/desktop/updates.svelte';
@@ -75,6 +75,9 @@
   beforeNavigate(() => navigationVisits.leave());
   let stopPageFade = () => {};
   onNavigate(({ from, to }) => {
+    // Remove inert before the next room mounts and focuses its composer.
+    if (sidebarNav.isMobile) sidebarNav.close();
+    dismissFloatingMenus();
     stopPageFade();
     stopViewTransition();
     // Query, hash, and shallow overlay changes keep the current page steady.
@@ -163,7 +166,6 @@
       recentQuickSwitcher.record(userPath(activeServerId, page.params.userId));
     // The room can mount after this event while the server completes its snapshot.
     appUi.loadVisibleRoomMembers();
-    if (sidebarNav.isMobile) sidebarNav.close();
     // Only a completed exit changes the active catalogs; canceled navigation
     // must leave management ready for subsequent language changes.
     const management = '/chat/[serverId]/manage';

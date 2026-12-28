@@ -12,7 +12,7 @@ option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/ev
 // Changing field numbers or structure below affects JetStream-stored data.
 //
 // Top-level Event oneof tags owned by this file:
-//   - 300-305, 307-309, 316: room lifecycle and notice on evt.room.{roomId}.*
+//   - 300-305, 307-309, 316-317: room lifecycle and notice on evt.room.{roomId}.*
 //   - 310-311: room membership on evt.room.{roomId}.*
 //   - 320: server-wide account deletion fan-out
 //   - 330-333: voice call lifecycle and participant lifecycle on evt.room.{roomId}.*
@@ -61,6 +61,8 @@ message RoomCreatedEvent {
   bool private = 9;
   // Channel format at creation. Historical channel rooms default to CHAT.
   RoomFormat format = 10;
+  // New eligible human accounts join this channel unless it is universal.
+  bool default_room = 11;
 }
 
 message RoomUpdatedEvent {
@@ -243,4 +245,12 @@ message RoomInvitationDeclinedEvent {
   string invitation_id = 2;
   string recipient_id = 3;
   string sender_id = 4;
+}
+
+// RoomDefaultChangedEvent changes automatic joins for future accounts only.
+message RoomDefaultChangedEvent {
+  // ID of the public channel.
+  string room_id = 1;
+  // Universal membership takes precedence while enabled.
+  bool default_room = 2;
 }

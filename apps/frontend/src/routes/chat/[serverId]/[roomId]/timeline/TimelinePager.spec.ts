@@ -25,6 +25,8 @@ function setup(options: { historical?: boolean; size?: number; offset?: number }
     hasReachedStart: false,
     canLoadNewer: true,
     loadError: null as unknown,
+    olderPageError: null as unknown,
+    newerPageError: null as unknown,
     get isLoadingMore() {
       return loadingMore.get();
     },
@@ -99,6 +101,38 @@ describe('TimelinePager', () => {
     await settle();
     expect(store.loadMore).toHaveBeenCalledOnce();
     expect(store.loadNewer).toHaveBeenCalledOnce();
+  });
+
+  it('repeats a failed page for a scroll or a retry, but not for a row change', async () => {
+    const { layout, store, pager } = setup({ historical: true });
+    Object.assign(store, { olderPageError: new Error(), newerPageError: new Error() });
+    pager.fill();
+    await settle();
+    expect(store.loadMore).not.toHaveBeenCalled();
+    expect(store.loadNewer).not.toHaveBeenCalled();
+
+    pager.handleScroll();
+    await settle();
+    expect(store.loadMore).toHaveBeenCalledTimes(1);
+    expect(store.loadNewer).toHaveBeenCalledTimes(1);
+
+    // A retry does not depend on the viewport.
+    Object.assign(layout, { size: 5_000, offset: 2_400 });
+    pager.retryOlder();
+    pager.retryNewer();
+    expect(pager.isLoadingNewer).toBe(true);
+    pager.retryOlder();
+    pager.retryNewer();
+    await settle();
+    expect(pager.isLoadingNewer).toBe(false);
+    expect(store.loadMore).toHaveBeenCalledTimes(2);
+    expect(store.loadNewer).toHaveBeenCalledTimes(2);
+
+    pager.dispose();
+    pager.retryOlder();
+    pager.retryNewer();
+    expect(store.loadMore).toHaveBeenCalledTimes(2);
+    expect(store.loadNewer).toHaveBeenCalledTimes(2);
   });
 
   it('pages back through a window without visible rows', async () => {

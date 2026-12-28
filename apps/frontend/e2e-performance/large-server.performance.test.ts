@@ -89,11 +89,7 @@ const ceilings = {
   memberSearchApiMs: integerEnvironment('CHATTO_E2E_PERF_MAX_MEMBER_SEARCH_API_MS', 15_000),
   membersPageMs: integerEnvironment('CHATTO_E2E_PERF_MAX_MEMBERS_PAGE_MS', 30_000),
   roomPageMs: integerEnvironment('CHATTO_E2E_PERF_MAX_ROOM_PAGE_MS', 30_000),
-  realtimeDeliveryMs: integerEnvironment('CHATTO_E2E_PERF_MAX_REALTIME_MS', 15_000),
-  realtimeSnapshotBytes: integerEnvironment(
-    'CHATTO_E2E_PERF_MAX_REALTIME_SNAPSHOT_BYTES',
-    2_000_000
-  )
+  realtimeDeliveryMs: integerEnvironment('CHATTO_E2E_PERF_MAX_REALTIME_MS', 15_000)
 };
 
 test('large loaded server stays responsive across directory, timeline, and realtime', async ({
@@ -158,9 +154,7 @@ test('large loaded server stays responsive across directory, timeline, and realt
       measurements.realtimeDeliveryMs,
       'receiver-visible realtime message'
     ).toBeLessThanOrEqual(ceilings.realtimeDeliveryMs);
-    expect(measurements.realtimeSnapshotBytes, 'serialized realtime snapshot').toBeLessThanOrEqual(
-      ceilings.realtimeSnapshotBytes
-    );
+    expect(measurements.realtimeSnapshotBytes, 'LIVE_ONLY startup').toBe(0);
   } finally {
     await stopServer(server, testInfo);
   }

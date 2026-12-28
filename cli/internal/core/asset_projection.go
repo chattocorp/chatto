@@ -2,6 +2,7 @@ package core
 
 import (
 	"iter"
+	"slices"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
@@ -139,8 +140,8 @@ func (p *AssetProjection) Apply(event *evtv1.Event, seq uint64) error {
 		if assetID != "" {
 			p.assetCreations[assetID] = proto.Clone(ev.AssetCreated).(*evtv1.AssetCreatedEvent)
 			delete(p.deletedAssets, assetID)
-			if parentID := ev.AssetCreated.GetParentAssetId(); parentID != "" {
-				p.assetChildren[parentID] = appendIfMissing(p.assetChildren[parentID], assetID)
+			if parentID := ev.AssetCreated.GetParentAssetId(); parentID != "" && !slices.Contains(p.assetChildren[parentID], assetID) {
+				p.assetChildren[parentID] = append(p.assetChildren[parentID], assetID)
 			}
 		}
 	case *evtv1.Event_AssetAttached:
@@ -202,7 +203,7 @@ func (p *AssetProjection) Apply(event *evtv1.Event, seq uint64) error {
 			p.deletedAssets[assetID] = p.assetRoomIDLocked(assetID)
 			if declared := p.assetCreations[assetID]; declared != nil {
 				if parentID := declared.GetParentAssetId(); parentID != "" {
-					p.assetChildren[parentID] = removeString(p.assetChildren[parentID], assetID)
+					p.assetChildren[parentID] = slices.DeleteFunc(p.assetChildren[parentID], func(id string) bool { return id == assetID })
 				}
 			}
 			delete(p.assetCreations, assetID)

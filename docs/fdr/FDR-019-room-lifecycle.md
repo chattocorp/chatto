@@ -1,7 +1,7 @@
 # FDR-019: Room Lifecycle
 
 **Status:** Active
-**Last reviewed:** 2026-12-22
+**Last reviewed:** 2026-12-25
 
 ## Overview
 
@@ -35,6 +35,8 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
 - **Display** — when set, the optional description appears after the channel room name in the desktop room pane header.
 - **Membership activity** — `room.manage` holders can turn **Show invitations, joins and departures** off in General settings. In conversations, the label is **Show joins and departures**. It is on by default for new and existing channel rooms. The current setting applies to history and live activity for all clients that support it. Turning it on reveals stored activity again. It does not change membership, event delivery, calls, or moderation records. Older clients can continue to show the activity; older servers cannot edit the setting.
 - **Join preview** — a non-member who is allowed to list and join a visible channel room sees its group, description, exact effective member count, and up to five member identities before joining. Messages, files, and activity remain hidden. A user who cannot join sees only the access-denied state.
+- **Default room** — in Visibility, a manager with both `room.manage` and `server.manage` can set a public channel as a default room. New people join once at account creation if the room is active and `room.join` allows them. Existing accounts do not join when the setting changes. A member can leave or be removed without being added again. A later permission grant or unarchive does not trigger a join.
+- **Universal takes precedence** — while Universal is on, Chatto hides the Default room control, remembers its setting and adds no explicit membership for that room. Up to 50 rooms can have the setting, including archived and Universal rooms. This bounds the number of joins in the atomic account creation batch.
 - **Universal** — a channel room with Universal enabled behaves as joined for every server member who is currently eligible to join it. The system does not fan out `UserJoinedRoomEvent` facts for implicit membership. Existing explicit memberships remain intact, so disabling Universal restores the prior explicit membership set.
 - **Private** — the creator can select Private for a new channel room. The
   creator becomes its first member. In a room group, a person accepts an
@@ -77,7 +79,7 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
   A current member with full history access without privileged mode can
   explicitly include earlier conversations. The new member still needs the
   applicable read permission. See FDR-039 and FDR-051.
-- **Bootstrap defaults** — fresh servers seed `#announcements` as Universal with announcement-only posting defaults and `#general` as a normal channel room in the default Lobby group. Those posting defaults are an explicit trusted seed option; a user-created room merely named `announcements` receives ordinary permissions.
+- **Bootstrap defaults** — fresh servers seed `#announcements` as Universal with announcement-only posting defaults and `#general` as a default room in the Lobby group. Existing rooms keep their settings on upgrade. Those posting defaults are an explicit trusted seed option; a user-created room merely named `announcements` receives ordinary permissions.
 - **Join / leave** — joining a Universal room succeeds without writing an explicit membership event. Leaving a Universal room is rejected; users can instead configure that room's notification policy. DMs cannot be Universal.
 - **API surface** — ConnectRPC `RoomService` exposes create, edit, archive, unarchive, Universal, Threading Mode, join, leave, member additions and removals, moderated removal, suspension listing, and suspension lifting. ConnectRPC `RoomDirectoryService` exposes the complementary room list, room-group/sidebar list, single-room refresh, per-room viewer capability state, and group join-all command.
 - **Archive** — `room.manage` toggles the room's durable `archived` flag.
@@ -185,6 +187,7 @@ current room state after a snapshot fallback.
 **Decision:** Server-admin includes a Moderation page listing active room suspensions with target, room, moderator, reason, creation time, and optional expiry. Lifting one prompts for a moderator reason and appends `RoomMemberUnbannedEvent`.
 **Why:** Operators need a way to inspect and lift active suspensions without reading the event log.
 **Tradeoff:** The page lists active suspensions only. Historical moderation audit remains in the durable event log.
+When an account is deleted, its suspensions and their reasons leave the page, server memory, and new projection snapshots. The event log keeps the original suspension event (FDR-018).
 
 ### 10. Universal rooms derive membership from join eligibility
 
@@ -292,11 +295,12 @@ member management. Revoking a creator's grant does not remove allows from
 roles. An older replica writes no creator grants. Stop old replicas before
 you start this version. Creator grants are not an ownership record.
 
-### 19. Universal is a server decision
+### 19. Universal and Default room require server permission
 
 **Decision:** Creating a Universal room, or turning Universal on or off on
 an existing room, needs `server.manage`, in addition to `room.create` in the
-group or `room.manage` on the room. An unchanged value and other edits keep
+group or `room.manage` on the room. Changing Default room also needs both
+`server.manage` and `room.manage`. An unchanged value and other edits keep
 the room-level rule. The check runs again with stable authorization inputs
 on each commit attempt, because a concurrent change can turn an unchanged
 value into a change.
@@ -344,11 +348,24 @@ themselves, if the room is not archived and the person has no active room
 suspension. A manager of only one group sees all its private rooms in the
 Layout tab (FDR-017).
 
+### 21. Commit default joins with the account
+
+**Decision:** The server writes the account and its eligible default room joins
+in one atomic batch. If another replica changes a room or its permissions
+before the write, the server evaluates the joins again.
+**Why:** The choice affects every new person. Each membership is an ordinary
+join that the person can end. A later permission change does not add members.
+**Rejected alternatives:** A crash between account creation and separate
+join commands could leave a new person out of rooms. A delayed or repeated
+background job could undo a leave or a moderator's removal.
+**Tradeoff:** Each default room can add one fact to the account creation
+batch. The limit of 50 keeps this extra work bounded.
+
 ## Permissions
 
 - `room.create` — create a new channel room in a group. The creator then gets direct `room.manage` and `room.invite` grants on that room (Decision 18). Configurable per group.
 - `room.manage` — edit, archive, unarchive, delete, change Universal and Threading Mode state, and list, inspect, add, or remove members for a channel room. Configurable per group and per room. Turning Universal on or off also needs `server.manage`.
-- `server.manage` — also needed to create a Universal room or to turn Universal on or off on an existing room (Decision 19). Checked at server scope.
+- `server.manage` — also needed to create a Universal room or to change Universal or Default room on an existing room (Decision 19). Checked at server scope.
 - `role.manage` — configure role permission decisions at room scope without granting general room-management authority.
 - `room.remove-member` — remove a current channel-room member with a reason and optional suspension. Configurable per group and per room.
 - `room.join` — gates self-service joins to unarchived rooms and implicit membership in Universal rooms. Private rooms require an accepted invitation or a direct add. Configurable per group and per room.

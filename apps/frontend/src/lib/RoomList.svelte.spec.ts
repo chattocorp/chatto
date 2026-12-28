@@ -2541,6 +2541,26 @@ describe('RoomList', () => {
     expect(document.querySelector('[role="menu"]')).toBeNull();
   });
 
+  it('returns focus to the group header on Escape from the settings menu', async () => {
+    mocks.store.navigation.roomGroups = [
+      {
+        id: 'private-group',
+        name: 'Private Group',
+        viewerCanManageGroup: true,
+        roomIds: ['channel-1']
+      }
+    ];
+    const screen = render(RoomList);
+    const trigger = screen.getByRole('button', { name: /Private Group/ }).first();
+    (trigger.element() as HTMLElement).focus();
+    await userEvent.keyboard('{ContextMenu}');
+    const command = screen.getByRole('menuitem', { name: 'Group settings' });
+    await expect.element(command).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(command).not.toBeInTheDocument();
+    await expect.element(trigger).toHaveFocus();
+  });
+
   it('opens its settings from a context menu', async () => {
     mocks.store.navigation.roomGroups = [
       {
@@ -2569,7 +2589,7 @@ describe('RoomList', () => {
     );
 
     const settings = Array.from(document.querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Manage group'
+      (button) => button.textContent?.trim() === 'Group settings'
     );
     await expect.element(settings ?? null).toBeInTheDocument();
     expect(document.querySelectorAll('[role=menuitem]')).toHaveLength(1);

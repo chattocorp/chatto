@@ -228,7 +228,7 @@ for (const answer of ['accept', 'decline'] as const) {
           animations: 'disabled',
           path: test.info().outputPath('decline-invitation-confirmation.png')
         });
-        await confirmation.getByRole('button', { name: 'Decline', exact: true }).click();
+        await confirmation.getByRole('button', { name: 'Decline invitation', exact: true }).click();
       }
       await expect(welcome).not.toBeVisible();
       await expect.poll(async () => (await invitationNotifications()).length).toBe(0);

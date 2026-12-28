@@ -1181,12 +1181,20 @@ func TestAssetUploadServiceChunkResumeCompleteAndCancel(t *testing.T) {
 		ContentType: "text/plain",
 		Size:        int64(len(content)),
 		Sha256:      hex.EncodeToString(sum[:]),
+
+		AllowDirectUpload: true,
 	}))
 	if err != nil {
 		t.Fatalf("CreateUpload: %v", err)
 	}
 	uploadID := created.Msg.GetUpload().GetUploadId()
-	if uploadID == "" || created.Msg.GetUpload().GetMaxChunkSize() != chunkSize {
+	// A chunked upload has no part URLs, also if the client permits a direct one.
+	if _, err := client.CreateUploadPartUrls(ctx, connect.NewRequest(&apiv1.CreateUploadPartUrlsRequest{
+		UploadId: uploadID, PartNumbers: []int32{1},
+	})); errorCode(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("part URLs of chunked upload code = %v, want failed_precondition", errorCode(err))
+	}
+	if uploadID == "" || created.Msg.GetUpload().GetDirect() != nil || created.Msg.GetUpload().GetMaxChunkSize() != chunkSize {
 		t.Fatalf("created upload = %+v, want id and limits", created.Msg.GetUpload())
 	}
 	oversized := content[:chunkSize+1]

@@ -755,6 +755,10 @@ func (c *ChattoCore) PostMessage(ctx context.Context, kind RoomKind, room_id, us
 	})
 	var directMentionFollowers []string
 	prepareMessageAttempt := func(attemptCtx context.Context) error {
+		// Direct callers can post without the operation-level policy check.
+		if options.commitAuthorize == nil && !c.roomModel.roomExists(room_id) {
+			return ErrNotFound
+		}
 		if len(mentionUsernames) > 0 {
 			resolved, err := c.ResolveRoomMentionKinds(attemptCtx, kind, room_id, mentionUsernames)
 			if err != nil {
@@ -1363,6 +1367,9 @@ func (c *ChattoCore) publishMessageRetract(
 		roomFilter, roomSeq, err := c.prepareMessageRetractionAttempt(ctx, agg, authorize)
 		if err != nil {
 			return retraction{}, stopRetry(err)
+		}
+		if authorize == nil && !c.roomModel.roomExists(roomID) {
+			return retraction{}, stopRetry(ErrNotFound)
 		}
 		entry, ok := c.roomModel.timelineEntry(eventID)
 		if !ok || !entry.IsMessagePost() || entry.RoomID != roomID {

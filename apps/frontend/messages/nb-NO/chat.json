@@ -87,7 +87,28 @@
     },
     "server_info": {
       "title": "Serverinformasjon",
-      "details": "Serverdetaljer"
+      "details": "Serverdetaljer",
+      "features": "Funksjoner",
+      "search_features": "Søk etter funksjoner",
+      "client_only": "Bare i klienten",
+      "maturity": "Modenhet",
+      "all_maturities": "Alle modenhetsnivåer",
+      "hide_client_only": "Skjul funksjoner som bare finnes i klienten",
+      "since_version": "Fra versjon {version}",
+      "capabilities_count": {
+        "one": "{count} underfunksjon",
+        "other": "{count} underfunksjoner"
+      },
+      "category": "Kategori",
+      "all_categories": "Alle kategorier",
+      "categories": {
+        "accounts": "Kontoer",
+        "administration": "Administrasjon",
+        "apps": "Apper",
+        "integrations": "Integrasjoner",
+        "messaging": "Meldinger",
+        "notifications": "Varsler"
+      }
     },
     "compatibility": {
       "older_frontend": "Appen din støtter ikke alle funksjonene på denne serveren",

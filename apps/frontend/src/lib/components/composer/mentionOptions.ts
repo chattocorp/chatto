@@ -11,5 +11,5 @@ export type MarkdownMentionOptions = {
   viewerLogin?: string;
   /** Uses the existing member directory to find users beyond loaded pages. */
   searchMembers?: (query: string) => Promise<RoomMember[]>;
-  onMentionClick?: (userId: string, anchorRect: DOMRect) => void;
+  onMentionClick?: (userId: string, anchor: HTMLElement) => void;
 };

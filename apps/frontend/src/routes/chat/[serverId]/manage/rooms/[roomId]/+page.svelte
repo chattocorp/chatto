@@ -20,10 +20,9 @@ change the settings goes to the Members section instead.
   import { createMutation, queryClient } from '$lib/query/client';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { toast } from '$lib/ui/toast';
-  import { Panel } from '$lib/ui';
-  import { Select } from '$lib/ui/form';
   import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
   import { applyRoomSettingsResponse, type RoomSettingsPatch } from './roomSettings';
+  import RoomFormatSettingsPanel from './RoomFormatSettingsPanel.svelte';
   import RoomNameSettingsPanel from './RoomNameSettingsPanel.svelte';
   import RoomSlowModeSettingsPanel from './RoomSlowModeSettingsPanel.svelte';
   import RoomThreadingModeSettingsPanel from './RoomThreadingModeSettingsPanel.svelte';
@@ -35,11 +34,8 @@ change the settings goes to the Members section instead.
   const detail = useRoomManagement();
   /** Each section exposes its current draft state directly to the navigation guard. */
   type SettingsSection = { hasChanges(): boolean };
-  const formatOptions = $derived([
-    { value: 'chat', label: m('room.format.chat') },
-    { value: 'call', label: m('room.format.call') }
-  ]);
   let nameSection = $state<SettingsSection>();
+  let formatSection = $state<SettingsSection>();
   let visibilitySection = $state<SettingsSection>();
   let slowModeSection = $state<SettingsSection>();
   let threadingSection = $state<SettingsSection>();
@@ -123,6 +119,7 @@ change the settings goes to the Members section instead.
   hasChanges={() =>
     [
       nameSection,
+      formatSection,
       visibilitySection,
       slowModeSection,
       threadingSection,
@@ -134,26 +131,7 @@ change the settings goes to the Members section instead.
   {#key detail.room.id}
     <RoomNameSettingsPanel bind:this={nameSection} room={detail.room} onSave={saveSettings} />
     {#if detail.room.format === RoomFormat.CHAT || detail.room.format === RoomFormat.CALL}
-      <Panel
-        title={m(detail.room.isConversation ? 'room.conversation.format' : 'room.format.label')}
-        icon="iconify icon-[uil--setting]"
-      >
-        <Select
-          id="room-format"
-          label={m(detail.room.isConversation ? 'room.conversation.format' : 'room.format.label')}
-          labelHidden
-          description={m(
-            detail.room.isConversation
-              ? 'room.conversation.format_description'
-              : 'room.format.description'
-          )}
-          options={formatOptions}
-          value={detail.room.format === RoomFormat.CALL ? 'call' : 'chat'}
-          onValueChange={async (value) => {
-            await saveSettings({ format: value === 'call' ? RoomFormat.CALL : RoomFormat.CHAT });
-          }}
-        />
-      </Panel>
+      <RoomFormatSettingsPanel bind:this={formatSection} room={detail.room} onSave={saveSettings} />
     {/if}
     <RoomVisibilitySettingsPanel
       bind:this={visibilitySection}

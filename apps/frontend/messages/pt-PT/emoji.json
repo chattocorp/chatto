@@ -21,6 +21,7 @@
     "zoom": "Zoom",
     "sample": "Olá!",
     "remove": "Eliminar :{name}:?",
+    "delete": "Eliminar emoji",
     "wait": "Tente novamente em {seconds} s"
   }
 }

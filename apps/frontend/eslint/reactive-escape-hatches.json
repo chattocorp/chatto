@@ -251,10 +251,6 @@
     "effect": 0,
     "untrack": 2
   },
-  "src/routes/chat/modals/EditAttachmentDescriptionModal.svelte": {
-    "effect": 0,
-    "untrack": 1
-  },
   "src/routes/chat/notifications/NotificationsPage.svelte": {
     "effect": 2,
     "untrack": 0

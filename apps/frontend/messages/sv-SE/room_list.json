@@ -28,11 +28,10 @@
     "group_settings": "Inställningar för {group}",
     "server_actions": "Åtgärder för {server}",
     "room_actions": "Åtgärder för #{room}",
-    "open_group_settings": "Hantera grupp",
+    "open_group_settings": "Gruppinställningar",
     "open_room_settings": "Öppna rumsinställningar",
     "activity_now": "nu",
     "show_older_conversations": "Visa äldre ({count})",
-    "show_fewer_conversations": "Visa färre",
-    "manage_group": "Hantera {group}"
+    "show_fewer_conversations": "Visa färre"
   }
 }

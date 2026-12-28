@@ -50,7 +50,7 @@
   }
 </script>
 
-<Panel title={m('chat.management_nav.general')} icon="iconify icon-[uil--setting]">
+<Panel title={m('admin.rooms_admin.settings.name_title')} icon="iconify icon-[uil--edit]">
   <SettingsForm
     bind:this={form}
     changed={edited}

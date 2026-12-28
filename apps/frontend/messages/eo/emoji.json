@@ -21,6 +21,7 @@
     "zoom": "Zomi",
     "sample": "Saluton!",
     "remove": "Ĉu forigi :{name}:?",
+    "delete": "Forigi emoĝion",
     "wait": "Reprovu post {seconds} s"
   }
 }

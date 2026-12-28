@@ -59,7 +59,7 @@
         name: 'Community Rooms',
         roomIds: rooms.map((room) => room.id),
         viewerCanCreateRoom: true,
-        viewerCanManageGroup: false
+        viewerCanManageGroup: true
       }
     ]
   };

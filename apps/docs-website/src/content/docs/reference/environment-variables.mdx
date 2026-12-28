@@ -241,6 +241,19 @@ The [CLI](/guides/operations/operator-cli/) reads `CHATTO_SERVER_URL` and
 environment. Configure [system keys](/guides/operations/security/#system-api-keys)
 on the server with their hashes and allowed address ranges.
 
+## Deprecated Operator API
+
+These settings apply only to the local Unix socket through 0.7.x.
+[Migrate before 0.8.0](/guides/operations/operator-cli/#migrate-scripts).
+
+<EnvVar name="CHATTO_OPERATOR_API_ENABLED" toml="operator_api.enabled" default="false">
+  Enable the local root-equivalent Operator API Unix socket for legacy clients. The public web listener never serves this API.
+</EnvVar>
+
+<EnvVar name="CHATTO_OPERATOR_API_SOCKET_PATH" toml="operator_api.socket_path" default="/tmp/chatto/operator.sock">
+  Unix socket path for legacy clients and `chatto operator …`. The socket mode is fixed at `0600`.
+</EnvVar>
+
 ## Core
 
 <EnvVar name="CHATTO_CORE_JOB_CONCURRENCY" toml="core.job_concurrency" default="8">
@@ -347,6 +360,10 @@ Only used when `storage_backend` is set to `s3`. See the [S3 Storage guide](/gui
 
 <EnvVar name="CHATTO_CORE_ASSETS_S3_PATH_STYLE" toml="core.assets.s3.path_style" default="auto">
   Override S3 URL addressing. By default, Chatto uses virtual-hosted addressing for AWS S3 endpoints and path-style addressing for custom S3-compatible endpoints.
+</EnvVar>
+
+<EnvVar name="CHATTO_CORE_ASSETS_S3_DIRECT_UPLOADS" toml="core.assets.s3.direct_uploads" default="false">
+  Let clients upload large files directly to S3. The bucket needs a CORS rule. See [Direct uploads](/guides/infrastructure/media-attachments/#direct-uploads).
 </EnvVar>
 
 ### Image Cache

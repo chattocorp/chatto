@@ -31,6 +31,8 @@ export type AdminRoomInfo = {
   threadingMode: RoomThreadingMode;
   /** Absent when the server cannot change membership event display. */
   showMembershipEvents?: boolean;
+  /** New people join automatically. Absent on older servers. */
+  defaultRoom?: boolean;
   /** Channel room format when the server supports it. */
   format?: import('@chatto/client/api/rooms').RoomFormat;
 };
@@ -266,6 +268,7 @@ function mapAdminRoom(room: Room): AdminRoomInfo {
     threadSlowModeSeconds: room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(RoomKind.CHANNEL, room.threadingMode),
     showMembershipEvents: room.showMembershipEvents,
+    defaultRoom: room.defaultRoom,
     format: room.format || undefined
   };
 }

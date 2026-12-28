@@ -49,6 +49,8 @@ A personal API key has its own selection of protected roles (ADR-139 and FDR-070
 
 ## Private rooms, direct messages, and the permission to read
 
+A default room also needs both `room.manage` and `server.manage` to change its setting. Chatto checks `room.join` when it creates a human account. It writes the account and the eligible room joins together. People can leave a default room (FDR-019).
+
 In a room group, a private channel room admits people by invitation or when a manager adds
 them (FDR-019). Members and people with a pending invitation can find it in
 the room directory. Permission grants, including the owner override,
@@ -100,7 +102,7 @@ For permissions, all DMs share one scope named Direct messages. A DM check uses 
 
 For a user, membership alone does not permit message reads. The user also needs `message.read` (ADR-080). This permission gates timelines, search, attachments, message notifications, typing indicators, and live delivery of message events. A new server gives it to `everyone` at server scope.
 
-A system key has no user or room membership. It can read a specific message by ID in a private room or DM through `GetMessage` or `BatchGetMessages` (FDR-072). The response omits viewer state and asset tickets.
+A system key has no user or room membership. It can read a specific message by ID in a private room or DM through `GetMessage` or `BatchGetMessages` (FDR-073). The response omits viewer state and asset tickets.
 
 Reading and writing stay separate. `message.read` does not permit a user to post, and `message.post` does not permit a user to read.
 

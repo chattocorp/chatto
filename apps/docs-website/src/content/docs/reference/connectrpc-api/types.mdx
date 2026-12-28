@@ -55,7 +55,7 @@ One server in the Neighborhood of the called server.
 ### ServerFeature
 
 A product feature that an older frontend can describe without knowing its
-implementation. This is upgrade guidance, not permission, configuration,
+implementation. This is display and upgrade guidance, not permission, configuration,
 API negotiation, or a minimum version required to connect.
 
 | Field | Type | Description |
@@ -63,7 +63,10 @@ API negotiation, or a minimum version required to connect.
 | `id` | `string` | Stable feature identifier. Clients must accept previously unknown IDs. |
 | `name` | `string` | Localised display name. Render as plain text, never HTML or Markdown. |
 | `description` | `string` | Localised explanation for users. Render as plain text. |
-| `introduced_version` | `string` | First Chatto release with support for this feature in the server and bundled frontend. Third-party clients use the ID with their own support policy instead. |
+| `introduced_version` | `string` | First Chatto release with this feature. Empty if unknown. A product and its individual capabilities can have different versions. Third-party clients use the ID with their own support policy instead. |
+| `maturity` | [`FeatureMaturity`](#chatto-discovery-v1-FeatureMaturity) | Stage of the product feature this entry belongs to. Older servers omit it. Never use maturity to infer availability or grant access. |
+| `product_id` | `string` | Stable product ID. Equals id on the product itself. Older servers leave this empty. A filtered response can omit the corresponding product. |
+| `client_only` | `optional bool` | True for app-only features that need no dedicated server support. Older servers omit this field. |
 
 <a id="chatto-api-v1-PageInfo"></a>
 
@@ -757,6 +760,7 @@ Public room metadata returned by room commands.
 | `show_membership_events` | `optional bool` | Whether clients show room invitations, joins and departures. Absence on older servers means true. Membership state and event delivery are not affected. |
 | `private` | `bool` | True when a channel does not permit self-service joins. This value is fixed at creation. |
 | `format` | [`RoomFormat`](#chatto-api-v1-RoomFormat) | Format of this channel. Direct-message rooms report UNSPECIFIED. |
+| `default_room` | `optional bool` | Eligible new human members join this channel at account creation unless it is universal. Absent on servers without default room support. |
 
 <a id="chatto-api-v1-RoomNotice"></a>
 
@@ -1221,12 +1225,40 @@ Current server-side state for one room-scoped attachment upload.
 | `upload_id` | `string` | Upload session ID. |
 | `room_id` | `string` | Room the resulting attachment asset will belong to. |
 | `status` | [`AssetUploadStatus`](#chatto-api-v1-AssetUploadStatus) | Current upload status. |
-| `committed_offset` | `int64` | Number of bytes committed so far. |
+| `committed_offset` | `int64` | Number of bytes committed so far. Always zero for a direct upload. |
 | `size` | `int64` | Total declared file size in bytes. |
-| `max_chunk_size` | `int32` | Maximum accepted chunk size in bytes. |
+| `max_chunk_size` | `int32` | Maximum accepted chunk size in bytes. Zero for a direct upload. |
 | `sha256` | `string` | SHA-256 digest of the complete file, lowercase hexadecimal. |
-| `expires_at` | `google.protobuf.Timestamp` | Upload expiry. Each committed chunk extends it while the upload is open. Clients should create a new upload after this time. |
+| `expires_at` | `google.protobuf.Timestamp` | Upload expiry. While the upload is open, each committed chunk extends it to 15 minutes from that time. An open direct upload expires 24 hours after its creation, and nothing extends it. Clients should create a new upload after this time. |
 | `asset_id` | `string` | Asset ID after completion. |
+| `direct` | [`DirectAssetUpload`](#chatto-api-v1-DirectAssetUpload) | Present if the client must send the file directly to the storage provider. Absent if the client must send chunks with UploadChunk. The value does not change during an upload. |
+
+<a id="chatto-api-v1-AssetUploadPartUrl"></a>
+
+### AssetUploadPartUrl
+
+Signed URL that accepts one part of a direct upload.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `part_number` | `int32` | Part number. |
+| `url` | `string` | URL for one HTTP PUT request with the bytes of the part as its body. Content-Length must equal size. Do not use chunked transfer encoding, and do not send an Authorization header or cookies. Any 2xx response means that the part is stored. Treat the URL as a secret. |
+| `size` | `int64` | Exact number of bytes that the URL accepts. |
+| `expires_at` | `google.protobuf.Timestamp` | Time after which the storage provider rejects the URL. |
+
+<a id="chatto-api-v1-DirectAssetUpload"></a>
+
+### DirectAssetUpload
+
+Parameters of an upload that sends the file directly to the storage provider
+of the server. The file is split into parts of equal size, and the last part
+contains the remaining bytes. Part n starts at byte (n - 1) * part_size. Send
+parts in any order, also in parallel. Sending a part again replaces it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `part_size` | `int64` | Size in bytes of each part except the last. |
+| `part_count` | `int32` | Number of parts. Part numbers start at 1 and end at this value. |
 
 <a id="chatto-api-v1-ImportUploadContext"></a>
 
@@ -2315,7 +2347,7 @@ are never returned. Requires effective server.manage.
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | `string` | Stable opaque job ID, preserved across manual retries. |
-| `type` | `string` | Registered work type: webhook, media, link_preview_media, asset_cleanup, branding_cleanup, call_key_cleanup, emoji_cleanup, emoji_upload_check, message_body_erasure, neighborhood_refresh, push_subscription_cleanup, report_key_erasure, runtime_credential_cleanup, user_key_shredding, notification_alert, notification_update, or email. Clients can encounter future types. |
+| `type` | `string` | Registered work type: webhook, media, link_preview_media, account_deletion_cleanup, asset_cleanup, branding_cleanup, call_key_cleanup, emoji_cleanup, emoji_upload_check, direct_upload_check, message_body_erasure, neighborhood_refresh, push_subscription_cleanup, report_key_erasure, runtime_credential_cleanup, user_key_shredding, notification_alert, notification_update, or email. Clients can encounter future types. |
 | `status` | [`JobStatus`](#chatto-admin-v1-JobStatus) | Current execution state. |
 | `attempts` | `uint32` | Attempts since the job was accepted or last retried, including interrupted attempts. It can exceed max_attempts after interrupted attempts. |
 | `max_attempts` | `optional uint32` | Maximum automatic attempts in each generation. Absent when the job retries until it succeeds or fails permanently. |
@@ -2625,6 +2657,20 @@ choice; creation still checks policy and input. Unknown states remain disabled.
 | `USERNAME_CHOICE_AVAILABILITY_UNSPECIFIED` | `0` | No decision is supplied. This does not grant permission. |
 | `USERNAME_CHOICE_AVAILABILITY_ALLOWED` | `1` | The user can choose a username, subject to validation and uniqueness. |
 | `USERNAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED` | `2` | The provider supplies the username; the server resolves collisions. |
+
+<a id="chatto-discovery-v1-FeatureMaturity"></a>
+
+### FeatureMaturity
+
+Maturity of a product feature in this server release.
+
+| Name | Number | Description |
+| --- | --- | --- |
+| `FEATURE_MATURITY_UNSPECIFIED` | `0` | No maturity information. Treat unknown values the same way. |
+| `FEATURE_MATURITY_STABLE` | `1` | Supported for normal use. |
+| `FEATURE_MATURITY_BETA` | `2` | Ready for wider testing. Details can still change. |
+| `FEATURE_MATURITY_EXPERIMENTAL` | `3` | Behavior can change substantially between releases. |
+| `FEATURE_MATURITY_DEPRECATED` | `4` | Still supported but may be removed in a future release. |
 
 <a id="chatto-api-v1-PresenceStatus"></a>
 

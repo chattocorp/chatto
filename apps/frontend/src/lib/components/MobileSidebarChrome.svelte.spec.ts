@@ -176,16 +176,22 @@ describe('MobileSidebarChrome', () => {
     }
     const { right } = panels[1].getBoundingClientRect();
     expect(right).toBeGreaterThan(0);
-    const tap = async () => {
+    const tap = async (beforeRelease?: () => void) => {
       await cdp().send('Input.dispatchTouchEvent', {
         type: 'touchStart',
         touchPoints: [{ x: right / 2, y: 200 }]
       });
+      beforeRelease?.();
       await cdp().send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     };
     await tap();
     expect(events).toEqual([]);
-    for (const transition of transitions) transition.finish();
+    // A touch can start on the closing backdrop and end over the room.
+    await tap(() => {
+      for (const transition of transitions) transition.finish();
+      expect(getComputedStyle(backdrop).visibility).toBe('hidden');
+    });
+    expect(events).toEqual([]);
     await tap();
     expect(events).toEqual(['pointerdown', 'click']);
   });

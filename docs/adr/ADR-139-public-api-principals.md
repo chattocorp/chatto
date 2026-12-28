@@ -15,9 +15,11 @@ transport security and a reliable client address.
 ## Decision
 
 Use the public ConnectRPC listener and the existing resource and administrative
-tiers of ADR-042, ADR-044 and ADR-045. Remove the socket and
-`chatto.operator.v1` after [parity and migration](../development/operator-api-parity.md).
-This is an accepted target. Phase 1 changes no listener or credential.
+tiers of ADR-042, ADR-044 and ADR-045. Keep the optional Unix socket,
+`chatto.operator.v1` and the existing `chatto operator …` commands through 0.7.x.
+Remove them in 0.8.0 after [migration](../development/operator-api-parity.md).
+This gives local scripts and container users a release to migrate without
+requiring an immediate change to their recovery procedure.
 
 ### Authenticate once and carry the principal
 
@@ -107,7 +109,7 @@ disallowed addresses.
 - Test system access to a restricted target and denial to ordinary callers
   against the same fixture. Verify audit attribution and domain rejection.
   A leaked key from an allowed network can expose the whole server.
-- After parity and consumer migration, retire the socket in the same release
-  as the CLI migration. This approved breaking change has no overlap release.
+- Deprecate the Operator API in 0.7.0. Keep socket permissions and key
+  authentication separate. Neither transport falls back to the other.
   Publish the [migration steps](../../apps/docs-website/src/content/docs/guides/operations/operator-cli.mdx#migrate-scripts)
   before release. Preserve stored history, import receipts and existing bot keys.

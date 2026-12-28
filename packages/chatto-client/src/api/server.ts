@@ -4,14 +4,42 @@ import { createPublicChattoClient } from './connect.js';
 import { ServerDiscoveryService } from '@chatto/api-types/chatto/discovery/v1/server_connect';
 import { AccountCreationPolicy } from '@chatto/api-types/api/v1/server_pb';
 import { mapServerProfile } from './serverProfile.js';
-import type { ServerFeature } from '@chatto/api-types/chatto/discovery/v1/server_pb';
+import {
+  FeatureMaturity,
+  type ServerFeature
+} from '@chatto/api-types/chatto/discovery/v1/server_pb';
 import { Code, ConnectError } from '@connectrpc/connect';
 
-/** Advisory product metadata. Unknown IDs remain useful to older clients. */
+/** A reported product stage. It never grants access or declares support. */
+export type ServerFeatureMaturity = 'stable' | 'beta' | 'experimental' | 'deprecated';
+
+function reportedMaturity(value: FeatureMaturity): ServerFeatureMaturity | undefined {
+  switch (value) {
+    case FeatureMaturity.STABLE:
+      return 'stable';
+    case FeatureMaturity.BETA:
+      return 'beta';
+    case FeatureMaturity.EXPERIMENTAL:
+      return 'experimental';
+    case FeatureMaturity.DEPRECATED:
+      return 'deprecated';
+    default:
+      return undefined;
+  }
+}
+
+/** Advisory product metadata. An empty introducedVersion means the release is unknown. */
 export type PublicServerFeature = Pick<
   ServerFeature,
   'id' | 'name' | 'description' | 'introducedVersion'
->;
+> & {
+  /** Missing for older servers and unrecognised stages. */
+  maturity?: ServerFeatureMaturity;
+  /** Equals id for a product. Absent on older servers. */
+  productId?: string;
+  /** App-only features need no dedicated server support. Older servers omit this. */
+  clientOnly?: boolean;
+};
 
 export type PublicAuthProvider = {
   id: string;
@@ -106,7 +134,17 @@ export async function listServerFeatures(
       },
       { signal: options.signal, timeoutMs: 10_000 }
     );
-    return response.features;
+    return response.features.map(
+      ({ id, name, description, introducedVersion, maturity, productId, clientOnly }) => ({
+        id,
+        name,
+        description,
+        introducedVersion,
+        productId: productId || undefined,
+        clientOnly,
+        maturity: reportedMaturity(maturity)
+      })
+    );
   } catch (error) {
     if (ConnectError.from(error).code === Code.Unimplemented) return [];
     throw error;

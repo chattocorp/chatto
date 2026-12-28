@@ -4,11 +4,14 @@
 A `TextInput` that claims a Command/Control shortcut, advertises the matching
 platform hint in its placeholder, and selects the existing value when focused
 by that shortcut. Use for high-frequency filters and search fields where
-typing should immediately replace the current query.
+typing should immediately replace the current query. Touch-only devices do not
+show the hint.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { HTMLInputAttributes } from 'svelte/elements';
+  import { MediaQuery } from 'svelte/reactivity';
+  import { TOUCH_ONLY_QUERY } from '$lib/utils/inputMediaQueries';
   import {
     bindingText,
     shortcutProps,
@@ -59,11 +62,12 @@ typing should immediately replace the current query.
   } = $props();
 
   let mounted = $state(false);
+  const touchOnly = new MediaQuery(TOUCH_ONLY_QUERY, false);
   const chord = $derived(
     shortcutKey === '/' ? shortcutPreferences.bindings.search : `CommandOrControl+${shortcutKey}`
   );
   const shortcutHint = $derived(
-    mounted && bindingText(chord).replace('Ctrl+', 'Ctrl-').replace('⌘+', '⌘')
+    mounted && !touchOnly.current && bindingText(chord).replace('Ctrl+', 'Ctrl-').replace('⌘+', '⌘')
   );
   const placeholderWithShortcut = $derived(
     `${placeholder ?? ''}${shortcutHint ? `${placeholder ? ' ' : ''}(${shortcutHint})` : ''}`

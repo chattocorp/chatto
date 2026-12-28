@@ -26,6 +26,8 @@ methods.
 | Realtime WebSocket    | `/api/realtime`                    | Snapshots, public events, and short-gap resume.         |
 | MCP                   | `/mcp`, when enabled               | Agent tool discovery and user-scoped operations.        |
 
+The deprecated `chatto.operator.v1` services remain local to the optional Unix socket through 0.7.x. They will be removed in 0.8.0.
+
 The [CLI](/guides/operations/operator-cli/) uses the public and admin services. [System keys](/guides/operations/security/#system-api-keys) work only on selected RPCs.
 
 ## Role Metadata and Permission Decisions

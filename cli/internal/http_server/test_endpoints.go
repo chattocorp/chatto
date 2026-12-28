@@ -154,25 +154,18 @@ func registerTestEndpoints(auth *gin.RouterGroup, s *HTTPServer) {
 			return
 		}
 
-		joinDefaultRooms := true
-		if req.JoinDefaultRooms != nil {
-			joinDefaultRooms = *req.JoinDefaultRooms
-		}
-		if joinDefaultRooms {
+		// Exercise production joins unless a fixture needs a nonmember.
+		if req.JoinDefaultRooms != nil && !*req.JoinDefaultRooms {
 			rooms, err := s.core.ListRooms(ctx, core.KindChannel)
 			if err != nil {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 				return
 			}
-			defaults := map[string]struct{}{
-				"announcements": {},
-				"general":       {},
-			}
 			for _, room := range rooms {
-				if _, ok := defaults[room.Name]; !ok {
+				if !room.DefaultRoom || room.Universal || room.Archived {
 					continue
 				}
-				if _, err := s.core.JoinRoom(ctx, user.Id, core.KindChannel, user.Id, room.Id); err != nil {
+				if err := s.core.LeaveRoom(ctx, user.Id, core.KindChannel, user.Id, room.Id); err != nil {
 					c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 					return
 				}

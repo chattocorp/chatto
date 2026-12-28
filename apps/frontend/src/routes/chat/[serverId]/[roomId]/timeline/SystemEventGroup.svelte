@@ -1,6 +1,8 @@
 <script lang="ts">
+  import type { OpenMessageUser } from '../messages/messageUserInteractions.svelte';
   import { useRoomWording } from '$lib/render/roomWording';
   import AccountName from '$lib/components/users/AccountName.svelte';
+  import SystemEventRow from './SystemEventRow.svelte';
   import SystemEventUserTrigger from './SystemEventUserTrigger.svelte';
   import type { TimelineEventView } from '@chatto/client/timeline/timelineEvents';
   import type { UserAvatarUserView } from '@chatto/client/timeline/users';
@@ -21,7 +23,7 @@
     expanded: boolean;
     onExpandedChange: (expanded: boolean) => void;
     /** Opens the user context menu for an actor; names stay static when unset. */
-    onOpenUser?: (user: UserAvatarUserView, anchorRect: DOMRect) => void;
+    onOpenUser?: OpenMessageUser;
   } = $props();
 
   const wording = useRoomWording();
@@ -63,6 +65,23 @@
   const visibleAvatars = $derived(actors.slice(0, MAX_AVATARS));
   const isTruncatable = $derived(actors.length > NAMES_BEFORE_TRUNCATION + 1);
 
+  // A fifth member or a prepend can move a focused name behind “others”.
+  let focusedActor = $state<string | null>(null);
+  const revealedForFocus = $derived(
+    isTruncatable &&
+      !expanded &&
+      actors.slice(NAMES_BEFORE_TRUNCATION).some((actor) => actor.id === focusedActor)
+  );
+  const collapsed = $derived(isTruncatable && !expanded && !revealedForFocus);
+
+  function leaveName(event: FocusEvent) {
+    // Switching windows can blur a name that still has document focus.
+    if (event.target === document.activeElement) return;
+    // Keep the revealed group open before Tab or a click reaches the next target.
+    if (revealedForFocus) onExpandedChange(true);
+    focusedActor = null;
+  }
+
   const headActors = $derived(actors.slice(0, NAMES_BEFORE_TRUNCATION));
   const extraCount = $derived(Math.max(actors.length - NAMES_BEFORE_TRUNCATION, 0));
   const action = $derived(wording.membership(kind, actors.length));
@@ -71,6 +90,8 @@
 {#snippet actorName(actor: Actor)}
   <SystemEventUserTrigger
     user={actor.user}
+    onfocus={() => (focusedActor = actor.id)}
+    onblur={leaveName}
     {onOpenUser}
     class="max-w-full hover:text-text hover:underline"
   >
@@ -92,45 +113,36 @@
 {/snippet}
 
 {#if actors.length > 0}
-  <div
-    class="mt-4 flex items-center gap-4 px-2 desktop-presentation:px-4"
-    data-event-id={events[0].id}
-    data-testid="system-event-group"
-  >
-    <!-- Avatar column (w-11 matches MessageEvent avatar width). The stacked
-         avatars overlap, so they stay static: separate targets would be too small
-         for pointer use (WCAG 2.5.8). The names open the user context menu. -->
-    <div class="flex w-11 shrink-0 items-center justify-center">
+  <SystemEventRow eventId={events[0].id} testid="system-event-group">
+    <!-- The stacked avatars overlap, so they stay static: separate targets would
+         be too small for pointer use (WCAG 2.5.8). The names open the user
+         context menu. -->
+    {#snippet leading()}
       <div class="flex -space-x-1.5">
         {#each visibleAvatars as actor (actor.id)}
           <UserAvatar user={actor.user} size="xs" />
         {/each}
       </div>
-    </div>
+    {/snippet}
 
-    <span class="text-sm text-muted">
-      {#if !isTruncatable || expanded}
-        {@render actorNames(actors)}
-        {action}
-        {#if isTruncatable}
-          <button
-            type="button"
-            class="ms-1 cursor-pointer underline decoration-dotted underline-offset-2 hover:text-text"
-            onclick={() => onExpandedChange(false)}
-          >
-            {m('room.system_events.show_less')}
-          </button>
-        {/if}
-      {:else}
-        {@render actorNames(headActors)}, {m('room.system_events.and')}
-        <button
-          type="button"
-          class="cursor-pointer underline decoration-dotted underline-offset-2 hover:text-text"
-          onclick={() => onExpandedChange(true)}
-          >{extraCount} {m('room.system_events.other_people_count', { count: extraCount })}</button
-        >
-        {action}
-      {/if}
-    </span>
-  </div>
+    {@render actorNames(collapsed ? headActors : actors)}{#if collapsed}, {m(
+        'room.system_events.and'
+      )}
+      <button
+        type="button"
+        class="cursor-pointer underline decoration-dotted underline-offset-2 hover:text-text"
+        onclick={() => onExpandedChange(true)}
+        >{extraCount} {m('room.system_events.other_people_count', { count: extraCount })}</button
+      >{/if}
+    {action}
+    {#if isTruncatable && !collapsed}
+      <button
+        type="button"
+        class="ms-1 cursor-pointer underline decoration-dotted underline-offset-2 hover:text-text"
+        onclick={() => onExpandedChange(false)}
+      >
+        {m('room.system_events.show_less')}
+      </button>
+    {/if}
+  </SystemEventRow>
 {/if}

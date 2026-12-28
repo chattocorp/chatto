@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-13
 
-**Updated:** 2026-12-19
+**Updated:** 2026-12-25
 
 ADR-088 and ADR-089 partially supersede the one-payload-per-projector and
 independent-frontier rules for `ServerContentView`. Its components use one
@@ -340,7 +340,9 @@ Every eligible codec uses an explicit protobuf and transactional restore.
 `MessageBody` envelopes without decrypting content, then rebuilds indexes.
 
 `MentionablesProjection` stores wrapped DEK records and the latest encrypted
-login source event for each user. It does not store the plaintext handle map.
+login for each user. The user ID, event ID, event type, purpose and key epoch
+authenticate the login. The snapshot omits the plaintext handle map and the
+EVT envelope so unrelated event schema changes do not invalidate the cohort.
 Each login source must have a matching key event in the snapshot. A shredding
 request after the snapshot cutoff can destroy the key before restart. If the
 key store reports that it cannot find the key, restore skips that login source,

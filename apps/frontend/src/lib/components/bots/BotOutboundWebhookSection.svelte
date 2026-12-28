@@ -177,6 +177,7 @@
   }}
 />
 <BotIntegrationSection
+  limitNotice={atLimit ? m('settings.bots.outbound.limit') : undefined}
   title={m('settings.bots.outbound.title')}
   description={m('settings.bots.outbound.description')}
   testId="bot-outbound-webhooks"
@@ -275,11 +276,8 @@
     </Button>
   {/snippet}
   {#snippet footer()}
-    {#if query.isError}<div class="p-5">
+    {#if query.isError}<div class="panel-section">
         <Hint tone="warning">{m('settings.bots.outbound.load_error')}</Hint>
-      </div>{/if}
-    {#if atLimit}<div class="border-t border-border px-5 py-3 text-muted">
-        {m('settings.bots.outbound.limit')}
       </div>{/if}
   {/snippet}
 </BotIntegrationSection>
@@ -401,7 +399,7 @@
 
 <ConfirmDialog
   bind:visible={revokeVisible}
-  title={m('settings.bots.outbound.revoke_title')}
+  title={m('settings.bots.outbound.revoke')}
   actionLabel={m('settings.bots.outbound.revoke')}
   onconfirm={revoke}
   onclose={() => (revokeVisible = false)}

@@ -22,6 +22,7 @@ function firstPagedRow(rows: readonly TimelineEventView[]): TimelineEventView | 
 /**
  * Virtua shifts from the end only for head insertion/removal. A pending older
  * page is not enough: live appends during the read must keep start anchoring.
+ * The notice of a failed older page is also inserted and removed at the head.
  * One store-owned subscription records only window boundaries, not messages.
  */
 export function timelineShiftsFromEnd(store: MessagesStore): boolean {
@@ -31,7 +32,11 @@ export function timelineShiftsFromEnd(store: MessagesStore): boolean {
     shifts.set(store, shift);
     const current = computed(() => {
       const rows = store.isDisposed ? [] : store.events;
-      return { count: rows.length, first: firstPagedRow(rows)?.id, last: rows.at(-1)?.id };
+      const last = rows.at(-1)?.id;
+      // The view shows a failed older page as one more row before the first paged row.
+      return store.olderPageError
+        ? { count: rows.length + 1, first: 'older-page-error', last }
+        : { count: rows.length, first: firstPagedRow(rows)?.id, last };
     });
     let previous = current.peek();
     const state = shift;

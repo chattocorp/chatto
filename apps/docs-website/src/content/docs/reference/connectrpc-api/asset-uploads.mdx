@@ -18,9 +18,11 @@ Shared message and enum definitions are documented in [Shared Types And Enums](/
 
 ## AssetUploadService
 
-Creates room-scoped attachment assets through chunked ConnectRPC uploads.
-System uploads can be resumed by any configured system key. Account
-credentials cannot access them, including those of the mapped author.
+Creates room-scoped attachment assets. Clients send the file in chunks through
+this service. If the client supports it and the server selects it, clients
+send the file in parts directly to the storage provider instead.
+System uploads use chunks and can be resumed by any configured system key.
+Account credentials cannot access them, including those of the mapped author.
 
 <a id="chatto-api-v1-AssetUploadService-CreateUpload"></a>
 
@@ -42,10 +44,11 @@ Request to start a room-scoped attachment upload.
 | --- | --- | --- |
 | `room_id` | `string` | Required room ID. |
 | `filename` | `string` | Original filename supplied by the client. |
-| `content_type` | `string` | MIME content type. Empty values are treated as application/octet-stream. |
+| `content_type` | `string` | Declared MIME type. The completed asset can have a corrected image type or application/octet-stream for an empty, malformed or mismatched type. |
 | `size` | `int64` | Required total file size in bytes. |
 | `sha256` | `string` | Required SHA-256 digest of the complete file, lowercase hexadecimal. |
-| `import_context` | [`ImportUploadContext`](/reference/connectrpc-api/types/#chatto-api-v1-ImportUploadContext) | Required for a system key. Forbidden for account credentials. |
+| `allow_direct_upload` | `bool` | Permits the server to select a direct upload to its storage provider, which then receives the client's IP address. The server decides for each upload. If the client cannot reach the storage provider, cancel the upload and create a new one without this field. |
+| `import_context` | [`ImportUploadContext`](/reference/connectrpc-api/types/#chatto-api-v1-ImportUploadContext) | Required for a system key. Forbidden for account credentials. System uploads must use chunks and cannot set allow_direct_upload. |
 
 
 <a id="chatto-api-v1-CreateUploadResponse"></a>
@@ -63,7 +66,8 @@ Response after creating an upload.
 
 ### UploadChunk
 
-Appends one chunk at the upload's current committed offset.
+Appends one chunk at the upload's current committed offset. Returns
+FAILED_PRECONDITION for a direct upload.
 
 ```http
 POST /api/connect/chatto.api.v1.AssetUploadService/UploadChunk
@@ -94,11 +98,52 @@ Response after committing an upload chunk.
 | `upload` | [`AssetUpload`](/reference/connectrpc-api/types/#chatto-api-v1-AssetUpload) | Updated upload session. |
 
 
+<a id="chatto-api-v1-AssetUploadService-CreateUploadPartUrls"></a>
+
+### CreateUploadPartUrls
+
+Creates signed URLs for parts of a direct upload. Each URL is valid for 15
+minutes. Request a new URL to send a part again after a failure or expiry.
+Requires permission to attach files in the room. Returns
+FAILED_PRECONDITION for a chunked upload, and INVALID_ARGUMENT for a part
+number above the part count or an upload that is not open. Also returns
+INVALID_ARGUMENT if the storage configuration of the server changed during
+the upload. Create a new upload in this case.
+
+```http
+POST /api/connect/chatto.api.v1.AssetUploadService/CreateUploadPartUrls
+```
+
+<a id="chatto-api-v1-CreateUploadPartUrlsRequest"></a>
+
+#### Input: CreateUploadPartUrlsRequest
+
+Request for signed URLs for parts of a direct upload.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `upload_id` | `string` | Required upload session ID. |
+| `part_numbers` | `repeated int32` | Required part numbers, each from 1 to the part count of the upload. |
+
+
+<a id="chatto-api-v1-CreateUploadPartUrlsResponse"></a>
+
+#### Result: CreateUploadPartUrlsResponse
+
+Response containing signed part URLs.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `part_urls` | repeated [`AssetUploadPartUrl`](/reference/connectrpc-api/types/#chatto-api-v1-AssetUploadPartUrl) | One URL for each requested part, in the order of the request. |
+
+
 <a id="chatto-api-v1-AssetUploadService-GetUpload"></a>
 
 ### GetUpload
 
-Reads current upload state for retry or resume.
+Reads current upload state for retry or resume. It does not report the
+stored parts of a direct upload. Clients track their completed parts and can
+send a part again if its result is unknown.
 
 ```http
 POST /api/connect/chatto.api.v1.AssetUploadService/GetUpload
@@ -130,7 +175,13 @@ Response containing upload state.
 
 ### CompleteUpload
 
-Verifies the completed upload and creates the attachment asset.
+Verifies the upload and creates the attachment asset. The server verifies
+the SHA-256 digest of a chunked upload. For a direct upload, it verifies
+that all parts are present and that their total size is correct. Returns
+INVALID_ARGUMENT if chunks or parts are missing, and the same asset if the
+upload is already complete. A direct upload also returns INVALID_ARGUMENT if
+the storage configuration of the server changed during the upload. Create a
+new upload in this case.
 System keys receive asset metadata without URLs or video processing state.
 
 ```http

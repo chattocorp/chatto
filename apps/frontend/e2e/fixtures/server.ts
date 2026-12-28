@@ -216,6 +216,7 @@ export async function startServer(
         : {}),
       CHATTO_API_KEY: undefined,
       CHATTO_SERVER_URL: undefined,
+      CHATTO_OPERATOR_API_ENABLED: 'false',
       CHATTO_SYSTEM_API_KEYS: JSON.stringify(
         systemKey
           ? [

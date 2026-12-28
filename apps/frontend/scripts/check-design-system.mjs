@@ -55,6 +55,10 @@ const checks = [
       /(?:text|bg|border|ring|outline|from|via|to|fill|stroke|shadow|divide|placeholder|decoration|caret|accent)-(?:gray|slate|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+/g
   },
   {
+    description: 'neutral-action as a text color; it is a fill, use text-text or text-muted',
+    pattern: /(?<![\w-])text-neutral-action(?![\w-])/g
+  },
+  {
     description:
       'physical corner utility does not exist; use rounded-ss, rounded-se, rounded-es, or rounded-ee',
     pattern: /(?<![\w-])rounded-(?:ts|te|bs|be)(?:-[\w.[\]]+)?(?![\w-])/g

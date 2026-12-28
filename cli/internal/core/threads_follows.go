@@ -23,8 +23,16 @@ func (s *ThreadFollowModel) appendThreadFollowStateEvent(ctx context.Context, ki
 		if err != nil {
 			return false, fmt.Errorf("read thread follow OCC tail: %w", err)
 		}
-		if err := s.waitForThreadFollowStateCurrent(ctx, agg); err != nil {
+		// Deletion and follow changes share this room tail. Recheck both
+		// after every conflict, including for automatic post-commit follows.
+		if err := s.rooms.waitForPostingState(ctx, pos); err != nil {
 			return false, err
+		}
+		if !s.rooms.roomExists(roomID) {
+			if target == ThreadFollowStateFollowing && source != evtv1.ThreadFollowSource_THREAD_FOLLOW_SOURCE_MANUAL {
+				return false, nil
+			}
+			return false, ErrNotFound
 		}
 
 		current := s.rooms.threadFollowState(userID, roomID, threadRootEventID)
@@ -67,22 +75,6 @@ func (s *ThreadFollowModel) appendThreadFollowStateEvent(ctx context.Context, ki
 		}
 		return true, nil
 	})
-}
-
-func (s *ThreadFollowModel) waitForThreadFollowStateCurrent(ctx context.Context, agg evtstream.Aggregate) error {
-	for _, eventType := range []string{evtstream.EventThreadFollowed, evtstream.EventThreadUnfollowed} {
-		pos, err := s.publisher.LastSubjectPosition(ctx, agg.Subject(eventType))
-		if err != nil {
-			return fmt.Errorf("read thread follow state tail: %w", err)
-		}
-		if pos.IsZero() {
-			continue
-		}
-		if err := s.rooms.waitForThreads(ctx, pos); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // followThread marks a user as following a thread so they receive reply notifications.

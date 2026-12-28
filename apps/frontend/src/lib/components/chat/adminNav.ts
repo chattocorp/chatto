@@ -1,3 +1,4 @@
+import type maturity from '$lib/featureMaturity.json';
 import { resolve } from '$app/paths';
 import { m } from '$lib/i18n/messages';
 import type { ServerFeature } from '@chatto/client/server/compatibility';
@@ -22,6 +23,8 @@ export type AdminNavPermissions = Pick<
   Partial<Pick<ServerPermissions, 'canCreateEmojis' | 'canManageEmojis'>>;
 
 export type AdminNavItem = {
+  /** Product maturity shown on the settings card, independent of server support. */
+  feature?: keyof typeof maturity;
   href: string;
   label: string;
   icon: string;
@@ -54,6 +57,7 @@ const ADMIN_DESTINATIONS = {
     icon: 'iconify icon-[uil--envelope-share]'
   }),
   neighbors: (serverId) => ({
+    feature: 'neighbors',
     href: resolve('/chat/[serverId]/manage/server/neighbors', { serverId }),
     label: m('chat.management_nav.neighbors'),
     description: m('settings.overview.descriptions.neighbors'),
@@ -66,12 +70,14 @@ const ADMIN_DESTINATIONS = {
     icon: 'iconify icon-[uil--users-alt]'
   }),
   emoji: (serverId) => ({
+    feature: 'customEmoji',
     href: resolve('/chat/[serverId]/manage/server/emoji', { serverId }),
     label: m('emoji.custom'),
     description: m('emoji.manage'),
     icon: 'iconify icon-[uil--smile]'
   }),
   bots: (serverId) => ({
+    feature: 'botAccounts',
     href: resolve('/chat/[serverId]/manage/server/bots', { serverId }),
     label: m('settings.bots.title'),
     description: m('settings.overview.descriptions.bots'),
@@ -114,6 +120,7 @@ const ADMIN_DESTINATIONS = {
     icon: 'iconify icon-[uil--history]'
   }),
   jobs: (serverId) => ({
+    feature: 'backgroundJobs',
     href: resolve('/chat/[serverId]/manage/server/jobs', { serverId }),
     label: m('chat.management_nav.jobs'),
     description: m('settings.overview.descriptions.jobs'),

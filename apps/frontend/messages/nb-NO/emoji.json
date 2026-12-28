@@ -21,6 +21,7 @@
     "zoom": "Zoom",
     "sample": "Hei!",
     "remove": "Slett :{name}:?",
+    "delete": "Slett emoji",
     "wait": "Prøv igjen om {seconds} s"
   }
 }

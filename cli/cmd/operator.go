@@ -14,6 +14,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/chattocorp/chatto/cli/internal/connectapi"
+	"github.com/chattocorp/chatto/cli/internal/legacyoperator"
 	"github.com/spf13/cobra"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -22,9 +23,7 @@ import (
 var operatorOutputJSON bool
 
 func init() {
-	rootCmd.AddCommand(&cobra.Command{Use: "operator", Hidden: true, DisableFlagParsing: true, RunE: func(*cobra.Command, []string) error {
-		return errors.New("remove 'operator' from the command and set CHATTO_SERVER_URL and CHATTO_API_KEY for the public API")
-	}})
+	rootCmd.AddCommand(legacyoperator.Command)
 }
 
 func addAPICommand(cmd *cobra.Command) {

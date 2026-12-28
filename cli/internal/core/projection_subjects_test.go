@@ -15,9 +15,9 @@ func TestProjectionSubjectPolicy(t *testing.T) {
 		want []string
 	}{
 		{
-			name: "room directory uses room aggregate namespace",
+			name: "room directory uses room aggregate namespace and account deletion",
 			got:  NewRoomDirectoryProjection().Subjects(),
-			want: []string{evtstream.RoomSubjectFilter()},
+			want: []string{evtstream.RoomSubjectFilter(), evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted)},
 		},
 		{
 			name: "notification sources use focused history facts",

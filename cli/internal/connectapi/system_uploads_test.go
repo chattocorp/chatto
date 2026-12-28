@@ -39,6 +39,10 @@ func TestSystemKeyUploadIsolation(t *testing.T) {
 	req.ImportContext = &api.ImportUploadContext{AuthorId: e.viewer.Id, Historical: true}
 	_, err = uploads.CreateUpload(viewer, connect.NewRequest(req))
 	require.ErrorIs(t, err, core.ErrPermissionDenied)
+	req.AllowDirectUpload = true
+	_, err = uploads.CreateUpload(first, connect.NewRequest(req))
+	require.Equal(t, connect.CodeInvalidArgument, errorCode(err))
+	req.AllowDirectUpload = false
 	created, err := uploads.CreateUpload(first, connect.NewRequest(req))
 	require.NoError(t, err)
 	id := created.Msg.Upload.UploadId

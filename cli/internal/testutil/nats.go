@@ -283,3 +283,31 @@ func sharedNATS(t testing.TB) *server.Server {
 
 	return sharedNATSServer
 }
+
+// FailOrderedConsumer injects a client error when a projector starts its
+// consumer. The caller's context and the underlying connection stay live.
+func FailOrderedConsumer(js jetstream.JetStream, err error) jetstream.JetStream {
+	return failingConsumerJS{js, err}
+}
+
+type failingConsumerJS struct {
+	jetstream.JetStream
+	err error
+}
+
+func (js failingConsumerJS) Stream(ctx context.Context, name string) (jetstream.Stream, error) {
+	stream, err := js.JetStream.Stream(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	return failingConsumerStream{stream, js.err}, nil
+}
+
+type failingConsumerStream struct {
+	jetstream.Stream
+	err error
+}
+
+func (s failingConsumerStream) OrderedConsumer(context.Context, jetstream.OrderedConsumerConfig) (jetstream.Consumer, error) {
+	return nil, s.err
+}

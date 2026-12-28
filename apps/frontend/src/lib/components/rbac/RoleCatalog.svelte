@@ -46,7 +46,8 @@
       bind:value={search}
     />
     {#if rolesQuery.data?.viewerCanManageRoles}
-      <Button href={resolve('/chat/[serverId]/manage/server/roles/new', { serverId })}>
+      <Button size="sm" href={resolve('/chat/[serverId]/manage/server/roles/new', { serverId })}>
+        <span class="iconify icon-[uil--plus]" aria-hidden="true"></span>
         {m('admin.permissions.create_role_action')}
       </Button>
     {/if}
@@ -60,7 +61,7 @@
     {#if rolesQuery.isPending}
       <LoadingDots class="m-5 h-32" label={m('admin.permissions.loading_role')} />
     {:else if rolesQuery.isError}
-      <div class="flex flex-col items-start gap-3 p-5">
+      <div class="flex flex-col items-start gap-3 panel-section">
         <Hint tone="danger">{errorMessage(rolesQuery.error)}</Hint>
         <Button variant="secondary" onclick={() => rolesQuery.refetch()}>{m('common.retry')}</Button
         >

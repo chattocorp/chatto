@@ -1,7 +1,7 @@
 # FDR-018: Account Lifecycle
 
 **Status:** Active
-**Last reviewed:** 2026-12-22
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -11,6 +11,7 @@ This FDR covers human accounts from registration through deletion: signup, email
 
 ### Registration
 
+- Chatto creates a new active human account and its eligible default room memberships in one atomic write (FDR-019). It evaluates `room.join` before later role assignments. Bots and historical imports do not join. Reactivation does not repeat the joins.
 - On invite-only servers, a human user first supplies a single-use invitation code (FDR-036). The code is consumed only when account creation succeeds.
 - Direct registration starts with an email address. Chatto returns the same generic response whether the address is available or already claimed, so the registration endpoint does not disclose existing accounts.
 - Chatto sends a six-digit verification code to an available address. Verifying the code returns a short-lived completion token; it does not create an account.
@@ -48,7 +49,16 @@ This FDR covers human accounts from registration through deletion: signup, email
   primary email in member lists and all verified emails in member details. The
   API identifies the primary email explicitly; clients do not infer it from
   address order.
-- Email removal is not available yet.
+- With fresh authentication (FDR-023), a human member can use
+  `MyAccountService.RemoveVerifiedEmail` to remove a secondary address.
+  To remove the primary address, first verify and select a different primary.
+  The last address cannot be removed. The username, password and linked
+  sign-in methods stay unchanged.
+- Removal releases the address for another account to verify. It stops
+  matching for sign-in, password reset and configured ownership. An existing
+  owner role stays in place. The removal fact records the verification event
+  ID, an email hash and audit request metadata. The original encrypted
+  verification stays in the event history.
 - Email verification code issuance is recorded in the EVT audit log with a hashed email, expiry, and safe request metadata; the raw code is not recorded.
 
 ### Account deactivation
@@ -104,6 +114,7 @@ This FDR covers human accounts from registration through deletion: signup, email
 - Account deletion confirmation-token issuance is recorded in the EVT audit log with expiry and safe request metadata; the raw token is not recorded.
 - The account deletion confirmation token itself lives in `RUNTIME_STATE` under an HMAC-derived key with a 15-minute per-key TTL.
 - On deletion, the server: records `UserKeyShreddingRequestedEvent` with the optional erasure deadline (FDR-066), immediately tombstones the user's profile, authentication, search, and authored message state, then, when due, idempotently shreds app-owned DEK refs from `RUNTIME_STATE` and KMS wrapping-key refs from `ENCRYPTION_KEYS`. `UserKeyShreddedEvent` records physical completion. Durable workers retry unfinished key shredding and current message-owned asset deletion facts across crashes and replicas.
+- The key-shredding request also starts account cleanup immediately. If the server stops before it records the account deletion, another replica can finish it. Cleanup retries removal of channel memberships, call participation, roles, presence preferences, credential usage, avatars and cached sizes. It also retries the session termination signal and records attachment deletions with the original erasure deadline. Push subscriptions and runtime credentials have their own cleanup jobs. The Jobs page shows unfinished work (FDR-056).
 - Account deletion does not close the realtime connections of other users. The server sends `UserAccountDeletedEvent` for the key-shredding request, after its room timeline has the tombstones, and again for the account-deletion fact. A resume across these facts delivers the same events and does not select a snapshot. `UserKeyShreddedEvent` changes no client state and is not sent. Each client discards its copies when it gets the event: the profile, and the content of each loaded message of that user. The bundled client makes those messages tombstones at once, applies the same rule to later rows of that user, clears loaded file and pin lists, and reads its loaded timelines again. A client that does not do this keeps content that it already shows until it loads the timeline again.
 - After deletion, projections replace the messages of the user with tombstones before decryption. Physical key destruction makes the text cryptographically unreadable. Timeline clients apply the normal deleted-message retention rule, so placeholders without current attachments, previews, reactions, or thread replies disappear immediately. A DM with a deleted participant keeps these placeholders and shows a notice that the other user has been deleted (FDR-007).
 - Deleting an account removes its notification list, notification read
@@ -112,7 +123,17 @@ This FDR covers human accounts from registration through deletion: signup, email
   failures. Occurrences caused by the deleted account retain no copied profile
   PII; current actor hydration may disappear without exposing the deleted
   identity.
+- From the key shredding request onward, reaction summaries, reactor lists
+  and visible reaction notifications exclude the account. This includes
+  imported reactions. When the client learns of the deletion, it clears the
+  actor's profile from loaded notifications. A reaction notification can
+  remain visible without a name until the client reloads the list.
+  The original reaction facts remain in the event history
+  (FDR-005).
 - Historical room join and leave facts remain stored, but timeline messages omit deleted users from membership activity. Grouped activity includes only visible actors, and the row is hidden when none remain.
+- Deleting an account removes its room suspensions and their reasons from the
+  Moderation page, server memory, and new projection snapshots. The event log
+  keeps the original suspension event with its plaintext reason (FDR-019).
 - The deleted account leaves its channel rooms and calls, but stays a
   participant of its DMs. The other participant keeps the conversation and sees the account as a
   deleted user, not as a self-DM. See FDR-007.
@@ -138,7 +159,10 @@ resets, and identity correlation.
 **Why:** People have work and personal addresses, change jobs, or have an alias. Single-email accounts force needless friction during transitions. Multiple email addresses also help the `owners.emails` config — operators can list either an old or new email and the right user gets owner status.
 **Tradeoff:** The data model and resolvers have to handle a list and a durable
 selection, not a scalar. The primary selection references the original
-verified-email event so it does not duplicate user PII.
+verified-email event so it does not duplicate user PII. Removal also
+references that event. This prevents a repeated removal fact from dropping
+a later verification of the same address. Requiring a replacement primary
+keeps a verified recovery address available.
 
 ### 2a. Confirm new addresses before sending
 
@@ -206,7 +230,8 @@ refresh before email management continues.
 ## Permissions
 
 - Self: an authenticated human user can update their own profile (FDR-022),
-  add verified emails, select a primary email, and delete their own account.
+  add verified emails, select a primary email, remove a secondary email
+  after fresh authentication, and delete their own account.
 - `user.delete-any` — admin permission to delete other users' accounts.
 - `user.manage-accounts` — deactivate or reactivate another human account.
 - `user.delete-self` — gates a human user's own-account deletion. Granted to `everyone` by default; operators can revoke it to lock down self-deletion. Bots cannot exercise it even if an allow appears in their direct permission matrix.
@@ -215,7 +240,7 @@ refresh before email management continues.
 
 - **ADRs:** [ADR-139](../adr/ADR-139-public-api-principals.md), ADR-007 (per-user encryption with crypto-shredding), ADR-060
   (application-neutral data cryptography), ADR-069 (explicit durable consumer
-  lifecycle), ADR-076 (notification occurrences), ADR-077 (persistent notification list)
+  lifecycle), ADR-076 (notification occurrences), ADR-077 (persistent notification list), ADR-141
 - **FDRs:** FDR-001 (Roles & Permissions), FDR-012 (Notifications), FDR-013 (Web Push Notifications), FDR-022 (User Profile), FDR-023 (Authentication & Sessions), FDR-038 (Bot Accounts)
 
 ## Open Questions

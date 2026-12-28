@@ -23,6 +23,9 @@ func (s *assetUploadService) CreateUpload(ctx context.Context, req *connect.Requ
 	source := req.Msg.GetImportContext()
 	owner := caller.UserID
 	if caller.Kind == authctx.PrincipalSystem {
+		if req.Msg.GetAllowDirectUpload() {
+			return nil, invalidArgument("system uploads require chunks")
+		}
 		if source.GetAuthorId() == "" {
 			return nil, invalidArgument("a system upload requires a mapped author")
 		}
@@ -43,6 +46,7 @@ func (s *assetUploadService) CreateUpload(ctx context.Context, req *connect.Requ
 		ContentType: contentType,
 		Size:        req.Msg.GetSize(),
 		SHA256:      req.Msg.GetSha256(),
+		AllowDirect: req.Msg.GetAllowDirectUpload(),
 	})
 	if err != nil {
 		return nil, err
@@ -66,6 +70,22 @@ func (s *assetUploadService) UploadChunk(ctx context.Context, req *connect.Reque
 		return nil, err
 	}
 	return connect.NewResponse(&apiv1.UploadChunkResponse{Upload: apiAssetUpload(upload)}), nil
+}
+
+func (s *assetUploadService) CreateUploadPartUrls(ctx context.Context, req *connect.Request[apiv1.CreateUploadPartUrlsRequest]) (*connect.Response[apiv1.CreateUploadPartUrlsResponse], error) {
+	caller, err := requireCaller(ctx)
+	if err != nil {
+		return nil, err
+	}
+	urls, err := s.api.core.AssetUploads().CreateUploadPartURLs(ctx, caller.UserID, req.Msg.GetUploadId(), req.Msg.GetPartNumbers())
+	if err != nil {
+		return nil, err
+	}
+	resp := &apiv1.CreateUploadPartUrlsResponse{PartUrls: make([]*apiv1.AssetUploadPartUrl, len(urls))}
+	for i, url := range urls {
+		resp.PartUrls[i] = &apiv1.AssetUploadPartUrl{PartNumber: url.PartNumber, Url: url.URL, Size: url.Size, ExpiresAt: timestamppb.New(url.ExpiresAt)}
+	}
+	return connect.NewResponse(resp), nil
 }
 
 func (s *assetUploadService) GetUpload(ctx context.Context, req *connect.Request[apiv1.GetUploadRequest]) (*connect.Response[apiv1.GetUploadResponse], error) {
@@ -117,7 +137,12 @@ func apiAssetUpload(upload *core.AssetUploadSession) *apiv1.AssetUpload {
 	if upload == nil {
 		return nil
 	}
+	var direct *apiv1.DirectAssetUpload
+	if upload.Direct != nil {
+		direct = &apiv1.DirectAssetUpload{PartSize: upload.Direct.PartSize, PartCount: upload.Direct.PartCount}
+	}
 	return &apiv1.AssetUpload{
+		Direct:          direct,
 		UploadId:        upload.UploadID,
 		RoomId:          upload.RoomID,
 		Status:          apiAssetUploadStatus(upload.Status),

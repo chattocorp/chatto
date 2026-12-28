@@ -52,6 +52,8 @@ export type DirectoryRoomSummary = {
   threadingMode: RoomThreadingMode;
   /** Absent on older servers; clients then show join/leave activity. */
   showMembershipEvents?: boolean;
+  /** New people join automatically. Absent on older servers. */
+  defaultRoom?: boolean;
   /** Channel room format. Absent when the server does not report it. */
   format?: RoomFormat;
   slowModeNextPostAt: string | null;
@@ -268,6 +270,7 @@ export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSumma
     threadSlowModeSeconds: entry.room.threadSlowModeSeconds,
     threadingMode: normalizeRoomThreadingMode(entry.room.kind, entry.room.threadingMode),
     showMembershipEvents: entry.room.showMembershipEvents,
+    defaultRoom: entry.room.defaultRoom,
     format: entry.room.format || undefined,
     slowModeNextPostAt: entry.viewerState?.slowModeNextPostAt?.toDate().toISOString() ?? null,
     isMember: entry.viewerState?.isMember ?? false,

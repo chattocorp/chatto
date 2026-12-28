@@ -96,6 +96,69 @@ describe('EventList paging', () => {
     }
   );
 
+  it.each([false, true])(
+    'keeps the visible row in place when a page fails and then loads (thread: %s)',
+    async (thread) => {
+      const head = thread ? ['root'] : [];
+      const recent = ids('recent', 60);
+      let attempt = Promise.withResolvers<boolean>();
+      const onLoadMore = vi.fn(async () => {
+        const loaded = await attempt.promise;
+        await view.rerender(
+          loaded
+            ? {
+                eventIds: [...head, ...ids('older', 60), ...recent],
+                olderPageError: null,
+                hasReachedStart: true
+              }
+            : { olderPageError: new Error('') }
+        );
+      });
+      const { view, scroller } = renderTimeline({
+        eventIds: [...head, ...recent],
+        permalinkThreadRootEventId: thread ? 'root' : null,
+        rowsInThread: thread,
+        onLoadMore
+      });
+      const row = (id: string) =>
+        view.container.querySelector(`[data-event-id="${id}"]`)?.getBoundingClientRect();
+      const rowTop = (id: string) => row(id)?.top ?? Number.POSITIVE_INFINITY;
+      const firstVisible = () => {
+        const top = scroller.getBoundingClientRect().top;
+        return recent.find((id) => (row(id)?.bottom ?? 0) > top && rowTop(id) < top + 200)!;
+      };
+      await settle();
+      await vi.waitFor(async () => {
+        // Measured rows move the viewport, so repeat until the first paged row shows.
+        await scrollTo(scroller, thread ? 200 : 100);
+        await settle();
+        expect(onLoadMore).toHaveBeenCalled();
+        expect(firstVisible()).toBe('recent-0');
+      });
+      let visible = firstVisible();
+      let before = rowTop(visible);
+      expect(visible).toBeDefined();
+      attempt.resolve(false);
+      await settle();
+      expect(view.container.querySelector('[role="alert"]')).not.toBeNull();
+      expect(Math.abs(rowTop(visible) - before)).toBeLessThan(2);
+
+      attempt = Promise.withResolvers<boolean>();
+      const calls = onLoadMore.mock.calls.length;
+      view.container.querySelector<HTMLElement>('[role="alert"] button')!.click();
+      await settle();
+      expect(onLoadMore).toHaveBeenCalledTimes(calls + 1);
+      // The notice stays in place during the attempt.
+      expect(view.container.querySelector('[role="alert"]')).not.toBeNull();
+      visible = firstVisible();
+      before = rowTop(visible);
+      attempt.resolve(true);
+      await settle();
+      expect(view.container.querySelector('[role="alert"]')).toBeNull();
+      expect(Math.abs(rowTop(visible) - before)).toBeLessThan(2);
+    }
+  );
+
   it('continues at the start after a page of hidden rows, and stops after a visible page', async () => {
     const recent = ids('recent', 60);
     const hidden = ids('hidden', 20);

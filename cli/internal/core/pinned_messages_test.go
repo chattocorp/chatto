@@ -121,6 +121,41 @@ func TestRoomTimelineProjectionEchoInheritsCanonicalPinState(t *testing.T) {
 	}
 }
 
+func TestRoomTimelineProjectionKeyShreddingHidesPinState(t *testing.T) {
+	projection := NewRoomTimelineProjection()
+	events := []*evtv1.Event{
+		{Id: "M1", ActorId: "author", Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1", InThread: "ROOT"}}},
+		{Id: "B1", ActorId: "author", Event: &evtv1.Event_MessageBody{MessageBody: &evtv1.MessageBodyEvent{RoomId: "R1", EventId: "M1", Body: &evtv1.MessageBody{AuthorId: "author", EncryptedBody: []byte("body")}}}},
+		{Id: "E1", ActorId: "author", Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1", EchoOfEventId: "M1", EchoFromThreadRootEventId: "ROOT"}}},
+		{Id: "P1", ActorId: "manager", Event: &evtv1.Event_MessagePinned{MessagePinned: &evtv1.MessagePinnedEvent{RoomId: "R1", MessageEventId: "M1"}}},
+	}
+	for i, event := range events {
+		if err := projection.Apply(event, uint64(i+1)); err != nil {
+			t.Fatalf("Apply %s: %v", event.Id, err)
+		}
+	}
+	checkPinned := func(want bool) {
+		t.Helper()
+		for _, id := range []string{"M1", "E1"} {
+			if got := projection.MessageHydrationState(id).Pinned; got != want {
+				t.Errorf("%s pinned = %t, want %t", id, got, want)
+			}
+		}
+		if _, got := projection.PinnedMessage("R1", "M1"); got != want {
+			t.Errorf("PinnedMessage = %t, want %t", got, want)
+		}
+		if got := len(projection.PinnedMessages("R1")) == 1; got != want {
+			t.Errorf("PinnedMessages has the pin = %t, want %t", got, want)
+		}
+	}
+	checkPinned(true)
+	shred := &evtv1.Event{Id: "S1", Event: &evtv1.Event_UserKeyShreddingRequested{UserKeyShreddingRequested: &evtv1.UserKeyShreddingRequestedEvent{UserId: "author"}}}
+	if err := projection.Apply(shred, 5); err != nil {
+		t.Fatalf("Apply shredding: %v", err)
+	}
+	checkPinned(false)
+}
+
 func TestPinnedMessageCommandsAuthorizationIdempotenceAndDMRejection(t *testing.T) {
 	chatto, _ := setupTestCore(t)
 	ctx := testContext(t)

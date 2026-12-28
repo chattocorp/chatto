@@ -9,11 +9,15 @@ background components that
 [`backgroundComponents`](../../cli/internal/core/background_components.go)
 lists.
 
+Core and the Bleve search unit each use
+[`kms.NewProviders`](../../cli/internal/kms/builtin.go) to select their key
+providers (ADR-141).
+
 ## Process and runtime units
 
 - `chatto run` ([`run.go`](../../cli/cmd/run.go)): starts core, the HTTP
   server, and the optional units of `runtimeUnitRegistrations`. The
-  [runtime-unit supervisor](../../cli/internal/runtimeunit/runtimeunit.go)
+  [runtime-unit supervisor](../../cli/cmd/run.go)
   restarts a failed embedded unit with capped backoff (ADR-041).
 - [`exporter.Unit`](../../cli/internal/exporter/unit.go): optional export
   runtime. Enabled by `[exporter].enabled`, or run as `chatto exporter`.
@@ -123,7 +127,8 @@ ownership in its Go doc comment.
   URLs, and transforms.
 - [`AssetModel`](../../cli/internal/core/asset_model.go): asset lifecycle facts.
 - [`AssetUploadModel`](../../cli/internal/core/asset_uploads.go): chunked
-  upload sessions.
+  upload sessions and [direct S3 uploads](../../cli/internal/core/asset_uploads_direct.go)
+  (ADR-138).
 - [`RoomInvitationModel`](../../cli/internal/core/room_invitations.go): room
   invitations (FDR-051).
 

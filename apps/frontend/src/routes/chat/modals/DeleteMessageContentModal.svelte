@@ -104,7 +104,7 @@
 
 <ConfirmDialog
   title={title()}
-  actionLabel={m('common.delete')}
+  actionLabel={title()}
   actionIcon="iconify icon-[uil--trash-alt]"
   loading={deleting}
   onconfirm={deleteContent}

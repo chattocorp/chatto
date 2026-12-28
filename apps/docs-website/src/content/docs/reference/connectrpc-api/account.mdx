@@ -200,6 +200,43 @@ Verified email addresses after the primary address changes.
 | `verified_emails` | repeated [`VerifiedEmail`](/reference/connectrpc-api/types/#chatto-api-v1-VerifiedEmail) | No field description provided. |
 
 
+<a id="chatto-api-v1-MyAccountService-RemoveVerifiedEmail"></a>
+
+### RemoveVerifiedEmail
+
+Releases a secondary verified address for verification by another account.
+Requires fresh authentication. Returns NOT_FOUND for an unverified address
+and FAILED_PRECONDITION for a primary address, stale authentication or an
+unexpected account. The last verified address is always primary.
+
+```http
+POST /api/connect/chatto.api.v1.MyAccountService/RemoveVerifiedEmail
+```
+
+<a id="chatto-api-v1-RemoveVerifiedEmailRequest"></a>
+
+#### Input: RemoveVerifiedEmailRequest
+
+Remove one secondary verified address from the authenticated account.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `email` | `string` | Address to remove. Select a different primary address first. |
+| `expected_user_id` | `string` | User ID that the client expects to be authenticated. |
+| `current_password` | `string` | Optional password proof when the session is no longer fresh and the server permits password sign-in. |
+
+
+<a id="chatto-api-v1-RemoveVerifiedEmailResponse"></a>
+
+#### Result: RemoveVerifiedEmailResponse
+
+Verified addresses that remain after removal.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `verified_emails` | repeated [`VerifiedEmail`](/reference/connectrpc-api/types/#chatto-api-v1-VerifiedEmail) | No field description provided. |
+
+
 <a id="chatto-api-v1-MyAccountService-GetSettings"></a>
 
 ### GetSettings

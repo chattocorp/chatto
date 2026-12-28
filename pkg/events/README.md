@@ -145,6 +145,18 @@ if err := projector.WaitForStartup(ctx); err != nil {
 ```
 
 `Run` is single-use. After cancellation or failure, construct a new projector.
+If a client request times out and `Run` returns while its context is still
+active, the projector fails. `Err` and pending waits report the failure.
+
+An event can need a service that gives no answer for a short time, for example
+a key store. Return `Retryable(err)` from `Prepare`, or from `Apply` before its
+first change. The projector then tries the same event again, with pauses of up
+to two seconds. It applies no later event before it, so state stays behind but
+correct, and `WithReadBarrier` works between attempts. If the event still fails
+after one minute, the projector fails. During the pauses, `Status` reports the
+operation `retry`. Startup and live batches are not retried. Do not mark an
+error that a new attempt cannot correct, such as an invalid event.
+
 `ProjectorOptions` configures the projector at construction. Invalid options
 make the constructor return an error. The optional consumer identity gives
 each consumer a readable name and description metadata. Use static labels
@@ -258,7 +270,9 @@ components and replays the retained events. Stream identity changes during
 restore fail the run rather than applying state across stream incarnations.
 
 `CaptureSnapshot` takes an apply barrier and captures every component with the
-applied cutoff and stream identity. Storage, encryption, manifests, size
+applied cutoff and stream identity. If the projector failed, capture returns
+the failure. An event that failed to apply can have changed state without
+advancing the cutoff. Storage, encryption, manifests, size
 limits, publication OCC, and cleanup remain application-owned. An application
 can keep a different storage format for single-payload projections. Checkpoint
 implementations must atomically commit their derived state and cutoff, and
@@ -269,6 +283,10 @@ must implement reset/rebuild behavior for an invalid checkpoint.
 Use `SubjectRecordsAfterPage` for potentially long subject histories. Pass the
 returned `LastSequence` as the next cursor; it is an opaque stream position and
 does not expose a JetStream consumer name or storage coordinate.
+
+A page that ends early because of a deletion is normal. If messages get lost or
+do not arrive in time, the call returns an error and no page. Thus `More` is
+false only when the read reached the end of the history.
 
 ```go
 for {

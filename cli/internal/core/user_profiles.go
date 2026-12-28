@@ -687,7 +687,7 @@ func (c *ChattoCore) SetUserStatusSelection(ctx context.Context, userID, emoji, 
 			Status: status,
 		},
 	}})
-	if _, err := c.appendUserEvent(ctx, userID, event, "", nil); err != nil {
+	if err := c.appendUserProfileEvent(ctx, userID, event); err != nil {
 		return nil, fmt.Errorf("failed to store custom status: %w", err)
 	}
 

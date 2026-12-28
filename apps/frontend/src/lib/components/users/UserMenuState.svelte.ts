@@ -1,8 +1,41 @@
+import { on } from 'svelte/events';
+import type { Attachment } from 'svelte/attachments';
 import { contextMenuTrigger, type ContextMenuTriggerDetails } from '$lib/ui';
+
+export type UserMenuTrigger = HTMLElement | ContextMenuTriggerDetails;
+
+/** Timeline buttons rely on native contextmenu. Other hosts also recognize a held touch. */
+export function userMenuTrigger(
+  open: (trigger: UserMenuTrigger) => void,
+  options?: { longPress: boolean }
+): Attachment<HTMLElement> {
+  const pointer = options?.longPress
+    ? contextMenuTrigger(open)
+    : (node: HTMLElement) =>
+        on(node, 'contextmenu', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          open({ position: { x: event.clientX, y: event.clientY }, presentation: 'auto' });
+        });
+  return (node) => {
+    const detach = pointer(node);
+    // Keyboard context menus can report synthetic pointer coordinates.
+    const off = on(node, 'keydown', (event) => {
+      if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      open(node);
+    });
+    return () => {
+      off();
+      detach?.();
+    };
+  };
+}
 
 type MenuSelection<T> = {
   target: T;
-  anchorRect?: { top: number; bottom: number; left: number };
+  anchor?: HTMLElement;
   position?: ContextMenuTriggerDetails['position'];
   presentation: ContextMenuTriggerDetails['presentation'];
 };
@@ -33,11 +66,10 @@ export class UserMenuState<T> {
 
   /** Open at a button or other clicked element. */
   open(target: T, event: MouseEvent): void {
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     this.onopen?.();
     this.#selection = {
       target,
-      anchorRect: { top: rect.top, bottom: rect.bottom, left: rect.left },
+      anchor: event.currentTarget as HTMLElement,
       presentation: 'auto'
     };
   }
@@ -50,12 +82,18 @@ export class UserMenuState<T> {
 
   /** Resolve the target when a right-click or touch long-press occurs. */
   trigger(getTarget: () => T | null) {
-    return contextMenuTrigger((details) => {
-      const target = getTarget();
-      if (target === null) return;
-      this.onopen?.();
-      this.#selection = { target, ...details };
-    });
+    return userMenuTrigger(
+      (trigger) => {
+        const target = getTarget();
+        if (target === null) return;
+        this.onopen?.();
+        this.#selection =
+          trigger instanceof HTMLElement
+            ? { target, anchor: trigger, presentation: 'auto' }
+            : { target, ...trigger };
+      },
+      { longPress: true }
+    );
   }
 
   /** Bound callback for dismissal and host actions that replace the menu. */

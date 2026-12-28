@@ -11,6 +11,11 @@
   const dragging = $derived(sidebarNav.dragOffset !== null);
   const mobileClosed = $derived(sidebarNav.drawerClosed);
 
+  // A touch that outlasts the closing backdrop can generate a click on the room beneath it.
+  function handleBackdropTouchEnd(event: TouchEvent) {
+    if (mobileClosed && event.cancelable) event.preventDefault();
+  }
+
   /** Use the work plane's actual width for drawer transforms and swipe progress. */
   function observePanelWidth(node: HTMLDivElement) {
     const update = () => sidebarNav.setPanelWidth(node.clientWidth);
@@ -22,7 +27,22 @@
       sidebarNav.setPanelWidth(null);
     };
   }
+
+  function dismissDrawer(event: KeyboardEvent) {
+    if (
+      event.key !== 'Escape' ||
+      !sidebarNav.drawerOpen ||
+      event.defaultPrevented ||
+      document.querySelector(':popover-open, dialog[open], [role="dialog"][aria-modal="true"]')
+    )
+      return;
+    event.preventDefault();
+    sidebarNav.close();
+    document.querySelector<HTMLElement>('[data-sidebar-toggle]')?.focus({ preventScroll: true });
+  }
 </script>
+
+<svelte:window onkeydown={dismissDrawer} />
 
 {#if sidebarNav.isMobile}
   <button
@@ -41,6 +61,7 @@
     disabled={mobileClosed}
     tabindex={mobileClosed ? -1 : 0}
     aria-hidden={mobileClosed}
+    ontouchend={handleBackdropTouchEnd}
     onclick={() => sidebarNav.close()}
     aria-label={m('common.close_sidebar')}
   ></button>

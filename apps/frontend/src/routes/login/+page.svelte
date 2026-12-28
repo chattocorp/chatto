@@ -122,4 +122,11 @@ login page when the server allows direct login.
     {/if}
   {/if}
   <RegistrationLink serverInfo={data.serverInfo} redirectUrl={data.redirectUrl} />
+  {#if !compact && data.serverInfo}
+    <p class="mt-4 text-center text-sm">
+      <a class="link" href={resolve('/chat/[serverId]/info', { serverId: '-' })}>
+        {m('chat.server_info.title')}
+      </a>
+    </p>
+  {/if}
 </AuthLayout>

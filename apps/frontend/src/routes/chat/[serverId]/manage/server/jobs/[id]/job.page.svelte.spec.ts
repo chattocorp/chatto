@@ -152,7 +152,7 @@ describe('job details', () => {
     await expect.element(screen.getByRole('button', { name: 'Try again' })).toBeDisabled();
     await screen.getByRole('button', { name: 'Delete' }).click();
     const dialog = screen.getByRole('dialog');
-    await expect.element(dialog.getByText('Delete this job?')).toBeVisible();
+    await expect.element(dialog.getByRole('heading', { name: 'Delete job' })).toBeVisible();
     await dialog.getByRole('button', { name: 'Delete' }).click();
     await expect
       .poll(() => mocks.goto.mock.calls)

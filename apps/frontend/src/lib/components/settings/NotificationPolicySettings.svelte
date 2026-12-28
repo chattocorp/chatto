@@ -209,7 +209,7 @@ Rows are notification causes. Columns follow the current navigation layout.
   noPadding
 >
   {#snippet actions()}
-    <div class="w-80 max-w-full">
+    <div class="w-full md:w-80">
       <ShortcutTextInput
         id="notification-scope-filter"
         testid="notification-scope-filter"
@@ -290,7 +290,7 @@ Rows are notification causes. Columns follow the current navigation layout.
         dir="auto"
         class={[
           column.kind === 'server' ? 'font-semibold' : '',
-          highlighted ? 'text-action' : column.kind === 'roomGroup' ? 'text-text' : 'text-muted'
+          highlighted ? 'text-action' : column.kind === 'room' ? 'text-muted' : 'text-text'
         ]}
         title={column.label}
       >
