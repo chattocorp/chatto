@@ -58,7 +58,7 @@
         "permissions": "Manage server-wide role defaults",
         "security": "Sign-up restrictions and account protection",
         "appearance": "Make the app your own with colours, themes, and display options",
-        "composer": "Choose your message editor and how you send messages",
+        "composer": "Choose your editor, send key and emoji skin tone",
         "voice": "Set up your microphone, speakers, and call preferences",
         "system": "Check server health, storage, and background tasks",
         "event_log": "Explore server events and investigate changes",
