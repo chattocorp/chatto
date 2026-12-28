@@ -61,5 +61,5 @@ the current account. Calls do not retain protected role selections.
 
 ## Related
 
-- **ADRs:** [ADR-142](../adr/ADR-142-personal-api-keys.md), ADR-046, ADR-096, ADR-105, ADR-127
+- **ADRs:** [ADR-143](../adr/ADR-143-personal-api-keys.md), ADR-046, ADR-096, ADR-105, ADR-127
 - **FDRs:** FDR-018, FDR-023, FDR-038, FDR-046

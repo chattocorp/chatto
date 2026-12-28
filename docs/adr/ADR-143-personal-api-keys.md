@@ -1,4 +1,4 @@
-# ADR-142: Personal API key authentication
+# ADR-143: Personal API key authentication
 
 **Status:** Accepted
 **Date:** 2026-12-28

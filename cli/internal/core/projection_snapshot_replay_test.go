@@ -244,6 +244,11 @@ func snapshotHistory(t *testing.T, key *messageContentKey) ([]evtstream.BatchEnt
 	}
 	u := evtstream.UserAggregate("U1")
 	user := on(u)
+	keyName, keyErr := encryptUserPIIStringWithDEK(key, "key-created", "U1", evtstream.EventPersonalAPIKeyCreated, personalNameField, "fixture")
+	require.NoError(t, keyErr)
+	emit(u, "key-created", "U1", &evtv1.Event{Event: &evtv1.Event_PersonalApiKeyCreated{PersonalApiKeyCreated: &evtv1.PersonalApiKeyCreatedEvent{
+		UserId: "U1", KeyId: "K1", Verifier: make([]byte, 32), EncryptedName: keyName,
+	}}})
 	user(&evtv1.UserServerPreferencesChangedEvent{UserId: "U1", Preferences: &evtv1.ServerUserPreferences{Timezone: new("UTC")}})
 	user(&evtv1.UserAvatarSetEvent{UserId: "U1", Avatar: &evtv1.DeprecatedAsset{Asset: &evtv1.DeprecatedAsset_Nats{Nats: &evtv1.NATSAsset{Key: "avatar"}}}})
 	user(&evtv1.UserCustomStatusSetEvent{UserId: "U1", Status: &evtv1.CustomUserStatus{Emoji: "wave"}})
@@ -278,6 +283,7 @@ func snapshotHistory(t *testing.T, key *messageContentKey) ([]evtstream.BatchEnt
 	modes := &evtv1.NotificationDeliveryModes{RoomMessages: evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE.Enum()}
 	settings(&evtv1.UserNotificationPolicyChangedEvent{UserId: "U1", Overrides: modes})
 	cuts = append(cuts, snapshotCut{len(history), 1})
+	user(&evtv1.PersonalApiKeyRevokedEvent{UserId: "U1", KeyId: "K1"})
 	user(&evtv1.UserVerifiedEmailRemovedEvent{UserId: "U1", VerifiedEmailEventId: "secondary", EmailHash: emailHash("second@example.com")})
 
 	emit(u, "rename", "U1", loginChanged(t, key, "rename", "U1", "updated"))

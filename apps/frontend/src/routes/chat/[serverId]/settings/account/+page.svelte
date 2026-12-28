@@ -57,6 +57,15 @@
           {currentUser}
           directLoginEnabled={serverScope.store.serverInfo.directLoginEnabled}
           getAccountAPI={accountAPI}
+          onPasswordChanged={serverScope.store.serverInfo.supportsApiKeys
+            ? () =>
+                queryClient.invalidateQueries({
+                  queryKey: settingsQueryKeys.personalApiKeys(
+                    serverScope,
+                    serverScope.store.accountId ?? ''
+                  )
+                })
+            : undefined}
           onPasswordSet={() =>
             queryClient.invalidateQueries({
               queryKey: settingsQueryKeys.externalIdentities(
