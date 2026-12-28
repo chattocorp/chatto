@@ -266,6 +266,16 @@ func TestMessageUIConcurrentWritersAndRecovery(t *testing.T) {
 	require.NoError(t, err)
 	item, err := c.storage.runtimeStateKV.Get(ctx, uiKey(in.RoomID, id))
 	require.NoError(t, err)
+	// A well-formed record with a different authenticated context must not
+	// become an available but empty snapshot.
+	other, err := c.storage.runtimeStateKV.Get(ctx, uiKey(in.RoomID, next.Event.Id))
+	require.NoError(t, err)
+	_, err = c.storage.runtimeStateKV.Put(ctx, uiKey(in.RoomID, id), other.Value())
+	require.NoError(t, err)
+	broken = publication()
+	require.False(t, broken.Available)
+	require.NotEmpty(t, broken.Revision)
+
 	var envelope state.MessageUIEnvelope
 	require.NoError(t, proto.Unmarshal(item.Value(), &envelope))
 	envelope.Nonce = []byte{1}

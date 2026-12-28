@@ -27,7 +27,9 @@ type uiRecord struct {
 }
 
 func (r *uiRecord) aad(c *ChattoCore, user, view string) []byte {
-	return []byte(c.runtimeTokenHash("message_ui.v1", strings.Join([]string{r.key, r.author, user, view}, "\x00")))
+	// Bind the stored layout to the envelope. Incompatible snapshots must
+	// fail authentication before protobuf can interpret them as empty.
+	return []byte(c.runtimeTokenHash("message_ui.snapshot.v1", strings.Join([]string{r.key, r.author, user, view}, "\x00")))
 }
 
 func (r *uiRecord) seal(ctx context.Context, c *ChattoCore, user, view string, plain []byte) (*state.MessageUIEnvelope, error) {
