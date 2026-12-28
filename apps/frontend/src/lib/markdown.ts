@@ -509,13 +509,26 @@ function initialize(): void {
   // tiny table source can therefore expand into hundreds of thousands of DOM
   // nodes. Resolve the built-in rule through the public ruler API, then bound
   // it before token allocation while preserving its normal parsing behavior.
-  const tableRules = new MarkdownIt().block.ruler;
-  tableRules.enableOnly(['table']);
-  const tableRule = tableRules.getRules('')[0] as MarkdownBlockRule | undefined;
+  const builtinRules = new MarkdownIt().block.ruler;
+  builtinRules.enableOnly(['table']);
+  const tableRule = builtinRules.getRules('')[0] as MarkdownBlockRule | undefined;
   if (!tableRule) throw new Error('markdown-it table rule is unavailable');
   md.block.ruler.at('table', boundedTableRule(tableRule), {
     alt: ['paragraph', 'reference']
   });
+
+  // Check the effective start of the block, including inside quotes and lists.
+  builtinRules.enableOnly(['list']);
+  const listRule = builtinRules.getRules('')[0];
+  if (!listRule) throw new Error('markdown-it list rule is unavailable');
+  md.block.ruler.at(
+    'list',
+    (state, start, end, silent) => {
+      if (state.src[state.bMarks[start] + state.tShift[start]] === '+') return false;
+      return listRule(state, start, end, silent);
+    },
+    { alt: ['paragraph', 'reference', 'blockquote'] }
+  );
 
   // Disable unwanted syntax - only keep what we explicitly want
   md.disable([...DISABLED_RULES]);

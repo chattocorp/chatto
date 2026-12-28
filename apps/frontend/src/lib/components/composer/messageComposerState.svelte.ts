@@ -139,7 +139,7 @@ export function bodyForSend(text: string): string {
   const normalized = text.replace(/\n{3,}/g, '\n\n');
   const hasStructuralBody = normalized
     .split('\n')
-    .some((line) => /^ {0,3}(?:#{1,6}|[-+*]|\d{1,9}[.)]|>)[ \t]$/.test(line));
+    .some((line) => /^ {0,3}(?:#{1,6}|[-*]|\d{1,9}[.)]|>)[ \t]$/.test(line));
   return hasStructuralBody ? normalized : text.trim().replace(/\n{3,}/g, '\n\n');
 }
 

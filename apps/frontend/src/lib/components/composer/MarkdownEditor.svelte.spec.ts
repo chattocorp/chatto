@@ -118,6 +118,25 @@ describe('MarkdownEditor', () => {
     expect(updates.at(-1)).toBe(api.getText());
   });
 
+  it('keeps leading plus signs outside lists on Enter and toolbar changes', async () => {
+    const ready: ComposerEditorApi[] = [];
+    const formatting: ComposerFormattingState[] = [];
+    await renderEditor({
+      onReady: (api: ComposerEditorApi) => ready.push(api),
+      onFormattingStateChange: (state: ComposerFormattingState) => formatting.push(state)
+    });
+    await vi.waitFor(() => expect(ready).toHaveLength(1));
+    const api = ready[0]!;
+    api.setContent('+ first');
+    api.focus('end');
+    expect(formatting.at(-1)?.bulletList).toBe(false);
+    api.performEnter();
+    expect(api.getText()).toBe('+ first\n');
+    api.setContent('+ first');
+    api.toggleFormatting('bulletList');
+    expect(api.getText()).toBe('- + first');
+  });
+
   it('applies block formatting and reports the active source syntax', async () => {
     const formatting: ComposerFormattingState[] = [];
     const readyApis: ComposerEditorApi[] = [];
