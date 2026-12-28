@@ -225,8 +225,8 @@
     respond(id, values) {
       if (id === 'order')
         return ui.section(
-          'Order confirmed',
-          ui.badge('Paid', 'success'),
+          'Lunch order',
+          ui.badge('Confirmed', 'success'),
           ui.text('Pick up at 12:30 in the kitchen.'),
           back('Cancel order')
         );

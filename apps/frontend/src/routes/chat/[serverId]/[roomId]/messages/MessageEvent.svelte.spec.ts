@@ -553,24 +553,38 @@ describe('MessageEvent action model integration', () => {
     expect(window.getSelection()!.isCollapsed).toBe(true);
   });
 
-  it('ignores the context menu event of a touch long press', async () => {
-    const { container } = render(MessageEventTestHarness, { props: { event: messageEvent() } });
-    const row = q(container, '[data-testid="message-row"]')!;
+  it.each(['row', 'radio'])(
+    'ignores the context menu event of a touch long press on a %s',
+    async (target) => {
+      const { container } = render(MessageEventTestHarness, { props: { event: messageEvent() } });
+      const row = q(container, '[data-testid="message-row"]')!;
 
-    vi.useFakeTimers();
-    row.dispatchEvent(new Event('touchstart', { bubbles: true, cancelable: true }));
-    vi.advanceTimersByTime(500);
-    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-    flushSync();
-    vi.useRealTimers();
+      const control = target === 'radio' ? document.createElement('button') : row;
+      if (target === 'radio') {
+        const group = document.createElement('div');
+        group.setAttribute('role', 'radiogroup');
+        control.setAttribute('role', 'radio');
+        group.append(control);
+        row.append(group);
+      }
+      vi.useFakeTimers();
+      control.dispatchEvent(new Event('touchstart', { bubbles: true, cancelable: true }));
+      vi.advanceTimersByTime(500);
+      control.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      flushSync();
+      vi.useRealTimers();
 
-    await vi.waitFor(() => expect(actionSheetButton(container, 'Copy message link')).toBeTruthy());
-    expect(container.querySelector('[role="menu"]')).toBeNull();
-  });
+      await vi.waitFor(() =>
+        expect(actionSheetButton(container, 'Copy message link')).toBeTruthy()
+      );
+      expect(container.querySelector('[role="menu"]')).toBeNull();
+    }
+  );
 
   it.each([
     '<input>',
     '<textarea></textarea>',
+    '<select></select>',
     '<span data-link-preview-trigger><a href="#">Link</a></span>',
     '<dialog><button>Preview action</button></dialog>',
     '<div popover><button>Preview action</button></div>'
@@ -582,8 +596,8 @@ describe('MessageEvent action model integration', () => {
     });
     const body = q(container, '[data-testid="message-body"]')!;
     body.innerHTML = html;
-    const child = body.querySelector('a, button, input, textarea')!;
-    if (child.matches('input, textarea')) {
+    const child = body.querySelector('a, button, input, textarea, select')!;
+    if (child.matches('input, textarea, select')) {
       const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
       child.dispatchEvent(menu);
       expect(menu.defaultPrevented).toBe(false);

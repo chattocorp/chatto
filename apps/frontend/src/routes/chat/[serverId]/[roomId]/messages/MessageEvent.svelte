@@ -154,7 +154,7 @@
     if (
       event.target instanceof Element &&
       event.target.closest(
-        'input, textarea, select, [role="radiogroup"], [data-link-preview-trigger], dialog, [popover]'
+        'input, textarea, select, [data-link-preview-trigger], dialog, [popover]'
       )
     )
       return;
