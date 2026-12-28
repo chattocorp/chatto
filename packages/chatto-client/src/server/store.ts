@@ -950,6 +950,9 @@ export class ServerStateStore {
         this.realtimeSync.authorizationRefreshRequired,
         inactivePoll
       );
+    // Runtime UI presence can change without advancing the replay cursor.
+    // Include messages that did not have a view before disconnection.
+    if (resumed && !inactivePoll) this.#timelines.refreshUIAccess(cursor);
     // A resumed stream may have no events. Reconcile retained lists at its boundary too.
     for (const store of this.#rooms.all('pendingInvitees')) store.invalidate(cursor);
     // The directory load does not delay catch-up. A polled server does not
@@ -2430,6 +2433,13 @@ export class ServerStateStore {
 
   private invalidateRealtimeEvent(event: RealtimeEvent): void {
     const payload = event.event;
+    // Only application listeners consume private clicks. Never cache their documents.
+    if (payload.case === 'messageUiInteractionRequested') return;
+    if (payload.case === 'messageUiChanged') {
+      if (payload.value.presenceChanged)
+        this.#timelines.reconcile(payload.value.roomId, payload.value.messageEventId);
+      return;
+    }
     const rawValue = payload.value as
       { eventId?: string; messageEventId?: string; roomId?: string; userId?: string } | undefined;
     const roomId = rawValue?.roomId ?? '';

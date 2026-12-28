@@ -16,7 +16,10 @@ func (c *ChattoCore) filterPubSubEvent(ctx context.Context, userID string, membe
 	if !ok {
 		return nil, false
 	}
-	if delivery.roomID != "" && !s.typingSenderVisible(ctx, event.ActorId) {
+	if (event.GetMessageUiChanged() != nil || event.GetMessageUiInteractionRequested() != nil) && !s.prepareUIChange(ctx, &delivery) {
+		return nil, false
+	}
+	if delivery.roomID != "" && event.GetUserTyping() != nil && !s.typingSenderVisible(ctx, event.ActorId) {
 		return nil, false
 	}
 	return s.filterPreparedPubSubEvent(ctx, userID, memberRooms, delivery)

@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "root": {
+    "type": "stack",
+    "children": [
+      {
+        "type": "text",
+        "variant": "heading",
+        "text": "Where should we have lunch?"
+      },
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "button",
+            "label": "Pizza",
+            "action": {
+              "id": "vote-pizza",
+              "data": {
+                "vote": "pizza"
+              }
+            }
+          },
+          {
+            "type": "button",
+            "label": "Sushi",
+            "action": {
+              "id": "vote-sushi",
+              "data": {
+                "vote": "sushi"
+              }
+            }
+          },
+          {
+            "type": "button",
+            "label": "Burgers",
+            "action": {
+              "id": "vote-burgers",
+              "data": {
+                "vote": "burgers"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

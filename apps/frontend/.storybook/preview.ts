@@ -62,7 +62,7 @@ const preview: Preview = {
     options: {
       storySort: {
         method: 'alphabetical',
-        order: ['Screens', 'Foundations', 'UI', 'Features']
+        order: ['Screens', 'Foundations', 'UI', 'GenUI', 'Features']
       }
     }
   },

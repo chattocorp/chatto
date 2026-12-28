@@ -11,6 +11,7 @@ message presentation. Each message row itself opens the original message.
   import type { Message } from '@chatto/api-types/api/v1/message_types_pb';
   import MessageView from '$lib/components/messages/MessageView.svelte';
   import { m } from '$lib/i18n/messages';
+  import { messagePreviewText } from '$lib/render/messagePreviewText';
   import { getLocale } from '$lib/i18n/runtime';
   import type { UserAvatarUserView } from '@chatto/client/timeline/users';
   import {
@@ -120,11 +121,16 @@ message presentation. Each message row itself opens the original message.
         {@const actor = message ? messageActor(message) : null}
         {#if message}
           {@const timestamp = formatTimestamp(message)}
+          {@const preview = messagePreviewText(
+            message.body,
+            message.attachments.length,
+            message.hasUi
+          )}
           <li>
             <div
               role="link"
               tabindex="0"
-              aria-label={`${formatAccountName(actor?.displayName || actor?.login || m('common.unknown'), actor)}: ${message.body || ''}`}
+              aria-label={`${formatAccountName(actor?.displayName || actor?.login || m('common.unknown'), actor)}: ${preview}`}
               title={timestamp || undefined}
               data-room-pin-id={message.id}
               class="group/search-result cursor-pointer selectable-list-item"
@@ -139,7 +145,7 @@ message presentation. Each message row itself opens the original message.
                     {actor}
                     displayName={actor?.displayName || actor?.login || m('common.unknown')}
                     missingActorIsDeleted={false}
-                    body={message.body || null}
+                    body={preview || null}
                     viewerLogin={serverScope.store.currentUser.user?.login}
                     timestampSettings={userSettings}
                     timestampLocale={activeLocale}

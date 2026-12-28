@@ -512,6 +512,14 @@
       "name": "Feature catalog",
       "category": "Apps",
       "maturity": "stable"
+    },
+    {
+      "id": "genui",
+      "fdr": "FDR-075",
+      "name": "Message-Attached GenUI",
+      "category": "Messaging",
+      "maturity": "experimental",
+      "introducedVersion": "0.7.0-beta.0"
     }
   ],
   "discovery": [

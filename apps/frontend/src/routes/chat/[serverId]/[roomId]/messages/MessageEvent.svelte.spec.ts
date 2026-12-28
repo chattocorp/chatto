@@ -1,3 +1,6 @@
+import { createClient, ui } from '@chatto/client';
+import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
+import { fakeServer } from '@chatto/client/testing/fakeServer';
 import { MessageService } from '@chatto/api-types/api/v1/messages_connect';
 import { RoomService } from '@chatto/api-types/api/v1/rooms_connect';
 import { ThreadService } from '@chatto/api-types/api/v1/threads_connect';
@@ -610,22 +613,38 @@ describe('MessageEvent action model integration', () => {
     expect(window.getSelection()!.isCollapsed).toBe(true);
   });
 
-  it('ignores the context menu event of a touch long press', async () => {
-    const { container } = render(MessageEventTestHarness, { props: { event: messageEvent() } });
-    const row = q(container, '[data-testid="message-row"]')!;
+  it.each(['row', 'radio'])(
+    'ignores the context menu event of a touch long press on a %s',
+    async (target) => {
+      const { container } = render(MessageEventTestHarness, { props: { event: messageEvent() } });
+      const row = q(container, '[data-testid="message-row"]')!;
 
-    vi.useFakeTimers();
-    row.dispatchEvent(new Event('touchstart', { bubbles: true, cancelable: true }));
-    vi.advanceTimersByTime(500);
-    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-    flushSync();
-    vi.useRealTimers();
+      const control = target === 'radio' ? document.createElement('button') : row;
+      if (target === 'radio') {
+        const group = document.createElement('div');
+        group.setAttribute('role', 'radiogroup');
+        control.setAttribute('role', 'radio');
+        group.append(control);
+        row.append(group);
+      }
+      vi.useFakeTimers();
+      control.dispatchEvent(new Event('touchstart', { bubbles: true, cancelable: true }));
+      vi.advanceTimersByTime(500);
+      control.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      flushSync();
+      vi.useRealTimers();
 
-    await vi.waitFor(() => expect(actionSheetButton(container, 'Copy message link')).toBeTruthy());
-    expect(container.querySelector('[role="menu"]')).toBeNull();
-  });
+      await vi.waitFor(() =>
+        expect(actionSheetButton(container, 'Copy message link')).toBeTruthy()
+      );
+      expect(container.querySelector('[role="menu"]')).toBeNull();
+    }
+  );
 
   it.each([
+    '<input>',
+    '<textarea></textarea>',
+    '<select></select>',
     '<span data-link-preview-trigger><a href="#">Link</a></span>',
     '<dialog><button>Preview action</button></dialog>',
     '<div popover><button>Preview action</button></div>'
@@ -637,7 +656,13 @@ describe('MessageEvent action model integration', () => {
     });
     const body = q(container, '[data-testid="message-body"]')!;
     body.innerHTML = html;
-    const child = body.querySelector('a, button')!;
+    const child = body.querySelector('a, button, input, textarea, select')!;
+    if (child.matches('input, textarea, select')) {
+      const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+      child.dispatchEvent(menu);
+      expect(menu.defaultPrevented).toBe(false);
+      expect(actionOverlays.current).toBeNull();
+    }
     vi.useFakeTimers();
     child.dispatchEvent(new Event('touchstart', { bubbles: true }));
     child.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
@@ -1374,4 +1399,113 @@ describe('MessageEvent action model integration', () => {
       expect(q(rendered.container, '[role="img"][aria-label="Pinned message"]')).toBeNull()
     );
   });
+});
+
+it('renders a UI-only echo and reloads the original on reconnect with the real client', async () => {
+  const client = createClient();
+  client.registry.addServer(
+    {
+      id: 'genui',
+      name: 'Test',
+      url: 'https://chat.example',
+      iconUrl: null,
+      addedAt: 1
+    },
+    undefined,
+    {
+      serverInfo: {
+        name: 'Test',
+        version: '0.6.0',
+        authorizeUrl: '',
+        directRegistrationEnabled: false,
+        directLoginEnabled: false,
+        accountCreationPolicy: 'open',
+        welcomeMessage: null,
+        description: null,
+        iconUrl: null,
+        bannerUrl: null,
+        authProviders: []
+      }
+    }
+  );
+  const server = client.registry.getStore('genui');
+  server.projection.rooms.set('room-1', new RoomWithViewerState({ room: { id: 'room-1' } }));
+  let instanceId = 'initial';
+  let revision = 'first';
+  const messages = mockService(MessageService);
+  messages.batchGetMessageUIs.mockImplementation(({ eventIds }) => ({
+    uis: eventIds.map((eventId) => ({
+      eventId,
+      instanceId,
+      view: {
+        id: revision,
+        document: {
+          json: JSON.stringify(
+            ui.document(
+              ui.form(
+                'poll',
+                ui.row(ui.input('question', 'Question', { value: revision })),
+                ui.button(revision, { id: 'vote' })
+              )
+            )
+          )
+        }
+      }
+    }))
+  }));
+  const config = fakeServer((router) => router.service(MessageService, messages));
+  vi.spyOn(server.connection, 'apiConfig', 'get').mockReturnValue(config);
+  const event = messageEvent({
+    body: '',
+    hasUI: true,
+    echoOfEventId: 'original',
+    echoFromThreadRootEventId: 'thread'
+  });
+  try {
+    const rendered = render(MessageEventTestHarness, {
+      props: { liveServer: server, serverId: 'genui', event }
+    });
+    await expect.element(rendered.getByRole('button', { name: 'first' })).toBeEnabled();
+    expect(messages.batchGetMessageUIs.mock.calls[0]?.[0].eventIds).toEqual(['original']);
+    const original = render(MessageEventTestHarness, {
+      props: {
+        liveServer: server,
+        serverId: 'genui',
+        event: messageEvent({ id: 'original', body: '', hasUI: true })
+      }
+    });
+    const fields = rendered.getByRole('textbox', { name: 'Question' });
+    const field = fields.first();
+    const mirror = fields.last();
+    await expect.poll(() => fields.elements().length).toBe(2);
+    await expect.element(mirror).toHaveValue('first');
+    await field.fill('Question one');
+    await expect.element(mirror).toHaveValue('Question one');
+    await mirror.fill('Question two');
+    await expect.element(field).toHaveValue('Question two');
+    await original.unmount();
+    revision = 'second';
+    server.connection.setRealtimeConnectionStatus('connecting');
+    server.connection.setRealtimeConnectionStatus('connected');
+    await expect.element(rendered.getByRole('button', { name: 'second' })).toBeEnabled();
+    await expect.element(field).toHaveValue('Question two');
+    // Removal and reattachment while offline reuse the same form and field names.
+    server.connection.setRealtimeConnectionStatus('connecting');
+    instanceId = 'replacement';
+    revision = 'third';
+    server.connection.setRealtimeConnectionStatus('connected');
+    await expect.element(rendered.getByRole('button', { name: 'third' })).toBeEnabled();
+    await expect.element(field).toHaveValue('third');
+    await field.fill('Private answer');
+    client.registry.handleAuthenticationRequired('genui');
+    await tick();
+    expect(rendered.container.textContent).not.toContain('third');
+    revision = 'renewed';
+    client.registry.clearAuthenticationRequired('genui');
+    await expect.element(rendered.getByRole('button', { name: 'renewed' })).toBeEnabled();
+    await expect.element(field).toHaveValue('renewed');
+    await rendered.unmount();
+  } finally {
+    client.close();
+  }
 });

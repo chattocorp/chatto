@@ -1,4 +1,12 @@
 // @vitest-environment node
+import { ui, genUIValues, type MessageUIState } from '../index.js';
+import { emptyServerSession } from './sessions.js';
+import { Timestamp } from '@bufbuild/protobuf';
+import {
+  BatchGetMessageUIsResponse,
+  BatchGetMessageUIsRequest,
+  SetMessageUIRequest
+} from '@chatto/api-types/api/v1/message_ui_pb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Code, ConnectError } from '@connectrpc/connect';
 import { GetViewerResponse } from '@chatto/api-types/api/v1/viewer_pb';
@@ -560,5 +568,561 @@ describe('request helpers', () => {
       'RoomService/RefreshTypingIndicator',
       'ThreadService/GetThreadEvents'
     ]);
+  });
+});
+
+describe('GenUI', () => {
+  const target = { roomId: 'room', messageId: 'reply' };
+  const doc = ui.document(
+    ui.stack(
+      ui.text('Lunch?', 'heading'),
+      ui.row(ui.button('Soup', { id: 'vote', data: { choice: 1 } })),
+      ui.divider(),
+      ui.meter('Votes', { value: 0, max: 1 })
+    )
+  );
+  const json = JSON.stringify(doc);
+  function click(dataJson?: string) {
+    return new RealtimeEvent({
+      actorId: 'alice',
+      createdAt: Timestamp.fromDate(new Date(0)),
+      event: {
+        case: 'messageUiInteractionRequested',
+        value: {
+          roomId: 'room',
+          messageEventId: 'reply',
+          interactionId: 'click',
+          view: { id: 'view', document: { json } },
+          actionId: 'vote',
+          dataJson
+        }
+      }
+    });
+  }
+
+  it('handles messages and private actions in order with the original reply as target', async () => {
+    const { connection: server, emit } = await connection();
+    const seen: unknown[] = [];
+    const listener = vi.fn();
+    const stop = server.onInteraction(listener);
+    const running = server.run({
+      async onMessage(ctx) {
+        seen.push(await ctx.reply('Lunch?', { ui: doc }));
+      },
+      async onInteraction(ctx) {
+        seen.push(ctx.interaction);
+        await ctx.ui.setPersonal(ctx.interaction.actorId, ui.document(ui.text('Soup')), {
+          expectedRevision: 'r'
+        });
+      }
+    });
+    emit(dmEvent());
+    emit(click('{"choice":1}'));
+    await vi.waitFor(() =>
+      expect(received.some((r) => r.method.endsWith('/SetMessageUI'))).toBe(true)
+    );
+    expect(seen).toEqual([
+      { ids: ['reply'], publication: { status: 'unsupported' } },
+      {
+        ...target,
+        actorId: 'alice',
+        createdAt: new Date(0).toISOString(),
+        id: 'click',
+        view: { id: 'view', document: doc },
+        action: { id: 'vote', data: { choice: 1 } }
+      }
+    ]);
+    expect(listener).toHaveBeenCalledWith(seen[1]);
+    stop();
+    const sent = CreateMessageRequest.fromBinary(
+      received.find((r) => r.method.endsWith('/CreateMessage'))!.body
+    );
+    expect(sent.ui?.json).toBe(json);
+    expect(sent.inReplyTo).toBe('incoming');
+    const change = SetMessageUIRequest.fromBinary(
+      received.find((r) => r.method.endsWith('/SetMessageUI'))!.body
+    );
+    expect(change).toMatchObject({
+      roomId: 'room',
+      eventId: 'reply',
+      expectedRevision: 'r',
+      changes: [{ audience: { case: 'userId', value: 'alice' } }]
+    });
+    server.close();
+    await running;
+  });
+
+  it('reports invalid action data and keeps listening', async () => {
+    const { connection: server, emit } = await connection();
+    const onError = vi.fn(),
+      onInteraction = vi.fn();
+    const running = server.run({ onInteraction }, { onError });
+    emit(dmEvent());
+    emit(click('{'));
+    emit(click('null'));
+    emit(click());
+    await vi.waitFor(() => expect(onInteraction).toHaveBeenCalledOnce());
+    expect(onError).toHaveBeenCalledTimes(2);
+    server.close();
+    await running;
+  });
+
+  it('shares cleared fields, survives unmount, and drops edits on a new form identity', async () => {
+    const { connection: server } = await connection();
+    const field = ui.input('name', 'Name', { value: 'Default' });
+    const form = ui.form('first', field);
+    let current = form;
+    const calls = batchServer(() => JSON.stringify(ui.document(current)));
+    const handle = server.messageUI(target);
+    let state: MessageUIState = { status: 'loading' };
+    const listen = () =>
+      handle.subscribe((next) => {
+        state = next;
+      });
+    function value() {
+      if (state.status !== 'available') return;
+      return genUIValues(current, state.edits).name;
+    }
+    const answer = async (index: number) => {
+      await vi.waitFor(() => expect(calls[index]).toBeDefined());
+      calls[index]!.answer(String(index));
+      await vi.waitFor(() => expect(state).toMatchObject({ view: { id: String(index) } }));
+    };
+    let stop = listen();
+    await answer(0);
+    expect(value()).toBe('Default');
+    const echo = server.messageUI(target);
+    echo.edit(form, field, '');
+    expect(value()).toBe('');
+    stop();
+    current = ui.form('first', ui.input('name', 'Name', { value: 'New' }));
+    stop = listen();
+    await answer(1);
+    expect(value()).toBe('');
+    current = ui.form('second', field);
+    handle.refresh();
+    await answer(2);
+    expect(value()).toBe('Default');
+    handle.edit(current, field, 'Local');
+    stop();
+    server.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        event: new RealtimeEvent({
+          actorId: 'bot',
+          event: { case: 'userLeftRoom', value: { roomId: 'room' } }
+        })
+      })
+    );
+    stop = listen();
+    await answer(3);
+    expect(value()).toBe('Default');
+    stop();
+  });
+
+  it.each([
+    { mounted: true, instance: 'new', expected: 'Default' },
+    { mounted: false, instance: 'new', expected: 'Default' },
+    { mounted: true, instance: 'original', expected: 'Private' },
+    { mounted: false, instance: 'original', expected: 'Private' },
+    { mounted: true, instance: '', expected: 'Default' }
+  ])(
+    'restores drafts only for the same attachment after reconnect ($mounted, $instance)',
+    async ({ mounted, instance, expected }) => {
+      const { connection: server, setStatus } = await connection();
+      const field = ui.input('name', 'Name', { value: 'Default' });
+      const form = ui.form('first', field);
+      const calls = batchServer(() => JSON.stringify(ui.document(form)));
+      const handle = server.messageUI(target);
+      const values: string[] = [];
+      const listen = () =>
+        handle.subscribe((state) => {
+          if (state.status === 'available') values.push(genUIValues(form, state.edits).name!);
+        });
+      let stop = listen();
+      await vi.waitFor(() => expect(calls).toHaveLength(1));
+      calls[0]!.answer('first');
+      await vi.waitFor(() => expect(values.at(-1)).toBe('Default'));
+      handle.edit(form, field, 'Private');
+      expect(values.at(-1)).toBe('Private');
+      if (!mounted) stop();
+      setStatus('connecting');
+      setStatus('connected');
+      if (!mounted) stop = listen();
+      await vi.waitFor(() => expect(calls).toHaveLength(2));
+      calls[1]!.answer('second', instance);
+      await vi.waitFor(() => expect(values).toHaveLength(3));
+      expect(values.at(-1)).toBe(expected);
+      stop();
+    }
+  );
+
+  it('keeps edits when a late presence notice refers to the same instance', async () => {
+    const { connection: server, emit } = await connection();
+    const field = ui.input('name', 'Name');
+    const form = ui.form('first', field);
+    const calls = batchServer(() => JSON.stringify(ui.document(form)));
+    const handle = server.messageUI(target);
+    const listener = vi.fn();
+    const stop = handle.subscribe(listener);
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    calls[0]!.answer('first');
+    await vi.waitFor(() =>
+      expect(listener).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'available' }))
+    );
+    handle.edit(form, field, 'Private');
+    emit(
+      new RealtimeEvent({
+        event: {
+          case: 'messageUiChanged',
+          value: { roomId: target.roomId, messageEventId: target.messageId, presenceChanged: true }
+        }
+      })
+    );
+    await vi.waitFor(() => expect(calls).toHaveLength(2));
+    calls[1]!.answer('second');
+    await vi.waitFor(() =>
+      expect(listener).toHaveBeenLastCalledWith(
+        expect.objectContaining({ view: expect.objectContaining({ id: 'second' }) })
+      )
+    );
+    expect(genUIValues(form, listener.mock.lastCall![0].edits).name).toBe('Private');
+    stop();
+  });
+
+  it('keeps a choice across layouts and drops a withdrawn option or a newly invalid empty edit', async () => {
+    const { connection: server } = await connection();
+    const options = [
+      { value: 'am', label: 'Morning' },
+      { value: 'pm', label: 'Afternoon' }
+    ];
+    const field = ui.choice('slot', 'Slot', options);
+    let form = ui.form('f', field);
+    const calls = batchServer(() => JSON.stringify(ui.document(form)));
+    const handle = server.messageUI(target);
+    let value: string | undefined;
+    const stop = handle.subscribe((state) => {
+      if (state.status === 'available') value = genUIValues(form, state.edits).slot;
+    });
+    async function answer(i: number, expected: string) {
+      await vi.waitFor(() => expect(calls[i]).toBeDefined());
+      calls[i]!.answer(String(i));
+      await vi.waitFor(() => expect(value).toBe(expected));
+    }
+    await answer(0, '');
+    handle.edit(form, field, 'am');
+    form = ui.form('f', { ...field, appearance: 'select' });
+    handle.refresh();
+    await answer(1, 'am');
+    form = ui.form('f', { ...field, options: options.slice(1), value: 'pm' });
+    handle.refresh();
+    await answer(2, 'pm');
+    handle.edit(form, field, '');
+    expect(value).toBe('');
+    form = ui.form('f', { ...field, required: true, value: 'pm' });
+    handle.refresh();
+    await answer(3, 'pm');
+    stop();
+    server.close();
+  });
+
+  it('updates the live draft in place and isolates superseded views', async () => {
+    const { connection: server } = await connection();
+    const field = ui.input('name', 'Name');
+    const form = ui.form('first', field);
+    const calls = batchServer(() => JSON.stringify(ui.document(form)));
+    const handle = server.messageUI(target);
+    let loaded = false;
+    const seen: string[] = [];
+    const drafts: ReadonlyMap<string, string>[] = [];
+    const stop = handle.subscribe((state) => {
+      if (state.status !== 'available') return;
+      loaded = true;
+      if (!state.edits) return;
+      seen.push(genUIValues(form, state.edits).name!);
+      drafts.push(state.edits);
+    });
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    calls[0]!.answer('one');
+    await vi.waitFor(() => expect(loaded).toBe(true));
+    handle.edit(form, field, 'A');
+    handle.edit(form, field, 'AB');
+    expect(seen).toEqual(['', 'A', 'AB']);
+    expect(drafts[1]).toBe(drafts[2]);
+    expect(drafts[0]).toBe(drafts[1]);
+    handle.refresh();
+    await vi.waitFor(() => expect(calls).toHaveLength(2));
+    calls[1]!.answer('two');
+    await vi.waitFor(() => expect(drafts.at(-1)).not.toBe(drafts[0]));
+    handle.edit(form, field, 'ABC');
+    expect(seen.at(-1)).toBe('ABC');
+    expect(genUIValues(form, drafts[0]).name).toBe('AB');
+    stop();
+  });
+
+  function batchServer(document = () => json) {
+    const calls: { ids: string[]; answer: (viewId?: string, instanceId?: string) => void }[] = [];
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      if (url.endsWith('/SubmitMessageUIAction'))
+        return new Response(JSON.stringify({ code: 'failed_precondition', message: 'stale' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      if (!url.endsWith('/BatchGetMessageUIs'))
+        return new Response(new Uint8Array(), { headers: { 'Content-Type': 'application/proto' } });
+      const { eventIds: ids } = BatchGetMessageUIsRequest.fromBinary(
+        new Uint8Array(init.body as ArrayBuffer)
+      );
+      return new Promise<Response>((resolve) =>
+        calls.push({
+          ids,
+          answer(viewId, instanceId = 'original') {
+            const body = new BatchGetMessageUIsResponse({
+              uis: viewId
+                ? [
+                    {
+                      eventId: 'reply',
+                      instanceId,
+                      view: { id: viewId, document: { json: document() } }
+                    }
+                  ]
+                : []
+            });
+            resolve(
+              new Response(new Uint8Array(body.toBinary()), {
+                headers: { 'Content-Type': 'application/proto' }
+              })
+            );
+          }
+        })
+      );
+    });
+    return calls;
+  }
+
+  it('shares reads, ignores superseded responses and refreshes on a cursor resume', async () => {
+    const { connection: server, emit, setStatus } = await connection();
+    setStatus('connected');
+    const calls = batchServer();
+    const states: MessageUIState[] = [];
+    const handle = server.messageUI(target);
+    const stop = handle.subscribe((s) => states.push(s));
+    const other = vi.fn();
+    const release = server.messageUI({ ...target, messageId: 'other' }).subscribe(other);
+    const duplicate = handle.subscribe(vi.fn());
+    expect(states).toEqual([{ status: 'loading' }]);
+    await vi.waitFor(() => expect(calls[0]?.ids).toEqual(['reply', 'other']));
+    emit(
+      new RealtimeEvent({
+        event: { case: 'messageUiChanged', value: { roomId: 'room', messageEventId: 'reply' } }
+      })
+    );
+    await vi.waitFor(() => expect(calls[1]?.ids).toEqual(['reply']));
+    calls[1]!.answer('new');
+    await vi.waitFor(() => expect(states.at(-1)).toMatchObject({ view: { id: 'new' } }));
+    calls[0]!.answer('old');
+    await vi.waitFor(() => expect(other).toHaveBeenLastCalledWith({ status: 'removed' }));
+    expect(states.at(-1)).toMatchObject({ view: { id: 'new' } });
+    release();
+    duplicate();
+    const beforeRefresh = states.length;
+    setStatus('connecting');
+    setStatus('connected');
+    expect(states).toHaveLength(beforeRefresh);
+    expect(states.at(-1)).toMatchObject({
+      status: 'available',
+      view: { id: 'new' }
+    });
+    await vi.waitFor(() => expect(calls[2]?.ids).toEqual(['reply']));
+    calls[2]!.answer('after');
+    await vi.waitFor(() => expect(states.at(-1)).toMatchObject({ view: { id: 'after' } }));
+    emit(
+      new RealtimeEvent({
+        event: {
+          case: 'messageUiChanged',
+          value: { roomId: 'room', messageEventId: 'reply', presenceChanged: true }
+        }
+      })
+    );
+    await vi.waitFor(() => expect(calls[3]?.ids).toEqual(['reply']));
+    calls[3]!.answer();
+    await vi.waitFor(() => expect(states.at(-1)).toEqual({ status: 'removed' }));
+    emit(
+      new RealtimeEvent({
+        event: {
+          case: 'messageUiChanged',
+          value: { roomId: 'room', messageEventId: 'reply', presenceChanged: true }
+        }
+      })
+    );
+    await vi.waitFor(() => expect(calls[4]?.ids).toEqual(['reply']));
+    calls[4]!.answer('reattached');
+    await vi.waitFor(() => expect(states.at(-1)).toMatchObject({ view: { id: 'reattached' } }));
+    stop();
+    stop();
+  });
+
+  it('reloads mounted views on stale submission without sending another click', async () => {
+    const { connection: server } = await connection();
+    const calls = batchServer();
+    const handle = server.messageUI(target);
+    const states: MessageUIState[] = [];
+    const stop = handle.subscribe((s) => states.push(s));
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    calls[0]!.answer('old');
+    await vi.waitFor(() => expect(states.at(-1)?.status).toBe('available'));
+    await expect(handle.submit({ id: 'old', document: doc }, 'vote')).rejects.toMatchObject({
+      code: Code.FailedPrecondition
+    });
+    await vi.waitFor(() => expect(calls).toHaveLength(2));
+    calls[1]!.answer('new');
+    await vi.waitFor(() => expect(states.at(-1)).toMatchObject({ view: { id: 'new' } }));
+    stop();
+  });
+
+  it('clears private results on lost membership, even across a reconnect', async () => {
+    const { connection: server, setStatus } = await connection();
+    const calls = batchServer();
+    const listener = vi.fn();
+    const stop = server.messageUI(target).subscribe(listener);
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    calls[0]!.answer('private');
+    await vi.waitFor(() =>
+      expect(listener).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'available' }))
+    );
+    server.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({
+        event: new RealtimeEvent({
+          actorId: 'bot',
+          event: { case: 'userLeftRoom', value: { roomId: 'room' } }
+        })
+      })
+    );
+    expect(listener).toHaveBeenLastCalledWith({ status: 'removed' });
+    setStatus('connecting');
+    setStatus('connected');
+    await Promise.resolve();
+    expect(listener).toHaveBeenLastCalledWith({ status: 'removed' });
+    stop();
+  });
+
+  it('keeps API-key subscriptions through the first snapshot and allows manual retry', async () => {
+    const server = client.connect({ serverUrl: 'https://chat.example', apiKey: 'key' });
+    const handle = server.messageUI(target);
+    const listener = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(JSON.stringify({ code: 'internal', message: 'failed' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' }
+        })
+    );
+    const stop = handle.subscribe(listener);
+    server.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({ reset: true, privacyReset: true })
+    );
+    await vi.waitFor(() =>
+      expect(listener).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'error' }))
+    );
+    const calls = batchServer();
+    handle.refresh();
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    calls[0]!.answer('ready');
+    await vi.waitFor(() =>
+      expect(listener).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'available' }))
+    );
+    stop();
+  });
+
+  it('keeps queued clicks and the active API-key handler through resyncs', async () => {
+    const { connection: server, emit } = await connection();
+    const resync = () =>
+      server.realtimeProjectionHandler(
+        new RealtimeProjectionUpdate({ reset: true, privacyReset: true })
+      );
+    emit(click());
+    resync();
+    const handled = vi.fn();
+    const running = server.run({
+      async onInteraction(ctx) {
+        resync();
+        await ctx.ui.setPersonal(ctx.interaction.actorId, doc, { expectedRevision: 'v' });
+        handled();
+      }
+    });
+    await vi.waitFor(() => expect(handled).toHaveBeenCalledOnce());
+    server.close();
+    await running;
+  });
+
+  function renewableServer() {
+    client.registry.addServer(
+      {
+        id: 'renewable',
+        url: 'https://chat.example',
+        name: 'chat',
+        iconUrl: null,
+        addedAt: Date.now()
+      },
+      {
+        ...emptyServerSession(),
+        token: 'renewable',
+        refreshToken: 'renew',
+        accessTokenExpiresAt: Date.now() + 3600000,
+        refreshTokenExpiresAt: Date.now() + 7200000
+      }
+    );
+    return client.registry.getStore('renewable');
+  }
+
+  it('discards private clicks queued before a renewable session resets', async () => {
+    const server = renewableServer();
+    const registered = vi.spyOn(server, 'onEvent');
+    server.retainEvents();
+    const enqueue = registered.mock.calls[0]![0];
+    enqueue(click());
+    server.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({ reset: true, privacyReset: true })
+    );
+    enqueue(dmEvent());
+    const seen: string[] = [];
+    const controller = new AbortController();
+    await server.consumeEvents({
+      signal: controller.signal,
+      onEvent(event) {
+        seen.push(event.event.case ?? '');
+        if (event.event.case === 'messagePosted') controller.abort();
+      }
+    });
+    expect(seen).toEqual(['messagePosted']);
+  });
+
+  it('discards in-flight reads and invalidates renewable handles on privacy reset', async () => {
+    const server = renewableServer();
+    const calls = batchServer();
+    const handle = server.messageUI(target);
+    const listener = vi.fn();
+    const stop = handle.subscribe(listener);
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    server.realtimeProjectionHandler(
+      new RealtimeProjectionUpdate({ reset: true, privacyReset: true })
+    );
+    expect(listener).toHaveBeenLastCalledWith({ status: 'removed' });
+    expect(() => handle.subscribe(listener)).toThrow();
+    await expect(handle.get()).rejects.toThrow();
+    const next = server.messageUI(target).subscribe(listener);
+    await vi.waitFor(() => expect(calls).toHaveLength(2));
+    calls[0]!.answer('private');
+    calls[1]!.answer('current');
+    await vi.waitFor(() =>
+      expect(listener).toHaveBeenLastCalledWith(
+        expect.objectContaining({ view: { id: 'current', document: doc } })
+      )
+    );
+    expect(listener).not.toHaveBeenCalledWith(
+      expect.objectContaining({ view: { id: 'private', document: doc } })
+    );
+    stop();
+    next();
   });
 });

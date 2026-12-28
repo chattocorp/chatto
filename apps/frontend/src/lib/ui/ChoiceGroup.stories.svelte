@@ -74,3 +74,17 @@
     />
   </div>
 </Story>
+
+<Story name="Required with error" asChild>
+  <ChoiceGroup
+    label="Shipping"
+    required
+    error="Choose a delivery method."
+    options={[
+      { value: 'post', label: 'Post' },
+      { value: 'pickup', label: 'Pick up' }
+    ]}
+    value={null}
+    onchange={() => {}}
+  />
+</Story>

@@ -15,6 +15,7 @@
       "message_post_interactions": "Rispondere nei thread che hai creato, in cui hai ricevuto una menzione diretta o un messaggio diretto",
       "message_post_in_thread": "Pubblica le risposte all'interno di un thread",
       "message_attach": "Allega file ai messaggi",
+      "genui_publish": "Allegare e aggiornare viste GenUI nei propri messaggi",
       "message_echo": "Quando pubblichi in un thread, fai emergere il messaggio anche nel canale principale",
       "message_pin": "Fissare e rimuovere messaggi fissati",
       "message_manage": "Modifica ed elimina i messaggi di altri utenti",

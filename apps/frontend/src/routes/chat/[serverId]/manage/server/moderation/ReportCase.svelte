@@ -143,7 +143,9 @@
         eventId={entry.eventId}
         actor={entry.author}
         displayName={displayName(entry.author)}
-        body={snapshot.unavailable ? m('room.moderation.version_unavailable') : snapshot.body}
+        body={snapshot.unavailable
+          ? m('room.moderation.version_unavailable')
+          : snapshot.body || (snapshot.files.length ? '' : m('room.genui.no_text'))}
         {timestampSettings}
         {timestampLocale}
         rowClass="hover:bg-transparent desktop-presentation:mx-0 desktop-presentation:pe-2"

@@ -15,6 +15,7 @@
       "message_post_interactions": "Odpowiadać w wątkach, które rozpoczęto, w których wspomniano Cię bezpośrednio lub otrzymano wiadomość prywatną",
       "message_post_in_thread": "Publikuj odpowiedzi w wątku",
       "message_attach": "Dołącz pliki do wiadomości",
+      "genui_publish": "Dodawanie i aktualizowanie widoków GenUI we własnych wiadomościach",
       "message_echo": "Publikując post w wątku, umieść wiadomość również w głównym kanale",
       "message_pin": "Przypinanie i odpinanie wiadomości",
       "message_manage": "Edytuj i usuwaj wiadomości innych użytkowników",

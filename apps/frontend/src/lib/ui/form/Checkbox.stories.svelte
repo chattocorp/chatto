@@ -204,3 +204,5 @@ an outlined empty indicator, and a filled checked indicator.
     />
   </div>
 </Story>
+
+<Story name="Required" asChild><Checkbox id="accept" label="I agree" required /></Story>

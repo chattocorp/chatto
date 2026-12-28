@@ -73,6 +73,7 @@ type ChattoCore struct {
 	notificationPolicy        *NotificationPolicyModel
 	roomTimelineReads         *RoomTimelineReadModel
 	timelineHydrator          *RoomTimelineHydrator
+	messageUI                 *messageUIIndex
 	readStateModel            *ReadStateModel
 	notificationBoundaries    *notificationBoundaryIndex
 	notificationOccurrences   *NotificationOccurrenceModel

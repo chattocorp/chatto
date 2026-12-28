@@ -481,11 +481,17 @@ func (h *MyEventsHub) handlePubSub(ctx context.Context, msg *nats.Msg) bool {
 	if !ok {
 		return false
 	}
+	if event.GetMessageUiChanged() != nil || event.GetMessageUiInteractionRequested() != nil {
+		if !h.hasUIAudience(delivery) || !h.model.prepareUIChange(ctx, &delivery) {
+			return false
+		}
+	}
+
 	// The privacy check reads the authoritative NATS record. Run it once per
 	// event, only when a local member other than the sender exists, and
 	// without holding h.mu, so that Unsubscribe and other h.mu callers do not
 	// wait for the read.
-	if delivery.roomID != "" {
+	if delivery.roomID != "" && event.GetUserTyping() != nil {
 		if !h.hasTypingAudience(delivery.roomID, event.ActorId) || !h.model.typingSenderVisible(ctx, event.ActorId) {
 			return false
 		}
@@ -517,6 +523,22 @@ func (h *MyEventsHub) forEachPubSubCandidateLocked(delivery pubSubDelivery, visi
 			visit(principal, state)
 		}
 	}
+}
+
+// Skip authorization work on replicas without a local recipient. Fan-out
+// still checks each session after any projection wait.
+func (h *MyEventsHub) hasUIAudience(d pubSubDelivery) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if d.roomID != "" {
+		return len(h.roomMembers[d.roomID]) > 0
+	}
+	for principal := range h.users {
+		if principal.userID == d.targetUserID {
+			return true
+		}
+	}
+	return false
 }
 
 // hasTypingAudience reports whether a local user other than the sender is a

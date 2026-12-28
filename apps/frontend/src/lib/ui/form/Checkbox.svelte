@@ -10,6 +10,7 @@ the DOM for form semantics, keyboard focus, and screen-reader state.
 -->
 <script lang="ts">
   import { tick, type Snippet } from 'svelte';
+  import { m } from '$lib/i18n/messages';
 
   let {
     id,
@@ -18,6 +19,7 @@ the DOM for form semantics, keyboard focus, and screen-reader state.
     error,
     description,
     disabled = false,
+    required = false,
     loading = false,
     onchange,
     onCheckedChange,
@@ -29,6 +31,7 @@ the DOM for form semantics, keyboard focus, and screen-reader state.
     error?: string;
     description?: string;
     disabled?: boolean;
+    required?: boolean;
     loading?: boolean;
     onchange?: (event: Event) => void;
     /** Owns the committed value and failure feedback for an asynchronous save. */
@@ -84,6 +87,7 @@ the DOM for form semantics, keyboard focus, and screen-reader state.
   {#if onCheckedChange}
     <input
       type="checkbox"
+      {required}
       {id}
       {checked}
       disabled={disabled || loading || pending}
@@ -96,6 +100,7 @@ the DOM for form semantics, keyboard focus, and screen-reader state.
     <!-- Preserve Svelte's ordinary binding and native form-reset behavior. -->
     <input
       type="checkbox"
+      {required}
       {id}
       bind:checked
       disabled={disabled || loading}
@@ -126,6 +131,11 @@ the DOM for form semantics, keyboard focus, and screen-reader state.
       {:else if label}
         {label}
       {/if}
+      {#if required}<span
+          class="iconify ms-1 icon-[uil--asterisk] align-middle text-[0.6em] text-muted"
+          aria-hidden="true"
+          title={m('ui.form.required')}
+        ></span>{/if}
     </span>
 
     {#if error}

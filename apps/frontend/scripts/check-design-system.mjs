@@ -511,6 +511,7 @@ for (const index of storyIndexes) {
 const storyGroups = [
   'Screens',
   'Foundations',
+  'GenUI',
   ...['Actions', 'Forms', 'Layout', 'Lists and data', 'Media', 'Overlays', 'Status'].map(
     (name) => `UI/${name}`
   ),

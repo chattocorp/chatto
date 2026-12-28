@@ -1,5 +1,16 @@
 {
   "room": {
+    "genui": {
+      "none": "Seçim yok",
+      "sends": "“{action}” yanıtlarınızı {author} adlı kullanıcıya gönderir.",
+      "length": "{min} ile {max} arasında karakter kullanın.",
+      "size": "Yanıtlarınızı kısaltın.",
+      "no_text": "Mesaj metni yok",
+      "label": "Etkileşimli mesaj",
+      "changed": "Seçenekler değişti. Tekrar denemeden önce kontrol edin.",
+      "uncertain": "Uygulamadan onay gelmedi. İşlem gerçekleşmiş olabilir.",
+      "updated": "Etkileşimli mesaj güncellendi."
+    },
     "format": {
       "label": "Oda biçimi",
       "chat": "Sohbet",

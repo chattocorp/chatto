@@ -64,5 +64,6 @@
   "serverOverview": "Apps",
   "cryptoShredding": "Administration",
   "messageErasure": "Administration",
-  "featureCatalog": "Apps"
+  "featureCatalog": "Apps",
+  "genui": "Messaging"
 }

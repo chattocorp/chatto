@@ -26,6 +26,7 @@ export interface MessagePreviewAttachment {
 export interface MessagePreview {
   createdAt: string;
   body: string | null;
+  hasUI?: boolean;
   attachments: MessagePreviewAttachment[];
   actor: UserAvatarUserView | null;
 }
@@ -64,7 +65,7 @@ function normalizeAssetUrl(
  * Load the preview content of a linked message.
  *
  * Returns null when the message does not exist, is not a posted message, or
- * has neither a body nor attachments.
+ * has no body, attachments or UI.
  */
 export async function fetchMessagePreview(
   serverId: string,
@@ -78,11 +79,13 @@ export async function fetchMessagePreview(
     .getMessage({ roomId, eventId: messageId, signal });
   const inner = event?.event;
   if (!event || !isMessagePostedEvent(inner)) return null;
-  if (!inner.body && inner.attachments.length === 0) return null;
+  if (inner.deletedAt || (!inner.hasUI && !inner.body && inner.attachments.length === 0))
+    return null;
 
   return {
     createdAt: event.createdAt,
     body: inner.body ?? null,
+    ...(inner.hasUI ? { hasUI: true } : {}),
     attachments: inner.attachments.map((attachment: MessageAttachmentView) => ({
       id: attachment.id,
       filename: attachment.filename,

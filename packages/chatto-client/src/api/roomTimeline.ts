@@ -409,6 +409,7 @@ export function messagePostedPayload(
     channelEchoEventId: message.channelEchoEventId || null,
     deletedAt: timestampToISOOrNull(message.deletedAt),
     pinned: message.pinned,
+    hasUI: message.hasUi,
     threadExists: thread !== undefined,
     canReplyInThread: message.viewerState?.canReplyInThread,
     threadSlowModeNextPostAt: message.viewerState
