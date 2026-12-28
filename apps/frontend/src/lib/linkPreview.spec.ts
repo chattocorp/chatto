@@ -174,6 +174,12 @@ describe('extractURLs', () => {
       expect(extractURLs('`curl`https://example.com')).toEqual(['https://example.com']);
     });
 
+    it('resumes URL previews after compact code', () => {
+      expect(extractURLs('```<a>\nhttps://hidden.example.com</a>```\nhttps://example.com')).toEqual(
+        ['https://example.com']
+      );
+    });
+
     it('ignores URLs inside fenced and indented code blocks', () => {
       expect(extractURLs('```\nhttps://example.com\n```\nhttps://outside.example')).toEqual([
         'https://outside.example'

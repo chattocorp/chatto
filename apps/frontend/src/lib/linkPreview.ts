@@ -5,6 +5,7 @@
  * IANA TLD list and requires a protocol or www. prefix.
  */
 
+import { compactFences } from './compactFence';
 import MarkdownIt from 'markdown-it';
 import { configureMarkdownLinks, isPreviewURL } from './markdownLinks';
 
@@ -14,6 +15,7 @@ const markdown = new MarkdownIt({
   breaks: true
 });
 configureMarkdownLinks(markdown);
+markdown.use(compactFences);
 markdown.disable(['escape']);
 
 function endsWithUnescapedOpeningAngle(text: string): boolean {

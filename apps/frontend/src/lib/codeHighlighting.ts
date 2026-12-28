@@ -110,7 +110,8 @@ export async function detectCodeLanguage(code: string): Promise<string | null> {
   // A partial set could produce a different guess. Leave the block plain on failure.
   if (!detectionLanguages.every((language) => lowlight.registered(language))) return null;
   const result = lowlight.highlightAuto(code, { subset: detectionLanguages });
-  return (result.data?.relevance ?? 0) > 0 ? (result.data?.language ?? null) : null;
+  // One common keyword also matches ordinary prose and terminal output.
+  return (result.data?.relevance ?? 0) >= 2 ? (result.data?.language ?? null) : null;
 }
 
 export function normalizeCodeLanguage(language: string | null | undefined): string {

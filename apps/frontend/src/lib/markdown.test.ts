@@ -680,6 +680,23 @@ describe('renderMarkdown', () => {
   });
 
   describe('code blocks', () => {
+    it.each(['rust,ignore', 'js {1,3}', 'ts title="a.ts"', '12:15:src/a.ts'])(
+      'preserves the info string %s',
+      async (info) => {
+        const html = await renderMarkdown('```' + info + '\nexample\n```');
+        expect(html).toContain('data-copy-source="example\n"');
+        expect(html).toContain('data-language="' + info.split(/[, :]/)[0] + '"');
+      }
+    );
+    it.each(['npm install\nnpm test', 'SELECT id\nFROM t;', '\nfoo'])(
+      'ends compact %s before prose',
+      async (code) => {
+        const html = await renderMarkdown('```' + code + '```\nafter');
+        expect(html).toContain('data-copy-source="' + code.trim() + '"');
+        expect(html).toContain('<p>after</p>');
+      }
+    );
+
     it.each(['```<svg/>```', '```<svg>\n</svg>```', '```\n<svg/>\n```'])(
       'offers source-first SVG for %s',
       async (source) => {
@@ -698,7 +715,7 @@ describe('renderMarkdown', () => {
     });
 
     it('detects unlabelled code and respects overrides and longer fences', async () => {
-      const code = 'const answer = 42;';
+      const code = 'const answer = "yes";';
       for (const source of ['```' + code + '```', '```\n' + code + '\n```']) {
         expect(await renderMarkdown(source)).toContain('hljs-keyword');
       }

@@ -2,6 +2,21 @@
   "$comment": "Mention extraction cases shared by the server (cli/internal/core/mentions_test.go) and the frontend (apps/frontend/src/lib/markdownMentions.test.ts). Each body must yield exactly the listed handles, in order.",
   "cases": [
     {
+      "name": "compact fence ends before a mention",
+      "body": "```<a>\n@inside</a>```\nhi @bob",
+      "mentions": ["bob"]
+    },
+    {
+      "name": "compact fence after a bare opening line",
+      "body": "```\n@inside```\n@bob",
+      "mentions": ["bob"]
+    },
+    {
+      "name": "compact example inside a longer fence",
+      "body": "````text\n```@inside```\n@hidden\n````\n@bob",
+      "mentions": ["bob"]
+    },
+    {
       "name": "single mention",
       "body": "Hey @alice, how are you?",
       "mentions": [

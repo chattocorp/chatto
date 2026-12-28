@@ -1,6 +1,6 @@
 import type { MarkdownConfig } from '@lezer/markdown';
-import { opensCompactFence, closesCompactFence } from '$lib/compactFence';
-import { syntaxTree } from '@codemirror/language';
+import { findCompactFences, type CompactFence } from '$lib/compactFence';
+import { ParseContext, syntaxTree } from '@codemirror/language';
 import {
   StateEffect,
   StateField,
@@ -74,32 +74,52 @@ function normalizedLanguageToken(value: string): string {
   );
 }
 
-/** Give compact blocks the same syntax nodes as Lezer's built-in fences.
- * This also keeps inline formatting and link pills out of their body. */
+// Lezer may ask about a block more than once. Keep the index only as long
+// as this immutable CodeMirror document is alive.
+const compactIndex = new WeakMap<EditorState['doc'], Map<number, CompactFence>>();
+
+function compactAt(from: number): CompactFence | undefined {
+  const doc = ParseContext.get()?.state.doc;
+  if (!doc) return;
+  let index = compactIndex.get(doc);
+  if (!index) {
+    index = new Map(findCompactFences(doc.toString()).map((fence) => [fence.from, fence]));
+    compactIndex.set(doc, index);
+  }
+  return index.get(from);
+}
+
+/** Emit native nodes so other CodeMirror features see literal code too. */
 export const compactFenceSyntax: MarkdownConfig = {
   parseBlock: [
     {
       name: 'CompactFence',
       before: 'FencedCode',
-      endLeaf: (_context, line) => opensCompactFence(line.text.slice(line.pos)),
+      endLeaf: (context, line) =>
+        line.text.startsWith('```', line.pos) && !!compactAt(context.lineStart + line.pos),
       parse(context, line) {
-        if (!opensCompactFence(line.text.slice(line.pos))) return false;
         const start = context.lineStart + line.pos;
-        const children = [context.elt('CodeMark', start, start + 3)];
-        const parent = context.parentType();
-        let end: number;
+        if (!line.text.startsWith('```', line.pos)) return false;
+        const fence = compactAt(start);
+        if (!fence) return false;
+        const marks = [context.elt('CodeMark', start, start + 3)];
+        const lineEnd = context.lineStart + line.text.length;
+        const bodyStart =
+          fence.close > lineEnd && (fence.info || !line.text.slice(line.pos + 3).trim())
+            ? lineEnd + 1
+            : start + 3;
+        if (fence.info) marks.push(context.elt('CodeInfo', start + 3, lineEnd));
+        marks.push(
+          context.elt('CodeText', bodyStart, fence.close),
+          context.elt('CodeMark', fence.close, fence.close + 3)
+        );
         do {
-          end = context.lineStart + line.text.length;
-          if (closesCompactFence(line.text)) {
-            const close = context.lineStart + line.text.lastIndexOf('```');
-            children.push(context.elt('CodeText', start + 3, close));
-            children.push(context.elt('CodeMark', close, close + 3));
+          if (context.lineStart + line.text.length >= fence.close + 3) {
             context.nextLine();
             break;
           }
-        } while (context.nextLine() && context.parentType() === parent);
-        if (children.length === 1) children.push(context.elt('CodeText', start + 3, end));
-        context.addElement(context.elt('FencedCode', start, end, children));
+        } while (context.nextLine());
+        context.addElement(context.elt('FencedCode', start, fence.close + 3, marks));
         return true;
       }
     }
@@ -193,11 +213,18 @@ async function getCodeHighlighting(): Promise<CodeHighlightingModule> {
   return codeHighlightingPromise;
 }
 
-async function buildDecorations(fences: CodeFence[]): Promise<DecorationSet> {
+async function buildDecorations(
+  fences: CodeFence[],
+  guesses: Map<string, Promise<string | null>>
+): Promise<DecorationSet> {
   const codeHighlighting = await getCodeHighlighting();
   await Promise.all(
     fences.map(async (fence) => {
-      fence.language ??= await codeHighlighting.detectCodeLanguage(fence.code);
+      if (!fence.language) {
+        const guess = guesses.get(fence.code) ?? codeHighlighting.detectCodeLanguage(fence.code);
+        guesses.set(fence.code, guess);
+        fence.language = await guess;
+      }
       await codeHighlighting.ensureCodeLanguageLoaded(fence.language);
     })
   );
@@ -220,6 +247,8 @@ async function buildDecorations(fences: CodeFence[]): Promise<DecorationSet> {
 const codeHighlightPlugin = ViewPlugin.fromClass(
   class {
     #generation = 0;
+    #guesses = new Map<string, Promise<string | null>>();
+    #timer?: ReturnType<typeof setTimeout>;
     #destroyed = false;
 
     constructor(view: EditorView) {
@@ -231,6 +260,7 @@ const codeHighlightPlugin = ViewPlugin.fromClass(
     }
 
     destroy(): void {
+      clearTimeout(this.#timer);
       this.#destroyed = true;
       this.#generation += 1;
     }
@@ -241,19 +271,26 @@ const codeHighlightPlugin = ViewPlugin.fromClass(
       const fences = collectCodeFences(view.state).filter(
         (fence) => fence.code && !plainTextLanguages.has(fence.language ?? '')
       );
+      clearTimeout(this.#timer);
+      const pending = new Set(fences.filter((f) => !f.language).map((f) => f.code));
+      for (const code of this.#guesses.keys()) if (!pending.has(code)) this.#guesses.delete(code);
       if (fences.length === 0) return;
-
-      void buildDecorations(fences)
-        .then((decorations) => {
-          if (this.#destroyed || generation !== this.#generation || view.state.doc !== document)
-            return;
-          view.dispatch({ effects: setCodeHighlights.of(decorations) });
-        })
-        .catch((error: unknown) => {
-          if (this.#destroyed || generation !== this.#generation || view.state.doc !== document)
-            return;
-          console.warn('[MarkdownEditor] Failed to highlight fenced code:', error);
-        });
+      const refresh = () => {
+        void buildDecorations(fences, this.#guesses)
+          .then((decorations) => {
+            if (this.#destroyed || generation !== this.#generation || view.state.doc !== document)
+              return;
+            view.dispatch({ effects: setCodeHighlights.of(decorations) });
+          })
+          .catch((error: unknown) => {
+            if (this.#destroyed || generation !== this.#generation || view.state.doc !== document)
+              return;
+            console.warn('[MarkdownEditor] Failed to highlight fenced code:', error);
+          });
+      };
+      if ([...pending].some((code) => !this.#guesses.has(code)))
+        this.#timer = setTimeout(refresh, 120);
+      else refresh();
     }
   }
 );

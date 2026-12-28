@@ -1,4 +1,4 @@
-import { opensCompactFence, closesCompactFence } from './compactFence';
+import { compactFences } from './compactFence';
 import MarkdownIt from 'markdown-it';
 import { parseArtifactFence, type ArtifactFence } from './artifactFence';
 import { MAX_SVG_SOURCE_LENGTH } from './svgPolicy';
@@ -424,31 +424,6 @@ function normalizeCodeLanguage(language: string | null | undefined): string {
   return token || 'text';
 }
 
-/** Emit a normal fence token so links, mentions and emoji stay literal. */
-const compactFence: MarkdownBlockRule = (state, start, end, silent) => {
-  if (state.sCount[start] - state.blkIndent >= 4) return false;
-  if (!opensCompactFence(getBlockLine(state, start))) return false;
-  if (silent) return true;
-  let next = start;
-  let closed = false;
-  while (next < end) {
-    if (state.sCount[next] < state.blkIndent && !state.isEmpty(next)) break;
-    const line = state.src.slice(state.bMarks[next], state.eMarks[next]);
-    next++;
-    if (closesCompactFence(line)) {
-      closed = true;
-      break;
-    }
-  }
-  const token = state.push('fence', 'code', 0);
-  token.markup = '```';
-  token.map = [start, next];
-  token.content = state.getLines(start, next, state.sCount[start], false).slice(3);
-  if (closed) token.content = token.content.replace(/```[ \t]*$/, '');
-  state.line = next;
-  return true;
-};
-
 function isLineBreakToken(token: Token): boolean {
   return token.type === 'softbreak' || token.type === 'hardbreak';
 }
@@ -525,10 +500,7 @@ function initialize(): void {
   });
 
   configureMarkdownLinks(md);
-  md.block.ruler.before('fence', 'compactFence', compactFence, {
-    alt: ['paragraph', 'reference', 'blockquote', 'list']
-  });
-
+  md.use(compactFences);
   // markdown-it pads short table rows to the header width. Without a guard, a
   // tiny table source can therefore expand into hundreds of thousands of DOM
   // nodes. Resolve the built-in rule through the public ruler API, then bound

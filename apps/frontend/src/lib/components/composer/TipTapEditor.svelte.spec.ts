@@ -34,6 +34,34 @@ it('opens a registered Chatto link from the composer through local routing', asy
 });
 
 describe('Composer artifact controls', () => {
+  it.each([
+    ['> ```<svg/>```', '<svg/>'],
+    ['> ```<svg>\n> </svg>```', '<svg>\n</svg>'],
+    ['- ```<svg/>```\n- two', '<svg/>'],
+    ['- ```foo();\n  bar();```\n- two', 'foo();\nbar();'],
+    ['  ```foo();\n  bar();```', 'foo();\nbar();'],
+    ['```npm install\nnpm test```', 'npm install\nnpm test'],
+    ['```rust,ignore\nfn main() {}\n```', 'fn main() {}'],
+    ['```js {1,3}\nconst x = 1;\n```', 'const x = 1;']
+  ])('restores code and following prose from %s', async (source, code) => {
+    let api: ComposerEditorApi | undefined;
+    let draft = '';
+    const { container } = render(TipTapEditor, {
+      onReady: (ready) => (api = ready),
+      onUpdate: (value) => (draft = value)
+    });
+    await vi.waitFor(() => expect(api).toBeDefined());
+    api!.setContent(source + '\n\nafter');
+    expect(container.querySelector('pre code')?.textContent).toBe(code);
+    api!.focus('end');
+    api!.insertText('!');
+    expect(draft).toContain('after!');
+    api!.setContent(draft);
+    expect(container.querySelector('pre code')?.textContent, draft).toBe(code);
+    expect(container.querySelector('.ProseMirror')?.textContent).toContain('after!');
+    if (source.startsWith('- ')) expect(container.querySelectorAll('li')).toHaveLength(2);
+  });
+
   it('highlights a restored compact block without changing the draft', async () => {
     let api: ComposerEditorApi | undefined;
     const onUpdate = vi.fn();

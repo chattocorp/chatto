@@ -325,6 +325,36 @@ describe('MarkdownEditor', () => {
     }
   );
 
+  it.each([
+    '```npm install\nnpm test```',
+    '```\nfoo```',
+    '```js {1,3}\nconst x = 1;\n```',
+    '> ```<svg>\n> </svg>```'
+  ])('ends the code frame before prose for %s', async (source) => {
+    const readyApis: ComposerEditorApi[] = [];
+    const { container } = await renderEditor({
+      onReady: (api: ComposerEditorApi) => readyApis.push(api)
+    });
+    await vi.waitFor(() => expect(readyApis).toHaveLength(1));
+    readyApis[0].setContent(source + '\nafter');
+    await vi.waitFor(() =>
+      expect(container.querySelector('.cm-code-fence-close')?.textContent).toBe(
+        source.split('\n').at(-1)
+      )
+    );
+    expect(container.querySelector('.cm-line:last-child')?.textContent).toBe('after');
+  });
+
+  it('stops an unfinished quoted fence at the end of the quote', async () => {
+    const readyApis: ComposerEditorApi[] = [];
+    const { container } = await renderEditor({
+      onReady: (api: ComposerEditorApi) => readyApis.push(api)
+    });
+    await vi.waitFor(() => expect(readyApis).toHaveLength(1));
+    readyApis[0].setContent('> ```<svg>\nafter @bob');
+    expect(container.querySelectorAll('.cm-code-fence')).toHaveLength(1);
+  });
+
   it('highlights programming syntax inside labelled code fences', async () => {
     const readyApis: ComposerEditorApi[] = [];
     const { container } = await renderEditor({

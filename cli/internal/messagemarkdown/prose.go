@@ -2,6 +2,8 @@
 package messagemarkdown
 
 import (
+	"bytes"
+
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/text"
@@ -16,7 +18,7 @@ var messageParser = parser.NewParser(
 		util.Prioritized(parser.NewListItemParser(), 400),
 		util.Prioritized(parser.NewCodeBlockParser(), 500),
 		util.Prioritized(parser.NewATXHeadingParser(), 600),
-		util.Prioritized(parser.NewFencedCodeBlockParser(), 700),
+		util.Prioritized(chatFenceParser{parser.NewFencedCodeBlockParser()}, 700),
 		util.Prioritized(parser.NewBlockquoteParser(), 800),
 		util.Prioritized(parser.NewParagraphParser(), 1000),
 	),
@@ -29,6 +31,33 @@ var messageParser = parser.NewParser(
 	// The frontend disables link reference definitions, so the parser has no
 	// paragraph transformers that would turn those definitions into links.
 )
+
+// chatFenceParser lets Goldmark handle normal fences, including indentation
+// and nested containers. Only three backticks can close directly after code.
+// Keep the boundary in sync with the frontend via testdata/mentions.
+type chatFenceParser struct{ parser.BlockParser }
+
+func (p chatFenceParser) Open(parent ast.Node, reader text.Reader, pc parser.Context) (ast.Node, parser.State) {
+	line, _ := reader.PeekLine()
+	offset := pc.BlockOffset()
+	node, state := p.BlockParser.Open(parent, reader, pc)
+	if node != nil && offset >= 0 && bytes.HasPrefix(line[offset:], []byte("```")) && !bytes.HasPrefix(line[offset:], []byte("````")) {
+		node.SetAttributeString("compact", true)
+	}
+	return node, state
+}
+
+func (p chatFenceParser) Continue(node ast.Node, reader text.Reader, pc parser.Context) parser.State {
+	if _, ok := node.AttributeString("compact"); ok {
+		line, _ := reader.PeekLine()
+		line = bytes.TrimRight(line, " \t\r\n")
+		if code, ok := bytes.CutSuffix(line, []byte("```")); ok && len(bytes.TrimSpace(code)) > 0 && code[len(code)-1] != '`' {
+			reader.AdvanceToEOL()
+			return parser.Close
+		}
+	}
+	return p.BlockParser.Continue(node, reader, pc)
+}
 
 // WalkPlainText calls visit with byte offsets in source order for each
 // contiguous text run outside code, blockquotes, and links. Formatting
