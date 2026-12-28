@@ -27,6 +27,7 @@ function setup(initial = available('choices', voting), archived = false, onlyCon
   let receive!: (state: MessageUIState) => void;
   let reset!: Parameters<Server['onReset']>[0];
   const submit = vi.fn(async () => ({ interactionId: 'click' }));
+  const edits = new Map<string, string>();
   const stop = vi.fn();
   const refresh = vi.fn();
   const server = {
@@ -45,7 +46,7 @@ function setup(initial = available('choices', voting), archived = false, onlyCon
       submit,
       edit: (form: GenUIForm, field: GenUIField, value: string) => {
         if (initial.status === 'available')
-          receive({ ...initial, edits: new Map([[genUIFieldKey(form, field), value]]) });
+          receive({ ...initial, edits: edits.set(genUIFieldKey(form, field), value) });
       },
       setPending: vi.fn(),
       refresh
@@ -297,4 +298,70 @@ it('numbers alternatives, aligns the actions and describes only the submit butto
   expect(notice?.textContent).toContain('“Create poll” sends your answers to Poll Bot');
   await send.click();
   await expect.element(group.getByRole('textbox', { name: 'Option 1' })).toHaveFocus();
+});
+
+it('focuses an unanswered choice and sends only the selected IDs and checkbox state', async () => {
+  const options = [
+    { label: 'Morning', value: 'am' },
+    { label: 'Afternoon', value: 'pm' }
+  ];
+  const { rendered, submit } = setup(
+    available(
+      'choice',
+      ui.document(
+        ui.form(
+          'signup',
+          ui.choice('time', 'Time', options, { required: true }),
+          ui.choice('backup', 'Backup', options, { appearance: 'select', value: 'pm' }),
+          ui.checkbox('notify', 'Notify me', { required: true }),
+          ui.button('Book', { id: 'book', submit: true })
+        )
+      )
+    )
+  );
+  const book = rendered.getByRole('button', { name: 'Book' });
+  await book.click();
+  const first = rendered.getByRole('radio', { name: 'Morning' });
+  await expect.element(first).toHaveFocus();
+  await userEvent.keyboard('{ArrowDown}');
+  await expect
+    .element(rendered.getByRole('radio', { name: 'Afternoon' }))
+    .toHaveAttribute('aria-checked', 'true');
+  const backup = rendered.getByRole('combobox', { name: 'Backup' });
+  await backup.selectOptions('No selection');
+  await expect.element(backup).toHaveValue('');
+  await book.click();
+  expect(submit).not.toHaveBeenCalled();
+  await expect.element(rendered.getByRole('checkbox')).toHaveFocus();
+  await userEvent.keyboard(' ');
+  await book.click();
+  expect(submit).toHaveBeenCalledWith(expect.anything(), 'book', {
+    values: { time: 'pm', backup: '', notify: 'true' }
+  });
+});
+
+it('distinguishes measurements, determinate and unknown progress, and renders literal details', async () => {
+  const { rendered } = setup(
+    available(
+      'summary',
+      ui.document(
+        ui.stack(
+          ui.badge('Active', 'success'),
+          ui.keyValueList({ label: 'Owner', value: '<b>Alice</b>' }),
+          ui.meter('Votes', { value: 2, max: 5 }),
+          ui.progress('Deploy', { value: 3, max: 4 }),
+          ui.progress('Scanning')
+        )
+      )
+    )
+  );
+  await expect.element(rendered.getByText('Active')).toBeVisible();
+  await expect.element(rendered.getByText('<b>Alice</b>')).toBeVisible();
+  await expect.element(rendered.getByRole('meter')).toHaveAttribute('aria-valuetext', '2 / 5');
+  await expect
+    .element(rendered.getByRole('progressbar', { name: 'Deploy' }))
+    .toHaveAttribute('aria-valuenow', '3');
+  await expect
+    .element(rendered.getByRole('progressbar', { name: 'Scanning' }))
+    .not.toHaveAttribute('aria-valuenow');
 });

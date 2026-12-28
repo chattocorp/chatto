@@ -1,6 +1,7 @@
 {
   "room": {
     "genui": {
+      "none": "Nav izvēles",
       "sends": "“{action}” nosūta atbildes lietotājam {author}.",
       "length": "Izmantojiet no {min} līdz {max} rakstzīmēm.",
       "size": "Saīsiniet atbildes.",

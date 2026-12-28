@@ -48,7 +48,7 @@
   async function restoreFocus(id: string) {
     const owner = region.querySelector<HTMLElement>(`[data-action-id="${CSS.escape(id)}"]`)?.dataset
       .ownerForm;
-    const selector = `[data-form-id="${CSS.escape(owner ?? '')}"] :is(input,textarea)`;
+    const selector = `[data-form-id="${CSS.escape(owner ?? '')}"] :is(input,textarea,select,[role="radio"][tabindex="0"])`;
     const name = (node: Element) =>
       node.closest<HTMLElement>('[data-field-name]')?.dataset.fieldName;
     const previous = new Set(Array.from(region.querySelectorAll(selector), name));
@@ -61,7 +61,7 @@
     if (owner) {
       const fields = Array.from(region.querySelectorAll<HTMLElement>(selector + ':enabled'));
       const target =
-        fields.find((field) => field.getAttribute('aria-invalid') === 'true') ??
+        fields.find((field) => field.closest('[aria-invalid="true"]')) ??
         fields.find((field) => !previous.has(name(field)));
       if (target) {
         target.focus();

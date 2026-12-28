@@ -11,3 +11,5 @@ The Poll Bot example in `examples/poll-bot` shows how to publish a poll, keep re
 GenUI forms support single-line and multiline text. Mention Poll Bot by itself to configure a poll privately. Only **Create poll** sends your answers to the bot and publishes the poll.
 
 Poll Bot groups numbered options under one label. The form names the recipient before you submit. Integrations can use sections, field groups and action bars in their own views.
+
+Integrations can show status badges, key-value lists and task progress. Meters show both the current value and total. Forms support radio buttons, dropdowns and checkboxes. Selections stay local until you submit the form.

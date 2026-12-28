@@ -17,7 +17,7 @@ func TestDocuments(t *testing.T) {
 		return raw
 	}
 	require.Equal(t, read("document.schema"), schemaJSON, "run go generate ./internal/genui")
-	for _, name := range []string{"poll-create", "poll-add-option", "poll-errors", "feedback", "poll-voting", "poll-results"} {
+	for _, name := range []string{"poll-create", "poll-add-option", "poll-errors", "feedback", "selection", "poll-voting", "poll-results"} {
 		require.NoError(t, Validate(read("examples/"+name)), name)
 	}
 	var invalid map[string]json.RawMessage

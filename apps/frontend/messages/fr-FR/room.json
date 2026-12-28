@@ -1,6 +1,7 @@
 {
   "room": {
     "genui": {
+      "none": "Aucune sélection",
       "sends": "« {action} » envoie vos réponses à {author}.",
       "length": "Utilisez entre {min} et {max} caractères.",
       "size": "Raccourcissez vos réponses.",

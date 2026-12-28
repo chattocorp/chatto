@@ -1,4 +1,159 @@
 {
+  "progress without max": {
+    "version": 1,
+    "root": { "type": "progress", "label": "Copy", "value": 1 }
+  },
+  "progress without value": {
+    "version": 1,
+    "root": { "type": "progress", "label": "Copy", "max": 1 }
+  },
+  "progress overflow": {
+    "version": 1,
+    "root": { "type": "progress", "label": "Copy", "value": 2, "max": 1 }
+  },
+  "badge tone": { "version": 1, "root": { "type": "badge", "label": "Open", "tone": "red" } },
+  "empty details": { "version": 1, "root": { "type": "keyValueList", "items": [] } },
+  "too many items": {
+    "version": 1,
+    "root": {
+      "type": "keyValueList",
+      "items": [
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" },
+        { "label": "a", "value": "b" }
+      ]
+    }
+  },
+  "choice outside form": {
+    "version": 1,
+    "root": {
+      "type": "choice",
+      "name": "slot",
+      "label": "Slot",
+      "options": [{ "label": "AM", "value": "am" }]
+    }
+  },
+  "choice default": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "f",
+      "children": [
+        {
+          "type": "choice",
+          "name": "slot",
+          "label": "Slot",
+          "options": [{ "label": "AM", "value": "am" }],
+          "value": "no"
+        }
+      ]
+    }
+  },
+  "choice duplicate": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "f",
+      "children": [
+        {
+          "type": "choice",
+          "name": "slot",
+          "label": "Slot",
+          "options": [
+            { "label": "AM", "value": "am" },
+            { "label": "AM", "value": "am" }
+          ]
+        }
+      ]
+    }
+  },
+  "choice empty": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "f",
+      "children": [
+        {
+          "type": "choice",
+          "name": "slot",
+          "label": "Slot",
+          "options": [{ "label": "None", "value": "" }]
+        }
+      ]
+    }
+  },
+  "choice appearance": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "f",
+      "children": [
+        {
+          "type": "choice",
+          "name": "slot",
+          "label": "Slot",
+          "options": [{ "label": "AM", "value": "am" }],
+          "appearance": "list"
+        }
+      ]
+    }
+  },
+  "checkbox value": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "f",
+      "children": [{ "type": "checkbox", "name": "terms", "label": "Agree", "value": "false" }]
+    }
+  },
+  "duplicate selection field": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "f",
+      "children": [
+        {
+          "type": "choice",
+          "name": "slot",
+          "label": "Slot",
+          "options": [{ "label": "AM", "value": "am" }]
+        },
+        { "type": "checkbox", "name": "slot", "label": "Agree" }
+      ]
+    }
+  },
+  "checkbox group": {
+    "version": 1,
+    "root": {
+      "type": "form",
+      "id": "f",
+      "children": [
+        {
+          "type": "fieldGroup",
+          "label": "Group",
+          "children": [{ "type": "checkbox", "name": "terms", "label": "Agree" }]
+        }
+      ]
+    }
+  },
   "meterValueText": {
     "version": 1,
     "root": { "type": "meter", "label": "Pizza", "value": 1, "max": 2, "valueText": "1 vote" }

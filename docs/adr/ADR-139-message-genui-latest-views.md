@@ -208,7 +208,10 @@ Reconcile fields only against a complete, authorized replacement. Use the
 latest default for untouched fields. Once edited, keep a field's text even
 if the user clears it, restores its default or submits it. A smaller maximum
 shows an error without truncation. Discard a removed field or a field whose
-type changes. Discard the whole form when its ID changes or it disappears.
+type changes. Keep choice IDs stable across display changes. Discard a
+choice edit if the replacement no longer offers the selected ID or
+makes an empty selection invalid. Use the replacement default in that case.
+Discard the whole form when its ID changes or it disappears.
 Clear message drafts on removal, retraction or confirmed loss of access.
 Hide drafts while authority is uncertain. Loading, transient errors and
 ordinary reconnects do not establish removal.

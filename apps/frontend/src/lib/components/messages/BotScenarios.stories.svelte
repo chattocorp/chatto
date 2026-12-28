@@ -34,8 +34,12 @@
     request: 'Can we find half an hour for the design review tomorrow?',
     start: ui.section(
       'Design review',
-      ui.text('Tuesday, 12 January · 30 minutes · Berlin time', 'muted'),
-      ui.text('Alice, Amara and Haruka are all free at these times.'),
+      ui.keyValueList(
+        { label: 'When', value: 'Tuesday, 12 January' },
+        { label: 'Duration', value: '30 minutes' },
+        { label: 'Guests', value: 'Alice, Amara and Haruka' }
+      ),
+      ui.row(ui.badge('Everyone available', 'success'), ui.text('Berlin time', 'muted')),
       ui.row(
         ...['09:30', '11:00', '15:30'].map((time) =>
           ui.button(time, { id: 'slot-' + time.replace(':', '') })
@@ -63,9 +67,10 @@
     bot: 'Task Bot',
     request: 'Who can finish the onboarding work before Friday?',
     start: ui.stack(
-      ui.text('WEB-184  /  Ready for review', 'code'),
+      ui.row(ui.text('WEB-184', 'code'), ui.badge('Ready for review', 'info')),
       ui.heading('Simplify the sign-up flow'),
-      ui.meter('Checks passed (of 4)', { value: 3, max: 4 }),
+      ui.keyValueList({ label: 'Due', value: 'Friday' }, { label: 'Owner', value: 'Unassigned' }),
+      ui.progress('Checks passed', { value: 3, max: 4 }),
       ui.divider(),
       ui.text('Still to do · Test keyboard navigation on the welcome screen.'),
       ui.actions(primary('Assign to me', 'claim'))
@@ -79,7 +84,7 @@
           )
         : ui.section(
             'WEB-184 complete',
-            ui.meter('Checks passed (of 4)', { value: 4, max: 4 }),
+            ui.progress('Checks passed', { value: 4, max: 4 }),
             back('Reopen')
           );
     }
@@ -90,10 +95,13 @@
     request: 'Is the checkout fix ready for production?',
     start: ui.stack(
       ui.heading('Approve production release?'),
-      ui.text('checkout-api  ·  v2.8.3 → v2.8.4', 'code'),
+      ui.row(ui.badge('Production', 'warning'), ui.badge('Staging healthy', 'success')),
+      ui.keyValueList(
+        { label: 'Service', value: 'checkout-api' },
+        { label: 'Version', value: 'v2.8.3 → v2.8.4' }
+      ),
       ui.text('Fixes duplicate receipts when a payment is retried.'),
-      ui.divider(),
-      ui.text('128 tests passed · Staging healthy', 'muted'),
+      ui.progress('Tests passed', { value: 128, max: 128 }),
       ui.actions(
         ui.button('Block release', { id: 'block' }, { variant: 'danger' }),
         primary('Approve release', 'approve')
@@ -103,24 +111,29 @@
       if (id === 'refresh')
         return ui.section(
           'Release complete',
-          ui.meter('Updated (of 20)', { value: 20, max: 20 }),
+          ui.progress('Instances updated', { value: 20, max: 20 }),
           ui.text('All instances healthy.', 'muted')
         );
       return id === 'block'
         ? ui.section(
             'Release blocked',
+            ui.badge('On hold', 'danger'),
             ui.text('Production remains on v2.8.3.'),
             back('Review again')
           )
         : ui.section(
             'Rolling out v2.8.4',
-            ui.meter('Updated (of 20)', { value: 5, max: 20 }),
-            ui.text('No new errors in the last five minutes.', 'muted'),
+            ui.progress('Instances updated', { value: 5, max: 20 }),
+            ui.progress('Checking error rates'),
             primary('Refresh status', 'refresh')
           );
     }
   } satisfies Scenario;
 
+  const priorities = [
+    { value: 'normal', label: 'Normal' },
+    { value: 'urgent', label: 'Meeting blocked' }
+  ];
   const support = {
     bot: 'Help Desk',
     request: 'The projector in Studio 2 keeps cutting out. Can someone take a look?',
@@ -129,6 +142,11 @@
       ui.section(
         'Open a support ticket',
         ui.input('location', 'Room', { value: 'Studio 2', required: true, maxLength: 64 }),
+        ui.choice('priority', 'Priority', priorities, {
+          appearance: 'select',
+          value: 'normal',
+          required: true
+        }),
         ui.textarea('details', 'What went wrong?', {
           value: 'The projector loses its signal every few minutes.',
           required: true,
@@ -141,7 +159,12 @@
     respond(_, values) {
       return ui.section(
         'Ticket IT-428 opened',
-        ui.text(values.location + ' · Assigned to workplace support', 'muted'),
+        ui.badge('Open', 'info'),
+        ui.keyValueList(
+          { label: 'Room', value: values.location },
+          { label: 'Priority', value: priorities.find((p) => p.value === values.priority)!.label },
+          { label: 'Team', value: 'Workplace support' }
+        ),
         ui.text(values.details),
         back('Edit ticket')
       );
@@ -151,18 +174,26 @@
   const quiz = {
     bot: 'Language Tutor',
     request: 'Give me a quick Spanish vocabulary challenge.',
-    start: ui.stack(
-      ui.text('Spanish · False friends', 'muted'),
-      ui.heading('What does “actualmente” mean?'),
-      ui.row(
-        ui.button('Actually', { id: 'actually' }),
-        ui.button('Currently', { id: 'currently' }),
-        ui.button('Eventually', { id: 'eventually' })
-      )
+    start: ui.form(
+      'quiz',
+      ui.row(ui.badge('Spanish', 'info'), ui.text('False friends', 'muted')),
+      ui.choice(
+        'translation',
+        'What does “actualmente” mean?',
+        [
+          { value: 'actually', label: 'Actually' },
+          { value: 'currently', label: 'Currently' },
+          { value: 'eventually', label: 'Eventually' }
+        ],
+        { required: true }
+      ),
+      ui.actions(ui.button('Check answer', { id: 'answer', submit: true }, { variant: 'primary' }))
     ),
-    respond(id) {
-      return ui.section(
-        id === 'currently' ? 'Correct!' : 'It means “currently”.',
+    respond(_, values) {
+      return ui.stack(
+        values.translation === 'currently'
+          ? ui.badge('Correct!', 'success')
+          : ui.badge('It means “currently”.', 'warning'),
         ui.text('Actualmente vivo en Madrid.'),
         ui.text('I currently live in Madrid.', 'muted'),
         back('Try again')
@@ -170,28 +201,44 @@
     }
   } satisfies Scenario;
 
-  const menu = ['Roast squash bowl', 'Miso noodle soup', 'Falafel wrap'];
+  const menu = [
+    { value: 'squash', label: 'Roast squash bowl' },
+    { value: 'soup', label: 'Miso noodle soup' },
+    { value: 'wrap', label: 'Falafel wrap' }
+  ];
   const lunch = {
     bot: 'Kitchen Bot',
     request: 'What’s on the lunch menu today?',
-    start: ui.section(
-      'Lunch at the studio',
-      ui.text('Order by 11:30 · Collect from the kitchen at 12:30', 'muted'),
-      ...menu.map((dish, i) => ui.button(dish, { id: 'dish-' + i }))
+    start: ui.form(
+      'lunch',
+      ui.section(
+        'Lunch at the studio',
+        ui.keyValueList(
+          { label: 'Order by', value: '11:30' },
+          { label: 'Collection', value: 'Kitchen · 12:30' }
+        ),
+        ui.choice('dish', 'Main dish', menu, { required: true }),
+        ui.checkbox('fruit', 'Add seasonal fruit', { description: 'Included in the price' })
+      ),
+      ui.actions(ui.button('Review order', { id: 'review', submit: true }, { variant: 'primary' }))
     ),
-    respond(id) {
-      const dish = menu[Number(id.at(-1))];
-      return id.startsWith('dish-')
-        ? ui.section(
-            dish,
-            ui.text('One portion · €6.50'),
-            ui.actions(back('Change dish'), primary('Place order', 'order-' + id.at(-1)))
-          )
-        : ui.section(
-            'Order confirmed',
-            ui.text(dish + ' · Pick up at 12:30'),
-            back('Cancel order')
-          );
+    respond(id, values) {
+      if (id === 'order')
+        return ui.section(
+          'Order confirmed',
+          ui.badge('Paid', 'success'),
+          ui.text('Pick up at 12:30 in the kitchen.'),
+          back('Cancel order')
+        );
+      return ui.section(
+        'Review order',
+        ui.keyValueList(
+          { label: 'Lunch', value: menu.find((d) => d.value === values.dish)!.label },
+          { label: 'Fruit', value: values.fruit ? 'Included' : 'No' },
+          { label: 'Total', value: '€6.50' }
+        ),
+        ui.actions(back('Change order'), primary('Place order', 'order'))
+      );
     }
   } satisfies Scenario;
 </script>

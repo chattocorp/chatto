@@ -12,9 +12,9 @@ Freeze v1 before public release. After that, new fields and components need
 a new version.
 
 Check for `messageUIForms` in `ListFeatures` before using forms, sections,
-field groups, action bars, quiet buttons or icons. These extend draft v1. The original `messageUI` feature covers only
+field groups, action bars, quiet buttons, icons, badges, key-value lists or progress indicators. These extend draft v1. The original `messageUI` feature covers only
 the first six components. There is no per-reader version negotiation.
-Older readers reject a form view in full. Supply fallback text where
+Older readers reject a document with an unknown component in full. Supply fallback text where
 older clients need it.
 
 ## Components
@@ -22,24 +22,29 @@ older clients need it.
 Set `version` to the number `1`. Set `root` to one component. Each component
 has a `type`. The client controls styling, spacing, focus and layout.
 
-| Type         | Required fields         | Behavior                                                                                                                                                                                                     |
-| ------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `stack`      | `children`              | Arrange the children vertically in array order.                                                                                                                                                              |
-| `row`        | `children`              | Arrange the children horizontally in reading order. Wrap when space runs out.                                                                                                                                |
-| `section`    | `title`, `children`     | Group related content under a title with the label rules. Optional plain-text `description` up to 512 code points.                                                                                           |
-| `actions`    | `children`              | Arrange buttons in document order. Align to the end and wrap as needed.                                                                                                                                      |
-| `fieldGroup` | `label`, `children`     | Number related alternatives in a form. Use the label rules.                                                                                                                                                  |
-| `text`       | `text`                  | Show 1–4096 Unicode code points. The optional `variant` is `body` (default), `heading`, `muted` or `code`.                                                                                                   |
-| `button`     | `label`, `action`       | Use a native button. The optional `variant` is `default`, `quiet`, `primary` or `danger`. Optional decorative `icon` accepts only `plus`. When `disabled` is true, prevent activation. It defaults to false. |
-| `meter`      | `label`, `value`, `max` | Show the current value and maximum. Expose both to assistive technology. Require `0 <= value <= max` and `max > 0`. Use text for an empty poll with no votes.                                                |
-| `form`       | `id`, `children`        | Group fields and actions vertically.                                                                                                                                                                         |
-| `input`      | `name`, `label`         | Edit one line of plain text.                                                                                                                                                                                 |
-| `textarea`   | `name`, `label`         | Edit multiple lines of plain text.                                                                                                                                                                           |
-| `divider`    | None                    | Separate adjacent sections.                                                                                                                                                                                  |
+| Type           | Required fields            | Behavior                                                                                                                                                                                                     |
+| -------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `stack`        | `children`                 | Arrange the children vertically in array order.                                                                                                                                                              |
+| `row`          | `children`                 | Arrange the children horizontally in reading order. Wrap when space runs out.                                                                                                                                |
+| `section`      | `title`, `children`        | Group related content under a title with the label rules. Optional plain-text `description` up to 512 code points.                                                                                           |
+| `actions`      | `children`                 | Arrange buttons in document order. Align to the end and wrap as needed.                                                                                                                                      |
+| `fieldGroup`   | `label`, `children`        | Number related alternatives in a form. Use the label rules.                                                                                                                                                  |
+| `text`         | `text`                     | Show 1–4096 Unicode code points. The optional `variant` is `body` (default), `heading`, `muted` or `code`.                                                                                                   |
+| `button`       | `label`, `action`          | Use a native button. The optional `variant` is `default`, `quiet`, `primary` or `danger`. Optional decorative `icon` accepts only `plus`. When `disabled` is true, prevent activation. It defaults to false. |
+| `badge`        | `label`                    | Short status text. Optional `tone` is `neutral` (default), `info`, `success`, `warning` or `danger`. Convey the meaning in the label.                                                                        |
+| `keyValueList` | `items`                    | Show 1–20 ordered pairs. Each has a `label` and a plain-text `value` of 1–512 code points. Labels can repeat.                                                                                                |
+| `progress`     | `label`                    | Show a running task. Supply both `value` and `max` under the meter rules or omit both for unknown progress.                                                                                                  |
+| `choice`       | `name`, `label`, `options` | Select one option with radio buttons or a dropdown.                                                                                                                                                          |
+| `checkbox`     | `name`, `label`            | Toggle an independent option.                                                                                                                                                                                |
+| `meter`        | `label`, `value`, `max`    | Show the current value and maximum. Expose both to assistive technology. Require `0 <= value <= max` and `max > 0`. Use text for an empty poll with no votes.                                                |
+| `form`         | `id`, `children`           | Group fields and actions vertically.                                                                                                                                                                         |
+| `input`        | `name`, `label`            | Edit one line of plain text.                                                                                                                                                                                 |
+| `textarea`     | `name`, `label`            | Edit multiple lines of plain text.                                                                                                                                                                           |
+| `divider`      | None                       | Separate adjacent sections.                                                                                                                                                                                  |
 
 Layouts need at least one child. Stacks, rows, sections and forms accept
 `gap` of `none`, `small`, `medium` or `large`. The client chooses spacing when omitted. Use a visible, descriptive label of up to
-128 Unicode code points as the accessible name of each button and meter.
+128 Unicode code points for every `label`, including option and item labels.
 Display all strings literally. Never interpret markup, run code, create
 automatic links or load resources from the document.
 
@@ -79,12 +84,32 @@ label. Use plain text throughout. Never ask for passwords or secrets.
 - `input` accepts one line of up to 1,024 code points. Reject CR and LF.
 - `textarea` accepts up to 8,000 code points. Use LF for line breaks.
   Reject CR. Optional `rows` is an integer from 2 to 16 (default 4).
-- `minLength` defaults to zero. `maxLength` defaults to the field limit.
+- For text fields, `minLength` defaults to zero. `maxLength` defaults to the field limit.
   Both are integers. Require a positive maximum at most the field limit
   and a minimum between zero and the maximum. Count Unicode code points.
 - `value` supplies the initial text (default empty). It must fit the
   maximum and follow the line break rules. It can be incomplete.
   `required` and `disabled` both default to false.
+
+### Selection fields
+
+See the [selection example](examples/selection.json). Choice and checkbox
+fields use the same form scope, field count, name, label, description,
+error, disabled and required rules as text fields. Do not place them
+in a `fieldGroup`. They accept no text length or placeholder settings.
+
+- A `choice` has 1–20 options, each with a `label` and a unique `value`
+  that follows the field name syntax. The optional `appearance` is
+  `radio` (default) or `select`. Both send the option value. Keep its
+  meaning stable across replacements. Optional choices can be cleared.
+- A `checkbox` sends `"true"` when checked. A required box must be checked.
+- The initial `value` and the submitted value use the same strings.
+  The empty string means no choice or unchecked and is the default.
+  It is valid initially even for a required field. A submission must
+  supply a nonempty value for each required field.
+- Changing the appearance preserves an edit. Discard a choice edit and
+  use the new default when the selected option disappears or an empty
+  selection becomes required. Never send a selection on change.
 
 ### Submit one form
 

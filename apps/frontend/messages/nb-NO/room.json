@@ -1,6 +1,7 @@
 {
   "room": {
     "genui": {
+      "none": "Ingen valg",
       "sends": "«{action}» sender svarene dine til {author}.",
       "length": "Bruk {min} til {max} tegn.",
       "size": "Forkort svarene dine.",

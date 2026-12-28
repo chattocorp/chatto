@@ -153,7 +153,9 @@
     // after a touch release can target the newly opened sheet.
     if (
       event.target instanceof Element &&
-      event.target.closest('input, textarea, [data-link-preview-trigger], dialog, [popover]')
+      event.target.closest(
+        'input, textarea, select, [role="radiogroup"], [data-link-preview-trigger], dialog, [popover]'
+      )
     )
       return;
     if (actionOverlayKind === 'sheet') return;
@@ -223,7 +225,8 @@
 
   function openMenuFromMessage(e: MouseEvent) {
     // Preserve native selection, spelling and paste commands in editable fields.
-    if (e.shiftKey || (e.target instanceof Element && e.target.matches('input, textarea'))) return;
+    if (e.shiftKey || (e.target instanceof Element && e.target.closest('input, textarea, select')))
+      return;
     e.preventDefault();
     // A long-press contextmenu can land inside the preview that just opened.
     // Its DOM is still in this row, but the overlay owns this interaction.

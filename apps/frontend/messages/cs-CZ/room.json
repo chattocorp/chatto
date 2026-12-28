@@ -1,6 +1,7 @@
 {
   "room": {
     "genui": {
+      "none": "Bez výběru",
       "sends": "Tlačítko „{action}“ odešle odpovědi uživateli {author}.",
       "length": "Použijte {min} až {max} znaků.",
       "size": "Zkraťte odpovědi.",

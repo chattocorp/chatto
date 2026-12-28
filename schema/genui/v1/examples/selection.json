@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "root": {
+    "type": "form",
+    "id": "f",
+    "children": [
+      {
+        "type": "badge",
+        "label": "Ready",
+        "tone": "success"
+      },
+      {
+        "type": "keyValueList",
+        "items": [
+          {
+            "label": "Room",
+            "value": "Studio 2"
+          }
+        ]
+      },
+      {
+        "type": "progress",
+        "label": "Uploading"
+      },
+      {
+        "type": "progress",
+        "label": "Seats filled",
+        "value": 2,
+        "max": 4
+      },
+      {
+        "type": "choice",
+        "name": "slot",
+        "label": "Slot",
+        "options": [
+          {
+            "label": "AM",
+            "value": "am"
+          }
+        ],
+        "value": "am"
+      },
+      {
+        "type": "checkbox",
+        "name": "terms",
+        "label": "Agree",
+        "value": "true"
+      },
+      {
+        "type": "button",
+        "label": "Save",
+        "action": {
+          "id": "save",
+          "submit": true
+        }
+      }
+    ]
+  }
+}

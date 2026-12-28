@@ -1,7 +1,8 @@
 <!-- @component Dispatch validated nodes. Layouts preserve control identity across replacements. -->
 <script lang="ts">
   import type { GenUIComponent, GenUIStack, GenUIRow, GenUISection } from '@chatto/client';
-  import { Divider } from '$lib/ui';
+  import { isGenUIField } from '@chatto/client';
+  import { Divider, Pill } from '$lib/ui';
   import Form from './GenUIForm.svelte';
   import FieldGroup from './GenUIFieldGroup.svelte';
   import Field from './GenUIField.svelte';
@@ -15,7 +16,7 @@
   function childKey(child: GenUIComponent, index: number) {
     if (child.type === 'button') return 'button/' + child.action.id;
     if (child.type === 'form') return 'form/' + child.id;
-    if (child.type === 'input' || child.type === 'textarea') return child.type + '/' + child.name;
+    if (isGenUIField(child)) return child.type + '/' + child.name;
     return index;
   }
 
@@ -73,7 +74,7 @@
     >
       {@render children(item)}
     </div>
-  {:else if item.type === 'input' || item.type === 'textarea'}
+  {:else if isGenUIField(item)}
     <Field field={item} />
   {:else if item.type === 'text'}
     <div
@@ -91,7 +92,31 @@
     <Action button={item} />
   {:else if item.type === 'divider'}
     <div class="w-full [&>div]:my-1 [&>div]:bg-message-border"><Divider /></div>
-  {:else if item.type === 'meter'}
+  {:else if item.type === 'badge'}
+    <div class="max-w-full min-w-0 wrap-anywhere">
+      <Pill
+        tone={item.tone === 'info'
+          ? 'action'
+          : item.tone === 'warning'
+            ? 'neutral'
+            : (item.tone ?? 'neutral')}
+      >
+        {#if item.tone === 'warning'}<span
+            aria-hidden="true"
+            class="iconify me-1 icon-[uil--exclamation-triangle] align-middle text-warning"
+          ></span>{/if}<bdi>{item.label}</bdi></Pill
+      >
+    </div>
+  {:else if item.type === 'keyValueList'}
+    <dl
+      class="grid min-w-0 grow grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm wrap-anywhere"
+    >
+      {#each item.items as pair, i (i)}
+        <dt class="text-muted"><bdi>{pair.label}</bdi></dt>
+        <dd class="font-medium whitespace-pre-wrap"><bdi>{pair.value}</bdi></dd>
+      {/each}
+    </dl>
+  {:else if item.type === 'meter' || item.type === 'progress'}
     <Meter {item} />
   {/if}
 {/snippet}

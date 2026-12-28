@@ -1,6 +1,7 @@
 {
   "room": {
     "genui": {
+      "none": "Seçim yok",
       "sends": "“{action}” yanıtlarınızı {author} adlı kullanıcıya gönderir.",
       "length": "{min} ile {max} arasında karakter kullanın.",
       "size": "Yanıtlarınızı kısaltın.",

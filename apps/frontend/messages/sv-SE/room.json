@@ -1,6 +1,7 @@
 {
   "room": {
     "genui": {
+      "none": "Inget val",
       "sends": "”{action}” skickar dina svar till {author}.",
       "length": "Använd {min} till {max} tecken.",
       "size": "Korta ned svaren.",

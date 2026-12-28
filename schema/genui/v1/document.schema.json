@@ -33,6 +33,21 @@
         },
         {
           "$ref": "#/$defs/field"
+        },
+        {
+          "$ref": "#/$defs/badge"
+        },
+        {
+          "$ref": "#/$defs/keyValueList"
+        },
+        {
+          "$ref": "#/$defs/progress"
+        },
+        {
+          "$ref": "#/$defs/checkbox"
+        },
+        {
+          "$ref": "#/$defs/choice"
         }
       ]
     },
@@ -352,6 +367,170 @@
           "rows": false
         }
       }
+    },
+    "badge": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "badge"
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "tone": {
+          "enum": ["neutral", "info", "success", "warning", "danger"]
+        }
+      },
+      "required": ["type", "label"],
+      "additionalProperties": false
+    },
+    "keyValueList": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "keyValueList"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "$ref": "#/$defs/label"
+              },
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              }
+            },
+            "required": ["label", "value"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["type", "items"],
+      "additionalProperties": false
+    },
+    "progress": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "progress"
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Must not exceed max."
+        },
+        "max": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": ["type", "label"],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "value": ["max"],
+        "max": ["value"]
+      }
+    },
+    "checkbox": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "checkbox"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "error": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "value": {
+          "enum": ["", "true"]
+        }
+      },
+      "required": ["type", "name", "label"],
+      "additionalProperties": false
+    },
+    "choice": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "choice"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "error": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "appearance": {
+          "enum": ["radio", "select"]
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/name"
+              },
+              "label": {
+                "$ref": "#/$defs/label"
+              }
+            },
+            "required": ["value", "label"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["type", "name", "label", "options"],
+      "additionalProperties": false
     }
   }
 }

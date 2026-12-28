@@ -177,6 +177,19 @@ one ordinary button such as `ui.button('Add option', { id: 'add' }, { variant: '
 Use `ui.actions(...buttons)` for the final action bar. These layouts preserve
 form identity. `ui.heading(text)` builds a standalone heading.
 
+Show status with `ui.badge('Ready', 'success')` and details with
+`ui.keyValueList({ label: 'Owner', value: 'Design' })`. Use
+`ui.progress('Uploading')` while the total is unknown and
+`ui.progress('Uploading', { value: 3, max: 8 })` once known.
+Use `ui.meter` for measurements such as vote counts.
+
+Inside a form, use `ui.choice('day', 'Day', options, { appearance: 'select' })`
+for a dropdown. Omit the settings for radio buttons. Each option has a
+stable string `value` and a visible `label`. Use `ui.checkbox('notify', 'Notify me')`
+for an independent toggle. Only submit buttons send the chosen ID or
+`'true'` for a checked box. Unselected and unchecked fields send `''`.
+The [draft contract](../../schema/genui/v1/README.md#selection-fields) lists the limits.
+
 For a mounted view, call `handle.edit(form, field, value)` on input.
 Subscriptions share a live `state.edits` map across the original and its echoes.
 Edits notify listeners with the same state object. If your UI compares

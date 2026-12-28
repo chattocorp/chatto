@@ -1,6 +1,7 @@
 {
   "room": {
     "genui": {
+      "none": "選択なし",
       "sends": "「{action}」で回答を {author} に送信します。",
       "length": "{min}〜{max} 文字で入力してください。",
       "size": "回答を短くしてください。",

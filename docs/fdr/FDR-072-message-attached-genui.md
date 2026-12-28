@@ -1,7 +1,7 @@
 # FDR-072: Message-Attached GenUI
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-26
+**Last reviewed:** 2026-12-28
 
 ## Overview
 
@@ -19,6 +19,10 @@ decides who can vote and what results each person can see.
   For UI-only messages, use “Interactive message” in previews and desktop
   alerts with a loaded message. Never copy a view into a preview or a report.
   Push alerts can omit the body. Older clients can show a deleted message.
+- Show a status badge with a text label and a key-value list as ordered
+  terms and descriptions. Show the current and maximum values for
+  measurements and task progress. For a task with no known total,
+  indicate activity without reporting a percentage.
 - Refresh mounted views on reconnect. Keep controls visible during ordinary
   refreshes. Clear private content on access loss, deletion or a session change.
   Keep keyboard focus on a surviving action. If it disappears, focus the
@@ -90,6 +94,10 @@ commands are separate work.
   and selection on a surviving field across updates and reconnects. If a
   field disappears, move focus within the form when possible. Enter must
   never choose a button by its position. Enter in a textarea adds a line.
+- Use radio buttons or a dropdown for one choice and checkboxes for
+  independent options. Allow people to clear an optional choice. Keep edits
+  local until explicit submission. An unanswered required choice or
+  unchecked required box blocks submission. Focus the first invalid control.
 - Keep edits through scrolling, unmount and room navigation in the same
   session, subject to memory limits. The original and its echoes share
   edits and pending state. Separate setup messages never share edits.
@@ -156,15 +164,16 @@ restore the original choices.
 
 ### Form acceptance checks
 
-| Exercise                                                                 | Expected result                                                                          |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| Start two setups, edit one through an echo, navigate away and return.    | Only that original and its echo share the edit.                                          |
-| Clear a default, add an option, reconnect and replace the defaults.      | The cleared field stays empty. Untouched fields update. Focus stays on the active field. |
-| Remove and restore a field, then change the form ID.                     | Removed text stays gone. A new form starts from defaults.                                |
-| Revoke access, sign out, switch accounts, retract or remove the UI.      | Private edits disappear and do not return on remount.                                    |
-| Add an option, then submit from the initiator account.                   | Add sends no values. Only the author receives the submission.                            |
-| Lose the response, deliver a late update or submit against a stale view. | No automatic retry occurs. Surviving edits remain available.                             |
-| Repeat creation or race it against cancellation.                         | One setup ends in one poll or one retraction.                                            |
+| Exercise                                                                 | Expected result                                                                                   |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Start two setups, edit one through an echo, navigate away and return.    | Only that original and its echo share the edit.                                                   |
+| Clear a default, add an option, reconnect and replace the defaults.      | The cleared field stays empty. Untouched fields update. Focus stays on the active field.          |
+| Change a radio group to a dropdown, then remove the selected option.     | Keep the choice across the layout change. Use the replacement default when the option disappears. |
+| Remove and restore a field, then change the form ID.                     | Removed text stays gone. A new form starts from defaults.                                         |
+| Revoke access, sign out, switch accounts, retract or remove the UI.      | Private edits disappear and do not return on remount.                                             |
+| Add an option, then submit from the initiator account.                   | Add sends no values. Only the author receives the submission.                                     |
+| Lose the response, deliver a late update or submit against a stale view. | No automatic retry occurs. Surviving edits remain available.                                      |
+| Repeat creation or race it against cancellation.                         | One setup ends in one poll or one retraction.                                                     |
 
 ## Related
 

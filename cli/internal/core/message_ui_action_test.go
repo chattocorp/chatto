@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"encoding/json"
 	api "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	"strings"
 	"testing"
@@ -254,4 +255,27 @@ func TestMessageUISubmission(t *testing.T) {
 	require.NoError(t, check(q, n))
 	n.Value += "x"
 	require.Error(t, check(q, n))
+}
+
+func TestMessageUISelection(t *testing.T) {
+	var form uiControl
+	require.NoError(t, json.Unmarshal([]byte(`{"type":"form","id":"f","children":[
+ {"type":"meter","value":2,"max":3},
+ {"type":"progress","value":1,"max":2},
+ {"type":"choice","name":"slot","required":true,"options":[{"value":"am","label":"Morning"}]},
+ {"type":"checkbox","name":"confirm"},
+ {"type":"checkbox","name":"locked","disabled":true}]}`), &form))
+	check := func(slot, confirm string) error {
+		_, err := form.submission(&api.MessageUISubmission{Fields: []*api.MessageUIFieldValue{{Name: "slot", Value: slot}, {Name: "confirm", Value: confirm}}})
+		return err
+	}
+	require.NoError(t, check("am", ""))
+	require.NoError(t, check("am", "true"))
+	require.Error(t, check("Morning", "true"))
+	require.Error(t, check("", "true"))
+	require.Error(t, check("am", "false"))
+	form.Children[2].Required = false
+	form.Children[3].Required = true
+	require.NoError(t, check("", "true"))
+	require.Error(t, check("am", ""))
 }

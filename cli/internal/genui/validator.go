@@ -102,7 +102,7 @@ func (r documentRules) check(node map[string]any, fields map[string]bool) error 
 				return errInvalid
 			}
 		}
-	case "input", "textarea":
+	case "input", "textarea", "choice", "checkbox":
 		name := node["name"].(string)
 		if fields == nil || fields[name] {
 			return errInvalid
@@ -111,6 +111,19 @@ func (r documentRules) check(node map[string]any, fields map[string]bool) error 
 			return errLimit
 		}
 		fields[name] = true
+		if node["type"] == "choice" {
+			seen := make(map[string]bool)
+			for _, raw := range node["options"].([]any) {
+				id := raw.(map[string]any)["value"].(string)
+				if seen[id] {
+					return errInvalid
+				}
+				seen[id] = true
+			}
+			if value, _ := node["value"].(string); value != "" && !seen[value] {
+				return errInvalid
+			}
+		}
 		if maxLength, ok := node["maxLength"].(float64); ok {
 			minLength, _ := node["minLength"].(float64)
 			value, _ := node["value"].(string)
@@ -118,8 +131,10 @@ func (r documentRules) check(node map[string]any, fields map[string]bool) error 
 				return errInvalid
 			}
 		}
-	case "meter":
-		if node["value"].(float64) > node["max"].(float64) {
+	case "meter", "progress":
+		value, hasValue := node["value"].(float64)
+		max, hasMax := node["max"].(float64)
+		if hasValue != hasMax || value > max {
 			return errInvalid
 		}
 	case "button":

@@ -33,7 +33,7 @@ export interface GenUIActions {
 export interface GenUIFieldGroup {
   type: 'fieldGroup';
   label: string;
-  children: (GenUIField | GenUIButton)[];
+  children: (GenUITextField | GenUIButton)[];
 }
 export interface GenUIForm extends Layout {
   type: 'form';
@@ -58,7 +58,34 @@ export interface GenUITextarea extends Field {
   type: 'textarea';
   rows?: number;
 }
-export type GenUIField = GenUIInput | GenUITextarea;
+export type GenUITextField = GenUIInput | GenUITextarea;
+type Selection = Pick<Field, 'name' | 'label' | 'description' | 'error' | 'required' | 'disabled'>;
+export interface GenUIChoice extends Selection {
+  type: 'choice';
+  options: { value: string; label: string }[];
+  appearance?: 'radio' | 'select';
+  /** Stable option ID or the empty string for no selection. */
+  value?: string;
+}
+export interface GenUICheckbox extends Selection {
+  type: 'checkbox';
+  /** Checked fields send 'true'. Unchecked fields send the empty string. */
+  value?: 'true' | '';
+}
+export type GenUIField = GenUITextField | GenUIChoice | GenUICheckbox;
+export interface GenUIBadge {
+  type: 'badge';
+  label: string;
+  tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+}
+export interface GenUIKeyValueList {
+  type: 'keyValueList';
+  items: { label: string; value: string }[];
+}
+/** Omit both numbers for an operation with unknown progress. */
+export type GenUIProgress = { type: 'progress'; label: string } & (
+  { value: number; max: number } | { value?: never; max?: never }
+);
 export interface GenUIText {
   type: 'text';
   text: string;
@@ -91,6 +118,9 @@ export type GenUIComponent =
   | GenUIField
   | GenUIText
   | GenUIButton
+  | GenUIProgress
+  | GenUIBadge
+  | GenUIKeyValueList
   | GenUIMeter
   | GenUIDivider;
 
@@ -98,6 +128,28 @@ export type GenUIComponent =
 export const ui = {
   document: (root: GenUIComponent): GenUIDocument => ({ version: 1, root }),
   form: (id: string, ...children: GenUIComponent[]): GenUIForm => ({ type: 'form', id, children }),
+  badge: (label: string, tone: GenUIBadge['tone'] = 'neutral'): GenUIBadge => ({
+    type: 'badge',
+    label,
+    tone
+  }),
+  keyValueList: (...items: GenUIKeyValueList['items']): GenUIKeyValueList => ({
+    type: 'keyValueList',
+    items
+  }),
+  progress: (label: string, amount?: { value: number; max: number }): GenUIProgress =>
+    amount ? { type: 'progress', label, ...amount } : { type: 'progress', label },
+  choice: (
+    name: string,
+    label: string,
+    options: GenUIChoice['options'],
+    settings: Omit<GenUIChoice, 'name' | 'label' | 'options' | 'type'> = {}
+  ): GenUIChoice => ({ ...settings, type: 'choice', name, label, options }),
+  checkbox: (
+    name: string,
+    label: string,
+    settings: Omit<GenUICheckbox, 'name' | 'label' | 'type'> = {}
+  ): GenUICheckbox => ({ ...settings, type: 'checkbox', name, label }),
   input: (
     name: string,
     label: string,
@@ -171,6 +223,41 @@ function integer(v: unknown, min: number, max: number): v is number {
 function boundedText(v: unknown, limit: number) {
   return v === undefined || (typeof v === 'string' && Array.from(v).length <= limit);
 }
+function validSelection(n: Record<string, unknown>) {
+  if (
+    !label(n.label) ||
+    !boundedText(n.description, 512) ||
+    !boundedText(n.error, 512) ||
+    (n.disabled !== undefined && typeof n.disabled !== 'boolean') ||
+    (n.required !== undefined && typeof n.required !== 'boolean')
+  )
+    return false;
+  const keys = ['type', 'name', 'label', 'description', 'error', 'disabled', 'required', 'value'];
+  if (n.type === 'checkbox') return only(n, ...keys) && oneOf(n.value, '', 'true');
+  if (
+    !only(n, ...keys, 'options', 'appearance') ||
+    !oneOf(n.appearance, 'radio', 'select') ||
+    !Array.isArray(n.options) ||
+    !integer(n.options.length, 1, 20)
+  )
+    return false;
+  const ids = new Set<string>();
+  for (const o of n.options) {
+    if (
+      !object(o) ||
+      !only(o, 'label', 'value') ||
+      !label(o.label) ||
+      !identifier(o.value) ||
+      ids.has(o.value)
+    )
+      return false;
+    ids.add(o.value);
+  }
+  return (
+    n.value === undefined || n.value === '' || (typeof n.value === 'string' && ids.has(n.value))
+  );
+}
+
 function validField(n: Record<string, unknown>) {
   const line = n.type === 'input';
   const cap = line ? 1024 : 8000;
@@ -216,8 +303,23 @@ export function visitGenUI(
     for (const child of node.children) visitGenUI(child, visit, node.type === 'form' ? node : form);
 }
 
+export function isGenUIField(node: GenUIComponent): node is GenUIField {
+  return (
+    node.type === 'input' ||
+    node.type === 'textarea' ||
+    node.type === 'choice' ||
+    node.type === 'checkbox'
+  );
+}
+
 /** Empty optional fields are valid. Lengths count Unicode code points. */
 export function genUIFieldError(field: GenUIField, value: string) {
+  if (field.type === 'choice' || field.type === 'checkbox') {
+    if (!value) return field.required ? 'required' : undefined;
+    const valid =
+      field.type === 'choice' ? field.options.some((o) => o.value === value) : value === 'true';
+    return valid ? undefined : 'invalid';
+  }
   const max = field.maxLength ?? (field.type === 'input' ? 1024 : 8000);
   if (!value.isWellFormed() || (field.type === 'input' ? /[\r\n]/ : /\r/).test(value))
     return 'invalid';
@@ -232,7 +334,7 @@ export function validGenUISubmission(form: GenUIForm, values: Record<string, str
   const remaining = new Set(Object.keys(values));
   let valid = true;
   visitGenUI(form, (field) => {
-    if ((field.type !== 'input' && field.type !== 'textarea') || field.disabled) return;
+    if (!isGenUIField(field) || field.disabled) return;
     const value = values[field.name];
     if (
       !remaining.delete(field.name) ||
@@ -289,11 +391,13 @@ function valid(doc: unknown): doc is GenUIDocument {
   function component(n: unknown, depth: number, fields?: Set<string>): boolean {
     if (!object(n) || depth > 8 || ++count > 100) return false;
     switch (n.type) {
+      case 'choice':
+      case 'checkbox':
       case 'input':
       case 'textarea':
         if (!fields || fields.size >= 32 || !identifier(n.name) || fields.has(n.name)) return false;
         fields.add(n.name);
-        return validField(n);
+        return n.type === 'choice' || n.type === 'checkbox' ? validSelection(n) : validField(n);
       case 'actions':
         return (
           only(n, 'type', 'children') &&
@@ -357,7 +461,31 @@ function valid(doc: unknown): doc is GenUIDocument {
           Array.from(n.text).length <= 4096 &&
           oneOf(n.variant, 'body', 'heading', 'muted', 'code')
         );
+      case 'badge':
+        return (
+          only(n, 'type', 'label', 'tone') &&
+          label(n.label) &&
+          oneOf(n.tone, 'neutral', 'info', 'success', 'warning', 'danger')
+        );
+      case 'keyValueList':
+        return (
+          only(n, 'type', 'items') &&
+          Array.isArray(n.items) &&
+          integer(n.items.length, 1, 20) &&
+          n.items.every(
+            (i) =>
+              object(i) &&
+              only(i, 'label', 'value') &&
+              label(i.label) &&
+              typeof i.value === 'string' &&
+              i.value.length > 0 &&
+              boundedText(i.value, 512)
+          )
+        );
+      case 'progress':
       case 'meter':
+        if (n.type === 'progress' && n.value === undefined)
+          return only(n, 'type', 'label') && label(n.label);
         return (
           only(n, 'type', 'label', 'value', 'max') &&
           label(n.label) &&
@@ -433,7 +561,7 @@ export function genUIFieldKey(form: GenUIForm, field: GenUIField) {
 export function genUIValues(form: GenUIForm, edits?: ReadonlyMap<string, string>) {
   const values = new Map<string, string>();
   visitGenUI(form, (field) => {
-    if ((field.type === 'input' || field.type === 'textarea') && !field.disabled)
+    if (isGenUIField(field) && !field.disabled)
       values.set(field.name, edits?.get(genUIFieldKey(form, field)) ?? field.value ?? '');
   });
   return Object.fromEntries(values);

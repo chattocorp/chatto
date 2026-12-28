@@ -55,7 +55,9 @@
       attempted = revision;
       await tick();
       if (!region?.isConnected || current.view.id !== revision) return;
-      const invalid = region.querySelector<HTMLElement>('[aria-invalid="true"]:enabled');
+      const invalid = region.querySelector<HTMLElement>(
+        '[aria-invalid="true"]:enabled, [role="radiogroup"][aria-invalid="true"] [role="radio"][tabindex="0"]:enabled'
+      );
       if (invalid) invalid.focus();
       else oversized = revision;
     }

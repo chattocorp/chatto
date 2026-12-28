@@ -30,6 +30,7 @@ type UIActionInput struct {
 type uiControl struct {
 	Type, ID, Name       string
 	Children             []uiControl
+	Options              []uiOption
 	Disabled, Required   bool
 	MinLength, MaxLength float64
 	Action               *struct {
@@ -38,6 +39,8 @@ type uiControl struct {
 		Submit bool
 	}
 }
+
+type uiOption struct{ Value string }
 
 func (n *uiControl) enabled(id string, form *uiControl) (*uiControl, *uiControl) {
 	if n.Type == "form" {
@@ -58,6 +61,21 @@ func (n *uiControl) enabled(id string, form *uiControl) (*uiControl, *uiControl)
 var visibleFormText = regexp.MustCompile(`[^\x00-\x20\x7f-\x{a0}\x{1680}\x{2000}-\x{200d}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]`)
 
 func (n *uiControl) accepts(values map[string]string) bool {
+	if (n.Type == "choice" || n.Type == "checkbox") && !n.Disabled {
+		value, ok := values[n.Name]
+		if !ok || (value == "" && n.Required) {
+			return false
+		}
+		if value != "" {
+			if n.Type == "checkbox" && value != "true" {
+				return false
+			}
+			if n.Type == "choice" && !slices.Contains(n.Options, uiOption{Value: value}) {
+				return false
+			}
+		}
+		delete(values, n.Name)
+	}
 	if (n.Type == "input" || n.Type == "textarea") && !n.Disabled {
 		value, ok := values[n.Name]
 		if !ok || strings.ContainsRune(value, '\r') || (n.Type == "input" && strings.ContainsRune(value, '\n')) {

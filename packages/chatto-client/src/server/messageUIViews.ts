@@ -2,6 +2,8 @@
 import { MessageService } from '@chatto/api-types/api/v1/messages_connect';
 import {
   genUIFieldKey,
+  genUIFieldError,
+  isGenUIField,
   visitGenUI,
   type GenUIField,
   type GenUIForm,
@@ -24,10 +26,12 @@ function reconcile(document: GenUIDocument, old?: ReadonlyMap<string, string>) {
   const edits = new ReactiveMap<string, string>();
   if (!old?.size) return edits;
   visitGenUI(document.root, (field, form) => {
-    if (!form || (field.type !== 'input' && field.type !== 'textarea')) return;
+    if (!form || !isGenUIField(field)) return;
     const name = genUIFieldKey(form, field);
     const value = old.get(name);
-    if (value !== undefined) edits.set(name, value);
+    if (value === undefined) return;
+    if (field.type === 'choice' && genUIFieldError(field, value)) return;
+    edits.set(name, value);
   });
   return edits;
 }

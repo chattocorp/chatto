@@ -2,7 +2,7 @@
 // Conformance consumer for the draft contract. Keep Ajv out of browser bundles.
 import { readFileSync } from 'node:fs';
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import { validateGenUI } from './genui.js';
+import { validateGenUI, ui, validGenUISubmission } from './genui.js';
 import { expect, test } from 'vitest';
 
 function read(name: string) {
@@ -90,7 +90,17 @@ function conforms(raw: string) {
           return false;
       }
     }
-    if (node.type === 'input' || node.type === 'textarea') {
+    if (node.type === 'choice' && Array.isArray(node.options)) {
+      const values = node.options.map((o) => o.value);
+      if (new Set(values).size !== values.length || (node.value && !values.includes(node.value)))
+        return false;
+    }
+    if (
+      node.type === 'input' ||
+      node.type === 'textarea' ||
+      node.type === 'choice' ||
+      node.type === 'checkbox'
+    ) {
       if (!fields || fields.size >= 32 || typeof node.name !== 'string' || fields.has(node.name))
         return false;
       fields.add(node.name);
@@ -101,7 +111,11 @@ function conforms(raw: string) {
       )
         return false;
     }
-    if (node.type === 'meter' && Number(node.value) > Number(node.max)) return false;
+    if (
+      (node.type === 'meter' || node.type === 'progress') &&
+      Number(node.value) > Number(node.max)
+    )
+      return false;
     if (node.type === 'button') {
       const action = node.action;
       if (!object(action) || typeof action.id !== 'string' || ids.has(action.id)) return false;
@@ -123,7 +137,7 @@ for (const [name, doc] of Object.entries(JSON.parse(read('invalid')))) {
 }
 
 type Case = { name: string; template: string; repeat?: string; count?: number; valid: boolean };
-for (const name of ['poll-create', 'poll-add-option', 'poll-errors', 'feedback']) {
+for (const name of ['poll-create', 'poll-add-option', 'poll-errors', 'feedback', 'selection']) {
   test(name, () => {
     const raw = read('examples/' + name);
     expect(conforms(raw)).toBe(true);
@@ -140,3 +154,16 @@ for (const suite of ['cases', 'forms']) {
     });
   }
 }
+
+test('selection submits exact option IDs and checkbox strings', () => {
+  const form = ui.form(
+    'review',
+    ui.choice('day', 'Day', [{ label: 'Monday', value: 'mon' }]),
+    ui.checkbox('agree', 'Agree', { required: true })
+  );
+  expect(validGenUISubmission(form, { day: 'mon', agree: 'true' })).toBe(true);
+  expect(validGenUISubmission(form, { day: '', agree: 'true' })).toBe(true);
+  expect(validGenUISubmission(form, { day: 'Monday', agree: 'true' })).toBe(false);
+  expect(validGenUISubmission(form, { day: 'mon', agree: '' })).toBe(false);
+  expect(validGenUISubmission(form, { day: 'mon', agree: 'on' })).toBe(false);
+});

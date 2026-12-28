@@ -65,6 +65,28 @@
       actions
     );
   }
+  const badges = ui.row(
+    ui.badge('Draft'),
+    ui.badge('In review', 'info'),
+    ui.badge('Ready', 'success'),
+    ui.badge('Expiring', 'warning'),
+    ui.badge('Blocked', 'danger')
+  );
+  const details = ui.keyValueList(
+    { label: 'Owner', value: 'Alice Winter' },
+    { label: 'Destination', value: 'Production' },
+    { label: 'Region', value: 'Europe · Frankfurt' }
+  );
+  const progress = ui.stack(
+    ui.progress('Waiting for a runner'),
+    ui.progress('Build', { value: 0, max: 8 }),
+    ui.progress('Tests', { value: 64, max: 100 }),
+    ui.progress('Published', { value: 1, max: 1 })
+  );
+  const options = [
+    { value: 'today', label: 'Today' },
+    { value: 'tomorrow', label: 'Tomorrow' }
+  ];
   const layout = ui.stack(
     { ...ui.section('Release checklist', meters), description: 'Progress by team' },
     ui.divider(),
@@ -115,4 +137,33 @@
 >
 <Story name="Narrow actions" asChild
   ><div class="w-64 max-w-full">{@render example(ui.form('compact', input, actions))}</div></Story
+>
+
+<Story name="Badges" asChild>{@render example(badges)}</Story>
+<Story name="Key-value list" asChild>{@render example(details)}</Story>
+<Story name="Progress" asChild>{@render example(progress)}</Story>
+<Story name="Radio choice" asChild
+  >{@render example(
+    ui.form('day', ui.choice('day', 'Delivery day', options, { required: true }), actions)
+  )}</Story
+>
+<Story name="Dropdown choice" asChild
+  >{@render example(
+    ui.form(
+      'delivery',
+      ui.choice('day', 'Preferred day', options, { appearance: 'select', value: 'today' }),
+      actions
+    )
+  )}</Story
+>
+<Story name="Checkboxes" asChild
+  >{@render example(
+    ui.form(
+      'notifications',
+      ui.checkbox('email', 'Email me', { value: 'true' }),
+      ui.checkbox('digest', 'Weekly digest'),
+      ui.checkbox('agree', 'Confirm these changes', { required: true }),
+      actions
+    )
+  )}</Story
 >

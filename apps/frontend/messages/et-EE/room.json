@@ -1,6 +1,7 @@
 {
   "room": {
     "genui": {
+      "none": "Valik puudub",
       "sends": "„{action}“ saadab vastused kasutajale {author}.",
       "length": "Kasuta {min} kuni {max} märki.",
       "size": "Lühenda vastuseid.",

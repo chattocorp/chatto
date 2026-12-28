@@ -611,6 +611,42 @@ describe('GenUI', () => {
     stop();
   });
 
+  it('keeps a choice across layouts and drops a withdrawn option or a newly invalid empty edit', async () => {
+    const { connection: server } = await connection();
+    const options = [
+      { value: 'am', label: 'Morning' },
+      { value: 'pm', label: 'Afternoon' }
+    ];
+    const field = ui.choice('slot', 'Slot', options);
+    let form = ui.form('f', field);
+    const calls = batchServer(() => JSON.stringify(ui.document(form)));
+    const handle = server.messageUI(target);
+    let value: string | undefined;
+    const stop = handle.subscribe((state) => {
+      if (state.status === 'available') value = genUIValues(form, state.edits).slot;
+    });
+    async function answer(i: number, expected: string) {
+      await vi.waitFor(() => expect(calls[i]).toBeDefined());
+      calls[i]!.answer(String(i));
+      await vi.waitFor(() => expect(value).toBe(expected));
+    }
+    await answer(0, '');
+    handle.edit(form, field, 'am');
+    form = ui.form('f', { ...field, appearance: 'select' });
+    handle.refresh();
+    await answer(1, 'am');
+    form = ui.form('f', { ...field, options: options.slice(1), value: 'pm' });
+    handle.refresh();
+    await answer(2, 'pm');
+    handle.edit(form, field, '');
+    expect(value).toBe('');
+    form = ui.form('f', { ...field, required: true, value: 'pm' });
+    handle.refresh();
+    await answer(3, 'pm');
+    stop();
+    server.close();
+  });
+
   it('updates the live draft in place and isolates superseded views', async () => {
     const { connection: server } = await connection();
     const field = ui.input('name', 'Name');
