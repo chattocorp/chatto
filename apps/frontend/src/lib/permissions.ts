@@ -178,6 +178,10 @@ const PERMISSION_TEXT: Record<string, PermissionText> = {
     description: () => m('permissions.descriptions.user_manage_accounts'),
     help: () => m('rbac.permission_help.user_manage_accounts')
   },
+  'user.manage-identities': {
+    description: () => m('permissions.descriptions.user_manage_identities'),
+    help: () => m('rbac.permission_help.user_manage_identities')
+  },
   'user.manage-permissions': {
     description: () => m('permissions.descriptions.user_manage_permissions'),
     help: () => m('rbac.permission_help.user_manage_permissions')

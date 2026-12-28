@@ -48,6 +48,9 @@ func (a *AuthorizationModel) CanManageRoles(ctx context.Context, userID string) 
 // owner-only, so this mirrors GetAdminDiagnostics instead of any grantable
 // RBAC permission.
 func (a *AuthorizationModel) CanAdminSystemView(ctx context.Context, userID string) (bool, error) {
+	return a.hasActiveOwnerRole(ctx, userID)
+}
+func (a *AuthorizationModel) hasActiveOwnerRole(ctx context.Context, userID string) (bool, error) {
 	isOwner, err := a.IsServerOwner(ctx, userID)
 	if err != nil || !isOwner {
 		return isOwner, err
@@ -143,6 +146,7 @@ var adminPermissions = []Permission{
 	PermRoomManage,
 	PermRoomMemberRemove,
 	PermUserDeleteAny,
+	PermUserManageIdentities,
 	PermUserManageAccounts,
 	PermUserManagePermissions,
 	PermAdminUsersView,

@@ -365,3 +365,14 @@ from other servers. They do not need it.
 - Use exact origins. Do not add a path, query, or fragment.
 - Do not configure HTTP and HTTPS origins with the same host.
 - Do not use `*`. It permits none of these behaviors.
+
+## Delegate account recovery
+
+Grant `user.manage-identities` only to people you trust with every account,
+including your own. A holder can reset another person's password, attach
+a verified email or link an external sign-in method. These actions require
+a fresh sign-in. Verify the person's identity before you act.
+
+For the member directory in the app, also grant `admin.view-users`.
+See [Account and identity management](/guides/operations/permissions/#account-and-identity-management)
+for the upgrade rules.

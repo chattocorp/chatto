@@ -20,7 +20,9 @@ account managers, plus deletion for viewers with the required permission.
   import { useMemberDetail, type MemberMutationScope } from '../../memberDetailContext';
 
   const detail = useMemberDetail();
-  const canManageIdentity = $derived(!detail.isBot && detail.canAdminManageAccounts);
+  const canManageIdentity = $derived(
+    !detail.isBot && (detail.canAdminManageAccounts || detail.canResetPassword)
+  );
 
   let identitySettings = $state<MemberIdentitySettings>();
   let deleting = $state(false);
@@ -132,7 +134,8 @@ account managers, plus deletion for viewers with the required permission.
       <MemberIdentitySettings
         bind:this={identitySettings}
         member={detail.member}
-        isSelf={detail.isSelf}
+        canEditProfile={detail.canAdminManageAccounts}
+        canResetPassword={detail.canResetPassword}
         {updateIdentity}
         {clearUsernameCooldown}
         {changePassword}

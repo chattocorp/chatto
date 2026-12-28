@@ -8,6 +8,7 @@ const noCapabilities: ViewerCapabilities = {
   canStartDMs: false,
   canAdminViewUsers: false,
   canAdminManageAccounts: false,
+  canAdminManageIdentities: false,
   canAssignRoles: false,
   canAdminViewRoles: false,
   canAdminManageRoles: false,

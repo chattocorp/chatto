@@ -18,6 +18,8 @@ A bot is different. It does not inherit `everyone` or a named role. It has only 
 
 For administrative actions on another user, Chatto checks a permission. The role order has no effect. For example, `role.assign` controls role assignment. A user can assign a role only if they have each permission that the role allows.
 
+Account management and identity recovery have separate permissions. A user with `user.manage-identities` can reset another user's password after a fresh sign-in, even when the target is an owner. New admins do not have this permission by default. An upgrade copies the existing `user.manage-accounts` decisions once (FDR-001).
+
 ## Scopes, and how one check resolves
 
 A decision is set at one of these scopes: Server, Room group, or Room. A room group is a set of channel rooms that share permissions. A channel room belongs to one group unless it is a conversation (ADR-031, ADR-134).

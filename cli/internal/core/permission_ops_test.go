@@ -348,7 +348,7 @@ func TestInitServerDefaults(t *testing.T) {
 			}
 			// The admin role stores the broad server.manage grant. The resolver
 			// supplies its explicitly included Neighbor authority.
-			if perm.Permission == PermServerManageNeighbors {
+			if perm.Permission == PermServerManageNeighbors || perm.Permission == PermUserManageIdentities {
 				continue
 			}
 			if got := core.rbacModel.decision(ScopeServer, "", RoleAdmin, perm.Permission); got != DecisionAllow {

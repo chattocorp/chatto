@@ -729,6 +729,9 @@ func TestGenericAdminMutationsRejectBotAccounts(t *testing.T) {
 		t.Fatalf("CreateBot: %v", err)
 	}
 
+	if err := c.GrantUserPermission(ctx, SystemActorID, admin.GetId(), PermUserManageIdentities); err != nil {
+		t.Fatal(err)
+	}
 	if err := c.AdminSetUserPasswordAuthorized(ctx, admin.GetId(), bot.User.GetId(), "password456"); !errors.Is(err, ErrHumanAccountRequired) {
 		t.Fatalf("AdminSetUserPasswordAuthorized(bot) err = %v, want ErrHumanAccountRequired", err)
 	}

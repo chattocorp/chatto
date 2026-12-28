@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CreateRoomGroupRequest, CreateRoomGroupResponse, CreateSidebarLinkRequest, CreateSidebarLinkResponse, DeleteRoomGroupRequest, DeleteRoomGroupResponse, DeleteSidebarLinkRequest, DeleteSidebarLinkResponse, GetRoomGroupLayoutRequest, GetRoomGroupLayoutResponse, GetRoomGroupRequest, GetRoomGroupResponse, GetRoomRequest, GetRoomResponse, ListRoomGroupsRequest, ListRoomGroupsResponse, MoveRoomGroupRequest, MoveRoomGroupResponse, MoveRoomToGroupRequest, MoveRoomToGroupResponse, MoveSidebarItemRequest, MoveSidebarItemResponse, MoveSidebarLinkToGroupRequest, MoveSidebarLinkToGroupResponse, ReorderRoomGroupsRequest, ReorderRoomGroupsResponse, ReorderSidebarItemsInGroupRequest, ReorderSidebarItemsInGroupResponse, UpdateRoomGroupRequest, UpdateRoomGroupResponse, UpdateSidebarLinkRequest, UpdateSidebarLinkResponse } from "./room_layout_pb.js";
+import { CreateRoomGroupRequest, CreateRoomGroupResponse, CreateSidebarLinkRequest, CreateSidebarLinkResponse, DeleteRoomGroupRequest, DeleteRoomGroupResponse, DeleteSidebarLinkRequest, DeleteSidebarLinkResponse, GetRoomGroupLayoutRequest, GetRoomGroupLayoutResponse, GetRoomGroupRequest, GetRoomGroupResponse, GetRoomRequest, GetRoomResponse, ListRoomGroupsRequest, ListRoomGroupsResponse, ListRoomsRequest, ListRoomsResponse, MoveRoomGroupRequest, MoveRoomGroupResponse, MoveRoomToGroupRequest, MoveRoomToGroupResponse, MoveSidebarItemRequest, MoveSidebarItemResponse, MoveSidebarLinkToGroupRequest, MoveSidebarLinkToGroupResponse, ReorderRoomGroupsRequest, ReorderRoomGroupsResponse, ReorderSidebarItemsInGroupRequest, ReorderSidebarItemsInGroupResponse, UpdateRoomGroupRequest, UpdateRoomGroupResponse, UpdateSidebarLinkRequest, UpdateSidebarLinkResponse } from "./room_layout_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -14,6 +14,18 @@ import { MethodKind } from "@bufbuild/protobuf";
 export const AdminRoomLayoutService = {
   typeName: "chatto.admin.v1.AdminRoomLayoutService",
   methods: {
+    /**
+     * Lists channels with room.manage or role.manage before pagination.
+     * Includes archived channels, private channels and conversations under the same rule as GetRoom. Excludes direct messages.
+     *
+     * @generated from rpc chatto.admin.v1.AdminRoomLayoutService.ListRooms
+     */
+    listRooms: {
+      name: "ListRooms",
+      I: ListRoomsRequest,
+      O: ListRoomsResponse,
+      kind: MethodKind.Unary,
+    },
     /**
      * Gets management-authorized channel room metadata. Requires role.manage or
      * effective room.manage for the room.

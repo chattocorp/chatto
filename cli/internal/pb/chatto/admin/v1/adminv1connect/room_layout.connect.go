@@ -33,6 +33,9 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// AdminRoomLayoutServiceListRoomsProcedure is the fully-qualified name of the
+	// AdminRoomLayoutService's ListRooms RPC.
+	AdminRoomLayoutServiceListRoomsProcedure = "/chatto.admin.v1.AdminRoomLayoutService/ListRooms"
 	// AdminRoomLayoutServiceGetRoomProcedure is the fully-qualified name of the
 	// AdminRoomLayoutService's GetRoom RPC.
 	AdminRoomLayoutServiceGetRoomProcedure = "/chatto.admin.v1.AdminRoomLayoutService/GetRoom"
@@ -85,6 +88,9 @@ const (
 
 // AdminRoomLayoutServiceClient is a client for the chatto.admin.v1.AdminRoomLayoutService service.
 type AdminRoomLayoutServiceClient interface {
+	// Lists channels with room.manage or role.manage before pagination.
+	// Includes archived channels, private channels and conversations under the same rule as GetRoom. Excludes direct messages.
+	ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error)
 	// Gets management-authorized channel room metadata. Requires role.manage or
 	// effective room.manage for the room.
 	GetRoom(context.Context, *connect.Request[v1.GetRoomRequest]) (*connect.Response[v1.GetRoomResponse], error)
@@ -143,6 +149,12 @@ func NewAdminRoomLayoutServiceClient(httpClient connect.HTTPClient, baseURL stri
 	baseURL = strings.TrimRight(baseURL, "/")
 	adminRoomLayoutServiceMethods := v1.File_chatto_admin_v1_room_layout_proto.Services().ByName("AdminRoomLayoutService").Methods()
 	return &adminRoomLayoutServiceClient{
+		listRooms: connect.NewClient[v1.ListRoomsRequest, v1.ListRoomsResponse](
+			httpClient,
+			baseURL+AdminRoomLayoutServiceListRoomsProcedure,
+			connect.WithSchema(adminRoomLayoutServiceMethods.ByName("ListRooms")),
+			connect.WithClientOptions(opts...),
+		),
 		getRoom: connect.NewClient[v1.GetRoomRequest, v1.GetRoomResponse](
 			httpClient,
 			baseURL+AdminRoomLayoutServiceGetRoomProcedure,
@@ -244,6 +256,7 @@ func NewAdminRoomLayoutServiceClient(httpClient connect.HTTPClient, baseURL stri
 
 // adminRoomLayoutServiceClient implements AdminRoomLayoutServiceClient.
 type adminRoomLayoutServiceClient struct {
+	listRooms                  *connect.Client[v1.ListRoomsRequest, v1.ListRoomsResponse]
 	getRoom                    *connect.Client[v1.GetRoomRequest, v1.GetRoomResponse]
 	getRoomGroup               *connect.Client[v1.GetRoomGroupRequest, v1.GetRoomGroupResponse]
 	getRoomGroupLayout         *connect.Client[v1.GetRoomGroupLayoutRequest, v1.GetRoomGroupLayoutResponse]
@@ -260,6 +273,11 @@ type adminRoomLayoutServiceClient struct {
 	updateSidebarLink          *connect.Client[v1.UpdateSidebarLinkRequest, v1.UpdateSidebarLinkResponse]
 	deleteSidebarLink          *connect.Client[v1.DeleteSidebarLinkRequest, v1.DeleteSidebarLinkResponse]
 	moveSidebarLinkToGroup     *connect.Client[v1.MoveSidebarLinkToGroupRequest, v1.MoveSidebarLinkToGroupResponse]
+}
+
+// ListRooms calls chatto.admin.v1.AdminRoomLayoutService.ListRooms.
+func (c *adminRoomLayoutServiceClient) ListRooms(ctx context.Context, req *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error) {
+	return c.listRooms.CallUnary(ctx, req)
 }
 
 // GetRoom calls chatto.admin.v1.AdminRoomLayoutService.GetRoom.
@@ -346,6 +364,9 @@ func (c *adminRoomLayoutServiceClient) MoveSidebarLinkToGroup(ctx context.Contex
 // AdminRoomLayoutServiceHandler is an implementation of the chatto.admin.v1.AdminRoomLayoutService
 // service.
 type AdminRoomLayoutServiceHandler interface {
+	// Lists channels with room.manage or role.manage before pagination.
+	// Includes archived channels, private channels and conversations under the same rule as GetRoom. Excludes direct messages.
+	ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error)
 	// Gets management-authorized channel room metadata. Requires role.manage or
 	// effective room.manage for the room.
 	GetRoom(context.Context, *connect.Request[v1.GetRoomRequest]) (*connect.Response[v1.GetRoomResponse], error)
@@ -400,6 +421,12 @@ type AdminRoomLayoutServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewAdminRoomLayoutServiceHandler(svc AdminRoomLayoutServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	adminRoomLayoutServiceMethods := v1.File_chatto_admin_v1_room_layout_proto.Services().ByName("AdminRoomLayoutService").Methods()
+	adminRoomLayoutServiceListRoomsHandler := connect.NewUnaryHandler(
+		AdminRoomLayoutServiceListRoomsProcedure,
+		svc.ListRooms,
+		connect.WithSchema(adminRoomLayoutServiceMethods.ByName("ListRooms")),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminRoomLayoutServiceGetRoomHandler := connect.NewUnaryHandler(
 		AdminRoomLayoutServiceGetRoomProcedure,
 		svc.GetRoom,
@@ -498,6 +525,8 @@ func NewAdminRoomLayoutServiceHandler(svc AdminRoomLayoutServiceHandler, opts ..
 	)
 	return "/chatto.admin.v1.AdminRoomLayoutService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case AdminRoomLayoutServiceListRoomsProcedure:
+			adminRoomLayoutServiceListRoomsHandler.ServeHTTP(w, r)
 		case AdminRoomLayoutServiceGetRoomProcedure:
 			adminRoomLayoutServiceGetRoomHandler.ServeHTTP(w, r)
 		case AdminRoomLayoutServiceGetRoomGroupProcedure:
@@ -538,6 +567,10 @@ func NewAdminRoomLayoutServiceHandler(svc AdminRoomLayoutServiceHandler, opts ..
 
 // UnimplementedAdminRoomLayoutServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAdminRoomLayoutServiceHandler struct{}
+
+func (UnimplementedAdminRoomLayoutServiceHandler) ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminRoomLayoutService.ListRooms is not implemented"))
+}
 
 func (UnimplementedAdminRoomLayoutServiceHandler) GetRoom(context.Context, *connect.Request[v1.GetRoomRequest]) (*connect.Response[v1.GetRoomResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminRoomLayoutService.GetRoom is not implemented"))

@@ -137,6 +137,9 @@ func (c *ChattoCore) LinkExternalIdentityAs(ctx context.Context, actorID, provid
 	// Check the account after appendUserEvent's projection wait, so a replica
 	// that has not yet applied the user's creation does not reject it.
 	_, err := c.appendUserEvent(ctx, userID, event, evtstream.UserSubjectFilter(), func() error {
+		if err := c.checkIdentityMutation(ctx, actorID, userID); err != nil {
+			return err
+		}
 		if err := c.requireHumanUser(ctx, userID); err != nil {
 			return err
 		}

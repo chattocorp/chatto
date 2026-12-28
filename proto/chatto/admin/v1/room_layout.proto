@@ -6,6 +6,7 @@ import "google/protobuf/field_mask.proto";
 import "buf/validate/validate.proto";
 import "chatto/api/v1/room_directory.proto";
 import "chatto/api/v1/rooms.proto";
+import "chatto/api/v1/pagination.proto";
 
 // One ordered sidebar item in an admin room group layout.
 message AdminRoomLayoutItem {
@@ -318,6 +319,9 @@ message MoveSidebarLinkToGroupResponse {
 
 // Reads and mutates the server-admin room layout.
 service AdminRoomLayoutService {
+  // Lists channels with room.manage or role.manage before pagination.
+  // Includes archived channels, private channels and conversations under the same rule as GetRoom. Excludes direct messages.
+  rpc ListRooms(ListRoomsRequest) returns (ListRoomsResponse);
   // Gets management-authorized channel room metadata. Requires role.manage or
   // effective room.manage for the room.
   rpc GetRoom(GetRoomRequest) returns (GetRoomResponse);
@@ -363,4 +367,20 @@ service AdminRoomLayoutService {
   // Moves a sidebar link to another group. Requires room.manage in both source
   // and destination groups.
   rpc MoveSidebarLinkToGroup(MoveSidebarLinkToGroupRequest) returns (MoveSidebarLinkToGroupResponse);
+}
+
+// Request a page of channel rooms without a membership filter.
+message ListRoomsRequest {
+  // Exact stored channel name. Empty lists all channel names.
+  string name = 1 [(buf.validate.field).string.max_len = 256];
+  // Offset page. The default limit is 20 and the maximum is 100.
+  chatto.api.v1.PageRequest page = 2;
+}
+
+// Channel rooms and page metadata for the selected filter.
+message ListRoomsResponse {
+  // Active and archived channel rooms, ordered by stable room ID.
+  repeated chatto.api.v1.Room rooms = 1;
+  // Count and next-page status for manageable rooms matching the name filter.
+  chatto.api.v1.PageInfo page = 2;
 }

@@ -92,3 +92,14 @@ source email claims as trusted verified addresses. General history merging,
 incremental exports, DMs, permissions, and other unsupported data require future
 design. Known omissions must be explicit. Released format versions must have
 stable schemas and semantics, independent of internal storage refactors.
+
+## ConnectRPC transport (2026-12-28)
+
+An owner with the owner role active can submit historical operations through
+`AdminImportService` and mapped uploads through `AssetUploadService`.
+Keep the source actor, operation fingerprints and receipt scope independent
+of transport. The event envelope records the authenticated account in
+`importer_id` for audit, including writes without a receipt. It never grants
+authority. Replaying a receipt does not change the original attribution.
+The Operator socket remains available. A future native CHIEF exporter will
+use ConnectRPC. This change adds no export endpoint.

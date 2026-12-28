@@ -411,7 +411,19 @@ describe('server member detail queries', () => {
     expect(cached?.member?.avatarUrl).toBe('/avatar.webp');
   });
 
+  it('keeps password resets independent of profile editing', async () => {
+    const rendered = renderSection('account');
+    await settle();
+    expect(rendered.container.querySelector('#admin-member-password')).toBeNull();
+    server.permissions.canAdminManageAccounts = false;
+    server.permissions.canAdminManageIdentities = true;
+    await settle();
+    expect(rendered.container.querySelector('#admin-member-password')).not.toBeNull();
+    expect(rendered.container.querySelector('#member-login')).toBeNull();
+  });
+
   it('sets a password and clears the username cooldown through mutations', async () => {
+    server.permissions.canAdminManageIdentities = true;
     api.getMember.mockResolvedValueOnce(
       details(member('alice', { lastLoginChange: new Date().toISOString() }))
     );

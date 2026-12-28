@@ -25,7 +25,7 @@ Related decisions: [ADR-033](../adr/ADR-033-event-sourced-state-with-projections
 ## Subject roots and envelopes
 
 - `evt.>` in `EVT`: `chatto.core.evt.v1.Event`. Wrapper fields: `id`,
-  `created_at`, `actor_id`, optional `import_context`, and the `event` oneof.
+  `created_at`, `actor_id`, optional `import_context`, optional audit-only `importer_id`, and the `event` oneof.
 - `live.evt.>`: JetStream republish of each committed `EVT` fact. Server-side
   feed only.
 - `live.sync.>`: `chatto.core.pubsub.v1.PubSubEvent` on NATS Core, not stored.

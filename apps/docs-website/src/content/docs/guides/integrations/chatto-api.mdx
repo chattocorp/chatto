@@ -47,6 +47,19 @@ without that permission can read role metadata but cannot read the former
 permission summary. Role assignment limits remain available through the role
 assignment APIs.
 
+## Administration and import
+
+Use [Admin Users](/reference/connectrpc-api/admin-users/) for provisioning
+and verified email lookup. Setting a verified email on creation requires
+identity management and fresh authentication in addition to account creation.
+[External identities](/reference/connectrpc-api/admin-external-identities/)
+can change how another person signs in. Verify ownership before linking.
+
+[Admin Imports](/reference/connectrpc-api/admin-imports/) requires an active
+owner role. Use permanent operation keys to resume after a session expires.
+Import uploads must use chunks. Resume with the same account and reactivate
+the owner role if necessary. Only public channels support historical writes.
+
 ## Start With Server Discovery
 
 Call `ServerDiscoveryService.GetServer` first. It returns the server identity,

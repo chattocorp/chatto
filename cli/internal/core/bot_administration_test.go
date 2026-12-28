@@ -53,6 +53,8 @@ func TestBotAdministrativeAccountOperations(t *testing.T) {
 	// rules still prevent bots from obtaining human login methods.
 	otherBot, err := c.CreateBot(ctx, owner.Id, "no-human-login-bot", "Bot")
 	require.NoError(t, err)
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, owner.Id, PermUserManageIdentities))
+	require.NoError(t, c.SetUserPermissionState(ctx, owner.Id, bot.User.Id, scope, PermUserManageIdentities, PermissionStateAllow))
 	err = c.AdminSetUserPasswordAuthorized(botCtx, bot.User.Id, otherBot.User.Id, "password456")
 	require.ErrorIs(t, err, ErrHumanAccountRequired)
 }

@@ -46,6 +46,7 @@ describe('PERMISSION_DEFINITIONS', () => {
       'user.delete-self',
       'user.invite',
       'user.manage-accounts',
+      'user.manage-identities',
       'user.manage-invites',
       'user.manage-permissions'
     ]);

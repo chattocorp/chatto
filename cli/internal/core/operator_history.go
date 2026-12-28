@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"google.golang.org/protobuf/proto"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
@@ -91,6 +92,19 @@ func (c *ChattoCore) importHistoricalRoomChange(ctx context.Context, in Historic
 		if err != nil {
 			return err
 		}
+		if evtstream.Importer(ctx) != "" {
+			msg, err := c.storage.serverEvtStream.GetLastMsgForSubject(ctx, evtstream.RoomAggregate(in.RoomID).Subject(evtstream.EventRoomCreated))
+			if err != nil {
+				return err
+			}
+			var created evtv1.Event
+			if err := proto.Unmarshal(msg.Data, &created); err != nil {
+				return err
+			}
+			if created.GetImportContext() == nil {
+				return ErrPermissionDenied
+			}
+		}
 		if room.Universal {
 			return invalidArgument("historical room changes require a non-universal channel")
 		}
@@ -110,6 +124,9 @@ func (c *ChattoCore) importHistoricalRoomChange(ctx context.Context, in Historic
 			}
 			e.ActorId = in.Value
 			if in.Kind == "joined" {
+				if evtstream.Importer(ctx) != "" && c.roomModel.isRoomBanActive(in.RoomID, in.Value, time.Now()) {
+					return ErrPermissionDenied
+				}
 				e.Event = &evtv1.Event_UserJoinedRoom{UserJoinedRoom: &evtv1.UserJoinedRoomEvent{RoomId: in.RoomID}}
 			} else {
 				e.Event = &evtv1.Event_UserLeftRoom{UserLeftRoom: &evtv1.UserLeftRoomEvent{RoomId: in.RoomID}}

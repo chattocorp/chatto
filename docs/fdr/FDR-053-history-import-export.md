@@ -1,7 +1,7 @@
 # FDR-053: History Import and Export
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-28
+**Last reviewed:** 2026-12-28
 
 ## Overview
 
@@ -89,6 +89,14 @@ of room histories and access policies can expose private history.
 **Tradeoff:** Operators cannot use this as an incremental synchronization tool.
 
 ## Gates
+
+Public imports require the owner role active in privileged mode. Each upload
+belongs to the initiating owner, who must keep the role active. Historical
+room transitions apply only to public, non-universal channels created by
+import. An import can write messages and reactions as existing users, fill
+an empty avatar or create a bot without credentials. It cannot replace an
+existing avatar. The event log records the importing account separately from
+the source actor. A retry preserves the original attribution.
 
 The commands use root-equivalent local operator access. They do not grant
 ordinary users server-wide export privileges. Source structure, references,

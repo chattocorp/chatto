@@ -30,6 +30,7 @@ export interface MemberDetailContext {
   readonly isSelf: boolean;
   readonly isBot: boolean;
   readonly canAdminManageAccounts: boolean;
+  readonly canResetPassword: boolean;
   readonly canViewMemberEmails: boolean;
   /** True when this page may offer account deletion. */
   readonly canDeleteHere: boolean;

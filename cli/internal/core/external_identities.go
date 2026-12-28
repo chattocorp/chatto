@@ -444,6 +444,9 @@ func (c *ChattoCore) DisconnectExternalIdentityAs(ctx context.Context, actorID, 
 		if err := c.userModel.waitForUsers(ctx, events.SubjectPosition(userFilter, userSeq)); err != nil {
 			return struct{}{}, fmt.Errorf("wait for user projection: %w", err)
 		}
+		if err := c.checkIdentityMutation(ctx, actorID, userID); err != nil {
+			return struct{}{}, stopRetry(err)
+		}
 		// checkExternalIdentityDisconnect reads the identity list and the
 		// password of this user only.
 		if err := c.userModel.waitForUserAuthSubjectsCurrent(ctx, "external identity unlink",

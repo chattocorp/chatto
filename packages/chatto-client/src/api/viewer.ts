@@ -64,6 +64,7 @@ export type ViewerCapabilities = {
   canStartDMs: boolean;
   canAdminViewUsers: boolean;
   canAdminManageAccounts: boolean;
+  canAdminManageIdentities: boolean;
   canAssignRoles: boolean;
   canAdminViewRoles: boolean;
   canAdminManageRoles: boolean;
@@ -142,6 +143,7 @@ const capabilityKeys = {
   dmStart: 'dm.start',
   adminViewUsers: 'admin.view-users',
   adminManageAccounts: 'user.manage-accounts',
+  adminManageIdentities: 'user.manage-identities',
   assignRoles: 'role.assign',
   adminViewRoles: 'role.view',
   adminManageRoles: 'role.manage',
@@ -243,6 +245,9 @@ export function viewerAuthorizationFromAPI(
     canStartDMs: can(capabilityKeys.dmStart),
     canAdminViewUsers: can(capabilityKeys.adminViewUsers),
     canAdminManageAccounts: can(capabilityKeys.adminManageAccounts),
+    // Older servers authorize password resets through account management.
+    canAdminManageIdentities:
+      grants[capabilityKeys.adminManageIdentities] ?? can(capabilityKeys.adminManageAccounts),
     canAssignRoles: can(capabilityKeys.assignRoles),
     canAdminViewRoles: can(capabilityKeys.adminViewRoles),
     canAdminManageRoles: can(capabilityKeys.adminManageRoles),

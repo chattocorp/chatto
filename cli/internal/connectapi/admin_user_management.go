@@ -56,6 +56,19 @@ func (s *adminUserManagementService) GetMember(ctx context.Context, req *connect
 		if userID == "" {
 			return nil, invalidArgument("user_id is required")
 		}
+	case *adminv1.GetMemberRequest_VerifiedEmail:
+		ok, err := s.api.core.CanAdminUsersView(ctx, caller.UserID)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			return nil, core.ErrPermissionDenied
+		}
+		user, err := s.api.core.GetUserByVerifiedEmail(ctx, strings.TrimSpace(target.VerifiedEmail))
+		if err != nil {
+			return nil, err
+		}
+		userID = user.GetId()
 	case *adminv1.GetMemberRequest_Login:
 		login := strings.TrimSpace(target.Login)
 		if login == "" {
@@ -67,7 +80,7 @@ func (s *adminUserManagementService) GetMember(ctx context.Context, req *connect
 		}
 		userID = user.GetId()
 	default:
-		return nil, invalidArgument("provide exactly one of user_id or login")
+		return nil, invalidArgument("provide user_id, login or verified_email")
 	}
 	details, err := s.api.core.GetAdminMemberDetails(ctx, caller.UserID, userID)
 	if err != nil {
@@ -182,7 +195,7 @@ func (s *adminUserManagementService) ChangeUserPassword(ctx context.Context, req
 	if caller.UserID == req.Msg.GetUserId() {
 		return nil, core.ErrPermissionDenied
 	}
-	canManage, err := s.api.core.CanManageUserAccounts(ctx, caller.UserID)
+	canManage, err := s.api.core.CanManageUserIdentities(ctx, caller.UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -367,4 +380,65 @@ func corePermissionsToStrings(perms []core.Permission) []string {
 		out = append(out, string(perm))
 	}
 	return out
+}
+
+func (s *adminUserManagementService) CreateUser(ctx context.Context, req *connect.Request[adminv1.CreateUserRequest]) (*connect.Response[adminv1.CreateUserResponse], error) {
+	caller, err := requireCaller(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req.Msg.GetVerifiedEmail() != "" {
+		if err := s.api.requireIdentityChange(ctx, caller, ""); err != nil {
+			return nil, err
+		}
+	}
+	created, err := s.api.core.AdminCreateUserAs(ctx, caller.UserID, core.AdminCreateUserRequest{
+		Login:         req.Msg.GetLogin(),
+		DisplayName:   req.Msg.GetDisplayName(),
+		Password:      req.Msg.GetPassword(),
+		VerifiedEmail: req.Msg.GetVerifiedEmail(),
+		RoleNames:     req.Msg.GetRoleNames(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	member, err := s.adminMemberAfterMutationForUser(ctx, caller.UserID, created.User)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&adminv1.CreateUserResponse{Member: member}), nil
+}
+
+func (s *adminUserManagementService) AddVerifiedEmail(ctx context.Context, req *connect.Request[adminv1.AddVerifiedEmailRequest]) (*connect.Response[adminv1.AddVerifiedEmailResponse], error) {
+	caller, err := requireCaller(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.api.requireIdentityChange(ctx, caller, req.Msg.GetUserId()); err != nil {
+		return nil, err
+	}
+	updated, err := s.api.core.AdminAddUserVerifiedEmailAs(ctx, caller.UserID, req.Msg.GetUserId(), req.Msg.GetEmail())
+	if err != nil {
+		return nil, err
+	}
+	member, err := s.adminMemberAfterMutationForUser(ctx, caller.UserID, updated.User)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&adminv1.AddVerifiedEmailResponse{Member: member}), nil
+}
+
+func (s *adminUserManagementService) GetLoginPolicy(ctx context.Context, _ *connect.Request[adminv1.GetLoginPolicyRequest]) (*connect.Response[adminv1.GetLoginPolicyResponse], error) {
+	caller, err := requireCaller(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ok, err := s.api.core.CanManageUserAccounts(ctx, caller.UserID)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, core.ErrPermissionDenied
+	}
+	return connect.NewResponse(&adminv1.GetLoginPolicyResponse{MaxLoginLength: uint32(s.api.core.LoginLengthLimit())}), nil
 }

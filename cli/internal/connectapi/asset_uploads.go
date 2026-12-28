@@ -25,7 +25,7 @@ func (s *assetUploadService) CreateUpload(ctx context.Context, req *connect.Requ
 	if !s.api.config.Video.Enabled && strings.HasPrefix(contentType, "video/") {
 		return nil, invalidArgument("video uploads are disabled on this server")
 	}
-	upload, err := s.api.core.AssetUploads().CreateUpload(ctx, core.AssetUploadCreateInput{
+	input := core.AssetUploadCreateInput{
 		ActorID:     caller.UserID,
 		RoomID:      req.Msg.GetRoomId(),
 		Filename:    req.Msg.GetFilename(),
@@ -33,7 +33,14 @@ func (s *assetUploadService) CreateUpload(ctx context.Context, req *connect.Requ
 		Size:        req.Msg.GetSize(),
 		SHA256:      req.Msg.GetSha256(),
 		AllowDirect: req.Msg.GetAllowDirectUpload(),
-	})
+	}
+	if mapped := req.Msg.GetImportContext(); mapped != nil {
+		input.Operator = true
+		input.InitiatorID = caller.UserID
+		input.ActorID = mapped.GetAuthorId()
+		input.Historical = mapped.GetHistorical()
+	}
+	upload, err := s.api.core.AssetUploads().CreateUpload(ctx, input)
 	if err != nil {
 		return nil, err
 	}
@@ -98,9 +105,13 @@ func (s *assetUploadService) CompleteUpload(ctx context.Context, req *connect.Re
 	if err != nil {
 		return nil, err
 	}
+	viewer := caller.UserID
+	if upload.Operator {
+		viewer = ""
+	}
 	return connect.NewResponse(&apiv1.CompleteUploadResponse{
 		Upload: apiAssetUpload(upload),
-		Asset:  apiAsset(ctx, s.api, attachment, caller.UserID, assetThumbnailOptions(nil)),
+		Asset:  apiAsset(ctx, s.api, attachment, viewer, assetThumbnailOptions(nil)),
 	}), nil
 }
 
