@@ -111,7 +111,7 @@ export function createCodeLanguageDetectionPlugin(
         for (const [pos, { node, preview }] of detectionKey.getState(state) ?? []) {
           if (!preview) continue;
           decorations.push(
-            Decoration.node(pos, pos + node.nodeSize, { 'data-language': preview.language })
+            Decoration.node(pos, pos + node.nodeSize, { 'data-preview-language': preview.language })
           );
           for (const span of preview.spans)
             decorations.push(

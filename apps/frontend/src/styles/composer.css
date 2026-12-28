@@ -19,6 +19,10 @@
     pointer-events: none;
   }
 
+  & .ProseMirror pre[data-preview-language]::before {
+    content: attr(data-preview-language);
+  }
+
   & .ProseMirror pre code {
     @apply block min-w-0;
     font-size: inherit;

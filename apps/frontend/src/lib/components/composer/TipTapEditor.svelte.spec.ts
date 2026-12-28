@@ -42,12 +42,17 @@ describe('Composer artifact controls', () => {
     const draft = '```\n<svg/>\n```\n\nend';
     api!.setContent(draft);
     await vi.waitFor(() =>
-      expect(container.querySelector('pre[data-language="svg"] .hljs-tag')).toBeTruthy()
+      expect(container.querySelector('pre[data-preview-language="svg"] .hljs-tag')).toBeTruthy()
     );
     expect(onUpdate).not.toHaveBeenCalled();
     api!.focus('end');
     api!.insertText('!');
     expect(onUpdate).toHaveBeenLastCalledWith(draft + '!');
+    api!.focus('start');
+    api!.insertText('xyz');
+    const block = container.querySelector('pre')!;
+    expect(block.dataset.previewLanguage).toBeUndefined();
+    expect(block.dataset.language).toBe('text');
   });
 
   it.each([
