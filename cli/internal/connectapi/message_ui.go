@@ -23,8 +23,7 @@ func uiPublication(p core.UIPublication) *api.MessageUIPublication {
 func effectiveView(v core.UIView) *api.MessageUI {
 	result := &api.MessageUI{EventId: v.EventID}
 	if v.ID != "" {
-		result.ViewId = new(v.ID)
-		result.Document = &api.GenUIDocument{Json: v.Document}
+		result.View = &api.MessageUIView{Id: v.ID, Document: &api.GenUIDocument{Json: v.Document}}
 	}
 	return result
 }
@@ -38,7 +37,7 @@ func (s *messageService) GetMessageUI(ctx context.Context, req *connect.Request[
 	if err != nil {
 		return nil, err
 	}
-	return connect.NewResponse(&api.GetMessageUIResponse{View: effectiveView(v)}), nil
+	return connect.NewResponse(&api.GetMessageUIResponse{Ui: effectiveView(v)}), nil
 }
 
 func (s *messageService) BatchGetMessageUIs(ctx context.Context, req *connect.Request[api.BatchGetMessageUIsRequest]) (*connect.Response[api.BatchGetMessageUIsResponse], error) {
@@ -52,7 +51,7 @@ func (s *messageService) BatchGetMessageUIs(ctx context.Context, req *connect.Re
 		return nil, err
 	}
 	for _, v := range views {
-		result.Views = append(result.Views, effectiveView(v))
+		result.Uis = append(result.Uis, effectiveView(v))
 	}
 	return connect.NewResponse(result), nil
 }

@@ -364,7 +364,7 @@ func (s *MyEventsModel) prepareUIChange(ctx context.Context, d *pubSubDelivery) 
 	}
 	// A first publication can race the original post on another replica.
 	// Only catch up on a cache miss, never for ordinary view refreshes.
-	if change.GetAttached() {
+	if change.GetPresenceChanged() {
 		if _, ok := s.core.roomModel.timelineEntry(change.MessageEventId); !ok {
 			if err := s.core.roomModel.waitForContentCurrent(ctx); err != nil {
 				return false
@@ -381,7 +381,7 @@ func (s *MyEventsModel) prepareUIChange(ctx context.Context, d *pubSubDelivery) 
 		return false
 	}
 	d.kind = kind
-	if change.Attached != nil && !change.GetAttached() {
+	if change.GetPresenceChanged() {
 		return d.roomID != ""
 	}
 	return timelineEntryMessageAuthorID(entry) == d.event.ActorId && s.core.requireUIPublisher(ctx, d.event.ActorId, kind, change.RoomId) == nil

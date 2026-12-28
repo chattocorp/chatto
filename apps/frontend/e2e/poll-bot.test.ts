@@ -106,12 +106,12 @@ test('Poll Bot keeps results personal across votes, reconnect and restart', asyn
       await reload;
       await expect(question.first()).toHaveValue('Lunch?');
       await expect(question.last()).toHaveValue('Private second poll');
-      const otherView = await connectPost<{ view: { document: { json: string } } }>(
+      const otherView = await connectPost<{ ui: { view: { document: { json: string } } } }>(
         bob,
         'chatto.api.v1.MessageService/GetMessageUI',
         { roomId, eventId }
       );
-      expect(JSON.parse(otherView.view.document.json).root.type).toBe('text');
+      expect(JSON.parse(otherView.ui.view.document.json).root.type).toBe('text');
       await button(page, 'Cancel').last().click();
       await expect(question).toHaveCount(1);
       await expect(question).toHaveValue('Lunch?');
@@ -140,12 +140,12 @@ test('Poll Bot keeps results personal across votes, reconnect and restart', asyn
       expect(message.body ?? '').toBe('');
       const document = async () =>
         (
-          await connectPost<{ view: { document: { json: string } } }>(
+          await connectPost<{ ui: { view: { document: { json: string } } } }>(
             bob,
             'chatto.api.v1.MessageService/GetMessageUI',
             { roomId, eventId }
           )
-        ).view.document.json;
+        ).ui.view.document.json;
       const shared = await document();
       expect(shared).not.toContain('meter');
       // Reproduce a lost Create response: the accepted poll is stored and

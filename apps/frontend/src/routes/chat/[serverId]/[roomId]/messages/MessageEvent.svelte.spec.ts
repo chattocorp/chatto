@@ -1433,19 +1433,21 @@ it('renders a UI-only echo and reloads the original on reconnect with the real c
   let revision = 'first';
   const messages = mockService(MessageService);
   messages.batchGetMessageUIs.mockImplementation(({ eventIds }) => ({
-    views: eventIds.map((eventId) => ({
+    uis: eventIds.map((eventId) => ({
       eventId,
-      viewId: revision,
-      document: {
-        json: JSON.stringify(
-          ui.document(
-            ui.form(
-              'poll',
-              ui.row(ui.input('question', 'Question', { value: revision })),
-              ui.button(revision, { id: 'vote' })
+      view: {
+        id: revision,
+        document: {
+          json: JSON.stringify(
+            ui.document(
+              ui.form(
+                'poll',
+                ui.row(ui.input('question', 'Question', { value: revision })),
+                ui.button(revision, { id: 'vote' })
+              )
             )
           )
-        )
+        }
       }
     }))
   }));

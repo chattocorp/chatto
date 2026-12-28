@@ -87,7 +87,7 @@ Result of GetMessageUI.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `view` | [`MessageUI`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUI) | Only the caller’s effective view. |
+| `ui` | [`MessageUI`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUI) | Only the caller’s effective view. |
 
 
 <a id="chatto-api-v1-MessageService-BatchGetMessageUIs"></a>
@@ -120,7 +120,7 @@ Result of BatchGetMessageUIs.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `views` | repeated [`MessageUI`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUI) | Request order, keyed by original ID. Match echoes through echo_of_event_id. Requesting both an original and its echo returns two entries. |
+| `uis` | repeated [`MessageUI`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUI) | Request order, keyed by original ID. Match echoes through echo_of_event_id. Requesting both an original and its echo returns two entries. |
 
 
 <a id="chatto-api-v1-MessageService-GetMessageUIPublication"></a>
@@ -342,7 +342,7 @@ Result of creating a message.
 | Field | Type | Description |
 | --- | --- | --- |
 | `message` | [`Message`](/reference/connectrpc-api/types/#chatto-api-v1-Message) | Renderable message created by the request. |
-| `ui_publication` | [`MessageUIPublication`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUIPublication) | Present for a UI post. Unavailable means the message exists but the author must recover publication. Retrying never restores the old view. |
+| `ui_publication` | [`MessageUIPublication`](/reference/connectrpc-api/types/#chatto-api-v1-MessageUIPublication) | Present for a UI post on a supporting server. If unavailable, the message exists. A missing revision can mean a failed initial write, later removal or a failed metadata read. Call GetMessageUIPublication before recovery. Never reattach blindly on retry. Retrying the post does not restore UI. |
 
 
 <a id="chatto-api-v1-MessageService-UpdateMessage"></a>

@@ -7,7 +7,7 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3 } from "@bufbuild/protobuf";
 import { RoomFormat, RoomKind } from "../../api/v1/rooms_pb.js";
 import { RoomThreadingMode } from "../../api/v1/common_pb.js";
-import { GenUIDocument, MessageUIFieldValue } from "../../api/v1/message_ui_pb.js";
+import { MessageUIFieldValue, MessageUIView } from "../../api/v1/message_ui_pb.js";
 import { PresenceStatus } from "../../api/v1/presence_pb.js";
 
 /**
@@ -1318,9 +1318,9 @@ export class MessageUIInteractionRequestedEvent extends Message<MessageUIInterac
   /**
    * Reader's effective view at submission.
    *
-   * @generated from field: string view_id = 4;
+   * @generated from field: chatto.api.v1.MessageUIView view = 4;
    */
-  viewId = "";
+  view?: MessageUIView;
 
   /**
    * Enabled action in the accepted document.
@@ -1337,16 +1337,9 @@ export class MessageUIInteractionRequestedEvent extends Message<MessageUIInterac
   dataJson?: string;
 
   /**
-   * Complete document visible to the reader when the server accepted the action.
-   *
-   * @generated from field: chatto.api.v1.GenUIDocument document = 7;
-   */
-  document?: GenUIDocument;
-
-  /**
    * Present only for an explicit submission. Treat values as private user input.
    *
-   * @generated from field: chatto.realtime.v1.MessageUIFormSubmission submission = 8;
+   * @generated from field: chatto.realtime.v1.MessageUIFormSubmission submission = 7;
    */
   submission?: MessageUIFormSubmission;
 
@@ -1361,11 +1354,10 @@ export class MessageUIInteractionRequestedEvent extends Message<MessageUIInterac
     { no: 1, name: "interaction_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "message_event_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 4, name: "view_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "view", kind: "message", T: MessageUIView },
     { no: 5, name: "action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 6, name: "data_json", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
-    { no: 7, name: "document", kind: "message", T: GenUIDocument },
-    { no: 8, name: "submission", kind: "message", T: MessageUIFormSubmission },
+    { no: 7, name: "submission", kind: "message", T: MessageUIFormSubmission },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessageUIInteractionRequestedEvent {
@@ -1455,11 +1447,12 @@ export class MessageUIChangedEvent extends Message<MessageUIChangedEvent> {
   messageEventId = "";
 
   /**
-   * Room-wide presence change. Absent for updates within an existing snapshot.
+   * If true, also refresh Message.has_ui. The UI may have been attached or
+   * removed. Notices can arrive out of order. Always read the current state.
    *
-   * @generated from field: optional bool attached = 3;
+   * @generated from field: bool presence_changed = 3;
    */
-  attached?: boolean;
+  presenceChanged = false;
 
   constructor(data?: PartialMessage<MessageUIChangedEvent>) {
     super();
@@ -1471,7 +1464,7 @@ export class MessageUIChangedEvent extends Message<MessageUIChangedEvent> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "message_event_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 3, name: "attached", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
+    { no: 3, name: "presence_changed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessageUIChangedEvent {

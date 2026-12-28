@@ -94,7 +94,9 @@ audience and revision outside the document.
    create the initial snapshot. A retry returns the canonical identity
    and current availability. It never writes the first document again.
    A crash between commits leaves an ordinary message, possibly empty.
-   Report this partial outcome so the bot can recover the same instance.
+   A failed publication read also returns unavailable without a revision.
+   Check current publication metadata before recovery. A retry after removal
+   must not restore the original UI.
 3. Replace or clear one or more audiences in a single update. Poll Bot can
    update all voters together. Read the current snapshot from
    the leader. Require the producer's expected revision and use KV
@@ -145,6 +147,10 @@ conditional write commits, the writer sends content-free `live.sync`
 invalidations (ADR-012 and ADR-091). Notify only each affected reader
 of a personal update. Presence changes reach all authorized readers, even
 when the first document is personal. A shared change can invalidate all authorized readers.
+The `presence_changed` flag asks clients to refresh the message as well as
+the view. Writers on different replicas can send notices out of order.
+Read current state before treating UI as removed. Keep each view ID and
+its document together in the API, interaction event and stored shared view.
 If the writer crashes before sending, displays can remain stale until the
 next notice, reload, reconnect or rejected click. Revalidate at dispatch
 even if no notice arrived. Refresh timeline presence and mounted

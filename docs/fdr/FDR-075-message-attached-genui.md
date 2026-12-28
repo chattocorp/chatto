@@ -23,7 +23,11 @@ decides who can vote and what results each person can see.
   terms and descriptions. Show the current and maximum values for
   measurements and task progress. For a task with no known total,
   indicate activity without reporting a percentage.
-- Refresh visible messages and mounted views on reconnect, including new UI. Keep controls visible during ordinary
+- Refresh visible messages and mounted views on reconnect, including new UI.
+  Confirm removal with a fresh read. A delayed notice must not hide a new
+  attachment or delete a live poll. Discard local edits on a possible change
+  of attachment to avoid sharing them with a different form.
+  Keep controls visible during ordinary
   refreshes. Clear private content on access loss, deletion or a session change.
   Keep keyboard focus on a surviving action. If it disappears, focus the
   updated group unless the reader has moved elsewhere.

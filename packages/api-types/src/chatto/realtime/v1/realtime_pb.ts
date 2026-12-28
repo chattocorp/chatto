@@ -873,7 +873,7 @@ export class RealtimeEvent extends Message<RealtimeEvent> {
     case: "messageUiChanged";
   } | {
     /**
-     * @generated from field: chatto.realtime.v1.MessageUIInteractionRequestedEvent message_ui_interaction_requested = 83;
+     * @generated from field: chatto.realtime.v1.MessageUIInteractionRequestedEvent message_ui_interaction_requested = 82;
      */
     value: MessageUIInteractionRequestedEvent;
     case: "messageUiInteractionRequested";
@@ -952,7 +952,7 @@ export class RealtimeEvent extends Message<RealtimeEvent> {
     { no: 79, name: "custom_emoji_deleted", kind: "message", T: CustomEmojiDeletedEvent, oneof: "event" },
     { no: 80, name: "room_default_changed", kind: "message", T: RoomDefaultChangedEvent, oneof: "event" },
     { no: 81, name: "message_ui_changed", kind: "message", T: MessageUIChangedEvent, oneof: "event" },
-    { no: 83, name: "message_ui_interaction_requested", kind: "message", T: MessageUIInteractionRequestedEvent, oneof: "event" },
+    { no: 82, name: "message_ui_interaction_requested", kind: "message", T: MessageUIInteractionRequestedEvent, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RealtimeEvent {

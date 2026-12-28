@@ -85,7 +85,10 @@ this value for the `ui` field.
 
 Keep the original retry key. An older server can ignore the field and omit
 `uiPublication`. An unavailable publication means the message committed but
-the view needs recovery. Do not send a second message.
+the server could not confirm an available view. A missing revision can mean
+a failed first write, a later removal or a failed metadata read. Check
+`GetMessageUIPublication` before recovery. Do not send a second message
+or automatically reattach a missing view after retrying a post.
 
 Use `SetMessageUI` without `expectedRevision` to attach UI to your own
 message or to rebuild a missing snapshot. Message age does not restrict

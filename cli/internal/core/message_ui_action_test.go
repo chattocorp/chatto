@@ -85,7 +85,7 @@ func checkUIFanout(t *testing.T, document string, submission *api.MessageUISubmi
 		click := event.GetMessageUiInteractionRequested()
 		require.Equal(t, actor, event.ActorId)
 		require.Equal(t, interaction, click.InteractionId)
-		require.Equal(t, document, click.Document.Json)
+		require.Equal(t, document, click.View.Document.Json)
 		if submission != nil {
 			require.Equal(t, "poll", click.Submission.FormId)
 			require.Equal(t, "notes", click.Submission.Fields[0].Name)
@@ -95,7 +95,7 @@ func checkUIFanout(t *testing.T, document string, submission *api.MessageUISubmi
 		}
 		require.Equal(t, `{"option": "pizza", "n":1.0}`, click.GetDataJson())
 		require.Equal(t, id, click.MessageEventId)
-		require.Equal(t, view.ID, click.ViewId)
+		require.Equal(t, view.ID, click.View.Id)
 		require.Equal(t, input.ActionID, click.ActionId)
 	}
 	if submission != nil {

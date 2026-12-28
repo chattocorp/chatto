@@ -36,11 +36,18 @@ async function run(store: Store) {
     store.remove(messageId);
   }
   server.onEvent(({ event }) => {
-    if (
-      event.case === 'messageRetracted' ||
-      (event.case === 'messageUiChanged' && event.value.attached === false)
-    )
-      forget(event.value.messageEventId);
+    if (event.case === 'messageRetracted') return forget(event.value.messageEventId);
+    if (event.case !== 'messageUiChanged' || !event.value.presenceChanged) return;
+    const { roomId, messageEventId: messageId } = event.value;
+    if (!store.setup(messageId, roomId) && !store.read(messageId, roomId)) return;
+    // A delayed removal notice can arrive after reattachment.
+    void server
+      .messageUI({ roomId, messageId })
+      .getPublication()
+      .then((current) => {
+        if (!current) forget(messageId);
+      })
+      .catch(warn);
   });
 
   async function sync(target: { roomId: string; messageId: string } | GenUIInteraction) {
@@ -155,16 +162,11 @@ async function run(store: Store) {
           const result = await ctx.reply('', { ui: preparing });
           const messageId = result.ids[0]!;
           store.start(roomId, messageId, id, ctx.message.authorId);
-          if (result.publication?.status === 'unavailable' && !result.publication.revision) {
-            try {
-              await server
-                .messageUI({ roomId, messageId })
-                .setShared(preparing, { expectedRevision: null });
-            } catch (error) {
-              // The first save may have committed. Let sync read its revision.
-              if (!isConnectCode(error, Code.Aborted)) throw error;
-            }
-          }
+          await finishInitialPublication(
+            result.publication,
+            server.messageUI({ roomId, messageId }),
+            [{ document: preparing }]
+          );
           await sync({ roomId, messageId });
           return;
         }
@@ -184,7 +186,7 @@ async function run(store: Store) {
           (await finishInitialPublication(
             result.publication,
             server.messageUI({ roomId, messageId }),
-            poll
+            allViews(poll)
           ))
         )
           store.setDirty(messageId, false);

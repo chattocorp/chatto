@@ -160,7 +160,9 @@ Use `server.messageUI({ roomId, messageId })` for an existing message.
   For a computed update, call `getPublication()` **before** computing the
   views and pass its revision. On a conflict, read again and recompute.
   The client never retries a write automatically.
-- A missing attachment returns `undefined` from `getPublication()`.
+- If a post reports `unavailable`, check `getPublication()` first. The first
+  write or a later metadata read can fail. A retry can also follow removal.
+  A missing attachment returns `undefined` from `getPublication()`.
   For `unavailable`, reconstruct **all** views from your application state
   in one update with `expectedRevision: publication.revision ?? null`.
   Null requires an absent snapshot. A missing snapshot can also mean deliberate removal. Do not recreate it automatically.

@@ -190,12 +190,12 @@ func TestMessageUINoticesAndDeletion(t *testing.T) {
 					switch count {
 					case 0:
 						require.Equal(t, id, n.MessageEventId)
-						require.True(t, n.GetAttached())
+						require.True(t, n.GetPresenceChanged())
 					case 1:
 						require.Equal(t, marker.Event.Id, n.MessageEventId)
 					case 2:
 						require.Equal(t, id, n.MessageEventId)
-						require.Nil(t, n.Attached)
+						require.False(t, n.PresenceChanged)
 					}
 					count++
 				}
@@ -352,7 +352,7 @@ func TestMessageUIModeratorRemoval(t *testing.T) {
 	require.NoError(t, c.DeleteMessageUI(ctx, mod, f.room, id))
 	nextEvent(t, f.streams[1], func(e EventEnvelope) bool {
 		notice := e.PubSubEvent().GetMessageUiChanged()
-		return notice != nil && notice.MessageEventId == id && notice.Attached != nil && !notice.GetAttached()
+		return e.PubSubEvent().GetActorId() == mod && notice != nil && notice.MessageEventId == id && notice.GetPresenceChanged()
 	})
 	_, err = c.MessageUIPublication(ctx, f.author, f.room, id)
 	require.ErrorIs(t, err, ErrMessageNotFound)

@@ -828,7 +828,7 @@ describe('message UI requests', () => {
       const { requests: api } = requests((router) =>
         router.service(MessageService, {
           getMessageUI() {
-            return { view: json ? { viewId: 'view', document: { json } } : {} };
+            return { ui: json ? { view: { id: 'view', document: { json } } } : {} };
           }
         })
       );
@@ -855,7 +855,7 @@ describe('message UI requests', () => {
     const { requests: api } = requests((router) =>
       router.service(MessageService, {
         getMessageUI() {
-          return { view: { viewId: 'view', document: { json: JSON.stringify(doc) } } };
+          return { ui: { view: { id: 'view', document: { json: JSON.stringify(doc) } } } };
         },
         submitMessageUIAction(req) {
           sent(req.toJson());

@@ -2434,7 +2434,7 @@ export class ServerStateStore {
     // Only application listeners consume private clicks. Never cache their documents.
     if (payload.case === 'messageUiInteractionRequested') return;
     if (payload.case === 'messageUiChanged') {
-      if (payload.value.attached !== undefined)
+      if (payload.value.presenceChanged)
         this.#timelines.reconcile(payload.value.roomId, payload.value.messageEventId);
       return;
     }

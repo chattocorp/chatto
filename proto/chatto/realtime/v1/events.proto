@@ -259,15 +259,13 @@ message MessageUIInteractionRequestedEvent {
   // Original message ID even when activated through an echo.
   string message_event_id = 3;
   // Reader's effective view at submission.
-  string view_id = 4;
+  chatto.api.v1.MessageUIView view = 4;
   // Enabled action in the accepted document.
   string action_id = 5;
   // Original JSON value. Absent when the button has no data.
   optional string data_json = 6;
-  // Complete document visible to the reader when the server accepted the action.
-  chatto.api.v1.GenUIDocument document = 7;
   // Present only for an explicit submission. Treat values as private user input.
-  MessageUIFormSubmission submission = 8;
+  MessageUIFormSubmission submission = 7;
 }
 
 // Validated fields from the authenticated actor, separate from application data.
@@ -284,8 +282,9 @@ message MessageUIChangedEvent {
   string room_id = 1;
   // Original message ID, including for echoes.
   string message_event_id = 2;
-  // Room-wide presence change. Absent for updates within an existing snapshot.
-  optional bool attached = 3;
+  // If true, also refresh Message.has_ui. The UI may have been attached or
+  // removed. Notices can arrive out of order. Always read the current state.
+  bool presence_changed = 3;
 }
 
 // MessagePostedEvent reports a new room message.

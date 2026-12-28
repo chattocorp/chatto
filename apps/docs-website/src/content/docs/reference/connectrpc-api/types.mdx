@@ -451,7 +451,7 @@ requests.
 | `pinned` | `bool` | True when this message's canonical message is currently pinned in its channel room. Always false for direct-message rooms. |
 | `viewer_state` | [`MessageViewerState`](#chatto-api-v1-MessageViewerState) | State resolved for the current viewer. Available even before a durable thread exists. Absent when viewer state has not been resolved. |
 | `content_version` | `string` | Opaque version of the visible content. Required to report this version. |
-| `has_ui` | `bool` | Fetch the viewer's current document separately when true. |
+| `has_ui` | `bool` | An attachment exists, even if all views are cleared or only other readers have a view. Fetch the caller's effective view separately. |
 
 <a id="chatto-api-v1-MessageAssetUrl"></a>
 
@@ -1422,13 +1422,14 @@ A complete GenUI v1 document. No partial rendering or patches.
 
 ### MessageUI
 
-Current effective view. An empty view means use the fallback text.
+UI for an attached message. A missing view does not distinguish between
+no applicable document, lost author access and unreadable content.
+Show the fallback text or an unavailable status.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `event_id` | `string` | Canonical original message ID, including for an echo. |
-| `view_id` | `optional string` | Present only with a document. Opaque, scoped to this effective view. |
-| `document` | [`GenUIDocument`](#chatto-api-v1-GenUIDocument) | The complete effective document. Absent when only fallback text is available. |
+| `view` | [`MessageUIView`](#chatto-api-v1-MessageUIView) | Present only when the caller can display the document. |
 
 <a id="chatto-api-v1-MessageUIChange"></a>
 
@@ -1462,7 +1463,7 @@ Author-only metadata. No document, target list or viewer identities.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `revision` | `optional string` | Opaque precondition for replacement. Absent when no stored record exists. |
+| `revision` | `optional string` | Opaque precondition for replacement. Absent if the record is missing or the server could not read its metadata. |
 | `state` | [`MessageUIPublicationState`](#chatto-api-v1-MessageUIPublicationState) | Availability of the retained snapshot, independent of the action handler. |
 
 <a id="chatto-api-v1-MessageUISubmission"></a>
@@ -1474,6 +1475,17 @@ Complete input for the selected form. The server resolves the form from the butt
 | Field | Type | Description |
 | --- | --- | --- |
 | `fields` | repeated [`MessageUIFieldValue`](#chatto-api-v1-MessageUIFieldValue) | Include each enabled field once. Names and values together allow 32768 UTF-8 bytes. |
+
+<a id="chatto-api-v1-MessageUIView"></a>
+
+### MessageUIView
+
+One complete document and its opaque identity. They always travel together.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Identifies this effective view for action submission. |
+| `document` | [`GenUIDocument`](#chatto-api-v1-GenUIDocument) | The complete document for this view. |
 
 <a id="chatto-api-v1-MessageAttachmentDescriptionInput"></a>
 

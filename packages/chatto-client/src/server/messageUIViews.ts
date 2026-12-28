@@ -93,19 +93,18 @@ export class MessageUIViews {
     server.onEvent(({ event }) => {
       if (event.case !== 'messageUiChanged' && event.case !== 'messageRetracted') return;
       const id = key({ roomId: event.value.roomId, messageId: event.value.messageEventId });
-      if (event.case === 'messageRetracted' || event.value.attached === false)
-        this.#drafts.delete(id);
       const item = this.#mounted.get(id);
-      if (!item) return;
       if (event.case === 'messageRetracted') {
+        this.#drafts.delete(id);
+        if (!item) return;
         this.#mounted.delete(id);
         this.#discard(item);
-      } else if (event.value.attached === false) {
-        // Invalidate pending reads, but keep the subscription for reattachment.
-        item.version++;
-        this.#queue.delete(item);
-        item.state.set({ status: 'removed' });
-      } else this.#load(item);
+        return;
+      }
+      // A replacement attachment may reuse the same form and field names.
+      // Invalidate drafts across that boundary, even for an unmounted form.
+      if (item) this.#load(item, event.value.presenceChanged);
+      if (event.value.presenceChanged) this.#drafts.delete(id);
     });
   }
   handle({ roomId, messageId }: MessageUITarget): LiveMessageUIHandle {
@@ -251,13 +250,13 @@ export class MessageUIViews {
   async #batch(roomId: string, items: Entry[]) {
     const versions = items.map((item) => item.version);
     try {
-      const { views } = await this.#server
+      const { uis } = await this.#server
         .service(MessageService)
         .batchGetMessageUIs(
           { roomId, eventIds: items.map((item) => item.messageId) },
           { timeoutMs: 10000 }
         );
-      const byId = new Map(views.map((v) => [v.eventId, v]));
+      const byId = new Map(uis.map((v) => [v.eventId, v]));
       items.forEach((item, i) => {
         if (item.version === versions[i])
           this.#receive(item, effectiveView(byId.get(item.messageId)));

@@ -226,8 +226,8 @@ func (c *ChattoCore) submitMessageUIAction(ctx context.Context, actor string, in
 	id := c.runtimeTokenHash(scope, string(identity))
 	action := &rt.MessageUIInteractionRequestedEvent{
 		InteractionId: id, RoomId: in.RoomID, MessageEventId: view.EventID,
-		ViewId: view.ID, ActionId: in.ActionID, DataJson: data, Submission: submission,
-		Document: &api.GenUIDocument{Json: view.Document},
+		ActionId: in.ActionID, DataJson: data, Submission: submission,
+		View: &api.MessageUIView{Id: view.ID, Document: &api.GenUIDocument{Json: view.Document}},
 	}
 	event := newPubSubEvent(actor, &pub.PubSubEvent{Event: &pub.PubSubEvent_MessageUiInteractionRequested{MessageUiInteractionRequested: action}})
 	if err = publish(ctx, author, event); err != nil {

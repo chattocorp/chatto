@@ -7,16 +7,21 @@ option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/ru
 // The outer envelope protects the entire snapshot under the author's key.
 // Each private document has a second envelope under its viewer's key.
 message MessageUIEnvelope {
-  int32 epoch = 1;
+  int32 content_key_epoch = 1;
   bytes nonce = 2;
   bytes ciphertext = 3;
 }
 
 // No viewer ID or document is present outside the encrypted snapshot.
 message MessageUISnapshot {
-  string shared_id = 1;
-  string shared_json = 2;
-  map<string, PersonalMessageUI> viewers = 3;
+  SharedMessageUI shared = 1;
+  map<string, PersonalMessageUI> viewers = 2;
+}
+
+// The shared document and its identity are replaced or cleared together.
+message SharedMessageUI {
+  string view_id = 1;
+  string json = 2;
 }
 
 message PersonalMessageUI {

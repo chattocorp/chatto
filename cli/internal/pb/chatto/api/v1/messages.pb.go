@@ -231,8 +231,10 @@ type CreateMessageResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Renderable message created by the request.
 	Message *Message `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
-	// Present for a UI post. Unavailable means the message exists but the
-	// author must recover publication. Retrying never restores the old view.
+	// Present for a UI post on a supporting server. If unavailable, the message
+	// exists. A missing revision can mean a failed initial write, later removal
+	// or a failed metadata read. Call GetMessageUIPublication before recovery.
+	// Never reattach blindly on retry. Retrying the post does not restore UI.
 	UiPublication *MessageUIPublication `protobuf:"bytes,4,opt,name=ui_publication,json=uiPublication,proto3" json:"ui_publication,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

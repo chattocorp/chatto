@@ -204,8 +204,10 @@ export class CreateMessageResponse extends Message<CreateMessageResponse> {
   message?: Message$1;
 
   /**
-   * Present for a UI post. Unavailable means the message exists but the
-   * author must recover publication. Retrying never restores the old view.
+   * Present for a UI post on a supporting server. If unavailable, the message
+   * exists. A missing revision can mean a failed initial write, later removal
+   * or a failed metadata read. Call GetMessageUIPublication before recovery.
+   * Never reattach blindly on retry. Retrying the post does not restore UI.
    *
    * @generated from field: chatto.api.v1.MessageUIPublication ui_publication = 4;
    */

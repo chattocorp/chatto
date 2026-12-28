@@ -858,7 +858,8 @@ type Message struct {
 	ViewerState *MessageViewerState `protobuf:"bytes,23,opt,name=viewer_state,json=viewerState,proto3" json:"viewer_state,omitempty"`
 	// Opaque version of the visible content. Required to report this version.
 	ContentVersion string `protobuf:"bytes,24,opt,name=content_version,json=contentVersion,proto3" json:"content_version,omitempty"`
-	// Fetch the viewer's current document separately when true.
+	// An attachment exists, even if all views are cleared or only other readers
+	// have a view. Fetch the caller's effective view separately.
 	HasUi         bool `protobuf:"varint,25,opt,name=has_ui,json=hasUi,proto3" json:"has_ui,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

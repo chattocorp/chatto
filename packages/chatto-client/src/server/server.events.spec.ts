@@ -592,9 +592,8 @@ describe('GenUI', () => {
           roomId: 'room',
           messageEventId: 'reply',
           interactionId: 'click',
-          viewId: 'view',
+          view: { id: 'view', document: { json } },
           actionId: 'vote',
-          document: { json },
           dataJson
         }
       }
@@ -738,12 +737,16 @@ describe('GenUI', () => {
     handle.edit(form, field, 'Private');
     expect(values.at(-1)).toBe('Private');
     if (!mounted) stop();
-    for (const attached of [false, true]) {
+    for (let i = 0; i < 2; i++) {
       emit(
         new RealtimeEvent({
           event: {
             case: 'messageUiChanged',
-            value: { roomId: target.roomId, messageEventId: target.messageId, attached }
+            value: {
+              roomId: target.roomId,
+              messageEventId: target.messageId,
+              presenceChanged: true
+            }
           }
         })
       );
@@ -843,7 +846,9 @@ describe('GenUI', () => {
           ids,
           answer(viewId) {
             const body = new BatchGetMessageUIsResponse({
-              views: viewId ? [{ eventId: 'reply', viewId, document: { json: document() } }] : []
+              uis: viewId
+                ? [{ eventId: 'reply', view: { id: viewId, document: { json: document() } } }]
+                : []
             });
             resolve(
               new Response(new Uint8Array(body.toBinary()), {
@@ -896,21 +901,23 @@ describe('GenUI', () => {
       new RealtimeEvent({
         event: {
           case: 'messageUiChanged',
-          value: { roomId: 'room', messageEventId: 'reply', attached: false }
-        }
-      })
-    );
-    expect(states.at(-1)).toEqual({ status: 'removed' });
-    emit(
-      new RealtimeEvent({
-        event: {
-          case: 'messageUiChanged',
-          value: { roomId: 'room', messageEventId: 'reply', attached: true }
+          value: { roomId: 'room', messageEventId: 'reply', presenceChanged: true }
         }
       })
     );
     await vi.waitFor(() => expect(calls[3]?.ids).toEqual(['reply']));
-    calls[3]!.answer('reattached');
+    calls[3]!.answer();
+    await vi.waitFor(() => expect(states.at(-1)).toEqual({ status: 'removed' }));
+    emit(
+      new RealtimeEvent({
+        event: {
+          case: 'messageUiChanged',
+          value: { roomId: 'room', messageEventId: 'reply', presenceChanged: true }
+        }
+      })
+    );
+    await vi.waitFor(() => expect(calls[4]?.ids).toEqual(['reply']));
+    calls[4]!.answer('reattached');
     await vi.waitFor(() => expect(states.at(-1)).toMatchObject({ view: { id: 'reattached' } }));
     stop();
     stop();

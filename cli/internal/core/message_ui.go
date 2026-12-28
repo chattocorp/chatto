@@ -181,7 +181,7 @@ func (c *ChattoCore) readUI(ctx context.Context, user, room, id string) (UIView,
 	if r.snapshot == nil {
 		return fallback, nil
 	}
-	v := UIView{entry.EventID, r.snapshot.SharedId, r.snapshot.SharedJson}
+	v := UIView{entry.EventID, r.snapshot.Shared.GetViewId(), r.snapshot.Shared.GetJson()}
 	if personal, ok := r.snapshot.Viewers[user]; ok {
 		v.ID = personal.GetViewId()
 		if personal.GetDocument() != nil {
@@ -301,7 +301,7 @@ func (c *ChattoCore) DeleteMessageUI(ctx context.Context, user, room, id string)
 		if err = c.messageUI.wait(ctx, revision); err != nil {
 			return err
 		}
-		c.notifyUI(ctx, user, kind, room, entry.EventID, nil, new(false))
+		c.notifyUI(ctx, user, kind, room, entry.EventID, nil, true)
 		return nil
 	}
 	return events.ErrConflict
@@ -342,10 +342,9 @@ func (r *uiRecord) apply(ctx context.Context, c *ChattoCore, entry *TimelineEntr
 	// Apply shared first so the outcome is independent of request order.
 	for _, ch := range changes {
 		if ch.Viewer == "" {
-			s.SharedJson = ch.Document
-			s.SharedId = ""
+			s.Shared = nil
 			if !ch.Clear {
-				s.SharedId = NewEventID()
+				s.Shared = &state.SharedMessageUI{ViewId: NewEventID(), Json: ch.Document}
 			}
 			for user, v := range s.Viewers {
 				if v.Document == nil {
@@ -369,7 +368,7 @@ func (r *uiRecord) apply(ctx context.Context, c *ChattoCore, entry *TimelineEntr
 			continue
 		}
 		if ch.Clear {
-			if s.Viewers[ch.Viewer] != nil && s.SharedId != "" {
+			if s.Viewers[ch.Viewer] != nil && s.Shared != nil {
 				s.Viewers[ch.Viewer] = &state.PersonalMessageUI{ViewId: NewEventID()}
 			} else {
 				delete(s.Viewers, ch.Viewer)
@@ -448,22 +447,20 @@ func (c *ChattoCore) setMessageUI(ctx context.Context, user, room, id, expected 
 		_, _ = c.storage.runtimeStateKV.DeleteAt(ctx, r.key, r.sequence)
 		return empty, ErrMessageNotFound
 	}
-	var presence *bool
 	if first {
 		if err = c.messageUI.wait(ctx, r.sequence); err != nil {
 			return empty, err
 		}
-		presence = new(true)
 	}
-	c.notifyUI(ctx, user, kind, room, entry.EventID, changes, presence)
+	c.notifyUI(ctx, user, kind, room, entry.EventID, changes, first)
 	return UIPublication{Revision: r.revision, Available: true}, nil
 }
 
-func (c *ChattoCore) notifyUI(ctx context.Context, user string, kind RoomKind, room, id string, changes []UIChange, presence *bool) {
+func (c *ChattoCore) notifyUI(ctx context.Context, user string, kind RoomKind, room, id string, changes []UIChange, presenceChanged bool) {
 	notice := func() *pub.PubSubEvent {
-		return newPubSubEvent(user, &pub.PubSubEvent{Event: &pub.PubSubEvent_MessageUiChanged{MessageUiChanged: &rt.MessageUIChangedEvent{RoomId: room, MessageEventId: id, Attached: presence}}})
+		return newPubSubEvent(user, &pub.PubSubEvent{Event: &pub.PubSubEvent_MessageUiChanged{MessageUiChanged: &rt.MessageUIChangedEvent{RoomId: room, MessageEventId: id, PresenceChanged: presenceChanged}}})
 	}
-	if presence != nil || slices.ContainsFunc(changes, func(ch UIChange) bool { return ch.Viewer == "" }) {
+	if presenceChanged || slices.ContainsFunc(changes, func(ch UIChange) bool { return ch.Viewer == "" }) {
 		if err := c.publishRoomPubSubEvent(ctx, kind, room, notice()); err != nil {
 			c.logger.Warn("message UI notification failed")
 		}

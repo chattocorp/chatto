@@ -28,7 +28,7 @@ func TestMessageUIOnlyPost(t *testing.T) {
 	require.Empty(t, retry.Msg.Message.GetBody())
 	view, err := env.messages.GetMessageUI(ctx, connect.NewRequest(&api.GetMessageUIRequest{RoomId: room, EventId: post.Msg.Message.Id}))
 	require.NoError(t, err)
-	require.Equal(t, doc.Json, view.Msg.View.Document.Json)
+	require.Equal(t, doc.Json, view.Msg.Ui.View.Document.Json)
 }
 
 func TestMessageUIService(t *testing.T) {
@@ -49,11 +49,11 @@ func TestMessageUIService(t *testing.T) {
 	require.Equal(t, connect.CodeUnauthenticated, errorCode(err))
 	view, err := env.messages.GetMessageUI(ctx, read)
 	require.NoError(t, err)
-	require.Equal(t, doc.Json, view.Msg.View.Document.Json)
+	require.Equal(t, doc.Json, view.Msg.Ui.View.Document.Json)
 	batch, err := env.messages.BatchGetMessageUIs(ctx, connect.NewRequest(&api.BatchGetMessageUIsRequest{RoomId: room, EventIds: []string{"absent", id}}))
 	require.NoError(t, err)
-	require.Len(t, batch.Msg.Views, 1)
-	require.Equal(t, view.Msg.View.GetViewId(), batch.Msg.Views[0].GetViewId())
+	require.Len(t, batch.Msg.Uis, 1)
+	require.Equal(t, view.Msg.Ui.View.GetId(), batch.Msg.Uis[0].View.GetId())
 	clear := &api.MessageUIChange{Audience: &api.MessageUIChange_Shared{Shared: &emptypb.Empty{}}, Operation: &api.MessageUIChange_Clear{Clear: &emptypb.Empty{}}}
 	update := &api.SetMessageUIRequest{RoomId: room, EventId: id, ExpectedRevision: post.Msg.UiPublication.Revision, Changes: []*api.MessageUIChange{clear, clear}}
 	_, err = env.messages.SetMessageUI(ctx, connect.NewRequest(update))
@@ -84,7 +84,7 @@ func TestMessageUIActionSubmissionWithoutListener(t *testing.T) {
 	id := post.Msg.Message.Id
 	view, err := env.messages.GetMessageUI(ctx, connect.NewRequest(&api.GetMessageUIRequest{RoomId: room, EventId: id}))
 	require.NoError(t, err)
-	submit := connect.NewRequest(&api.SubmitMessageUIActionRequest{RoomId: room, EventId: id, ActionId: "a", ViewId: view.Msg.View.GetViewId()})
+	submit := connect.NewRequest(&api.SubmitMessageUIActionRequest{RoomId: room, EventId: id, ActionId: "a", ViewId: view.Msg.Ui.View.GetId()})
 	_, err = env.messages.SubmitMessageUIAction(env.ctx, submit)
 	require.Equal(t, connect.CodeUnauthenticated, errorCode(err))
 	_, err = env.messages.SubmitMessageUIAction(ctx, submit)
@@ -98,7 +98,7 @@ func TestMessageUIActionSubmissionWithoutListener(t *testing.T) {
 	require.Equal(t, connect.CodeFailedPrecondition, errorCode(err))
 	_, err = env.messages.DeleteMessageUI(ctx, connect.NewRequest(&api.DeleteMessageUIRequest{RoomId: room, EventId: id}))
 	require.NoError(t, err)
-	submit.Msg.ViewId = view.Msg.View.GetViewId()
+	submit.Msg.ViewId = view.Msg.Ui.View.GetId()
 	_, err = env.messages.SubmitMessageUIAction(ctx, submit)
 	require.Equal(t, connect.CodeNotFound, errorCode(err))
 	require.Equal(t, connect.CodeUnavailable, errorCode(core.ErrUIActionDelivery))

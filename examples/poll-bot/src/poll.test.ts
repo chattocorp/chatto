@@ -116,6 +116,9 @@ test('repair a failed first publish only against the missing snapshot', async ()
   const ok = await finishInitialPublication(
     { status: 'unavailable' },
     {
+      async getPublication() {
+        return undefined;
+      },
       async update(changes, options) {
         writes++;
         assert.equal(options?.expectedRevision, null);
@@ -123,8 +126,24 @@ test('repair a failed first publish only against the missing snapshot', async ()
         return { status: 'available', revision: 'new' };
       }
     },
-    poll
+    allViews(poll)
   );
   assert.equal(ok, true);
   assert.equal(writes, 1);
+});
+
+test('a failed metadata read does not overwrite a successful first save', async () => {
+  const ok = await finishInitialPublication(
+    { status: 'unavailable' },
+    {
+      async getPublication() {
+        return { status: 'available', revision: 'saved' };
+      },
+      async update() {
+        throw new Error('unexpected write');
+      }
+    },
+    allViews(lunch())
+  );
+  assert.equal(ok, true);
 });

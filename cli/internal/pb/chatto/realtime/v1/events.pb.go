@@ -1475,15 +1475,13 @@ type MessageUIInteractionRequestedEvent struct {
 	// Original message ID even when activated through an echo.
 	MessageEventId string `protobuf:"bytes,3,opt,name=message_event_id,json=messageEventId,proto3" json:"message_event_id,omitempty"`
 	// Reader's effective view at submission.
-	ViewId string `protobuf:"bytes,4,opt,name=view_id,json=viewId,proto3" json:"view_id,omitempty"`
+	View *v1.MessageUIView `protobuf:"bytes,4,opt,name=view,proto3" json:"view,omitempty"`
 	// Enabled action in the accepted document.
 	ActionId string `protobuf:"bytes,5,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
 	// Original JSON value. Absent when the button has no data.
 	DataJson *string `protobuf:"bytes,6,opt,name=data_json,json=dataJson,proto3,oneof" json:"data_json,omitempty"`
-	// Complete document visible to the reader when the server accepted the action.
-	Document *v1.GenUIDocument `protobuf:"bytes,7,opt,name=document,proto3" json:"document,omitempty"`
 	// Present only for an explicit submission. Treat values as private user input.
-	Submission    *MessageUIFormSubmission `protobuf:"bytes,8,opt,name=submission,proto3" json:"submission,omitempty"`
+	Submission    *MessageUIFormSubmission `protobuf:"bytes,7,opt,name=submission,proto3" json:"submission,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1539,11 +1537,11 @@ func (x *MessageUIInteractionRequestedEvent) GetMessageEventId() string {
 	return ""
 }
 
-func (x *MessageUIInteractionRequestedEvent) GetViewId() string {
+func (x *MessageUIInteractionRequestedEvent) GetView() *v1.MessageUIView {
 	if x != nil {
-		return x.ViewId
+		return x.View
 	}
-	return ""
+	return nil
 }
 
 func (x *MessageUIInteractionRequestedEvent) GetActionId() string {
@@ -1558,13 +1556,6 @@ func (x *MessageUIInteractionRequestedEvent) GetDataJson() string {
 		return *x.DataJson
 	}
 	return ""
-}
-
-func (x *MessageUIInteractionRequestedEvent) GetDocument() *v1.GenUIDocument {
-	if x != nil {
-		return x.Document
-	}
-	return nil
 }
 
 func (x *MessageUIInteractionRequestedEvent) GetSubmission() *MessageUIFormSubmission {
@@ -1636,10 +1627,11 @@ type MessageUIChangedEvent struct {
 	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	// Original message ID, including for echoes.
 	MessageEventId string `protobuf:"bytes,2,opt,name=message_event_id,json=messageEventId,proto3" json:"message_event_id,omitempty"`
-	// Room-wide presence change. Absent for updates within an existing snapshot.
-	Attached      *bool `protobuf:"varint,3,opt,name=attached,proto3,oneof" json:"attached,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// If true, also refresh Message.has_ui. The UI may have been attached or
+	// removed. Notices can arrive out of order. Always read the current state.
+	PresenceChanged bool `protobuf:"varint,3,opt,name=presence_changed,json=presenceChanged,proto3" json:"presence_changed,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *MessageUIChangedEvent) Reset() {
@@ -1686,9 +1678,9 @@ func (x *MessageUIChangedEvent) GetMessageEventId() string {
 	return ""
 }
 
-func (x *MessageUIChangedEvent) GetAttached() bool {
-	if x != nil && x.Attached != nil {
-		return *x.Attached
+func (x *MessageUIChangedEvent) GetPresenceChanged() bool {
+	if x != nil {
+		return x.PresenceChanged
 	}
 	return false
 }
@@ -4053,28 +4045,26 @@ const file_chatto_realtime_v1_events_proto_rawDesc = "" +
 	"\acall_id\x18\x02 \x01(\tR\x06callId\"G\n" +
 	"\x13VoiceCallEndedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x17\n" +
-	"\acall_id\x18\x02 \x01(\tR\x06callId\"\xfb\x02\n" +
+	"\acall_id\x18\x02 \x01(\tR\x06callId\"\xda\x02\n" +
 	"\"MessageUIInteractionRequestedEvent\x12%\n" +
 	"\x0einteraction_id\x18\x01 \x01(\tR\rinteractionId\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12(\n" +
-	"\x10message_event_id\x18\x03 \x01(\tR\x0emessageEventId\x12\x17\n" +
-	"\aview_id\x18\x04 \x01(\tR\x06viewId\x12\x1b\n" +
+	"\x10message_event_id\x18\x03 \x01(\tR\x0emessageEventId\x120\n" +
+	"\x04view\x18\x04 \x01(\v2\x1c.chatto.api.v1.MessageUIViewR\x04view\x12\x1b\n" +
 	"\taction_id\x18\x05 \x01(\tR\bactionId\x12 \n" +
-	"\tdata_json\x18\x06 \x01(\tH\x00R\bdataJson\x88\x01\x01\x128\n" +
-	"\bdocument\x18\a \x01(\v2\x1c.chatto.api.v1.GenUIDocumentR\bdocument\x12K\n" +
+	"\tdata_json\x18\x06 \x01(\tH\x00R\bdataJson\x88\x01\x01\x12K\n" +
 	"\n" +
-	"submission\x18\b \x01(\v2+.chatto.realtime.v1.MessageUIFormSubmissionR\n" +
+	"submission\x18\a \x01(\v2+.chatto.realtime.v1.MessageUIFormSubmissionR\n" +
 	"submissionB\f\n" +
 	"\n" +
 	"_data_json\"n\n" +
 	"\x17MessageUIFormSubmission\x12\x17\n" +
 	"\aform_id\x18\x01 \x01(\tR\x06formId\x12:\n" +
-	"\x06fields\x18\x02 \x03(\v2\".chatto.api.v1.MessageUIFieldValueR\x06fields\"\x88\x01\n" +
+	"\x06fields\x18\x02 \x03(\v2\".chatto.api.v1.MessageUIFieldValueR\x06fields\"\x85\x01\n" +
 	"\x15MessageUIChangedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12(\n" +
-	"\x10message_event_id\x18\x02 \x01(\tR\x0emessageEventId\x12\x1f\n" +
-	"\battached\x18\x03 \x01(\bH\x00R\battached\x88\x01\x01B\v\n" +
-	"\t_attached\"\xb9\x03\n" +
+	"\x10message_event_id\x18\x02 \x01(\tR\x0emessageEventId\x12)\n" +
+	"\x10presence_changed\x18\x03 \x01(\bR\x0fpresenceChanged\"\xb9\x03\n" +
 	"\x12MessagePostedEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x1e\n" +
 	"\vin_reply_to\x18\x02 \x01(\tR\tinReplyTo\x12/\n" +
@@ -4289,7 +4279,7 @@ var file_chatto_realtime_v1_events_proto_goTypes = []any{
 	(v1.RoomKind)(0),                                   // 69: chatto.api.v1.RoomKind
 	(v1.RoomThreadingMode)(0),                          // 70: chatto.api.v1.RoomThreadingMode
 	(v1.RoomFormat)(0),                                 // 71: chatto.api.v1.RoomFormat
-	(*v1.GenUIDocument)(nil),                           // 72: chatto.api.v1.GenUIDocument
+	(*v1.MessageUIView)(nil),                           // 72: chatto.api.v1.MessageUIView
 	(*v1.MessageUIFieldValue)(nil),                     // 73: chatto.api.v1.MessageUIFieldValue
 	(v1.PresenceStatus)(0),                             // 74: chatto.api.v1.PresenceStatus
 }
@@ -4299,7 +4289,7 @@ var file_chatto_realtime_v1_events_proto_depIdxs = []int32{
 	71, // 2: chatto.realtime.v1.RoomCreatedEvent.format:type_name -> chatto.api.v1.RoomFormat
 	71, // 3: chatto.realtime.v1.RoomFormatChangedEvent.format:type_name -> chatto.api.v1.RoomFormat
 	70, // 4: chatto.realtime.v1.RoomThreadingModeChangedEvent.threading_mode:type_name -> chatto.api.v1.RoomThreadingMode
-	72, // 5: chatto.realtime.v1.MessageUIInteractionRequestedEvent.document:type_name -> chatto.api.v1.GenUIDocument
+	72, // 5: chatto.realtime.v1.MessageUIInteractionRequestedEvent.view:type_name -> chatto.api.v1.MessageUIView
 	27, // 6: chatto.realtime.v1.MessageUIInteractionRequestedEvent.submission:type_name -> chatto.realtime.v1.MessageUIFormSubmission
 	73, // 7: chatto.realtime.v1.MessageUIFormSubmission.fields:type_name -> chatto.api.v1.MessageUIFieldValue
 	34, // 8: chatto.realtime.v1.MessagePostedEvent.mentions:type_name -> chatto.realtime.v1.MessageMention
@@ -4324,7 +4314,6 @@ func file_chatto_realtime_v1_events_proto_init() {
 	}
 	file_chatto_realtime_v1_events_proto_msgTypes[16].OneofWrappers = []any{}
 	file_chatto_realtime_v1_events_proto_msgTypes[25].OneofWrappers = []any{}
-	file_chatto_realtime_v1_events_proto_msgTypes[27].OneofWrappers = []any{}
 	file_chatto_realtime_v1_events_proto_msgTypes[28].OneofWrappers = []any{}
 	file_chatto_realtime_v1_events_proto_msgTypes[33].OneofWrappers = []any{
 		(*MessageMention_Direct)(nil),

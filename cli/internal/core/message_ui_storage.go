@@ -39,17 +39,17 @@ func (r *uiRecord) seal(ctx context.Context, c *ChattoCore, user, view string, p
 	if err != nil {
 		return nil, err
 	}
-	return &state.MessageUIEnvelope{Epoch: key.epoch, Nonce: sealed.Nonce, Ciphertext: sealed.Ciphertext}, nil
+	return &state.MessageUIEnvelope{ContentKeyEpoch: key.epoch, Nonce: sealed.Nonce, Ciphertext: sealed.Ciphertext}, nil
 }
 
 func (r *uiRecord) open(ctx context.Context, c *ChattoCore, user, view string, box *state.MessageUIEnvelope) ([]byte, error) {
-	if box.GetEpoch() <= 0 {
+	if box.GetContentKeyEpoch() <= 0 {
 		return nil, encryption.ErrKeyNotFound
 	}
 	if err := c.userModel.waitForContentKeysCurrent(ctx, user); err != nil {
 		return nil, err
 	}
-	event, ok, err := c.userModel.contentKeyAtEpoch(user, evtv1.UserDEKPurpose_USER_DEK_PURPOSE_MESSAGE_BODY, box.Epoch)
+	event, ok, err := c.userModel.contentKeyAtEpoch(user, evtv1.UserDEKPurpose_USER_DEK_PURPOSE_MESSAGE_BODY, box.ContentKeyEpoch)
 	if err != nil {
 		return nil, err
 	}

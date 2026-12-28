@@ -850,7 +850,8 @@ export class Message extends Message$1<Message> {
   contentVersion = "";
 
   /**
-   * Fetch the viewer's current document separately when true.
+   * An attachment exists, even if all views are cleared or only other readers
+   * have a view. Fetch the caller's effective view separately.
    *
    * @generated from field: bool has_ui = 25;
    */

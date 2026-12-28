@@ -91,11 +91,11 @@ export function publication(p?: MessageUIPublication): MessageUIPublicationStatu
 
 export function effectiveView(v?: MessageUI): MessageUIState {
   if (!v) return { status: 'removed' };
-  if (!v.viewId || !v.document) return { status: 'unavailable' };
-  const decoded = validateGenUI(v.document.json);
+  if (!v.view?.id || !v.view.document) return { status: 'unavailable' };
+  const decoded = validateGenUI(v.view.document.json);
   if (!decoded.ok)
     return { status: decoded.error === 'unsupported_version' ? 'unsupported' : 'unavailable' };
-  return { status: 'available', view: { id: v.viewId, document: decoded.document } };
+  return { status: 'available', view: { id: v.view.id, document: decoded.document } };
 }
 
 export function readFailure(error: unknown): MessageUIState {
@@ -111,13 +111,13 @@ export function readFailure(error: unknown): MessageUIState {
 export function interactionFromEvent(event: RealtimeEvent): GenUIInteraction | undefined {
   if (event.event.case !== 'messageUiInteractionRequested') return;
   const e = event.event.value;
-  const result = validateGenUI(e.document?.json);
+  const result = validateGenUI(e.view?.document?.json);
   if (
     !result.ok ||
     !event.actorId ||
     !event.createdAt ||
     !e.interactionId ||
-    !e.viewId ||
+    !e.view?.id ||
     !e.roomId ||
     !e.messageEventId ||
     !e.actionId
@@ -155,7 +155,7 @@ export function interactionFromEvent(event: RealtimeEvent): GenUIInteraction | u
     createdAt: event.createdAt.toDate().toISOString(),
     roomId: e.roomId,
     messageId: e.messageEventId,
-    view: { id: e.viewId, document: result.document },
+    view: { id: e.view.id, document: result.document },
     action
   };
 }
@@ -185,12 +185,12 @@ export class MessageUIHandle {
   async get({ signal }: RequestOptions = {}): Promise<MessageUIState> {
     this.#check(signal);
     try {
-      const { view } = await this.#messages.getMessageUI(this.#target, {
+      const { ui } = await this.#messages.getMessageUI(this.#target, {
         signal,
         timeoutMs: 10000
       });
       this.#check(signal);
-      return effectiveView(view);
+      return effectiveView(ui);
     } catch (error) {
       this.#check(signal);
       return readFailure(error);

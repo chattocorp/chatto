@@ -24,12 +24,12 @@ const (
 // The outer envelope protects the entire snapshot under the author's key.
 // Each private document has a second envelope under its viewer's key.
 type MessageUIEnvelope struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Epoch         int32                  `protobuf:"varint,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
-	Nonce         []byte                 `protobuf:"bytes,2,opt,name=nonce,proto3" json:"nonce,omitempty"`
-	Ciphertext    []byte                 `protobuf:"bytes,3,opt,name=ciphertext,proto3" json:"ciphertext,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ContentKeyEpoch int32                  `protobuf:"varint,1,opt,name=content_key_epoch,json=contentKeyEpoch,proto3" json:"content_key_epoch,omitempty"`
+	Nonce           []byte                 `protobuf:"bytes,2,opt,name=nonce,proto3" json:"nonce,omitempty"`
+	Ciphertext      []byte                 `protobuf:"bytes,3,opt,name=ciphertext,proto3" json:"ciphertext,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *MessageUIEnvelope) Reset() {
@@ -62,9 +62,9 @@ func (*MessageUIEnvelope) Descriptor() ([]byte, []int) {
 	return file_chatto_core_runtime_state_v1_message_ui_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *MessageUIEnvelope) GetEpoch() int32 {
+func (x *MessageUIEnvelope) GetContentKeyEpoch() int32 {
 	if x != nil {
-		return x.Epoch
+		return x.ContentKeyEpoch
 	}
 	return 0
 }
@@ -86,9 +86,8 @@ func (x *MessageUIEnvelope) GetCiphertext() []byte {
 // No viewer ID or document is present outside the encrypted snapshot.
 type MessageUISnapshot struct {
 	state         protoimpl.MessageState        `protogen:"open.v1"`
-	SharedId      string                        `protobuf:"bytes,1,opt,name=shared_id,json=sharedId,proto3" json:"shared_id,omitempty"`
-	SharedJson    string                        `protobuf:"bytes,2,opt,name=shared_json,json=sharedJson,proto3" json:"shared_json,omitempty"`
-	Viewers       map[string]*PersonalMessageUI `protobuf:"bytes,3,rep,name=viewers,proto3" json:"viewers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Shared        *SharedMessageUI              `protobuf:"bytes,1,opt,name=shared,proto3" json:"shared,omitempty"`
+	Viewers       map[string]*PersonalMessageUI `protobuf:"bytes,2,rep,name=viewers,proto3" json:"viewers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -123,18 +122,11 @@ func (*MessageUISnapshot) Descriptor() ([]byte, []int) {
 	return file_chatto_core_runtime_state_v1_message_ui_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *MessageUISnapshot) GetSharedId() string {
+func (x *MessageUISnapshot) GetShared() *SharedMessageUI {
 	if x != nil {
-		return x.SharedId
+		return x.Shared
 	}
-	return ""
-}
-
-func (x *MessageUISnapshot) GetSharedJson() string {
-	if x != nil {
-		return x.SharedJson
-	}
-	return ""
+	return nil
 }
 
 func (x *MessageUISnapshot) GetViewers() map[string]*PersonalMessageUI {
@@ -142,6 +134,59 @@ func (x *MessageUISnapshot) GetViewers() map[string]*PersonalMessageUI {
 		return x.Viewers
 	}
 	return nil
+}
+
+// The shared document and its identity are replaced or cleared together.
+type SharedMessageUI struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ViewId        string                 `protobuf:"bytes,1,opt,name=view_id,json=viewId,proto3" json:"view_id,omitempty"`
+	Json          string                 `protobuf:"bytes,2,opt,name=json,proto3" json:"json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SharedMessageUI) Reset() {
+	*x = SharedMessageUI{}
+	mi := &file_chatto_core_runtime_state_v1_message_ui_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SharedMessageUI) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SharedMessageUI) ProtoMessage() {}
+
+func (x *SharedMessageUI) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_runtime_state_v1_message_ui_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SharedMessageUI.ProtoReflect.Descriptor instead.
+func (*SharedMessageUI) Descriptor() ([]byte, []int) {
+	return file_chatto_core_runtime_state_v1_message_ui_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *SharedMessageUI) GetViewId() string {
+	if x != nil {
+		return x.ViewId
+	}
+	return ""
+}
+
+func (x *SharedMessageUI) GetJson() string {
+	if x != nil {
+		return x.Json
+	}
+	return ""
 }
 
 type PersonalMessageUI struct {
@@ -155,7 +200,7 @@ type PersonalMessageUI struct {
 
 func (x *PersonalMessageUI) Reset() {
 	*x = PersonalMessageUI{}
-	mi := &file_chatto_core_runtime_state_v1_message_ui_proto_msgTypes[2]
+	mi := &file_chatto_core_runtime_state_v1_message_ui_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -167,7 +212,7 @@ func (x *PersonalMessageUI) String() string {
 func (*PersonalMessageUI) ProtoMessage() {}
 
 func (x *PersonalMessageUI) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_runtime_state_v1_message_ui_proto_msgTypes[2]
+	mi := &file_chatto_core_runtime_state_v1_message_ui_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -180,7 +225,7 @@ func (x *PersonalMessageUI) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PersonalMessageUI.ProtoReflect.Descriptor instead.
 func (*PersonalMessageUI) Descriptor() ([]byte, []int) {
-	return file_chatto_core_runtime_state_v1_message_ui_proto_rawDescGZIP(), []int{2}
+	return file_chatto_core_runtime_state_v1_message_ui_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *PersonalMessageUI) GetViewId() string {
@@ -201,21 +246,22 @@ var File_chatto_core_runtime_state_v1_message_ui_proto protoreflect.FileDescript
 
 const file_chatto_core_runtime_state_v1_message_ui_proto_rawDesc = "" +
 	"\n" +
-	"-chatto/core/runtime_state/v1/message_ui.proto\x12\x1cchatto.core.runtime_state.v1\"_\n" +
-	"\x11MessageUIEnvelope\x12\x14\n" +
-	"\x05epoch\x18\x01 \x01(\x05R\x05epoch\x12\x14\n" +
+	"-chatto/core/runtime_state/v1/message_ui.proto\x12\x1cchatto.core.runtime_state.v1\"u\n" +
+	"\x11MessageUIEnvelope\x12*\n" +
+	"\x11content_key_epoch\x18\x01 \x01(\x05R\x0fcontentKeyEpoch\x12\x14\n" +
 	"\x05nonce\x18\x02 \x01(\fR\x05nonce\x12\x1e\n" +
 	"\n" +
 	"ciphertext\x18\x03 \x01(\fR\n" +
-	"ciphertext\"\x96\x02\n" +
-	"\x11MessageUISnapshot\x12\x1b\n" +
-	"\tshared_id\x18\x01 \x01(\tR\bsharedId\x12\x1f\n" +
-	"\vshared_json\x18\x02 \x01(\tR\n" +
-	"sharedJson\x12V\n" +
-	"\aviewers\x18\x03 \x03(\v2<.chatto.core.runtime_state.v1.MessageUISnapshot.ViewersEntryR\aviewers\x1ak\n" +
+	"ciphertext\"\x9f\x02\n" +
+	"\x11MessageUISnapshot\x12E\n" +
+	"\x06shared\x18\x01 \x01(\v2-.chatto.core.runtime_state.v1.SharedMessageUIR\x06shared\x12V\n" +
+	"\aviewers\x18\x02 \x03(\v2<.chatto.core.runtime_state.v1.MessageUISnapshot.ViewersEntryR\aviewers\x1ak\n" +
 	"\fViewersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12E\n" +
-	"\x05value\x18\x02 \x01(\v2/.chatto.core.runtime_state.v1.PersonalMessageUIR\x05value:\x028\x01\"y\n" +
+	"\x05value\x18\x02 \x01(\v2/.chatto.core.runtime_state.v1.PersonalMessageUIR\x05value:\x028\x01\">\n" +
+	"\x0fSharedMessageUI\x12\x17\n" +
+	"\aview_id\x18\x01 \x01(\tR\x06viewId\x12\x12\n" +
+	"\x04json\x18\x02 \x01(\tR\x04json\"y\n" +
 	"\x11PersonalMessageUI\x12\x17\n" +
 	"\aview_id\x18\x01 \x01(\tR\x06viewId\x12K\n" +
 	"\bdocument\x18\x02 \x01(\v2/.chatto.core.runtime_state.v1.MessageUIEnvelopeR\bdocumentB\x9b\x02\n" +
@@ -233,22 +279,24 @@ func file_chatto_core_runtime_state_v1_message_ui_proto_rawDescGZIP() []byte {
 	return file_chatto_core_runtime_state_v1_message_ui_proto_rawDescData
 }
 
-var file_chatto_core_runtime_state_v1_message_ui_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_chatto_core_runtime_state_v1_message_ui_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_chatto_core_runtime_state_v1_message_ui_proto_goTypes = []any{
 	(*MessageUIEnvelope)(nil), // 0: chatto.core.runtime_state.v1.MessageUIEnvelope
 	(*MessageUISnapshot)(nil), // 1: chatto.core.runtime_state.v1.MessageUISnapshot
-	(*PersonalMessageUI)(nil), // 2: chatto.core.runtime_state.v1.PersonalMessageUI
-	nil,                       // 3: chatto.core.runtime_state.v1.MessageUISnapshot.ViewersEntry
+	(*SharedMessageUI)(nil),   // 2: chatto.core.runtime_state.v1.SharedMessageUI
+	(*PersonalMessageUI)(nil), // 3: chatto.core.runtime_state.v1.PersonalMessageUI
+	nil,                       // 4: chatto.core.runtime_state.v1.MessageUISnapshot.ViewersEntry
 }
 var file_chatto_core_runtime_state_v1_message_ui_proto_depIdxs = []int32{
-	3, // 0: chatto.core.runtime_state.v1.MessageUISnapshot.viewers:type_name -> chatto.core.runtime_state.v1.MessageUISnapshot.ViewersEntry
-	0, // 1: chatto.core.runtime_state.v1.PersonalMessageUI.document:type_name -> chatto.core.runtime_state.v1.MessageUIEnvelope
-	2, // 2: chatto.core.runtime_state.v1.MessageUISnapshot.ViewersEntry.value:type_name -> chatto.core.runtime_state.v1.PersonalMessageUI
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	2, // 0: chatto.core.runtime_state.v1.MessageUISnapshot.shared:type_name -> chatto.core.runtime_state.v1.SharedMessageUI
+	4, // 1: chatto.core.runtime_state.v1.MessageUISnapshot.viewers:type_name -> chatto.core.runtime_state.v1.MessageUISnapshot.ViewersEntry
+	0, // 2: chatto.core.runtime_state.v1.PersonalMessageUI.document:type_name -> chatto.core.runtime_state.v1.MessageUIEnvelope
+	3, // 3: chatto.core.runtime_state.v1.MessageUISnapshot.ViewersEntry.value:type_name -> chatto.core.runtime_state.v1.PersonalMessageUI
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_runtime_state_v1_message_ui_proto_init() }
@@ -262,7 +310,7 @@ func file_chatto_core_runtime_state_v1_message_ui_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_runtime_state_v1_message_ui_proto_rawDesc), len(file_chatto_core_runtime_state_v1_message_ui_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -88,7 +88,7 @@ export class GenUIDocument extends Message<GenUIDocument> {
  */
 export class MessageUIPublication extends Message<MessageUIPublication> {
   /**
-   * Opaque precondition for replacement. Absent when no stored record exists.
+   * Opaque precondition for replacement. Absent if the record is missing or the server could not read its metadata.
    *
    * @generated from field: optional string revision = 1;
    */
@@ -131,7 +131,58 @@ export class MessageUIPublication extends Message<MessageUIPublication> {
 }
 
 /**
- * Current effective view. An empty view means use the fallback text.
+ * One complete document and its opaque identity. They always travel together.
+ *
+ * @generated from message chatto.api.v1.MessageUIView
+ */
+export class MessageUIView extends Message<MessageUIView> {
+  /**
+   * Identifies this effective view for action submission.
+   *
+   * @generated from field: string id = 1;
+   */
+  id = "";
+
+  /**
+   * The complete document for this view.
+   *
+   * @generated from field: chatto.api.v1.GenUIDocument document = 2;
+   */
+  document?: GenUIDocument;
+
+  constructor(data?: PartialMessage<MessageUIView>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.MessageUIView";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "document", kind: "message", T: GenUIDocument },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessageUIView {
+    return new MessageUIView().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MessageUIView {
+    return new MessageUIView().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MessageUIView {
+    return new MessageUIView().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MessageUIView | PlainMessage<MessageUIView> | undefined, b: MessageUIView | PlainMessage<MessageUIView> | undefined): boolean {
+    return proto3.util.equals(MessageUIView, a, b);
+  }
+}
+
+/**
+ * UI for an attached message. A missing view does not distinguish between
+ * no applicable document, lost author access and unreadable content.
+ * Show the fallback text or an unavailable status.
  *
  * @generated from message chatto.api.v1.MessageUI
  */
@@ -144,18 +195,11 @@ export class MessageUI extends Message<MessageUI> {
   eventId = "";
 
   /**
-   * Present only with a document. Opaque, scoped to this effective view.
+   * Present only when the caller can display the document.
    *
-   * @generated from field: optional string view_id = 2;
+   * @generated from field: chatto.api.v1.MessageUIView view = 2;
    */
-  viewId?: string;
-
-  /**
-   * The complete effective document. Absent when only fallback text is available.
-   *
-   * @generated from field: chatto.api.v1.GenUIDocument document = 3;
-   */
-  document?: GenUIDocument;
+  view?: MessageUIView;
 
   constructor(data?: PartialMessage<MessageUI>) {
     super();
@@ -166,8 +210,7 @@ export class MessageUI extends Message<MessageUI> {
   static readonly typeName = "chatto.api.v1.MessageUI";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "event_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "view_id", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
-    { no: 3, name: "document", kind: "message", T: GenUIDocument },
+    { no: 2, name: "view", kind: "message", T: MessageUIView },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessageUI {
@@ -324,9 +367,9 @@ export class GetMessageUIResponse extends Message<GetMessageUIResponse> {
   /**
    * Only the caller’s effective view.
    *
-   * @generated from field: chatto.api.v1.MessageUI view = 1;
+   * @generated from field: chatto.api.v1.MessageUI ui = 1;
    */
-  view?: MessageUI;
+  ui?: MessageUI;
 
   constructor(data?: PartialMessage<GetMessageUIResponse>) {
     super();
@@ -336,7 +379,7 @@ export class GetMessageUIResponse extends Message<GetMessageUIResponse> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "chatto.api.v1.GetMessageUIResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "view", kind: "message", T: MessageUI },
+    { no: 1, name: "ui", kind: "message", T: MessageUI },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMessageUIResponse {
@@ -415,9 +458,9 @@ export class BatchGetMessageUIsResponse extends Message<BatchGetMessageUIsRespon
    * Request order, keyed by original ID. Match echoes through echo_of_event_id.
    * Requesting both an original and its echo returns two entries.
    *
-   * @generated from field: repeated chatto.api.v1.MessageUI views = 1;
+   * @generated from field: repeated chatto.api.v1.MessageUI uis = 1;
    */
-  views: MessageUI[] = [];
+  uis: MessageUI[] = [];
 
   constructor(data?: PartialMessage<BatchGetMessageUIsResponse>) {
     super();
@@ -427,7 +470,7 @@ export class BatchGetMessageUIsResponse extends Message<BatchGetMessageUIsRespon
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "chatto.api.v1.BatchGetMessageUIsResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "views", kind: "message", T: MessageUI, repeated: true },
+    { no: 1, name: "uis", kind: "message", T: MessageUI, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BatchGetMessageUIsResponse {

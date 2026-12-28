@@ -1538,7 +1538,7 @@ type RealtimeEvent_MessageUiChanged struct {
 }
 
 type RealtimeEvent_MessageUiInteractionRequested struct {
-	MessageUiInteractionRequested *MessageUIInteractionRequestedEvent `protobuf:"bytes,83,opt,name=message_ui_interaction_requested,json=messageUiInteractionRequested,proto3,oneof"`
+	MessageUiInteractionRequested *MessageUIInteractionRequestedEvent `protobuf:"bytes,82,opt,name=message_ui_interaction_requested,json=messageUiInteractionRequested,proto3,oneof"`
 }
 
 func (*RealtimeEvent_RoomCreated) isRealtimeEvent_Event() {}
@@ -1888,7 +1888,7 @@ const file_chatto_realtime_v1_realtime_proto_rawDesc = "" +
 	"\x14custom_emoji_deleted\x18O \x01(\v2+.chatto.realtime.v1.CustomEmojiDeletedEventH\x00R\x12customEmojiDeleted\x12_\n" +
 	"\x14room_default_changed\x18P \x01(\v2+.chatto.realtime.v1.RoomDefaultChangedEventH\x00R\x12roomDefaultChanged\x12Y\n" +
 	"\x12message_ui_changed\x18Q \x01(\v2).chatto.realtime.v1.MessageUIChangedEventH\x00R\x10messageUiChanged\x12\x81\x01\n" +
-	" message_ui_interaction_requested\x18S \x01(\v26.chatto.realtime.v1.MessageUIInteractionRequestedEventH\x00R\x1dmessageUiInteractionRequestedB\a\n" +
+	" message_ui_interaction_requested\x18R \x01(\v26.chatto.realtime.v1.MessageUIInteractionRequestedEventH\x00R\x1dmessageUiInteractionRequestedB\a\n" +
 	"\x05eventB\v\n" +
 	"\t_actor_idB\t\n" +
 	"\a_cursorJ\x04\b#\x10.R\x12room_group_createdR\x12room_group_updatedR\x12room_group_deletedR\x13room_added_to_groupR\x17room_removed_from_groupR\x18rooms_in_group_reorderedR\x1bsidebar_link_added_to_groupR\x14sidebar_link_updatedR\x1fsidebar_link_removed_from_groupR\x1fsidebar_group_entries_reorderedR\x15room_groups_reordered\";\n" +

@@ -125,7 +125,7 @@ func (x *GenUIDocument) GetJson() string {
 // Author-only metadata. No document, target list or viewer identities.
 type MessageUIPublication struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Opaque precondition for replacement. Absent when no stored record exists.
+	// Opaque precondition for replacement. Absent if the record is missing or the server could not read its metadata.
 	Revision *string `protobuf:"bytes,1,opt,name=revision,proto3,oneof" json:"revision,omitempty"`
 	// Availability of the retained snapshot, independent of the action handler.
 	State         MessageUIPublicationState `protobuf:"varint,2,opt,name=state,proto3,enum=chatto.api.v1.MessageUIPublicationState" json:"state,omitempty"`
@@ -177,22 +177,77 @@ func (x *MessageUIPublication) GetState() MessageUIPublicationState {
 	return MessageUIPublicationState_MESSAGE_UI_PUBLICATION_STATE_UNSPECIFIED
 }
 
-// Current effective view. An empty view means use the fallback text.
+// One complete document and its opaque identity. They always travel together.
+type MessageUIView struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Identifies this effective view for action submission.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The complete document for this view.
+	Document      *GenUIDocument `protobuf:"bytes,2,opt,name=document,proto3" json:"document,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MessageUIView) Reset() {
+	*x = MessageUIView{}
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MessageUIView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MessageUIView) ProtoMessage() {}
+
+func (x *MessageUIView) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MessageUIView.ProtoReflect.Descriptor instead.
+func (*MessageUIView) Descriptor() ([]byte, []int) {
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *MessageUIView) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *MessageUIView) GetDocument() *GenUIDocument {
+	if x != nil {
+		return x.Document
+	}
+	return nil
+}
+
+// UI for an attached message. A missing view does not distinguish between
+// no applicable document, lost author access and unreadable content.
+// Show the fallback text or an unavailable status.
 type MessageUI struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Canonical original message ID, including for an echo.
 	EventId string `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
-	// Present only with a document. Opaque, scoped to this effective view.
-	ViewId *string `protobuf:"bytes,2,opt,name=view_id,json=viewId,proto3,oneof" json:"view_id,omitempty"`
-	// The complete effective document. Absent when only fallback text is available.
-	Document      *GenUIDocument `protobuf:"bytes,3,opt,name=document,proto3" json:"document,omitempty"`
+	// Present only when the caller can display the document.
+	View          *MessageUIView `protobuf:"bytes,2,opt,name=view,proto3" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MessageUI) Reset() {
 	*x = MessageUI{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[2]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -204,7 +259,7 @@ func (x *MessageUI) String() string {
 func (*MessageUI) ProtoMessage() {}
 
 func (x *MessageUI) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[2]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -217,7 +272,7 @@ func (x *MessageUI) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageUI.ProtoReflect.Descriptor instead.
 func (*MessageUI) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{2}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *MessageUI) GetEventId() string {
@@ -227,16 +282,9 @@ func (x *MessageUI) GetEventId() string {
 	return ""
 }
 
-func (x *MessageUI) GetViewId() string {
-	if x != nil && x.ViewId != nil {
-		return *x.ViewId
-	}
-	return ""
-}
-
-func (x *MessageUI) GetDocument() *GenUIDocument {
+func (x *MessageUI) GetView() *MessageUIView {
 	if x != nil {
-		return x.Document
+		return x.View
 	}
 	return nil
 }
@@ -260,7 +308,7 @@ type MessageUIChange struct {
 
 func (x *MessageUIChange) Reset() {
 	*x = MessageUIChange{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[3]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -272,7 +320,7 @@ func (x *MessageUIChange) String() string {
 func (*MessageUIChange) ProtoMessage() {}
 
 func (x *MessageUIChange) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[3]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -285,7 +333,7 @@ func (x *MessageUIChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageUIChange.ProtoReflect.Descriptor instead.
 func (*MessageUIChange) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{3}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *MessageUIChange) GetAudience() isMessageUIChange_Audience {
@@ -387,7 +435,7 @@ type GetMessageUIRequest struct {
 
 func (x *GetMessageUIRequest) Reset() {
 	*x = GetMessageUIRequest{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[4]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -399,7 +447,7 @@ func (x *GetMessageUIRequest) String() string {
 func (*GetMessageUIRequest) ProtoMessage() {}
 
 func (x *GetMessageUIRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[4]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -412,7 +460,7 @@ func (x *GetMessageUIRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMessageUIRequest.ProtoReflect.Descriptor instead.
 func (*GetMessageUIRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{4}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetMessageUIRequest) GetRoomId() string {
@@ -433,14 +481,14 @@ func (x *GetMessageUIRequest) GetEventId() string {
 type GetMessageUIResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Only the caller’s effective view.
-	View          *MessageUI `protobuf:"bytes,1,opt,name=view,proto3" json:"view,omitempty"`
+	Ui            *MessageUI `protobuf:"bytes,1,opt,name=ui,proto3" json:"ui,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetMessageUIResponse) Reset() {
 	*x = GetMessageUIResponse{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[5]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -452,7 +500,7 @@ func (x *GetMessageUIResponse) String() string {
 func (*GetMessageUIResponse) ProtoMessage() {}
 
 func (x *GetMessageUIResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[5]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -465,12 +513,12 @@ func (x *GetMessageUIResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMessageUIResponse.ProtoReflect.Descriptor instead.
 func (*GetMessageUIResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{5}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *GetMessageUIResponse) GetView() *MessageUI {
+func (x *GetMessageUIResponse) GetUi() *MessageUI {
 	if x != nil {
-		return x.View
+		return x.Ui
 	}
 	return nil
 }
@@ -488,7 +536,7 @@ type BatchGetMessageUIsRequest struct {
 
 func (x *BatchGetMessageUIsRequest) Reset() {
 	*x = BatchGetMessageUIsRequest{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[6]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -500,7 +548,7 @@ func (x *BatchGetMessageUIsRequest) String() string {
 func (*BatchGetMessageUIsRequest) ProtoMessage() {}
 
 func (x *BatchGetMessageUIsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[6]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -513,7 +561,7 @@ func (x *BatchGetMessageUIsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchGetMessageUIsRequest.ProtoReflect.Descriptor instead.
 func (*BatchGetMessageUIsRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{6}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *BatchGetMessageUIsRequest) GetRoomId() string {
@@ -535,14 +583,14 @@ type BatchGetMessageUIsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Request order, keyed by original ID. Match echoes through echo_of_event_id.
 	// Requesting both an original and its echo returns two entries.
-	Views         []*MessageUI `protobuf:"bytes,1,rep,name=views,proto3" json:"views,omitempty"`
+	Uis           []*MessageUI `protobuf:"bytes,1,rep,name=uis,proto3" json:"uis,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *BatchGetMessageUIsResponse) Reset() {
 	*x = BatchGetMessageUIsResponse{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[7]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -554,7 +602,7 @@ func (x *BatchGetMessageUIsResponse) String() string {
 func (*BatchGetMessageUIsResponse) ProtoMessage() {}
 
 func (x *BatchGetMessageUIsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[7]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -567,12 +615,12 @@ func (x *BatchGetMessageUIsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchGetMessageUIsResponse.ProtoReflect.Descriptor instead.
 func (*BatchGetMessageUIsResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{7}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{8}
 }
 
-func (x *BatchGetMessageUIsResponse) GetViews() []*MessageUI {
+func (x *BatchGetMessageUIsResponse) GetUis() []*MessageUI {
 	if x != nil {
-		return x.Views
+		return x.Uis
 	}
 	return nil
 }
@@ -590,7 +638,7 @@ type GetMessageUIPublicationRequest struct {
 
 func (x *GetMessageUIPublicationRequest) Reset() {
 	*x = GetMessageUIPublicationRequest{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[8]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -602,7 +650,7 @@ func (x *GetMessageUIPublicationRequest) String() string {
 func (*GetMessageUIPublicationRequest) ProtoMessage() {}
 
 func (x *GetMessageUIPublicationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[8]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -615,7 +663,7 @@ func (x *GetMessageUIPublicationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMessageUIPublicationRequest.ProtoReflect.Descriptor instead.
 func (*GetMessageUIPublicationRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{8}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetMessageUIPublicationRequest) GetRoomId() string {
@@ -643,7 +691,7 @@ type GetMessageUIPublicationResponse struct {
 
 func (x *GetMessageUIPublicationResponse) Reset() {
 	*x = GetMessageUIPublicationResponse{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[9]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -655,7 +703,7 @@ func (x *GetMessageUIPublicationResponse) String() string {
 func (*GetMessageUIPublicationResponse) ProtoMessage() {}
 
 func (x *GetMessageUIPublicationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[9]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -668,7 +716,7 @@ func (x *GetMessageUIPublicationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMessageUIPublicationResponse.ProtoReflect.Descriptor instead.
 func (*GetMessageUIPublicationResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{9}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetMessageUIPublicationResponse) GetPublication() *MessageUIPublication {
@@ -696,7 +744,7 @@ type SetMessageUIRequest struct {
 
 func (x *SetMessageUIRequest) Reset() {
 	*x = SetMessageUIRequest{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[10]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -708,7 +756,7 @@ func (x *SetMessageUIRequest) String() string {
 func (*SetMessageUIRequest) ProtoMessage() {}
 
 func (x *SetMessageUIRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[10]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -721,7 +769,7 @@ func (x *SetMessageUIRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetMessageUIRequest.ProtoReflect.Descriptor instead.
 func (*SetMessageUIRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{10}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SetMessageUIRequest) GetRoomId() string {
@@ -763,7 +811,7 @@ type SetMessageUIResponse struct {
 
 func (x *SetMessageUIResponse) Reset() {
 	*x = SetMessageUIResponse{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[11]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -775,7 +823,7 @@ func (x *SetMessageUIResponse) String() string {
 func (*SetMessageUIResponse) ProtoMessage() {}
 
 func (x *SetMessageUIResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[11]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -788,7 +836,7 @@ func (x *SetMessageUIResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetMessageUIResponse.ProtoReflect.Descriptor instead.
 func (*SetMessageUIResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{11}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SetMessageUIResponse) GetPublication() *MessageUIPublication {
@@ -811,7 +859,7 @@ type DeleteMessageUIRequest struct {
 
 func (x *DeleteMessageUIRequest) Reset() {
 	*x = DeleteMessageUIRequest{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[12]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -823,7 +871,7 @@ func (x *DeleteMessageUIRequest) String() string {
 func (*DeleteMessageUIRequest) ProtoMessage() {}
 
 func (x *DeleteMessageUIRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[12]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -836,7 +884,7 @@ func (x *DeleteMessageUIRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMessageUIRequest.ProtoReflect.Descriptor instead.
 func (*DeleteMessageUIRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{12}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *DeleteMessageUIRequest) GetRoomId() string {
@@ -862,7 +910,7 @@ type DeleteMessageUIResponse struct {
 
 func (x *DeleteMessageUIResponse) Reset() {
 	*x = DeleteMessageUIResponse{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[13]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -874,7 +922,7 @@ func (x *DeleteMessageUIResponse) String() string {
 func (*DeleteMessageUIResponse) ProtoMessage() {}
 
 func (x *DeleteMessageUIResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[13]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -887,7 +935,7 @@ func (x *DeleteMessageUIResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMessageUIResponse.ProtoReflect.Descriptor instead.
 func (*DeleteMessageUIResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{13}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{14}
 }
 
 // One untrusted plain-text entry. Empty strings are valid for optional fields.
@@ -903,7 +951,7 @@ type MessageUIFieldValue struct {
 
 func (x *MessageUIFieldValue) Reset() {
 	*x = MessageUIFieldValue{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[14]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -915,7 +963,7 @@ func (x *MessageUIFieldValue) String() string {
 func (*MessageUIFieldValue) ProtoMessage() {}
 
 func (x *MessageUIFieldValue) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[14]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -928,7 +976,7 @@ func (x *MessageUIFieldValue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageUIFieldValue.ProtoReflect.Descriptor instead.
 func (*MessageUIFieldValue) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{14}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *MessageUIFieldValue) GetName() string {
@@ -956,7 +1004,7 @@ type MessageUISubmission struct {
 
 func (x *MessageUISubmission) Reset() {
 	*x = MessageUISubmission{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[15]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -968,7 +1016,7 @@ func (x *MessageUISubmission) String() string {
 func (*MessageUISubmission) ProtoMessage() {}
 
 func (x *MessageUISubmission) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[15]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -981,7 +1029,7 @@ func (x *MessageUISubmission) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageUISubmission.ProtoReflect.Descriptor instead.
 func (*MessageUISubmission) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{15}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *MessageUISubmission) GetFields() []*MessageUIFieldValue {
@@ -1012,7 +1060,7 @@ type SubmitMessageUIActionRequest struct {
 
 func (x *SubmitMessageUIActionRequest) Reset() {
 	*x = SubmitMessageUIActionRequest{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[16]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1024,7 +1072,7 @@ func (x *SubmitMessageUIActionRequest) String() string {
 func (*SubmitMessageUIActionRequest) ProtoMessage() {}
 
 func (x *SubmitMessageUIActionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[16]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1037,7 +1085,7 @@ func (x *SubmitMessageUIActionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitMessageUIActionRequest.ProtoReflect.Descriptor instead.
 func (*SubmitMessageUIActionRequest) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{16}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SubmitMessageUIActionRequest) GetRoomId() string {
@@ -1093,7 +1141,7 @@ type SubmitMessageUIActionResponse struct {
 
 func (x *SubmitMessageUIActionResponse) Reset() {
 	*x = SubmitMessageUIActionResponse{}
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[17]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1105,7 +1153,7 @@ func (x *SubmitMessageUIActionResponse) String() string {
 func (*SubmitMessageUIActionResponse) ProtoMessage() {}
 
 func (x *SubmitMessageUIActionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[17]
+	mi := &file_chatto_api_v1_message_ui_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1118,7 +1166,7 @@ func (x *SubmitMessageUIActionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitMessageUIActionResponse.ProtoReflect.Descriptor instead.
 func (*SubmitMessageUIActionResponse) Descriptor() ([]byte, []int) {
-	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{17}
+	return file_chatto_api_v1_message_ui_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SubmitMessageUIActionResponse) GetInteractionId() string {
@@ -1138,13 +1186,13 @@ const file_chatto_api_v1_message_ui_proto_rawDesc = "" +
 	"\x14MessageUIPublication\x12\x1f\n" +
 	"\brevision\x18\x01 \x01(\tH\x00R\brevision\x88\x01\x01\x12>\n" +
 	"\x05state\x18\x02 \x01(\x0e2(.chatto.api.v1.MessageUIPublicationStateR\x05stateB\v\n" +
-	"\t_revision\"\x8a\x01\n" +
+	"\t_revision\"j\n" +
+	"\rMessageUIView\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x02id\x12@\n" +
+	"\bdocument\x18\x02 \x01(\v2\x1c.chatto.api.v1.GenUIDocumentB\x06\xbaH\x03\xc8\x01\x01R\bdocument\"X\n" +
 	"\tMessageUI\x12\x19\n" +
-	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x1c\n" +
-	"\aview_id\x18\x02 \x01(\tH\x00R\x06viewId\x88\x01\x01\x128\n" +
-	"\bdocument\x18\x03 \x01(\v2\x1c.chatto.api.v1.GenUIDocumentR\bdocumentB\n" +
-	"\n" +
-	"\b_view_id\"\xf8\x01\n" +
+	"\bevent_id\x18\x01 \x01(\tR\aeventId\x120\n" +
+	"\x04view\x18\x02 \x01(\v2\x1c.chatto.api.v1.MessageUIViewR\x04view\"\xf8\x01\n" +
 	"\x0fMessageUIChange\x120\n" +
 	"\x06shared\x18\x01 \x01(\v2\x16.google.protobuf.EmptyH\x00R\x06shared\x12\"\n" +
 	"\auser_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\x06userId\x128\n" +
@@ -1154,14 +1202,14 @@ const file_chatto_api_v1_message_ui_proto_rawDesc = "" +
 	"\toperation\x12\x05\xbaH\x02\b\x01\"[\n" +
 	"\x13GetMessageUIRequest\x12 \n" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12\"\n" +
-	"\bevent_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\aeventId\"D\n" +
-	"\x14GetMessageUIResponse\x12,\n" +
-	"\x04view\x18\x01 \x01(\v2\x18.chatto.api.v1.MessageUIR\x04view\"n\n" +
+	"\bevent_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\aeventId\"@\n" +
+	"\x14GetMessageUIResponse\x12(\n" +
+	"\x02ui\x18\x01 \x01(\v2\x18.chatto.api.v1.MessageUIR\x02ui\"n\n" +
 	"\x19BatchGetMessageUIsRequest\x12 \n" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12/\n" +
-	"\tevent_ids\x18\x02 \x03(\tB\x12\xbaH\x0f\x92\x01\f\b\x01\x10\x14\x18\x01\"\x04r\x02\x10\x01R\beventIds\"L\n" +
-	"\x1aBatchGetMessageUIsResponse\x12.\n" +
-	"\x05views\x18\x01 \x03(\v2\x18.chatto.api.v1.MessageUIR\x05views\"f\n" +
+	"\tevent_ids\x18\x02 \x03(\tB\x12\xbaH\x0f\x92\x01\f\b\x01\x10\x14\x18\x01\"\x04r\x02\x10\x01R\beventIds\"H\n" +
+	"\x1aBatchGetMessageUIsResponse\x12*\n" +
+	"\x03uis\x18\x01 \x03(\v2\x18.chatto.api.v1.MessageUIR\x03uis\"f\n" +
 	"\x1eGetMessageUIPublicationRequest\x12 \n" +
 	"\aroom_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06roomId\x12\"\n" +
 	"\bevent_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\aeventId\"h\n" +
@@ -1215,47 +1263,49 @@ func file_chatto_api_v1_message_ui_proto_rawDescGZIP() []byte {
 }
 
 var file_chatto_api_v1_message_ui_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chatto_api_v1_message_ui_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_chatto_api_v1_message_ui_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_chatto_api_v1_message_ui_proto_goTypes = []any{
 	(MessageUIPublicationState)(0),          // 0: chatto.api.v1.MessageUIPublicationState
 	(*GenUIDocument)(nil),                   // 1: chatto.api.v1.GenUIDocument
 	(*MessageUIPublication)(nil),            // 2: chatto.api.v1.MessageUIPublication
-	(*MessageUI)(nil),                       // 3: chatto.api.v1.MessageUI
-	(*MessageUIChange)(nil),                 // 4: chatto.api.v1.MessageUIChange
-	(*GetMessageUIRequest)(nil),             // 5: chatto.api.v1.GetMessageUIRequest
-	(*GetMessageUIResponse)(nil),            // 6: chatto.api.v1.GetMessageUIResponse
-	(*BatchGetMessageUIsRequest)(nil),       // 7: chatto.api.v1.BatchGetMessageUIsRequest
-	(*BatchGetMessageUIsResponse)(nil),      // 8: chatto.api.v1.BatchGetMessageUIsResponse
-	(*GetMessageUIPublicationRequest)(nil),  // 9: chatto.api.v1.GetMessageUIPublicationRequest
-	(*GetMessageUIPublicationResponse)(nil), // 10: chatto.api.v1.GetMessageUIPublicationResponse
-	(*SetMessageUIRequest)(nil),             // 11: chatto.api.v1.SetMessageUIRequest
-	(*SetMessageUIResponse)(nil),            // 12: chatto.api.v1.SetMessageUIResponse
-	(*DeleteMessageUIRequest)(nil),          // 13: chatto.api.v1.DeleteMessageUIRequest
-	(*DeleteMessageUIResponse)(nil),         // 14: chatto.api.v1.DeleteMessageUIResponse
-	(*MessageUIFieldValue)(nil),             // 15: chatto.api.v1.MessageUIFieldValue
-	(*MessageUISubmission)(nil),             // 16: chatto.api.v1.MessageUISubmission
-	(*SubmitMessageUIActionRequest)(nil),    // 17: chatto.api.v1.SubmitMessageUIActionRequest
-	(*SubmitMessageUIActionResponse)(nil),   // 18: chatto.api.v1.SubmitMessageUIActionResponse
-	(*emptypb.Empty)(nil),                   // 19: google.protobuf.Empty
+	(*MessageUIView)(nil),                   // 3: chatto.api.v1.MessageUIView
+	(*MessageUI)(nil),                       // 4: chatto.api.v1.MessageUI
+	(*MessageUIChange)(nil),                 // 5: chatto.api.v1.MessageUIChange
+	(*GetMessageUIRequest)(nil),             // 6: chatto.api.v1.GetMessageUIRequest
+	(*GetMessageUIResponse)(nil),            // 7: chatto.api.v1.GetMessageUIResponse
+	(*BatchGetMessageUIsRequest)(nil),       // 8: chatto.api.v1.BatchGetMessageUIsRequest
+	(*BatchGetMessageUIsResponse)(nil),      // 9: chatto.api.v1.BatchGetMessageUIsResponse
+	(*GetMessageUIPublicationRequest)(nil),  // 10: chatto.api.v1.GetMessageUIPublicationRequest
+	(*GetMessageUIPublicationResponse)(nil), // 11: chatto.api.v1.GetMessageUIPublicationResponse
+	(*SetMessageUIRequest)(nil),             // 12: chatto.api.v1.SetMessageUIRequest
+	(*SetMessageUIResponse)(nil),            // 13: chatto.api.v1.SetMessageUIResponse
+	(*DeleteMessageUIRequest)(nil),          // 14: chatto.api.v1.DeleteMessageUIRequest
+	(*DeleteMessageUIResponse)(nil),         // 15: chatto.api.v1.DeleteMessageUIResponse
+	(*MessageUIFieldValue)(nil),             // 16: chatto.api.v1.MessageUIFieldValue
+	(*MessageUISubmission)(nil),             // 17: chatto.api.v1.MessageUISubmission
+	(*SubmitMessageUIActionRequest)(nil),    // 18: chatto.api.v1.SubmitMessageUIActionRequest
+	(*SubmitMessageUIActionResponse)(nil),   // 19: chatto.api.v1.SubmitMessageUIActionResponse
+	(*emptypb.Empty)(nil),                   // 20: google.protobuf.Empty
 }
 var file_chatto_api_v1_message_ui_proto_depIdxs = []int32{
 	0,  // 0: chatto.api.v1.MessageUIPublication.state:type_name -> chatto.api.v1.MessageUIPublicationState
-	1,  // 1: chatto.api.v1.MessageUI.document:type_name -> chatto.api.v1.GenUIDocument
-	19, // 2: chatto.api.v1.MessageUIChange.shared:type_name -> google.protobuf.Empty
-	1,  // 3: chatto.api.v1.MessageUIChange.replace:type_name -> chatto.api.v1.GenUIDocument
-	19, // 4: chatto.api.v1.MessageUIChange.clear:type_name -> google.protobuf.Empty
-	3,  // 5: chatto.api.v1.GetMessageUIResponse.view:type_name -> chatto.api.v1.MessageUI
-	3,  // 6: chatto.api.v1.BatchGetMessageUIsResponse.views:type_name -> chatto.api.v1.MessageUI
-	2,  // 7: chatto.api.v1.GetMessageUIPublicationResponse.publication:type_name -> chatto.api.v1.MessageUIPublication
-	4,  // 8: chatto.api.v1.SetMessageUIRequest.changes:type_name -> chatto.api.v1.MessageUIChange
-	2,  // 9: chatto.api.v1.SetMessageUIResponse.publication:type_name -> chatto.api.v1.MessageUIPublication
-	15, // 10: chatto.api.v1.MessageUISubmission.fields:type_name -> chatto.api.v1.MessageUIFieldValue
-	16, // 11: chatto.api.v1.SubmitMessageUIActionRequest.submission:type_name -> chatto.api.v1.MessageUISubmission
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	1,  // 1: chatto.api.v1.MessageUIView.document:type_name -> chatto.api.v1.GenUIDocument
+	3,  // 2: chatto.api.v1.MessageUI.view:type_name -> chatto.api.v1.MessageUIView
+	20, // 3: chatto.api.v1.MessageUIChange.shared:type_name -> google.protobuf.Empty
+	1,  // 4: chatto.api.v1.MessageUIChange.replace:type_name -> chatto.api.v1.GenUIDocument
+	20, // 5: chatto.api.v1.MessageUIChange.clear:type_name -> google.protobuf.Empty
+	4,  // 6: chatto.api.v1.GetMessageUIResponse.ui:type_name -> chatto.api.v1.MessageUI
+	4,  // 7: chatto.api.v1.BatchGetMessageUIsResponse.uis:type_name -> chatto.api.v1.MessageUI
+	2,  // 8: chatto.api.v1.GetMessageUIPublicationResponse.publication:type_name -> chatto.api.v1.MessageUIPublication
+	5,  // 9: chatto.api.v1.SetMessageUIRequest.changes:type_name -> chatto.api.v1.MessageUIChange
+	2,  // 10: chatto.api.v1.SetMessageUIResponse.publication:type_name -> chatto.api.v1.MessageUIPublication
+	16, // 11: chatto.api.v1.MessageUISubmission.fields:type_name -> chatto.api.v1.MessageUIFieldValue
+	17, // 12: chatto.api.v1.SubmitMessageUIActionRequest.submission:type_name -> chatto.api.v1.MessageUISubmission
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_chatto_api_v1_message_ui_proto_init() }
@@ -1264,21 +1314,20 @@ func file_chatto_api_v1_message_ui_proto_init() {
 		return
 	}
 	file_chatto_api_v1_message_ui_proto_msgTypes[1].OneofWrappers = []any{}
-	file_chatto_api_v1_message_ui_proto_msgTypes[2].OneofWrappers = []any{}
-	file_chatto_api_v1_message_ui_proto_msgTypes[3].OneofWrappers = []any{
+	file_chatto_api_v1_message_ui_proto_msgTypes[4].OneofWrappers = []any{
 		(*MessageUIChange_Shared)(nil),
 		(*MessageUIChange_UserId)(nil),
 		(*MessageUIChange_Replace)(nil),
 		(*MessageUIChange_Clear)(nil),
 	}
-	file_chatto_api_v1_message_ui_proto_msgTypes[10].OneofWrappers = []any{}
+	file_chatto_api_v1_message_ui_proto_msgTypes[11].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_api_v1_message_ui_proto_rawDesc), len(file_chatto_api_v1_message_ui_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   18,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

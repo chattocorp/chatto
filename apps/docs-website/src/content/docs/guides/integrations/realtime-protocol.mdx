@@ -182,10 +182,16 @@ realtime event. Skip unknown timeline variants and keep the page cursors.
 For a message with `hasUi`, call `GetMessageUI` or batch up to 20 IDs in
 one room with `BatchGetMessageUIs`. Use the original message ID for echoes.
 The result is private to the signed-in reader. Keep it out of shared caches.
-If the result has no document, show the ordinary text.
+The attachment may contain views only for other readers, or all views may
+have been cleared. Read `ui.view` for a single message or the `uis` list
+for a batch. Each available view contains an `id` and a `document`. An
+absent view can also mean unreadable content or lost author access.
+Show the ordinary text or an unavailable status.
 
-On `MessageUIChanged`, refresh the view. When `attached` is present,
-refresh the message too. Drop the view on removal or loss of access.
+On `MessageUIChanged`, refresh the view. When `presenceChanged` is true,
+also refresh the message. Notices can arrive out of order. Confirm removal
+with a fresh read before discarding the attachment or deleting application data.
+Drop the view on confirmed removal or loss of access.
 These notices have no cursor. Refresh visible messages and views after every reconnect,
 even after a successful resume. Ignore responses started before a newer
 read, removal, invalidation or session change. View IDs are opaque.
@@ -197,8 +203,8 @@ connection. Human and bot accounts work the same way. All authorized sessions
 of the author can receive the event. It has no cursor and no offline replay.
 
 The envelope supplies `actorId` and `createdAt`. The payload supplies
-`interactionId`, `roomId`, the original `messageEventId`, `viewId`,
-`actionId`, optional `dataJson`, and the complete accepted `document`.
+`interactionId`, `roomId`, the original `messageEventId`, `actionId`,
+optional `dataJson` and the accepted `view` with its `id` and `document`.
 The document can contain a reader's private data. Keep it out of logs.
 A replacement after the click does not change this event.
 

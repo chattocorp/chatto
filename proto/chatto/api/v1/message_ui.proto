@@ -13,7 +13,7 @@ message GenUIDocument {
 
 // Author-only metadata. No document, target list or viewer identities.
 message MessageUIPublication {
-  // Opaque precondition for replacement. Absent when no stored record exists.
+  // Opaque precondition for replacement. Absent if the record is missing or the server could not read its metadata.
   optional string revision = 1;
   // Availability of the retained snapshot, independent of the action handler.
   MessageUIPublicationState state = 2;
@@ -29,14 +29,22 @@ enum MessageUIPublicationState {
   MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE = 2;
 }
 
-// Current effective view. An empty view means use the fallback text.
+// One complete document and its opaque identity. They always travel together.
+message MessageUIView {
+  // Identifies this effective view for action submission.
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+  // The complete document for this view.
+  GenUIDocument document = 2 [(buf.validate.field).required = true];
+}
+
+// UI for an attached message. A missing view does not distinguish between
+// no applicable document, lost author access and unreadable content.
+// Show the fallback text or an unavailable status.
 message MessageUI {
   // Canonical original message ID, including for an echo.
   string event_id = 1;
-  // Present only with a document. Opaque, scoped to this effective view.
-  optional string view_id = 2;
-  // The complete effective document. Absent when only fallback text is available.
-  GenUIDocument document = 3;
+  // Present only when the caller can display the document.
+  MessageUIView view = 2;
 }
 
 // One complete replacement or explicit clear. Select exactly one audience.
@@ -68,7 +76,7 @@ message GetMessageUIRequest {
 // Result of GetMessageUI.
 message GetMessageUIResponse {
   // Only the caller’s effective view.
-  MessageUI view = 1;
+  MessageUI ui = 1;
 }
 
 // Read up to 20 effective views. Omit inaccessible or missing messages.
@@ -83,7 +91,7 @@ message BatchGetMessageUIsRequest {
 message BatchGetMessageUIsResponse {
   // Request order, keyed by original ID. Match echoes through echo_of_event_id.
   // Requesting both an original and its echo returns two entries.
-  repeated MessageUI views = 1;
+  repeated MessageUI uis = 1;
 }
 
 // Read revision and availability as the original author.

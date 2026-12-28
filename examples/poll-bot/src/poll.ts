@@ -1,3 +1,4 @@
+import { Code, isConnectCode } from '@chatto/client/api/connect';
 import {
   type MessageUIHandle,
   type MessageUIPublicationStatus,
@@ -168,12 +169,18 @@ export function setupForm(count: number, error?: { index: number; message: strin
 // snapshot may be a moderator's removal, so never call this from sync.
 export async function finishInitialPublication(
   publication: MessageUIPublicationStatus | undefined,
-  handle: Pick<MessageUIHandle, 'update'>,
-  poll: Poll
+  handle: Pick<MessageUIHandle, 'update' | 'getPublication'>,
+  changes: MessageUIViewChange[]
 ) {
   if (publication?.status !== 'unavailable') return false;
-  const result = await handle.update(allViews(poll), {
-    expectedRevision: publication.revision ?? null
-  });
-  return result.status === 'available';
+  const current = await handle.getPublication();
+  if (current?.status === 'available') return true;
+  if (current?.status === 'unsupported' || (!current && publication.revision)) return false;
+  try {
+    const result = await handle.update(changes, { expectedRevision: current?.revision ?? null });
+    return result.status === 'available';
+  } catch (error) {
+    if (!isConnectCode(error, Code.Aborted)) throw error;
+    return (await handle.getPublication())?.status === 'available';
+  }
 }
