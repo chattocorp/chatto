@@ -2,6 +2,11 @@
   "$comment": "Mention extraction cases shared by the server (cli/internal/core/mentions_test.go) and the frontend (apps/frontend/src/lib/markdownMentions.test.ts). Each body must yield exactly the listed handles, in order.",
   "cases": [
     {
+      "name": "mention between two inline triple backtick spans",
+      "body": "```foo``` @a ```bar```\n@b",
+      "mentions": ["a", "b"]
+    },
+    {
       "name": "inline triple backticks before compact code",
       "body": "```foo``` hi @a\n\n```js\n@in```\n@b",
       "mentions": [

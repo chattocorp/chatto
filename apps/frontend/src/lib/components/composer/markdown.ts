@@ -226,11 +226,12 @@ function transformMarkdownOutsideCode(
     if (end !== undefined) {
       // Marked treats an empty list marker as prose. Put the opening fence
       // on that marker when Tiptap has indented it as the first child.
-      const listMarker = pendingText.match(/(?:^|\n)( *(?:- |\d+\. ))\n$/);
-      const joinList = listMarker && lineWithBreak.startsWith(' '.repeat(listMarker[1].length));
+      const listMarker = pendingText.match(/(?:^|\n)((?: {0,3}> ?)* *)(- |\d+\. )\n$/);
+      const joinList =
+        listMarker && lineWithBreak.startsWith(listMarker[1] + ' '.repeat(listMarker[2].length));
       if (joinList) pendingText = pendingText.slice(0, -1);
       flushPendingText();
-      result += joinList ? lineWithBreak.trimStart() : lineWithBreak;
+      result += joinList ? lineWithBreak.replace(/^(?: {0,3}> ?)* +/, '') : lineWithBreak;
       result += lines.slice(index + 1, end).join('');
       index = end - 1;
       canStartIndentedCode = true;

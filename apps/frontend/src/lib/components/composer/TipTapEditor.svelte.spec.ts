@@ -37,6 +37,7 @@ describe('Composer artifact controls', () => {
   it.each([
     ['l1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\n```foo();\r\nbar();```', 'foo();\nbar();'],
     ['1. a\n   ```<svg/>```\n2. b', '<svg/>'],
+    ['> - a\n>   - ```js\n>     x\n>     ```', 'x'],
     ['- a\n  - ```js\n    x\n    ```', 'x'],
     ['> ```<svg/>```', '<svg/>'],
     ['> ```<svg>\n> </svg>```', '<svg>\n</svg>'],
@@ -57,7 +58,7 @@ describe('Composer artifact controls', () => {
     api!.setContent(source + '\n\nafter');
     expect(container.querySelector('pre code')?.textContent).toBe(code);
     expect(container.querySelector('.ProseMirror')?.textContent).toContain('after');
-    for (const suffix of ['!', '!!']) {
+    for (const suffix of ['!', '!!', '!!!']) {
       api!.focus('end');
       api!.insertText('!');
       expect(draft).toContain('after' + suffix);
