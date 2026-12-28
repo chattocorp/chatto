@@ -698,6 +698,35 @@ describe('renderMarkdown', () => {
   });
 
   describe('code blocks', () => {
+    it.each(['rust,ignore', 'js {1,3}', 'ts title="a.ts"', '12:15:src/a.ts'])(
+      'preserves the info string %s',
+      async (info) => {
+        const html = await renderMarkdown('```' + info + '\nexample\n```');
+        expect(html).toContain('data-copy-source="example\n"');
+        expect(html).toContain('data-language="' + info.split(/[, :]/)[0] + '"');
+      }
+    );
+    it('keeps matching backticks on one line as inline code', async () => {
+      const html = await renderMarkdown('```<svg/>```');
+      expect(html).toContain('<code>&lt;svg/&gt;</code>');
+      expect(html).not.toContain('data-artifact');
+    });
+
+    it('detects unlabelled code and respects overrides and longer fences', async () => {
+      const code = 'const answer = "yes";';
+      for (const marker of ['```', '~~~']) {
+        expect(await renderMarkdown(marker + '\n' + code + '\n' + marker)).toContain(
+          'hljs-keyword'
+        );
+      }
+      for (const label of ['text', 'unknown']) {
+        const html = await renderMarkdown('```' + label + '\n<svg/>\n```');
+        expect(html).not.toContain('data-artifact');
+        expect(html).toContain('data-language="' + label + '"');
+      }
+      expect(await renderMarkdown('````text\n```<svg/>```\n````')).toContain('```&lt;svg/&gt;```');
+    });
+
     it('loads Odin on demand and highlights its syntax without changing source', async () => {
       expect(isCodeLanguageLoaded('odin')).toBe(false);
       expect(CODE_LANGUAGE_OPTIONS).toContainEqual({ value: 'odin', label: 'ODIN' });

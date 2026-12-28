@@ -34,6 +34,48 @@ it('opens a registered Chatto link from the composer through local routing', asy
 });
 
 describe('Composer artifact controls', () => {
+  it('highlights a restored unlabelled block without changing the draft', async () => {
+    let api: ComposerEditorApi | undefined;
+    const onUpdate = vi.fn();
+    const { container } = render(TipTapEditor, { onReady: (ready) => (api = ready), onUpdate });
+    await vi.waitFor(() => expect(api).toBeDefined());
+    const draft = '```\n<svg/>\n```\n\nend';
+    api!.setContent(draft);
+    await vi.waitFor(() =>
+      expect(container.querySelector('pre[data-preview-language="svg"] .hljs-tag')).toBeTruthy()
+    );
+    expect(onUpdate).not.toHaveBeenCalled();
+    api!.focus('end');
+    api!.insertText('!');
+    expect(onUpdate).toHaveBeenLastCalledWith(draft + '!');
+    api!.focus('start');
+    api!.insertText('xyz');
+    const block = container.querySelector('pre')!;
+    expect(block.dataset.previewLanguage).toBeUndefined();
+    expect(block.dataset.language).toBe('text');
+  });
+
+  it.each([
+    ['<svg/>', '.hljs-tag'],
+    ['const answer = "yes";', '.hljs-keyword']
+  ])('detects pasted unlabelled code in %s', async (code, selector) => {
+    const source = '```\n' + code + '\n```';
+    let api: ComposerEditorApi | undefined;
+    const { container } = render(TipTapEditor, { onReady: (ready) => (api = ready) });
+    await vi.waitFor(() => expect(api).toBeDefined());
+    api!.focus();
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', source);
+    container
+      .querySelector('.ProseMirror')!
+      .dispatchEvent(
+        new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData })
+      );
+    await vi.waitFor(() => expect(container.querySelector('pre ' + selector)).toBeTruthy());
+    expect(container.querySelector('pre')?.dataset.language).not.toBe('text');
+    expect(container.querySelector('pre code')?.textContent).toBe(code);
+  });
+
   it.each(['svg', 'mermaid', 'ansi', 'javascript'])(
     'expands and wraps %s code while only the composer scrolls',
     async (language) => {
