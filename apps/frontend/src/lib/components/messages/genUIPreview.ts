@@ -26,6 +26,7 @@ export function preview(
     if (!checked.ok) throw new Error(checked.error);
     return {
       status: 'available',
+      instanceId: 'preview',
       view: { id: String(++revision), document: checked.document },
       edits,
       pendingAction

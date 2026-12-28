@@ -642,6 +642,8 @@ batches up to 20 reads per room and releases each view on last unsubscribe.
 Transient presence and view notices invalidate the relevant
 view. A newer read supersedes all previous reads, including ones still in
 flight. Refresh timeline presence and mounted views on each reconnect, even after cursor resume.
+Reuse mounted or cached edits only when the read confirms the same nonempty
+attachment instance ID. An out-of-order notice alone cannot invalidate edits.
 A room access loss clears the affected views. For renewable sessions, a privacy reset discards the
 subscriptions and queued private interactions and invalidates old handles. Fixed API keys keep the same account, so a reset reloads views and preserves queued clicks.
 

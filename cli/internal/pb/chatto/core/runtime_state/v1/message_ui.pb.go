@@ -85,9 +85,11 @@ func (x *MessageUIEnvelope) GetCiphertext() []byte {
 
 // No viewer ID or document is present outside the encrypted snapshot.
 type MessageUISnapshot struct {
-	state         protoimpl.MessageState        `protogen:"open.v1"`
-	Shared        *SharedMessageUI              `protobuf:"bytes,1,opt,name=shared,proto3" json:"shared,omitempty"`
-	Viewers       map[string]*PersonalMessageUI `protobuf:"bytes,2,rep,name=viewers,proto3" json:"viewers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	state   protoimpl.MessageState        `protogen:"open.v1"`
+	Shared  *SharedMessageUI              `protobuf:"bytes,1,opt,name=shared,proto3" json:"shared,omitempty"`
+	Viewers map[string]*PersonalMessageUI `protobuf:"bytes,2,rep,name=viewers,proto3" json:"viewers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Generated once per attachment. Clearing every audience preserves it.
+	InstanceId    string `protobuf:"bytes,3,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -134,6 +136,13 @@ func (x *MessageUISnapshot) GetViewers() map[string]*PersonalMessageUI {
 		return x.Viewers
 	}
 	return nil
+}
+
+func (x *MessageUISnapshot) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
 }
 
 // The shared document and its identity are replaced or cleared together.
@@ -252,10 +261,12 @@ const file_chatto_core_runtime_state_v1_message_ui_proto_rawDesc = "" +
 	"\x05nonce\x18\x02 \x01(\fR\x05nonce\x12\x1e\n" +
 	"\n" +
 	"ciphertext\x18\x03 \x01(\fR\n" +
-	"ciphertext\"\x9f\x02\n" +
+	"ciphertext\"\xc0\x02\n" +
 	"\x11MessageUISnapshot\x12E\n" +
 	"\x06shared\x18\x01 \x01(\v2-.chatto.core.runtime_state.v1.SharedMessageUIR\x06shared\x12V\n" +
-	"\aviewers\x18\x02 \x03(\v2<.chatto.core.runtime_state.v1.MessageUISnapshot.ViewersEntryR\aviewers\x1ak\n" +
+	"\aviewers\x18\x02 \x03(\v2<.chatto.core.runtime_state.v1.MessageUISnapshot.ViewersEntryR\aviewers\x12\x1f\n" +
+	"\vinstance_id\x18\x03 \x01(\tR\n" +
+	"instanceId\x1ak\n" +
 	"\fViewersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12E\n" +
 	"\x05value\x18\x02 \x01(\v2/.chatto.core.runtime_state.v1.PersonalMessageUIR\x05value:\x028\x01\">\n" +

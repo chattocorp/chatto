@@ -240,7 +240,11 @@ type MessageUI struct {
 	// Canonical original message ID, including for an echo.
 	EventId string `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
 	// Present only when the caller can display the document.
-	View          *MessageUIView `protobuf:"bytes,2,opt,name=view,proto3" json:"view,omitempty"`
+	View *MessageUIView `protobuf:"bytes,2,opt,name=view,proto3" json:"view,omitempty"`
+	// Opaque attachment identity shared across audiences and view replacements.
+	// Reattachment or recovery of an unreadable snapshot starts a new instance.
+	// Keep local edits only when both reads have the same nonempty instance ID.
+	InstanceId    string `protobuf:"bytes,3,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -287,6 +291,13 @@ func (x *MessageUI) GetView() *MessageUIView {
 		return x.View
 	}
 	return nil
+}
+
+func (x *MessageUI) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
 }
 
 // One complete replacement or explicit clear. Select exactly one audience.
@@ -1189,10 +1200,12 @@ const file_chatto_api_v1_message_ui_proto_rawDesc = "" +
 	"\t_revision\"j\n" +
 	"\rMessageUIView\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x02id\x12@\n" +
-	"\bdocument\x18\x02 \x01(\v2\x1c.chatto.api.v1.GenUIDocumentB\x06\xbaH\x03\xc8\x01\x01R\bdocument\"X\n" +
+	"\bdocument\x18\x02 \x01(\v2\x1c.chatto.api.v1.GenUIDocumentB\x06\xbaH\x03\xc8\x01\x01R\bdocument\"y\n" +
 	"\tMessageUI\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x120\n" +
-	"\x04view\x18\x02 \x01(\v2\x1c.chatto.api.v1.MessageUIViewR\x04view\"\xf8\x01\n" +
+	"\x04view\x18\x02 \x01(\v2\x1c.chatto.api.v1.MessageUIViewR\x04view\x12\x1f\n" +
+	"\vinstance_id\x18\x03 \x01(\tR\n" +
+	"instanceId\"\xf8\x01\n" +
 	"\x0fMessageUIChange\x120\n" +
 	"\x06shared\x18\x01 \x01(\v2\x16.google.protobuf.EmptyH\x00R\x06shared\x12\"\n" +
 	"\auser_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\x06userId\x128\n" +

@@ -53,6 +53,8 @@ func TestMessageUIService(t *testing.T) {
 	batch, err := env.messages.BatchGetMessageUIs(ctx, connect.NewRequest(&api.BatchGetMessageUIsRequest{RoomId: room, EventIds: []string{"absent", id}}))
 	require.NoError(t, err)
 	require.Len(t, batch.Msg.Uis, 1)
+	require.NotEmpty(t, view.Msg.Ui.InstanceId)
+	require.Equal(t, view.Msg.Ui.InstanceId, batch.Msg.Uis[0].InstanceId)
 	require.Equal(t, view.Msg.Ui.View.GetId(), batch.Msg.Uis[0].View.GetId())
 	clear := &api.MessageUIChange{Audience: &api.MessageUIChange_Shared{Shared: &emptypb.Empty{}}, Operation: &api.MessageUIChange_Clear{Clear: &emptypb.Empty{}}}
 	update := &api.SetMessageUIRequest{RoomId: room, EventId: id, ExpectedRevision: post.Msg.UiPublication.Revision, Changes: []*api.MessageUIChange{clear, clear}}

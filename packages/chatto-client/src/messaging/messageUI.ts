@@ -44,6 +44,8 @@ export type MessageUIPublicationStatus =
 export type MessageUIState =
   | {
       status: 'available';
+      /** Stable across updates to the same attachment. An empty ID prevents draft reuse. */
+      instanceId: string;
       view: GenUIView;
       /** Live edits for this view. Copy the map to keep a point-in-time snapshot. */
       edits?: ReadonlyMap<string, string>;
@@ -94,7 +96,11 @@ export function effectiveView(v?: MessageUI): MessageUIState {
   const decoded = validateGenUI(v.view.document.json);
   if (!decoded.ok)
     return { status: decoded.error === 'unsupported_version' ? 'unsupported' : 'unavailable' };
-  return { status: 'available', view: { id: v.view.id, document: decoded.document } };
+  return {
+    status: 'available',
+    instanceId: v.instanceId,
+    view: { id: v.view.id, document: decoded.document }
+  };
 }
 
 export function readFailure(error: unknown): MessageUIState {

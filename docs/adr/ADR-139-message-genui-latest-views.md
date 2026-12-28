@@ -18,8 +18,8 @@ first voting form after a poll closes would present an obsolete action.
 
 ### Identity and storage
 
-A human or bot author can attach one GenUI instance at posting time or later. Its identity is the
-original message event ID in the server. Resolve an echo to its original
+A human or bot author can attach one GenUI instance at posting time or later.
+Use the original message event ID to locate the attachment. Resolve an echo to its original
 reply. The echo has no independent attachment or producer. The original
 author account owns publication across key rotation. Derive the account
 from authentication. The producer read exposes only the opaque revision
@@ -116,7 +116,11 @@ revision and a complete replacement. An incremental write cannot silently
 drop unreadable personal views. The author or a moderator with
 `message.manage` can detach the UI with `DeleteMessageUI`.
 Readers use `GetMessageUI` or `BatchGetMessageUIs` for up to 20 messages.
-Only the effective view ID is visible to a reader. A publication revision
+Return the attachment's opaque `instance_id` alongside the effective view.
+Generate the ID in the encrypted snapshot on first attachment. Preserve it
+across shared and personal replacements, even when all views are cleared.
+Reattachment and recovery from an unreadable snapshot start new instances.
+A publication revision
 would disclose other viewers' activity.
 
 Give every snapshot a fresh opaque revision and each replaced view a fresh
@@ -208,7 +212,7 @@ Keep three kinds of data separate.
   Never copy submitted text into a setup view or quote it in an error.
 - **Local edits.** Keep a bounded, in-memory draft store in `@chatto/client`
   outside the lifetime of a mounted view. Key each field by server, account,
-  original message, form ID and field name. Echoes share this state.
+  original message, instance ID, form ID and field name. Echoes share this state.
   Never persist edits, synchronize them between devices or transmit keystrokes.
   Retain at most 32 inactive messages per session. Evict the oldest first. Clear all drafts at
   session end, account change or privacy reset.
@@ -220,7 +224,9 @@ Keep three kinds of data separate.
   Core. Keep them out of EVT, `RUNTIME_STATE`, logs, notices, webhooks,
   notifications and search. The receiving application controls subsequent use.
 
-Reconcile fields only against a complete, authorized replacement. Use the
+Reconcile fields only against a complete, authorized replacement with the same
+nonempty instance ID. This also applies after a missed or delayed presence notice.
+Producers must change the form ID to start a new task within the same instance. Use the
 latest default for untouched fields. Once edited, keep a field's text even
 if the user clears it, restores its default or submits it. A smaller maximum
 shows an error without truncation. Discard a removed field or a field whose

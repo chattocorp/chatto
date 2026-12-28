@@ -67,7 +67,10 @@ export interface LiveMessageUIHandle extends MessageUIHandle {
 
 export class MessageUIViews {
   // Session-local edits survive virtual list unmounts. Retain at most 32 inactive messages.
-  readonly #drafts = new Map<string, { roomId: string; edits: ReadonlyMap<string, string> }>();
+  readonly #drafts = new Map<
+    string,
+    { roomId: string; instanceId: string; edits: ReadonlyMap<string, string> }
+  >();
   readonly #mounted = new Map<string, Entry>();
   readonly #queue = new Set<Entry>();
   readonly #server: Server;
@@ -101,10 +104,8 @@ export class MessageUIViews {
         this.#discard(item);
         return;
       }
-      // A replacement attachment may reuse the same form and field names.
-      // Invalidate drafts across that boundary, even for an unmounted form.
-      if (item) this.#load(item, event.value.presenceChanged);
-      if (event.value.presenceChanged) this.#drafts.delete(id);
+      // A delayed notice can refer to an older attachment. Trust the read.
+      if (item) this.#load(item);
     });
   }
   handle({ roomId, messageId }: MessageUITarget): LiveMessageUIHandle {
@@ -178,9 +179,13 @@ export class MessageUIViews {
   }
   #save(item: Entry) {
     const state = item.state.peek();
-    if (state.status !== 'available' || !state.edits.size) return;
+    if (state.status !== 'available' || !state.instanceId || !state.edits.size) return;
     this.#drafts.delete(key(item));
-    this.#drafts.set(key(item), { roomId: item.roomId, edits: state.edits });
+    this.#drafts.set(key(item), {
+      roomId: item.roomId,
+      instanceId: state.instanceId,
+      edits: state.edits
+    });
     if (this.#drafts.size > 32) this.#drafts.delete(this.#drafts.keys().next().value!);
   }
   #receive(item: Entry, next: MessageUIState) {
@@ -192,7 +197,8 @@ export class MessageUIViews {
       item.state.set(next);
       return;
     }
-    const old = previous.status === 'available' ? previous.edits : this.#drafts.get(id)?.edits;
+    const draft = previous.status === 'available' ? previous : this.#drafts.get(id);
+    const old = next.instanceId && draft?.instanceId === next.instanceId ? draft.edits : undefined;
     this.#drafts.delete(id);
     if (
       previous.status === 'available' &&

@@ -16,6 +16,8 @@ message MessageUIEnvelope {
 message MessageUISnapshot {
   SharedMessageUI shared = 1;
   map<string, PersonalMessageUI> viewers = 2;
+  // Generated once per attachment. Clearing every audience preserves it.
+  string instance_id = 3;
 }
 
 // The shared document and its identity are replaced or cleared together.

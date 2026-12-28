@@ -201,7 +201,8 @@ a snapshot. A replacement view gets its own map of surviving edits.
 Read `genUIValues(form, state.edits)` and pass the result as `values` in
 `handle.submit(view, actionId, { values })` only for submit buttons.
 The client retains edits in memory across replacements with the same
-field identities. A reload drops edits.
+nonempty `state.instanceId` and field identities. Removing and reattaching
+UI starts a new instance, even if the form names match. A reload drops edits.
 
 In `onInteraction`, read `interaction.submission?.formId` and
 `interaction.submission?.values` separately from `interaction.action.data`.

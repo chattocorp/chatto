@@ -21,7 +21,7 @@ type UIChange struct {
 }
 
 // UIView is resolved for a single authorized reader. No publication revision crosses this boundary.
-type UIView struct{ EventID, ID, Document string }
+type UIView struct{ EventID, InstanceID, ID, Document string }
 
 // UIPublication contains only author-visible metadata.
 type UIPublication struct {
@@ -181,7 +181,12 @@ func (c *ChattoCore) readUI(ctx context.Context, user, room, id string) (UIView,
 	if r.snapshot == nil {
 		return fallback, nil
 	}
-	v := UIView{entry.EventID, r.snapshot.Shared.GetViewId(), r.snapshot.Shared.GetJson()}
+	v := UIView{
+		EventID:    entry.EventID,
+		InstanceID: r.snapshot.InstanceId,
+		ID:         r.snapshot.Shared.GetViewId(),
+		Document:   r.snapshot.Shared.GetJson(),
+	}
 	if personal, ok := r.snapshot.Viewers[user]; ok {
 		v.ID = personal.GetViewId()
 		if personal.GetDocument() != nil {
@@ -331,6 +336,9 @@ func (r *uiRecord) apply(ctx context.Context, c *ChattoCore, entry *TimelineEntr
 		r.snapshot = new(state.MessageUISnapshot)
 	}
 	s := r.snapshot
+	if s.InstanceId == "" {
+		s.InstanceId = NewEventID()
+	}
 	for viewer := range s.Viewers {
 		if c.CaptureUserContentSnapshot(viewer).Deleted() {
 			delete(s.Viewers, viewer)

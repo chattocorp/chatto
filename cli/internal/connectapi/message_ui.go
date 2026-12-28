@@ -21,7 +21,7 @@ func uiPublication(p core.UIPublication) *api.MessageUIPublication {
 }
 
 func effectiveView(v core.UIView) *api.MessageUI {
-	result := &api.MessageUI{EventId: v.EventID}
+	result := &api.MessageUI{EventId: v.EventID, InstanceId: v.InstanceID}
 	if v.ID != "" {
 		result.View = &api.MessageUIView{Id: v.ID, Document: &api.GenUIDocument{Json: v.Document}}
 	}

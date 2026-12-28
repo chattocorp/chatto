@@ -20,7 +20,7 @@ import MessageUI from './MessageUI.svelte';
 function available(id: string, input: unknown): MessageUIState {
   const result = validateGenUI(input);
   if (!result.ok) throw new Error(result.error);
-  return { status: 'available', view: { id, document: result.document } };
+  return { status: 'available', instanceId: 'preview', view: { id, document: result.document } };
 }
 
 function setup(initial = available('choices', voting), archived = false, onlyContent = true) {

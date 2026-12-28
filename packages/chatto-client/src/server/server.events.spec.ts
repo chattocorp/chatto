@@ -719,42 +719,73 @@ describe('GenUI', () => {
     stop();
   });
 
-  it.each([true, false])('discards edits on UI removal with mounted=%s', async (mounted) => {
+  it.each([
+    { mounted: true, instance: 'new', expected: 'Default' },
+    { mounted: false, instance: 'new', expected: 'Default' },
+    { mounted: true, instance: 'original', expected: 'Private' },
+    { mounted: false, instance: 'original', expected: 'Private' },
+    { mounted: true, instance: '', expected: 'Default' }
+  ])(
+    'restores drafts only for the same attachment after reconnect ($mounted, $instance)',
+    async ({ mounted, instance, expected }) => {
+      const { connection: server, setStatus } = await connection();
+      const field = ui.input('name', 'Name', { value: 'Default' });
+      const form = ui.form('first', field);
+      const calls = batchServer(() => JSON.stringify(ui.document(form)));
+      const handle = server.messageUI(target);
+      const values: string[] = [];
+      const listen = () =>
+        handle.subscribe((state) => {
+          if (state.status === 'available') values.push(genUIValues(form, state.edits).name!);
+        });
+      let stop = listen();
+      await vi.waitFor(() => expect(calls).toHaveLength(1));
+      calls[0]!.answer('first');
+      await vi.waitFor(() => expect(values.at(-1)).toBe('Default'));
+      handle.edit(form, field, 'Private');
+      expect(values.at(-1)).toBe('Private');
+      if (!mounted) stop();
+      setStatus('connecting');
+      setStatus('connected');
+      if (!mounted) stop = listen();
+      await vi.waitFor(() => expect(calls).toHaveLength(2));
+      calls[1]!.answer('second', instance);
+      await vi.waitFor(() => expect(values).toHaveLength(3));
+      expect(values.at(-1)).toBe(expected);
+      stop();
+    }
+  );
+
+  it('keeps edits when a late presence notice refers to the same instance', async () => {
     const { connection: server, emit } = await connection();
-    const field = ui.input('name', 'Name', { value: 'Default' });
+    const field = ui.input('name', 'Name');
     const form = ui.form('first', field);
     const calls = batchServer(() => JSON.stringify(ui.document(form)));
     const handle = server.messageUI(target);
-    const values: string[] = [];
-    const listen = () =>
-      handle.subscribe((state) => {
-        if (state.status === 'available') values.push(genUIValues(form, state.edits).name!);
-      });
-    let stop = listen();
+    const listener = vi.fn();
+    const stop = handle.subscribe(listener);
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     calls[0]!.answer('first');
-    await vi.waitFor(() => expect(values.at(-1)).toBe('Default'));
+    await vi.waitFor(() =>
+      expect(listener).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'available' }))
+    );
     handle.edit(form, field, 'Private');
-    expect(values.at(-1)).toBe('Private');
-    if (!mounted) stop();
-    for (let i = 0; i < 2; i++) {
-      emit(
-        new RealtimeEvent({
-          event: {
-            case: 'messageUiChanged',
-            value: {
-              roomId: target.roomId,
-              messageEventId: target.messageId,
-              presenceChanged: true
-            }
-          }
-        })
-      );
-    }
-    if (!mounted) stop = listen();
+    emit(
+      new RealtimeEvent({
+        event: {
+          case: 'messageUiChanged',
+          value: { roomId: target.roomId, messageEventId: target.messageId, presenceChanged: true }
+        }
+      })
+    );
     await vi.waitFor(() => expect(calls).toHaveLength(2));
     calls[1]!.answer('second');
-    await vi.waitFor(() => expect(values.at(-1)).toBe('Default'));
+    await vi.waitFor(() =>
+      expect(listener).toHaveBeenLastCalledWith(
+        expect.objectContaining({ view: expect.objectContaining({ id: 'second' }) })
+      )
+    );
+    expect(genUIValues(form, listener.mock.lastCall![0].edits).name).toBe('Private');
     stop();
   });
 
@@ -829,7 +860,7 @@ describe('GenUI', () => {
   });
 
   function batchServer(document = () => json) {
-    const calls: { ids: string[]; answer: (viewId?: string) => void }[] = [];
+    const calls: { ids: string[]; answer: (viewId?: string, instanceId?: string) => void }[] = [];
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       if (url.endsWith('/SubmitMessageUIAction'))
         return new Response(JSON.stringify({ code: 'failed_precondition', message: 'stale' }), {
@@ -844,10 +875,16 @@ describe('GenUI', () => {
       return new Promise<Response>((resolve) =>
         calls.push({
           ids,
-          answer(viewId) {
+          answer(viewId, instanceId = 'original') {
             const body = new BatchGetMessageUIsResponse({
               uis: viewId
-                ? [{ eventId: 'reply', view: { id: viewId, document: { json: document() } } }]
+                ? [
+                    {
+                      eventId: 'reply',
+                      instanceId,
+                      view: { id: viewId, document: { json: document() } }
+                    }
+                  ]
                 : []
             });
             resolve(

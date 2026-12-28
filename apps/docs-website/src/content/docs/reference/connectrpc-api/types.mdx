@@ -1430,6 +1430,7 @@ Show the fallback text or an unavailable status.
 | --- | --- | --- |
 | `event_id` | `string` | Canonical original message ID, including for an echo. |
 | `view` | [`MessageUIView`](#chatto-api-v1-MessageUIView) | Present only when the caller can display the document. |
+| `instance_id` | `string` | Opaque attachment identity shared across audiences and view replacements. Reattachment or recovery of an unreadable snapshot starts a new instance. Keep local edits only when both reads have the same nonempty instance ID. |
 
 <a id="chatto-api-v1-MessageUIChange"></a>
 

@@ -25,8 +25,9 @@ decides who can vote and what results each person can see.
   indicate activity without reporting a percentage.
 - Refresh visible messages and mounted views on reconnect, including new UI.
   Confirm removal with a fresh read. A delayed notice must not hide a new
-  attachment or delete a live poll. Discard local edits on a possible change
-  of attachment to avoid sharing them with a different form.
+  attachment or delete a live poll. Keep local edits through a delayed notice if the same
+  attachment and fields remain. Discard edits on a new attachment even
+  when it reuses the same form and field names.
   Keep controls visible during ordinary
   refreshes. Clear private content on access loss, deletion or a session change.
   Keep keyboard focus on a surviving action. If it disappears, focus the
@@ -174,6 +175,7 @@ restore the original choices.
 | Clear a default, add an option, reconnect and replace the defaults.      | The cleared field stays empty. Untouched fields update. Focus stays on the active field.          |
 | Change a radio group to a dropdown, then remove the selected option.     | Keep the choice across the layout change. Use the replacement default when the option disappears. |
 | Remove and restore a field, then change the form ID.                     | Removed text stays gone. A new form starts from defaults.                                         |
+| Remove and reattach the same form while a reader is offline.             | On reconnect, the reader sees the new defaults, even after scrolling away and back.               |
 | Revoke access, sign out, switch accounts, retract or remove the UI.      | Private edits disappear and do not return on remount.                                             |
 | Add an option, then submit from the initiator account.                   | Add sends no values. Only the author receives the submission.                                     |
 | Lose the response, deliver a late update or submit against a stale view. | No automatic retry occurs. Surviving edits remain available.                                      |
