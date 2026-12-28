@@ -42,7 +42,7 @@ Imports still require the Operator API.
 
 **Decision:** Only server configuration controls system keys. No settings page or public API can retrieve or change them.
 **Why:** Operators must recover a server even when nobody can sign in.
-**Tradeoff:** Access requires a working HTTP listener and a secret. Shell access alone no longer authenticates a CLI call after socket removal.
+**Tradeoff:** Access requires a working HTTP listener and a secret. The Operator API socket remains available and uses its own file permissions.
 
 ### 2. Require a network restriction for every key
 
