@@ -6,6 +6,7 @@ Rows are notification causes. Columns follow the current navigation layout.
 -->
 <script lang="ts">
   import { hasFormatIcon } from '$lib/render/roomIcon';
+  import { roomListName } from '$lib/render/roomName';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { serverUi } from '$lib/state/server/serverUi';
@@ -24,10 +25,11 @@ Rows are notification causes. Columns follow the current navigation layout.
     type NotificationPolicyScope,
     type ScopedNotificationPolicy
   } from '@chatto/client/api/notifications';
-  import { createNotificationAPI } from '@chatto/client/api/notifications';
+  import {
+    createNotificationPoliciesQuery,
+    saveNotificationPolicy
+  } from '$lib/query/notificationPolicies';
   import { registerQueryCacheRemovalListener } from '$lib/query/cacheRegistry';
-  import { createQuery, queryClient } from '$lib/query/client';
-  import { settingsQueryKeys } from '$lib/query/settings';
   import NotificationPolicyCell from './NotificationPolicyCell.svelte';
   import {
     notificationPolicyCellApplicable,
@@ -46,7 +48,16 @@ Rows are notification causes. Columns follow the current navigation layout.
   };
 
   const serverScope = useServerScope();
-  let scopeFilter = $state('');
+  let { roomId }: { roomId?: string | null } = $props();
+  const navigation = $derived(serverUi(serverScope.store).navigation);
+  // Start with an exact ID. Names of private rooms can be empty or repeated.
+  const target = $derived(
+    roomId ? navigation.rooms.find((room) => room.id === roomId && room.viewerIsMember) : undefined
+  );
+  let filter = $state<string | null>(null);
+  const scopeFilter = $derived(
+    filter ?? (target ? roomListName(target, serverScope.store.projectionViewerId) : '')
+  );
   let saveError = $state<string | null>(null);
   const pendingCells = new SvelteSet<string>();
   // Cache removal can outlive a pending save; its generation fences the result.
@@ -125,35 +136,21 @@ Rows are notification causes. Columns follow the current navigation layout.
     }
   ]);
 
-  const columns = $derived(
-    notificationPolicyColumns(
+  const columns = $derived.by(() => {
+    const selected = filter === null ? target : undefined;
+    return notificationPolicyColumns(
       serverScope.store.serverInfo.name,
-      serverUi(serverScope.store).navigation.roomGroups,
-      serverUi(serverScope.store).navigation.rooms,
-      scopeFilter
-    )
-  );
-  const policiesQuery = createQuery(() => {
-    const connection = serverScope.connection;
-    const scopes = columns.map((column) => column.scope);
-    return {
-      queryKey: settingsQueryKeys.notificationPolicies(
-        serverScope,
-        scopes.map(notificationPolicyScopeKey)
-      ),
-      queryFn: async ({ signal }) => {
-        const policies = await connection
-          .getAPI(createNotificationAPI)
-          .batchGetNotificationPolicies(scopes, { signal });
-        return Object.fromEntries(
-          policies.map((policy) => [notificationPolicyScopeKey(policy.scope), policy])
-        ) as Record<string, ScopedNotificationPolicy>;
-      },
-      refetchOnMount: 'always' as const,
-      // A changed visible scope list must not retain policies for lost rooms.
-      gcTime: 0
-    };
+      selected
+        ? navigation.roomGroups.filter((group) => group.roomIds.includes(selected.id))
+        : navigation.roomGroups,
+      selected ? [selected] : navigation.rooms,
+      selected ? '' : scopeFilter,
+      (room) => roomListName(room, serverScope.store.projectionViewerId)
+    );
   });
+  const policiesQuery = createNotificationPoliciesQuery(serverScope, () =>
+    columns.map((column) => column.scope)
+  );
   const visibleRows = $derived(
     policiesQuery.data?.server?.supportsCallPolicy === false
       ? rows.filter((row) => row.field !== 'directCalls' && row.field !== 'roomCalls')
@@ -177,30 +174,13 @@ Rows are notification causes. Columns follow the current navigation layout.
   ): Promise<void> {
     const key = cellKey(scope, field);
     if (pendingCells.has(key)) return;
-    const connection = serverScope.connection;
     const generation = privacyGeneration;
-    const queryRoot = settingsQueryKeys.notificationPoliciesRoot(serverScope);
     const isCurrent = () => generation === privacyGeneration && serverScope.isCurrent();
 
     pendingCells.add(key);
     saveError = null;
     try {
-      const updated = await connection
-        .getAPI(createNotificationAPI)
-        .updateScopedNotificationPolicy(scope, { [field]: value });
-      if (!isCurrent()) return;
-      // An older read cannot replace the updated cell or its inherited values.
-      await queryClient.cancelQueries({ queryKey: queryRoot });
-      if (!isCurrent()) return;
-      queryClient.setQueriesData<Record<string, ScopedNotificationPolicy>>(
-        { queryKey: queryRoot },
-        (current) =>
-          current ? { ...current, [notificationPolicyScopeKey(updated.scope)]: updated } : current
-      );
-      await queryClient.invalidateQueries(
-        { queryKey: queryRoot, refetchType: 'active' },
-        { cancelRefetch: false }
-      );
+      await saveNotificationPolicy(serverScope, scope, { [field]: value }, isCurrent);
     } catch (error) {
       if (isCurrent()) saveError = errorMessage(error);
     } finally {
@@ -226,10 +206,10 @@ Rows are notification causes. Columns follow the current navigation layout.
   title={m('settings.notifications.policy.title')}
   subtitle={m('settings.notifications.policy.description')}
   icon="iconify icon-[uil--table]"
-  noPadding
+  layout="flush"
 >
   {#snippet actions()}
-    <div class="w-48 sm:w-64">
+    <div class="w-full md:w-80">
       <ShortcutTextInput
         id="notification-scope-filter"
         testid="notification-scope-filter"
@@ -239,7 +219,7 @@ Rows are notification causes. Columns follow the current navigation layout.
         placeholder={m('settings.notifications.policy.filter_placeholder')}
         leadingIcon="iconify icon-[uil--search]"
         autocomplete="off"
-        bind:value={scopeFilter}
+        bind:value={() => scopeFilter, (value) => (filter = value)}
       />
     </div>
   {/snippet}
@@ -284,6 +264,7 @@ Rows are notification causes. Columns follow the current navigation layout.
   {/if}
 
   <MatrixTable
+    label={m('settings.notifications.policy.title')}
     rows={visibleRows}
     {columns}
     getRowKey={(row) => row.field}
@@ -306,14 +287,20 @@ Rows are notification causes. Columns follow the current navigation layout.
     {/snippet}
     {#snippet columnHeader(column, highlighted)}
       <span
+        dir="auto"
         class={[
           column.kind === 'server' ? 'font-semibold' : '',
-          highlighted ? 'text-action' : column.kind === 'roomGroup' ? 'text-text' : 'text-muted'
+          highlighted ? 'text-action' : column.kind === 'room' ? 'text-muted' : 'text-text'
         ]}
         title={column.label}
       >
-        {#if hasFormatIcon(column.roomFormat)}
-          <RoomName name={column.label} format={column.roomFormat} truncate />
+        {#if hasFormatIcon(column.roomFormat) || column.isConversation}
+          <RoomName
+            name={column.label}
+            format={column.roomFormat}
+            isConversation={column.isConversation}
+            truncate
+          />
         {:else}
           {column.displayLabel}
         {/if}

@@ -26,12 +26,12 @@ const (
 // Custom status shown on a user profile, separate from presence.
 type CustomUserStatus struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Short emoji marker displayed with the status.
-	Emoji string `protobuf:"bytes,1,opt,name=emoji,proto3" json:"emoji,omitempty"`
 	// User-written status text.
 	Text string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	// Optional time after which clients should stop showing the status.
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// Keep the ID after deletion. Hide the missing image and retain the text.
+	EmojiRef      *EmojiRef `protobuf:"bytes,4,opt,name=emoji_ref,json=emojiRef,proto3" json:"emoji_ref,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -66,13 +66,6 @@ func (*CustomUserStatus) Descriptor() ([]byte, []int) {
 	return file_chatto_api_v1_user_status_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *CustomUserStatus) GetEmoji() string {
-	if x != nil {
-		return x.Emoji
-	}
-	return ""
-}
-
 func (x *CustomUserStatus) GetText() string {
 	if x != nil {
 		return x.Text
@@ -87,17 +80,23 @@ func (x *CustomUserStatus) GetExpiresAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// Request to replace the current user's complete custom status. Emoji and text
-// are required. Omitted expires_at removes any previous expiry. Use
-// DeleteCustomStatus to clear the status.
+func (x *CustomUserStatus) GetEmojiRef() *EmojiRef {
+	if x != nil {
+		return x.EmojiRef
+	}
+	return nil
+}
+
+// Replace the complete status. Omit expires_at to remove expiry.
+// Use DeleteCustomStatus to clear the status.
 type SetCustomStatusRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Short emoji marker displayed with the status.
-	Emoji string `protobuf:"bytes,1,opt,name=emoji,proto3" json:"emoji,omitempty"`
 	// User-written status text.
 	Text string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	// Optional future time after which clients should stop showing the status.
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// Choose Unicode or an existing custom emoji available for selection.
+	EmojiRef      *EmojiRef `protobuf:"bytes,4,opt,name=emoji_ref,json=emojiRef,proto3" json:"emoji_ref,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -132,13 +131,6 @@ func (*SetCustomStatusRequest) Descriptor() ([]byte, []int) {
 	return file_chatto_api_v1_user_status_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *SetCustomStatusRequest) GetEmoji() string {
-	if x != nil {
-		return x.Emoji
-	}
-	return ""
-}
-
 func (x *SetCustomStatusRequest) GetText() string {
 	if x != nil {
 		return x.Text
@@ -149,6 +141,13 @@ func (x *SetCustomStatusRequest) GetText() string {
 func (x *SetCustomStatusRequest) GetExpiresAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ExpiresAt
+	}
+	return nil
+}
+
+func (x *SetCustomStatusRequest) GetEmojiRef() *EmojiRef {
+	if x != nil {
+		return x.EmojiRef
 	}
 	return nil
 }
@@ -286,17 +285,17 @@ var File_chatto_api_v1_user_status_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_user_status_proto_rawDesc = "" +
 	"\n" +
-	"\x1fchatto/api/v1/user_status.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8d\x01\n" +
-	"\x10CustomUserStatus\x12\x1f\n" +
-	"\x05emoji\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18\x10R\x05emoji\x12\x1d\n" +
+	"\x1fchatto/api/v1/user_status.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19chatto/api/v1/emoji.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb7\x01\n" +
+	"\x10CustomUserStatus\x12\x1d\n" +
 	"\x04text\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18dR\x04text\x129\n" +
 	"\n" +
-	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"}\n" +
-	"\x16SetCustomStatusRequest\x12\x14\n" +
-	"\x05emoji\x18\x01 \x01(\tR\x05emoji\x12\x12\n" +
+	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12<\n" +
+	"\temoji_ref\x18\x04 \x01(\v2\x17.chatto.api.v1.EmojiRefB\x06\xbaH\x03\xc8\x01\x01R\bemojiRefJ\x04\b\x01\x10\x02R\x05emoji\"\xb2\x01\n" +
+	"\x16SetCustomStatusRequest\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x129\n" +
 	"\n" +
-	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"R\n" +
+	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12<\n" +
+	"\temoji_ref\x18\x04 \x01(\v2\x17.chatto.api.v1.EmojiRefB\x06\xbaH\x03\xc8\x01\x01R\bemojiRefJ\x04\b\x01\x10\x02R\x05emoji\"R\n" +
 	"\x17SetCustomStatusResponse\x127\n" +
 	"\x06status\x18\x01 \x01(\v2\x1f.chatto.api.v1.CustomUserStatusR\x06status\"\x1b\n" +
 	"\x19DeleteCustomStatusRequest\"U\n" +
@@ -324,17 +323,20 @@ var file_chatto_api_v1_user_status_proto_goTypes = []any{
 	(*DeleteCustomStatusRequest)(nil),  // 3: chatto.api.v1.DeleteCustomStatusRequest
 	(*DeleteCustomStatusResponse)(nil), // 4: chatto.api.v1.DeleteCustomStatusResponse
 	(*timestamppb.Timestamp)(nil),      // 5: google.protobuf.Timestamp
+	(*EmojiRef)(nil),                   // 6: chatto.api.v1.EmojiRef
 }
 var file_chatto_api_v1_user_status_proto_depIdxs = []int32{
 	5, // 0: chatto.api.v1.CustomUserStatus.expires_at:type_name -> google.protobuf.Timestamp
-	5, // 1: chatto.api.v1.SetCustomStatusRequest.expires_at:type_name -> google.protobuf.Timestamp
-	0, // 2: chatto.api.v1.SetCustomStatusResponse.status:type_name -> chatto.api.v1.CustomUserStatus
-	0, // 3: chatto.api.v1.DeleteCustomStatusResponse.status:type_name -> chatto.api.v1.CustomUserStatus
-	4, // [4:4] is the sub-list for method output_type
-	4, // [4:4] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	6, // 1: chatto.api.v1.CustomUserStatus.emoji_ref:type_name -> chatto.api.v1.EmojiRef
+	5, // 2: chatto.api.v1.SetCustomStatusRequest.expires_at:type_name -> google.protobuf.Timestamp
+	6, // 3: chatto.api.v1.SetCustomStatusRequest.emoji_ref:type_name -> chatto.api.v1.EmojiRef
+	0, // 4: chatto.api.v1.SetCustomStatusResponse.status:type_name -> chatto.api.v1.CustomUserStatus
+	0, // 5: chatto.api.v1.DeleteCustomStatusResponse.status:type_name -> chatto.api.v1.CustomUserStatus
+	6, // [6:6] is the sub-list for method output_type
+	6, // [6:6] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_chatto_api_v1_user_status_proto_init() }
@@ -342,6 +344,7 @@ func file_chatto_api_v1_user_status_proto_init() {
 	if File_chatto_api_v1_user_status_proto != nil {
 		return
 	}
+	file_chatto_api_v1_emoji_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

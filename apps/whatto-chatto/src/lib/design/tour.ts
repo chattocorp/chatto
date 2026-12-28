@@ -28,7 +28,8 @@ export const DESIGN_SECTIONS: DesignSection[] = [
       'A nested element goes up one level at most. `background` contains `surface`, `surface` contains `surface-emphasized`, and `surface-emphasized` contains `surface-strong`.',
       'If one level does not separate two areas sufficiently, add a border or change the composition. Do not skip a level.',
       'The light theme and the dark theme are not mirror images. In the light theme, `surface` is a tinted grey for the parts that stay on the screen. In the dark theme, each level is lighter than the level below it.',
-      'In the light theme, white is for form fields.'
+      'In the light theme, white is for form fields.',
+      'Surfaces are flat. Feature code does not add decorative gradients, bevels, or inner shadows. An outer shadow is only for a surface that floats, such as a menu.'
     ],
     sources: ['apps/frontend/src/styles/themes.css', 'apps/frontend/src/styles/tokens.css']
   },
@@ -45,19 +46,6 @@ export const DESIGN_SECTIONS: DesignSection[] = [
       'A `Pill` is the label for a status or a scope. It replaces each one-off coloured badge.'
     ],
     sources: ['apps/frontend/src/lib/ui/Pill.svelte', 'apps/frontend/src/styles/themes.css']
-  },
-  {
-    id: 'depth',
-    demo: 'depth',
-    icon: 'icon-[lucide--box]',
-    title: 'Depth is a setting',
-    lede: 'Raised controls have a faint highlight at the top and a soft rim. Empty indicators look recessed. The user decides how much.',
-    rules: [
-      'The Depth setting goes from 0 to 100. At 0 the app is flat, 50 is the default, and 100 is very 3D. Move the slider above.',
-      'Feature code does not add its own gradient or shadow. It uses the shared depth utilities, such as `control-raised` and `surface-lowered`.',
-      'Buttons have no cast shadow. A pressed button changes its fill. A ghost button stays flat, and a disabled control has no depth.'
-    ],
-    sources: ['apps/frontend/src/styles/controls.css', 'apps/frontend/src/styles/themes.css']
   },
   {
     id: 'actions',
@@ -82,14 +70,14 @@ export const DESIGN_SECTIONS: DesignSection[] = [
     lede: 'Each type of field has one component. The label, the description, and the error are in the same position in each of them.',
     rules: [
       'A field with focus shows the action colour on its border. An invalid field shows the error colour in the same way. Type a capital letter in the room address.',
-      '`Checkbox` is for an independent setting that is on or off. `ChoiceRow` is for one choice from a short list that stays visible.',
+      '`Checkbox` is for an independent setting that is on or off. `ChoiceGroup` is for one choice from a short list that stays visible.',
       '`Select` is for a compact choice from a long list. `SegmentedControl` is for a compact choice of one mode.'
     ],
     sources: [
       'apps/frontend/src/lib/ui/form/TextInput.svelte',
       'apps/frontend/src/lib/ui/form/Select.svelte',
       'apps/frontend/src/lib/ui/form/Checkbox.svelte',
-      'apps/frontend/src/lib/ui/ChoiceRow.svelte',
+      'apps/frontend/src/lib/ui/ChoiceGroup.svelte',
       'apps/frontend/src/lib/ui/SegmentedControl.svelte'
     ]
   },
@@ -98,14 +86,14 @@ export const DESIGN_SECTIONS: DesignSection[] = [
     demo: 'status',
     icon: 'icon-[lucide--bell-dot]',
     title: 'Small signals',
-    lede: 'Small parts tell the user what the state is: a chip, a badge, a bar, a notice.',
+    lede: 'Small parts tell the user what the state is: a label, a badge, a bar, a notice.',
     rules: [
-      'A `ToggleChip` is a label that the user can switch on and off.',
+      'A `Pill` is a short label for a status or a category. It is not a control.',
       'A `Hint` is a notice in its context. A plain `Hint` is a short note below a form or an action. A panel is not an alert.',
       '`LoadingDots` shows that content loads. Chatto does not draw rows in the shape of the content that will come.'
     ],
     sources: [
-      'apps/frontend/src/lib/ui/ToggleChip.svelte',
+      'apps/frontend/src/lib/ui/Pill.svelte',
       'apps/frontend/src/lib/ui/Hint.svelte',
       'apps/frontend/src/lib/ui/NotificationBadge.svelte',
       'apps/frontend/src/lib/ui/ProgressBar.svelte',
@@ -119,6 +107,7 @@ export const DESIGN_SECTIONS: DesignSection[] = [
     title: 'Containers',
     lede: 'A `Panel` holds content that stays. It gives the border, the corner radius, and the title, so feature code does not make its own cards.',
     rules: [
+      'The default `form` layout gives forms, text and swatch pickers 20 px of padding on each side in a framed panel. Use `options` for option rows alone. Use `flush` when the content sets its own spacing.',
       'A row in a panel uses `surface-box`. Do not put a panel in a panel.',
       '`EmptyState` is the placeholder for an empty collection or an empty search result.',
       'A `StatCard` shows one number with its label.'

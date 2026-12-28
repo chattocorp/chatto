@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"sync"
 	"time"
@@ -159,6 +160,7 @@ type Service struct {
 	vault             *keyvault.Vault
 	configuredIssuer  string
 	rotationInterval  time.Duration
+	logger            *slog.Logger
 	publicationLead   time.Duration
 	retirementOverlap time.Duration
 	reconcileInterval time.Duration
@@ -169,10 +171,10 @@ type Service struct {
 
 // NewService constructs the issuer boundary. Initialize must run after startup
 // replay and before serving HTTP.
-func NewService(publisher *evtstream.Publisher, handle events.ProjectionHandle[*Projection], vault *keyvault.Vault, configuredIssuer string, rotationInterval time.Duration, options ...Option) *Service {
+func NewService(publisher *evtstream.Publisher, handle events.ProjectionHandle[*Projection], vault *keyvault.Vault, configuredIssuer string, rotationInterval time.Duration, logger *slog.Logger, options ...Option) *Service {
 	service := &Service{
 		publisher: publisher, handle: handle, vault: vault,
-		configuredIssuer: strings.TrimSuffix(configuredIssuer, "/"), rotationInterval: rotationInterval,
+		configuredIssuer: strings.TrimSuffix(configuredIssuer, "/"), rotationInterval: rotationInterval, logger: logger,
 		publicationLead: SigningKeyPublicationLead, retirementOverlap: SigningKeyRetirementOverlap,
 		reconcileInterval: defaultReconcileInterval, now: time.Now, ready: make(chan struct{}),
 	}
@@ -233,7 +235,13 @@ func (s *Service) Initialize(ctx context.Context) error {
 	return nil
 }
 
-// Run automatically advances due signing-key lifecycle transitions.
+// Run automatically advances due signing-key lifecycle transitions until ctx
+// ends. A failed pass, such as a NATS timeout, is logged and tried again after
+// the reconciliation interval, because an error from Run stops the whole
+// process. Each pass starts from the durable issuer state, so it also continues
+// after an append whose answer was lost. Token signing and JWKS do not depend
+// on a successful pass. Invalid issuer history still stops the process: the
+// issuer projector returns that error.
 func (s *Service) Run(ctx context.Context) error {
 	select {
 	case <-ctx.Done():
@@ -242,7 +250,10 @@ func (s *Service) Run(ctx context.Context) error {
 	}
 	for {
 		if err := s.Reconcile(ctx); err != nil {
-			return fmt.Errorf("reconcile OIDC signing keys: %w", err)
+			if ctx.Err() != nil {
+				return nil
+			}
+			s.logger.Warn("OIDC signing-key reconciliation failed; retrying", "retry_delay", s.reconcileInterval, "error", err)
 		}
 		timer := time.NewTimer(s.reconcileInterval)
 		select {

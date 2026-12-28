@@ -1,4 +1,5 @@
 import { browserCookieAuthenticationHeaders } from '@chatto/client/auth/authenticationMode';
+import { postAuthRequest } from './authRequest';
 
 /**
  * Sign in to the origin server with a password and set its session cookie.
@@ -12,16 +13,10 @@ export async function signInWithPassword(
   password: string,
   fallbackMessage: string
 ): Promise<void> {
-  const response = await fetch('/auth/browser/login', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...browserCookieAuthenticationHeaders
-    },
-    body: JSON.stringify({ identifier, password }),
-    credentials: 'include'
-  });
-  if (response.ok) return;
-  const result = await response.json().catch(() => ({}));
-  throw new Error(result.error || fallbackMessage);
+  await postAuthRequest(
+    '/auth/browser/login',
+    { identifier, password },
+    fallbackMessage,
+    browserCookieAuthenticationHeaders
+  );
 }

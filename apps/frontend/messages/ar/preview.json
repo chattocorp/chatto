@@ -5,13 +5,9 @@
     "delete": "حذف المعاينة",
     "open_link": "افتح الرابط",
     "copy_url": "انسخ عنوان URL",
-    "url_copied": "تم نسخ عنوان URL إلى الحافظة",
-    "copy_url_failed": "فشل نسخ عنوان URL",
     "show_content": "عرض المحتوى",
     "hide_content": "إخفاء المحتوى",
     "youtube_title": "فيديو YouTube",
-    "youtube_dismiss": "إزالة الفيديو",
-    "youtube_delete": "حذف الفيديو",
     "youtube_open": "فتح على YouTube",
     "youtube_delete_embed": "حذف التضمين"
   }

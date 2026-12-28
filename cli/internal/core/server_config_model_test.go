@@ -484,7 +484,7 @@ func TestConfigModel_GetBlockedUsernamesList(t *testing.T) {
 		list := core.configModel.GetBlockedUsernamesList()
 
 		// Check that default blocked usernames are parsed
-		expected := []string{"root", "admin", "superuser", "op", "operator", "support"}
+		expected := []string{"root", "admin", "superuser", "op", "operator", "support", "postmaster", "hostmaster", "webmaster", "abuse", "security", "noreply"}
 		if len(list) != len(expected) {
 			t.Errorf("expected %d blocked usernames, got %d", len(expected), len(list))
 		}

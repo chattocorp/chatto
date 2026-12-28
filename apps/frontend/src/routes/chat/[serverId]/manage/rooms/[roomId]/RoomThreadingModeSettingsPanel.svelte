@@ -8,8 +8,8 @@ without a choice (FDR-070).
 <script lang="ts">
   import { DraftField } from '$lib/components/settings/DraftField.svelte';
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
-  import { ChoiceRow, Hint, Panel } from '$lib/ui';
-  import RoomSettingsForm from './RoomSettingsForm.svelte';
+  import { ChoiceGroup, Hint, Panel } from '$lib/ui';
+  import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
   import { m } from '$lib/i18n/messages';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import { threadingModeLabel } from '$lib/roomThreadingMode';
@@ -28,16 +28,11 @@ without a choice (FDR-070).
   } = $props();
 
   const mode = new DraftField(() => room.threadingMode);
-  let form = $state<RoomSettingsForm>();
-  const changed = $derived(mode.value !== mode.original);
+  let form = $state<SettingsForm>();
 
   /** Lets the page guard navigation without copying the section's draft state. */
   export function hasChanges(): boolean {
-    return form?.hasChanges() ?? changed;
-  }
-
-  function discard(): void {
-    mode.value = room.threadingMode;
+    return form?.hasChanges() ?? mode.changed;
   }
 
   const options = $derived([
@@ -66,37 +61,32 @@ without a choice (FDR-070).
 
 <Panel
   title={m('admin.rooms_admin.settings.threading_title')}
-  subtitle={m('admin.rooms_admin.settings.threading_subtitle')}
+  subtitle={room.isConversation ? undefined : m('admin.rooms_admin.settings.threading_subtitle')}
   icon="iconify icon-[uil--comments-alt]"
 >
-  <RoomSettingsForm
+  <SettingsForm
     bind:this={form}
-    {changed}
+    changed={mode.changed}
     onSave={() => onSave({ threadingMode: mode.value })}
-    onDiscard={discard}
+    onDiscard={() => mode.reset()}
   >
     {#snippet children(saving: boolean)}
-      <div
-        class="flex flex-col gap-2"
-        role="radiogroup"
-        aria-label={m('admin.rooms_admin.settings.threading_title')}
-        aria-busy={saving || undefined}
+      <ChoiceGroup
+        label={m('admin.rooms_admin.settings.threading_title')}
+        {options}
+        value={mode.value}
+        disabled={saving || forum}
+        onchange={(value) => (mode.value = value)}
+      />
+      <Hint
+        >{m(
+          forum
+            ? 'room.forum.threading_locked'
+            : room.isConversation
+              ? 'room.conversation.threading_help'
+              : 'admin.rooms_admin.settings.threading_help'
+        )}</Hint
       >
-        {#each options as option (option.value)}
-          <ChoiceRow
-            label={option.label}
-            description={option.description}
-            selected={mode.value === option.value}
-            disabled={saving || forum}
-            onclick={() => {
-              mode.value = option.value;
-            }}
-          />
-        {/each}
-      </div>
-      <Hint>
-        {forum ? m('room.forum.threading_locked') : m('admin.rooms_admin.settings.threading_help')}
-      </Hint>
     {/snippet}
-  </RoomSettingsForm>
+  </SettingsForm>
 </Panel>

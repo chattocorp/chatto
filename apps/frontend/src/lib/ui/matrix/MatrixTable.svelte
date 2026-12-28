@@ -42,6 +42,7 @@ provide all domain labels and cell content with snippets.
   };
 
   let {
+    label,
     rows,
     columns,
     getRowKey,
@@ -60,7 +61,6 @@ provide all domain labels and cell content with snippets.
     loading = false,
     stickyHeader = false,
     fillHeight = false,
-    stickyHeaderFadeOffset = 'top-0',
     trailingHeader,
     trailingCell,
     trailingColumns = 0,
@@ -69,6 +69,8 @@ provide all domain labels and cell content with snippets.
     spacerTestId = 'matrix-spacer',
     compact = false
   }: {
+    /** Names the scroll region of the matrix. */
+    label?: string;
     rows: TRow[];
     columns: TColumn[];
     getRowKey: (row: TRow) => string;
@@ -87,11 +89,11 @@ provide all domain labels and cell content with snippets.
     loading?: boolean;
     stickyHeader?: boolean;
     fillHeight?: boolean;
-    stickyHeaderFadeOffset?: string;
     trailingHeader?: Snippet;
     trailingCell?: Snippet<[TRow]>;
     trailingColumns?: number;
     rowHeaderWidth?: string;
+    /** Height of the vertical headings, including padding. Also positions the scroll fade. */
     columnHeaderHeight?: string;
     spacerTestId?: string;
     /** Reduce padding around the standard 40-pixel cell controls. */
@@ -179,10 +181,12 @@ provide all domain labels and cell content with snippets.
 
 <div
   class={['flex min-h-0 w-full min-w-0 flex-col', fillHeight && 'flex-1']}
+  style:--matrix-header-height={columnHeaderHeight}
   {@attach measureWidth}
 >
   {#if stacked}<span class="sr-only">{@render leadingHeader()}</span>{/if}
   <DataTable
+    {label}
     items={rows}
     columns={columns.length + trailingColumns + (stacked ? 1 : 2)}
     getKey={(row) => getRowKey(row)}
@@ -191,7 +195,7 @@ provide all domain labels and cell content with snippets.
     {loading}
     {stickyHeader}
     {fillHeight}
-    {stickyHeaderFadeOffset}
+    stickyHeaderFadeOffset="top-(--matrix-header-height)"
     hoverable={false}
   >
     {#snippet group(row)}
@@ -212,7 +216,7 @@ provide all domain labels and cell content with snippets.
             class="bg-background p-0 text-start font-normal"
           >
             <div
-              class="sticky start-0 box-border px-3 pt-3 pb-1 break-words whitespace-normal [&_*]:break-words [&_*]:whitespace-normal"
+              class="sticky start-0 box-border px-4 pt-3 pb-1 break-words whitespace-normal [&_*]:break-words [&_*]:whitespace-normal"
               style:width={`${availableWidth}px`}
             >
               {@render rowHeader(row, rowActive)}
@@ -239,13 +243,11 @@ provide all domain labels and cell content with snippets.
           id={columnId(column)}
           scope="col"
           class={[
-            compact
-              ? 'px-0 py-2 text-center align-bottom font-medium'
-              : 'px-0 py-3 text-center align-bottom font-medium',
+            'relative h-(--matrix-header-height) px-0 text-center font-medium',
+            compact ? 'py-2' : 'py-3',
             columnActive ? 'bg-action/10 text-action' : (columnClass?.(column) ?? 'bg-background')
           ]}
           style="width: 2rem; min-width: 2rem"
-          style:height={columnHeaderHeight}
           data-matrix-column={getColumnKey(column)}
           {...columnAttributes?.(column) ?? {}}
         >

@@ -10,12 +10,9 @@
 export const identicalTranslations: Record<string, readonly string[]> = {
   'add_server.url_label': ['nb-NO', 'nl-BE', 'nl-NL', 'sv-SE'],
   'admin.common.server_admin_page_title': ['de-DE', 'nb-NO', 'sv-SE'],
-  'admin.event_log.event_page_title': ['de-DE'],
-  'admin.system.broker': ['zh-CN', 'zh-TW'],
   'composer.link_url': ['nl-BE', 'nl-NL', 'pt-BR', 'pt-PT'],
   'preview.youtube_title': ['eo', 'nb-NO', 'sv-SE'],
   'room.thread.title': ['de-DE'],
-  'settings.account.sso.title': ['de-DE'],
   'settings.notifications.sound.category.here_be_dragons': ['he-IL', 'nb-NO', 'sv-SE', 'uk-UA'],
   'settings.notifications.sound.name.beepboop': ['cs-CZ', 'de-DE'],
   'settings.notifications.sound.name.celesta': ['eo', 'he-IL', 'nb-NO', 'sv-SE'],

@@ -9,7 +9,7 @@ import { ServerPublicProfile } from "../../api/v1/server_pb.js";
 import { RoomGroup, RoomWithViewerState } from "../../api/v1/room_directory_pb.js";
 import { DirectoryMember } from "../../api/v1/member_directory_pb.js";
 import { ActiveCall } from "../../api/v1/voice_calls_pb.js";
-import { AssetDeletedEvent, AssetProcessingFailedEvent, AssetProcessingStartedEvent, AssetProcessingSucceededEvent, MessageEditedEvent, MessagePinnedEvent, MessagePostedEvent, MessageRetractedEvent, MessageUnpinnedEvent, NotificationOccurrencesChangedEvent, NotificationUnreadStateChangedEvent, PresenceChangedEvent, ReactionAddedEvent, ReactionRemovedEvent, RoleAssignedEvent, RoleCreatedEvent, RoleDeletedEvent, RolePermissionsChangedEvent, RoleRevokedEvent, RolesReorderedEvent, RoleUpdatedEvent, RoomArchivedEvent, RoomCreatedEvent, RoomDeletedEvent, RoomFormatChangedEvent, RoomInvitationAcceptedEvent, RoomInvitationCreatedEvent, RoomInvitationDeclinedEvent, RoomLayoutChangedEvent, RoomMembershipEventsVisibilityChangedEvent, RoomNoticeChangedEvent, RoomReadStateChangedEvent, RoomSlowModeChangedEvent, RoomThreadingModeChangedEvent, RoomUnarchivedEvent, RoomUniversalChangedEvent, RoomUpdatedEvent, ServerMotdChangedEvent, ServerProfileChangedEvent, ThreadCreatedEvent, ThreadTitleChangedEvent, ThreadViewerStateChangedEvent, UserAccountCreatedEvent, UserAccountDeactivationChangedEvent, UserAccountDeletedEvent, UserJoinedRoomEvent, UserLeftRoomEvent, UserProfileChangedEvent, UserTypingEvent, ViewerPermissionsChangedEvent, ViewerPreferencesChangedEvent, ViewerPresencePreferenceChangedEvent, VoiceCallEndedEvent, VoiceCallParticipantJoinedEvent, VoiceCallParticipantLeftEvent, VoiceCallStartedEvent } from "./events_pb.js";
+import { AssetDeletedEvent, AssetProcessingFailedEvent, AssetProcessingStartedEvent, AssetProcessingSucceededEvent, CustomEmojiCreatedEvent, CustomEmojiDeletedEvent, CustomEmojiImageReplacedEvent, MessageEditedEvent, MessagePinnedEvent, MessagePostedEvent, MessageRetractedEvent, MessageUnpinnedEvent, NotificationOccurrencesChangedEvent, NotificationUnreadStateChangedEvent, PendingInviteesChangedEvent, PresenceChangedEvent, ReactionAddedEvent, ReactionRemovedEvent, RoleAssignedEvent, RoleCreatedEvent, RoleDeletedEvent, RolePermissionsChangedEvent, RoleRevokedEvent, RolesReorderedEvent, RoleUpdatedEvent, RoomArchivedEvent, RoomCreatedEvent, RoomDefaultChangedEvent, RoomDeletedEvent, RoomFormatChangedEvent, RoomInvitationAcceptedEvent, RoomInvitationCreatedEvent, RoomInvitationDeclinedEvent, RoomLayoutChangedEvent, RoomMembershipEventsVisibilityChangedEvent, RoomNoticeChangedEvent, RoomReadStateChangedEvent, RoomSlowModeChangedEvent, RoomThreadingModeChangedEvent, RoomUnarchivedEvent, RoomUniversalChangedEvent, RoomUpdatedEvent, ServerMotdChangedEvent, ServerProfileChangedEvent, ThreadCreatedEvent, ThreadTitleChangedEvent, ThreadViewerStateChangedEvent, UserAccountCreatedEvent, UserAccountDeactivationChangedEvent, UserAccountDeletedEvent, UserJoinedRoomEvent, UserLeftRoomEvent, UserProfileChangedEvent, UserTypingEvent, ViewerPermissionsChangedEvent, ViewerPreferencesChangedEvent, ViewerPresencePreferenceChangedEvent, VoiceCallEndedEvent, VoiceCallParticipantJoinedEvent, VoiceCallParticipantLeftEvent, VoiceCallStartedEvent } from "./events_pb.js";
 
 /**
  * Startup behavior when a subscription cannot resume from its cursor.
@@ -837,7 +837,37 @@ export class RealtimeEvent extends Message<RealtimeEvent> {
     case: "roomFormatChanged";
   } | {
     /**
-     * @generated from field: chatto.realtime.v1.ThreadTitleChangedEvent thread_title_changed = 76;
+     * @generated from field: chatto.realtime.v1.PendingInviteesChangedEvent pending_invitees_changed = 76;
+     */
+    value: PendingInviteesChangedEvent;
+    case: "pendingInviteesChanged";
+  } | {
+    /**
+     * @generated from field: chatto.realtime.v1.CustomEmojiCreatedEvent custom_emoji_created = 77;
+     */
+    value: CustomEmojiCreatedEvent;
+    case: "customEmojiCreated";
+  } | {
+    /**
+     * @generated from field: chatto.realtime.v1.CustomEmojiImageReplacedEvent custom_emoji_image_replaced = 78;
+     */
+    value: CustomEmojiImageReplacedEvent;
+    case: "customEmojiImageReplaced";
+  } | {
+    /**
+     * @generated from field: chatto.realtime.v1.CustomEmojiDeletedEvent custom_emoji_deleted = 79;
+     */
+    value: CustomEmojiDeletedEvent;
+    case: "customEmojiDeleted";
+  } | {
+    /**
+     * @generated from field: chatto.realtime.v1.RoomDefaultChangedEvent room_default_changed = 80;
+     */
+    value: RoomDefaultChangedEvent;
+    case: "roomDefaultChanged";
+  } | {
+    /**
+     * @generated from field: chatto.realtime.v1.ThreadTitleChangedEvent thread_title_changed = 81;
      */
     value: ThreadTitleChangedEvent;
     case: "threadTitleChanged";
@@ -910,7 +940,12 @@ export class RealtimeEvent extends Message<RealtimeEvent> {
     { no: 73, name: "user_account_deactivation_changed", kind: "message", T: UserAccountDeactivationChangedEvent, oneof: "event" },
     { no: 74, name: "room_membership_events_visibility_changed", kind: "message", T: RoomMembershipEventsVisibilityChangedEvent, oneof: "event" },
     { no: 75, name: "room_format_changed", kind: "message", T: RoomFormatChangedEvent, oneof: "event" },
-    { no: 76, name: "thread_title_changed", kind: "message", T: ThreadTitleChangedEvent, oneof: "event" },
+    { no: 76, name: "pending_invitees_changed", kind: "message", T: PendingInviteesChangedEvent, oneof: "event" },
+    { no: 77, name: "custom_emoji_created", kind: "message", T: CustomEmojiCreatedEvent, oneof: "event" },
+    { no: 78, name: "custom_emoji_image_replaced", kind: "message", T: CustomEmojiImageReplacedEvent, oneof: "event" },
+    { no: 79, name: "custom_emoji_deleted", kind: "message", T: CustomEmojiDeletedEvent, oneof: "event" },
+    { no: 80, name: "room_default_changed", kind: "message", T: RoomDefaultChangedEvent, oneof: "event" },
+    { no: 81, name: "thread_title_changed", kind: "message", T: ThreadTitleChangedEvent, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RealtimeEvent {

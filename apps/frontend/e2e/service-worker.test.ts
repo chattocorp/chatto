@@ -26,7 +26,7 @@ test('fresh visits do not register an offline shell or precache the build', asyn
     if (request.serviceWorker()) workerRequests.push(new URL(request.url()).pathname);
   });
   await page.goto('/login');
-  await expect(page.getByRole('heading', { name: 'Sign In' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 
   // This wall-clock observation must outlast the retired seven-second registration
   // timer. An immediate negative assertion would miss a background precache regression.
@@ -48,7 +48,7 @@ test('upgrades remove the root shell and retired caches while preserving scoped 
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.name));
   await page.goto('/login');
-  await expect(page.getByRole('heading', { name: 'Sign In' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 
   // Use real browser registrations and Cache Storage to reproduce an existing
   // installation. Push subscription retention is covered by the lifecycle unit tests.
@@ -70,7 +70,7 @@ test('upgrades remove the root shell and retired caches while preserving scoped 
   });
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Sign In' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(['unrelated-cache']);
   await expect
     .poll(() =>
@@ -85,7 +85,7 @@ test('upgrades remove the root shell and retired caches while preserving scoped 
   // An unregistered worker can still control the current document. A new
   // navigation releases that controller while keeping the scoped push worker.
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Sign In' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   expect(await page.evaluate(() => navigator.serviceWorker.controller === null)).toBe(true);
 
   await page.context().setOffline(true);

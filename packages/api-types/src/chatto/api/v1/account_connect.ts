@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ChangePasswordRequest, ChangePasswordResponse, ConfirmEmailVerificationRequest, ConfirmEmailVerificationResponse, DeleteMyAccountRequest, DeleteMyAccountResponse, GetSettingsRequest, GetSettingsResponse, ListVerifiedEmailsRequest, ListVerifiedEmailsResponse, RequestAccountDeletionRequest, RequestAccountDeletionResponse, RequestEmailVerificationRequest, RequestEmailVerificationResponse, SetPrimaryEmailRequest, SetPrimaryEmailResponse, UpdateSettingsRequest, UpdateSettingsResponse } from "./account_pb.js";
+import { ChangePasswordRequest, ChangePasswordResponse, ConfirmEmailVerificationRequest, ConfirmEmailVerificationResponse, DeleteMyAccountRequest, DeleteMyAccountResponse, GetSettingsRequest, GetSettingsResponse, ListVerifiedEmailsRequest, ListVerifiedEmailsResponse, RemoveVerifiedEmailRequest, RemoveVerifiedEmailResponse, RequestAccountDeletionRequest, RequestAccountDeletionResponse, RequestEmailVerificationRequest, RequestEmailVerificationResponse, SetPrimaryEmailRequest, SetPrimaryEmailResponse, UpdateSettingsRequest, UpdateSettingsResponse } from "./account_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 import { DisconnectExternalIdentityRequest, DisconnectExternalIdentityResponse, ListExternalIdentitiesRequest, ListExternalIdentitiesResponse, StartExternalIdentityLinkRequest, StartExternalIdentityLinkResponse } from "./external_identities_pb.js";
 import { GetPresencePreferenceRequest, GetPresencePreferenceResponse, RefreshPresenceRequest, RefreshPresenceResponse, SetPresencePreferenceRequest, SetPresencePreferenceResponse, SetPresenceRequest, SetPresenceResponse } from "./presence_pb.js";
@@ -88,6 +88,20 @@ export const MyAccountService = {
       name: "SetPrimaryEmail",
       I: SetPrimaryEmailRequest,
       O: SetPrimaryEmailResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Releases a secondary verified address for verification by another account.
+     * Requires fresh authentication. Returns NOT_FOUND for an unverified address
+     * and FAILED_PRECONDITION for a primary address, stale authentication or an
+     * unexpected account. The last verified address is always primary.
+     *
+     * @generated from rpc chatto.api.v1.MyAccountService.RemoveVerifiedEmail
+     */
+    removeVerifiedEmail: {
+      name: "RemoveVerifiedEmail",
+      I: RemoveVerifiedEmailRequest,
+      O: RemoveVerifiedEmailResponse,
       kind: MethodKind.Unary,
     },
     /**
@@ -200,7 +214,7 @@ export const MyAccountService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Sets the current user's complete custom status. Emoji and text are required.
+     * Sets the current user's complete custom status. Provide text and exactly one Unicode emoji or active custom emoji ID.
      * Omit expires_at for no expiry, or supply a future time.
      *
      * @generated from rpc chatto.api.v1.MyAccountService.SetCustomStatus

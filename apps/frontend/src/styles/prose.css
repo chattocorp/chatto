@@ -328,10 +328,57 @@
     font-weight: 600;
   }
 
+  /* Twemoji advances by about 1.25 em. Match the image box to its visible size. */
+  &.message-prose {
+    --message-emoji-size: 1.375em;
+    --message-emoji-font: 1.1em;
+
+    & .markdown-html:has(.emoji-only):not(:has([data-custom-emoji]:not(.emoji-resolved))) {
+      --message-emoji-size: 3rem;
+      --message-emoji-font: 2.4rem;
+    }
+
+    & .message-emoji {
+      font-size: var(--message-emoji-font);
+    }
+
+    & [data-custom-emoji].emoji-resolved {
+      position: relative;
+      display: inline-block;
+      width: var(--message-emoji-size);
+      height: var(--message-emoji-size);
+      overflow: hidden;
+      vertical-align: calc(-0.2 * var(--message-emoji-size));
+      text-align: center;
+      line-height: var(--message-emoji-size);
+
+      /* Place the selection boundary at the centre of the glyph. */
+      & .emoji-shortcode {
+        font-size: 0;
+      }
+
+      & img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      &:not(a *) {
+        cursor: text;
+
+        & img {
+          pointer-events: none;
+        }
+      }
+    }
+  }
+
   /* Images */
   &
     img:not(
       [data-canvas-image],
+      [data-custom-emoji] img,
       .entity-link img,
       .link-hover-card img,
       .preview-frame img,

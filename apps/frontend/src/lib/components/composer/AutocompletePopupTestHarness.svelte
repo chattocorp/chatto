@@ -2,7 +2,11 @@
 <script lang="ts">
   import AutocompletePopup from './AutocompletePopup.svelte';
 
-  let { labels, onSelect }: { labels: string[]; onSelect: (label: string) => void } = $props();
+  let {
+    query,
+    labels,
+    onSelect
+  }: { query?: string; labels: string[]; onSelect: (label: string) => void } = $props();
 
   let popup = $state<{ handleKeyDown: (event: KeyboardEvent) => boolean }>();
 </script>
@@ -16,6 +20,7 @@
     />
     <AutocompletePopup
       bind:this={popup}
+      {query}
       items={labels}
       getKey={(label) => label}
       onSelect={(label) => onSelect(label)}

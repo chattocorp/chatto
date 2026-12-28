@@ -23,6 +23,7 @@ export default {
   ignoreBinaries: ['mise', 'playwright'],
   ignoreDependencies: ['gemoji'],
   workspaces: {
+    'examples/web-app': { entry: ['callback.ts'] },
     ci: {
       // Runling loads the console configuration and workflows by path.
       entry: ['runling.config.ts', 'workflows/*.ts']
@@ -67,7 +68,7 @@ export default {
     'apps/docs-website': {
       // mise and the docs image supply the Sweet release planner.
       ignoreBinaries: ['sweet'],
-      entry: ['src/custom.css', 'src/routeData.ts', 'src/generated/connectrpc-api/*.raw.mdx']
+      entry: ['src/custom.css', 'src/routeData.ts']
     },
     'apps/whatto-chatto': {
       entry: ['scripts/*.mjs'],

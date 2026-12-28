@@ -1,38 +1,28 @@
 <script lang="ts">
-  import { passwordValidationError as validateNewPassword } from '$lib/passwordValidation';
+  import { postAuthRequest } from '$lib/auth/authRequest';
+  import { NewPassword } from '$lib/auth/newPassword.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import AuthLayout from '$lib/components/AuthLayout.svelte';
+  import NewPasswordFields from '$lib/components/auth/NewPasswordFields.svelte';
   import { m } from '$lib/i18n/messages';
   import { Hint, PageTitle } from '$lib/ui';
-  import { TextInput, FormError, Button } from '$lib/ui/form';
+  import { Button, Form, FormError } from '$lib/ui/form';
 
   let { data } = $props();
 
   const token = $derived(data.token);
 
-  let password = $state('');
-  let confirmPassword = $state('');
+  const newPassword = new NewPassword();
   let error = $state('');
   let isLoading = $state(false);
 
-  // Validation
-  const passwordError = $derived(password ? validateNewPassword(password) : undefined);
-  const confirmError = $derived(
-    confirmPassword && password !== confirmPassword
-      ? m('common.validation.passwords_match')
-      : undefined
-  );
+  const canSubmit = $derived(token && newPassword.ready);
 
-  const canSubmit = $derived(
-    token && password && confirmPassword && !passwordError && !confirmError
-  );
-
-  async function handleSubmit(e: Event) {
-    e.preventDefault();
-    if (!token || passwordError || confirmError) {
-      error = passwordError || confirmError || m('common.validation.fix_errors');
+  async function handleSubmit() {
+    if (!canSubmit) {
+      error = newPassword.error || m('common.validation.fix_errors');
       return;
     }
 
@@ -40,18 +30,11 @@
     isLoading = true;
 
     try {
-      const response = await fetch('/auth/reset-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, password })
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        error = data.error || m('common.error.generic');
-        return;
-      }
+      await postAuthRequest(
+        '/auth/reset-password',
+        { token, password: newPassword.value },
+        m('common.error.generic')
+      );
 
       // Success - redirect to login with message
       const url = resolve('/login/password') + '?reset=success';
@@ -69,9 +52,8 @@
 
 <AuthLayout title={m('auth.reset_password.title')}>
   {#if !token}
-    <Hint tone="danger">
-      <p class="mb-2 font-medium">{m('auth.reset_password.invalid_title')}</p>
-      <p class="text-sm">{m('auth.reset_password.invalid_text')}</p>
+    <Hint tone="danger" title={m('auth.reset_password.invalid_title')}>
+      {m('auth.reset_password.invalid_text')}
     </Hint>
 
     <p class="mt-6 text-center">
@@ -80,30 +62,8 @@
       </a>
     </p>
   {:else}
-    <form onsubmit={handleSubmit} class="flex flex-col gap-4">
-      <TextInput
-        id="password"
-        label={m('common.new_password')}
-        type="password"
-        bind:value={password}
-        placeholder={m('common.password_bytes_placeholder')}
-        disabled={isLoading}
-        required
-        autocomplete="new-password"
-        error={passwordError}
-      />
-
-      <TextInput
-        id="confirmPassword"
-        label={m('common.confirm_password')}
-        type="password"
-        bind:value={confirmPassword}
-        placeholder={m('common.password_confirm_placeholder')}
-        disabled={isLoading}
-        required
-        autocomplete="new-password"
-        error={confirmError}
-      />
+    <Form onsubmit={handleSubmit}>
+      <NewPasswordFields id="password" {newPassword} disabled={isLoading} required />
 
       <FormError {error} />
 
@@ -116,7 +76,7 @@
       >
         {m('auth.reset_password.submit')}
       </Button>
-    </form>
+    </Form>
 
     <p class="mt-6 text-center">
       {m('auth.forgot_password.remember_password')}

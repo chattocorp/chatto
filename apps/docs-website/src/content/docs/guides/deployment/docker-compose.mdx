@@ -108,20 +108,24 @@ docker compose up -d --no-deps chatto
 If you recreate the Caddy container later, check its address again. If the
 address changes, update `.env` and run `docker compose up -d --no-deps chatto`.
 
-## Use the Stable Image Channel
+## Choose a Release Stream
 
-To follow releases that the Chatto maintainers promote to stable, set the
-`chatto` service image in `compose.yml` to `ghcr.io/chattocorp/chatto:stable`.
-Pull the image and refresh the service.
+Pin an exact version such as `ghcr.io/chattocorp/chatto:0.6.1` to control
+when you upgrade. To follow a moving tag, compare `next`, `latest`, and
+`stable` in [Release Streams](/guides/deployment/release-streams/).
+Before you switch, check that the target version is at least as high as
+your current version.
+
+### Use the Stable Image Channel
+
+Set the `image` field of the `chatto` service in `compose.yml` to
+`ghcr.io/chattocorp/chatto:stable`. Pull the image and recreate the service
+to apply the update.
 
 ```bash
 docker compose pull chatto
 docker compose up -d chatto
 ```
-
-Check the version before you switch an existing deployment to this tag. If your
-server already runs a newer version, wait until `stable` reaches that version
-before you switch.
 
 ## Understand the Stack
 
@@ -348,7 +352,7 @@ The setup above enables direct email/password registration, which requires trans
 
 If you do not want public email/password registration after the first owner exists, set `CHATTO_AUTH_DIRECT_REGISTRATION=false`. Existing users can still sign in with passwords or configured SSO providers. For an SSO-only deployment, configure and test a provider first, then also set `CHATTO_AUTH_DIRECT_LOGIN=false` on every replica.
 
-### Push Notifications
+### Push notifications
 
 For notifications when the browser is closed. Generate VAPID keys with `npx web-push generate-vapid-keys`, then add to `.env`:
 

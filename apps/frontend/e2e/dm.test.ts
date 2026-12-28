@@ -237,7 +237,7 @@ test.describe('Direct Messages on user pages', () => {
       await page.goto(routes.chat);
       await page.waitForURL(routes.chat);
 
-      // The "Direct Messages" group header should be present, and User B's
+      // The "Direct messages" group header should be present, and User B's
       // displayName should be a sidebar item underneath it.
       await expect(page.getByRole('button', { name: /direct messages/i })).toBeVisible({
         timeout: TIMEOUTS.REALTIME_EVENT

@@ -4,7 +4,7 @@
   import MenuEntryContent from './MenuEntryContent.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/MenuEntryContent',
+    title: 'UI/Overlays/MenuEntryContent',
     component: MenuEntryContent,
     tags: ['autodocs'],
     parameters: {

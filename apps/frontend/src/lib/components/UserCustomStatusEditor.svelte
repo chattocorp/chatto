@@ -1,14 +1,18 @@
 <script lang="ts">
+  import FeatureCompatibilityNotice from './chat/FeatureCompatibilityNotice.svelte';
+  import { serverIdToSegment } from '$lib/navigation';
+  import ServerEmoji from './ServerEmoji.svelte';
+  import { usePickerSource } from '$lib/emojiChoices';
   import { errorMessage } from '$lib/utils/errorMessage';
   import EmojiPicker from '$lib/components/EmojiPicker.svelte';
-  import { ContextMenu, FormDialog } from '$lib/ui';
+  import { ContextMenu, FormDialog, IconButton } from '$lib/ui';
   import { Button, Select, TextInput } from '$lib/ui/form';
   import {
     deleteCustomStatus as deleteCustomStatusViaAPI,
     setCustomStatus as setCustomStatusViaAPI,
     type CustomUserStatusAPIConfig
   } from '@chatto/client/api/userStatus';
-  import type { CustomUserStatus } from '@chatto/client/api/userSummary';
+  import type { CustomUserStatus, StatusEmoji } from '@chatto/client/api/userSummary';
   import {
     customStatusTemplateText,
     defaultTemplateExpiry,
@@ -43,19 +47,32 @@
   // svelte-ignore state_referenced_locally
   let selectedMode = $state<Mode>(initialMode(localStatus));
   // svelte-ignore state_referenced_locally
-  let statusEmoji = $state(localStatus?.emoji ?? '🌿');
+  let selection = $state<StatusEmoji>(localStatus ?? { emoji: '🌿' });
+  const isCustom = $derived(selectedMode === 'custom');
+  const scoped = usePickerSource();
+  const activeId = $derived(isCustom ? selection.customEmojiId : undefined);
+  const server = $derived(scoped(config.serverId));
+  const catalogue = $derived(server?.customEmojis);
+  const selectedRow = $derived(activeId && catalogue?.byId.get(activeId));
+  const unavailable = $derived(
+    activeId &&
+      catalogue?.status === 'complete' &&
+      (!selectedRow ||
+        !selectedRow.display ||
+        catalogue?.resolve(selectedRow.display.name)?.id !== activeId)
+  );
+
   // svelte-ignore state_referenced_locally
   let statusText = $state(initialText(localStatus));
   // svelte-ignore state_referenced_locally
   let statusExpiresAt = $state(initialExpiresAt(localStatus));
-  let emojiPickerAnchor = $state<{ top: number; bottom: number; left: number } | null>(null);
+  let emojiPickerAnchor = $state<HTMLElement | null>(null);
   let isSaving = $state(false);
   let isClearing = $state(false);
   let error = $state('');
   // svelte-ignore state_referenced_locally
   let expiryPreset = $state<ExpiryPreset>(initialExpiryPreset(localStatus));
 
-  const isCustom = $derived(selectedMode === 'custom');
   const statusTextInputId = 'settings-custom-status-text';
   const expiresAtInputId = 'settings-custom-status-expires-at';
   const currentExpiresAt = $derived(toDatetimeLocalValue(localStatus?.expiresAt));
@@ -64,14 +81,17 @@
       ? undefined
       : CUSTOM_STATUS_TEMPLATES.find((template) => template.id === selectedMode)
   );
-  const activeEmoji = $derived(isCustom ? statusEmoji : (activeTemplate?.emoji ?? statusEmoji));
+  const activeEmoji = $derived(
+    isCustom ? selection.emoji : (activeTemplate?.emoji ?? selection.emoji)
+  );
   const activeText = $derived(
     isCustom ? statusText.trim() : customStatusTemplateText(selectedMode as CustomStatusTemplateId)
   );
   const hasActiveStatus = $derived(!!localStatus);
   const draftIsEmpty = $derived(!statusText.trim());
   const isModified = $derived(
-    activeEmoji !== (localStatus?.emoji ?? '') ||
+    activeId !== localStatus?.customEmojiId ||
+      activeEmoji !== localStatus?.emoji ||
       activeText !== (localStatus?.text ?? '') ||
       statusExpiresAt !== currentExpiresAt
   );
@@ -159,7 +179,7 @@
     const template = CUSTOM_STATUS_TEMPLATES.find((item) => item.id === mode);
     if (!template) return;
     selectedMode = mode;
-    statusEmoji = template.emoji;
+    selection = { emoji: template.emoji };
     statusText = template.label();
     error = '';
 
@@ -180,7 +200,7 @@
 
   function clearDraftStatus() {
     selectedMode = 'custom';
-    statusEmoji = '🌿';
+    selection = { emoji: '🌿' };
     statusText = '';
     expiryPreset = 'today';
     updateExpiryFromPreset();
@@ -188,24 +208,24 @@
   }
 
   function openEmojiPicker(event: MouseEvent) {
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    emojiPickerAnchor = { top: rect.top, bottom: rect.bottom, left: rect.left };
+    emojiPickerAnchor = event.currentTarget as HTMLElement;
   }
 
-  function handleEmojiSelect(emoji: string) {
-    statusEmoji = emoji;
+  function handleEmojiSelect(emoji: string, id?: string) {
+    markCustomDraft();
+    selection = id ? { customEmojiId: id } : { emoji };
     emojiPickerAnchor = null;
   }
 
   async function saveCustomStatus(event: Event) {
     event.preventDefault();
-    const emoji = activeEmoji.trim();
+    const emoji = activeEmoji?.trim() ?? '';
     const text = activeText.trim();
     if (!text && localStatus) {
       await clearCustomStatus();
       return;
     }
-    if (!emoji) {
+    if ((!emoji && !activeId) || unavailable) {
       error = m('settings.profile.status.emoji_required');
       return;
     }
@@ -219,14 +239,14 @@
 
     try {
       const customStatus = await setCustomStatusViaAPI(config, {
-        emoji,
+        ...(activeId ? { customEmojiId: activeId } : { emoji }),
         text,
         expiresAt: expiryInputToISO(statusExpiresAt)
       });
       onChange?.(customStatus);
       localStatus = customStatus;
       selectedMode = initialMode(customStatus);
-      statusEmoji = customStatus?.emoji ?? statusEmoji;
+      selection = customStatus ?? selection;
       statusText = initialText(customStatus);
       statusExpiresAt = toDatetimeLocalValue(customStatus?.expiresAt);
       expiryPreset = initialExpiryPreset(customStatus);
@@ -247,7 +267,7 @@
       onChange?.(customStatus);
       localStatus = customStatus;
       selectedMode = 'custom';
-      statusEmoji = '🌿';
+      selection = { emoji: '🌿' };
       statusText = '';
       expiryPreset = 'today';
       statusExpiresAt = toLocalDatetime(endOfToday());
@@ -269,22 +289,22 @@ touch screens.
 -->
 
 {#snippet emojiTrigger(emoji: string | null | undefined)}
-  <button
-    type="button"
-    class="field-action"
-    title={m('settings.profile.status.emoji.choose')}
-    aria-label={m('settings.profile.status.emoji.choose')}
+  <IconButton
+    size="sm"
+    label={m('settings.profile.status.emoji.choose')}
     disabled={isSaving || isClearing}
     onclick={openEmojiPicker}
     data-testid="settings-custom-status-emoji-picker"
+    >{#if activeId && selectedRow}<ServerEmoji id={activeId} />{:else}{activeId
+        ? '🙂'
+        : emoji || '🙂'}{/if}</IconButton
   >
-    <span aria-hidden="true">{emoji || '🙂'}</span>
-  </button>
 {/snippet}
 
 <FormDialog
   bind:visible
   title={m('settings.profile.status.dialog_title')}
+  size="sm"
   submitLabel={m('settings.profile.status.save_button')}
   loading={isSaving}
   disabled={!canSave || isClearing}
@@ -293,6 +313,13 @@ touch screens.
   onclose={() => onClose?.()}
 >
   <div class="flex flex-col gap-4" data-testid="custom-status-editor">
+    {#if server?.serverInfo.limitedFeatures.includes('customStatus')}
+      <FeatureCompatibilityNotice
+        features={['customStatus']}
+        onclick={onClose}
+        serverSegment={serverIdToSegment(config.serverId)}
+      />
+    {/if}
     <TextInput
       id={statusTextInputId}
       bind:value={statusText}
@@ -309,16 +336,13 @@ touch screens.
       {/snippet}
       {#snippet trailing()}
         {#if statusText || hasActiveStatus}
-          <button
-            type="button"
-            class="field-action"
-            title={m('settings.profile.status.clear_button')}
-            aria-label={m('settings.profile.status.clear_button')}
+          <IconButton
+            size="sm"
+            icon="icon-[uil--times]"
+            label={m('settings.profile.status.clear_button')}
             disabled={isSaving || isClearing}
             onclick={clearDraftStatus}
-          >
-            <span class="iconify icon-[uil--times]" aria-hidden="true"></span>
-          </button>
+          />
         {/if}
       {/snippet}
     </TextInput>

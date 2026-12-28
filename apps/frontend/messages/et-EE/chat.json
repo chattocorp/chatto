@@ -13,8 +13,8 @@
       "confirmation": "See aktiveerib 15 minutiks sulle selles serveris määratud lisaõigused."
     },
     "notifications": {
-      "all_notifications": "Kõik teavitused",
-      "all_types": "Kõik tüübid",
+      "all_notifications": "Kõik",
+      "all_types": "Kõik",
       "filter_status": "Olek",
       "filter_type": "Tüüp",
       "reactions": "Reaktsioonid",
@@ -23,7 +23,6 @@
       "next_unread_source": "Minge järgmise lugemata allika juurde",
       "no_unread": "Lugemata teavitusi pole",
       "title": "Märguanded",
-      "subtitle": "Siin on, mis on uut",
       "clear_read": "Kustuta loetud",
       "empty_title": "Märguandeid pole",
       "empty_body": "Olete kõik kinni!",
@@ -70,26 +69,46 @@
           "description": "kirjeldus",
           "welcome_message": "tervitussõnum"
         }
-      }
+      },
+      "rooms_to_join": "Ruumid, millega liituda",
+      "show_all_rooms": "Kuva kõik ruumid"
     },
     "server_nav": {
-      "back_to_server": "Tagasi serverisse",
-      "server_fallback": "Server",
-      "administration": "Serveri haldus"
+      "back_to_server": "Tagasi serverisse"
     },
     "user_menu": {
       "edit_profile": "Muuda profiili",
       "profile": "Kasutajaprofiil",
       "send_message": "Avage vestlus",
       "view_profile": "Vaata profiili",
-      "profile_requires_direct_message": "Selle profiili vaatamiseks on vaja privaatsõnumit.",
       "manage_bot": "Halda botti",
       "view_in_admin": "Vaata serveri halduses",
       "copy_user_id": "Kopeeri kasutaja ID"
     },
     "server_info": {
       "title": "Serveri teave",
-      "details": "Serveri üksikasjad"
+      "details": "Serveri üksikasjad",
+      "features": "Funktsioonid",
+      "search_features": "Otsi funktsioone",
+      "client_only": "Ainult kliendis",
+      "maturity": "Küpsusaste",
+      "all_maturities": "Kõik küpsusastmed",
+      "hide_client_only": "Peida ainult kliendis töötavad funktsioonid",
+      "since_version": "Alates versioonist {version}",
+      "capabilities_count": {
+        "one": "{count} alamfunktsioon",
+        "other": "{count} alamfunktsiooni"
+      },
+      "category": "Kategooria",
+      "all_categories": "Kõik kategooriad",
+      "categories": {
+        "accounts": "Kontod",
+        "administration": "Haldus",
+        "apps": "Rakendused",
+        "integrations": "Integratsioonid",
+        "messaging": "Sõnumid",
+        "notifications": "Teavitused"
+      }
     },
     "compatibility": {
       "older_frontend": "Teie rakendus ei toeta kõiki selle serveri funktsioone",
@@ -108,6 +127,8 @@
       "upgrade": "Täieliku toe saamiseks paluge serveri administraatoril uuendada versioonile {version} või uuemale.",
       "background_jobs_title": "Taustatööd pole saadaval",
       "background_jobs_description": "See server ei saa serveri seadetes taustatöid kuvada ega uuesti proovida.",
+      "custom_status_title": "Isiklik olek",
+      "custom_status_description": "See rakendus ei saa selles serveris isiklikke olekuid kuvada ega salvestada.",
       "shield_role_selection_title": "Rollide valik kõrgendatud õigustega režiimis",
       "shield_role_selection_description": "See server aktiveerib kõik saadaolevad õigused korraga."
     },
@@ -151,10 +172,6 @@
       "required_version_value": "{version} või uuem",
       "check_again": "Kontrollige uuesti"
     },
-    "server_signed_out": {
-      "title": "Olete sellest serverist välja logitud",
-      "body": "Logige sisse, et selles serveris sõnumeid lugeda ja saata."
-    },
     "threads": {
       "sort_label": "Järjesta lõimed",
       "sort_activity": "Tegevus",
@@ -172,11 +189,8 @@
       "empty_title": "Järgitavaid lõime pole",
       "empty_body": "Siin kuvatakse teie jälgitavad lõimed. Jälgite automaatselt lõime, milles osalete.",
       "all_caught_up": "Kõik jõudsid järele",
-      "load_more": "Laadige rohkem",
       "no_unread": "Praegu pole lugemata lõime.",
       "message_missing": "Sõnum pole enam saadaval",
-      "in_room": "sisse",
-      "in_room_capitalized": "sisse",
       "load_failed": "Lõimede laadimine ebaõnnestus",
       "notifications_count": {
         "one": "{count} teatis",
@@ -186,9 +200,7 @@
     "profile": {
       "verified_identities": "Kinnitatud identiteedid",
       "title": "Profiil",
-      "fallback_title": "Profiil",
       "not_found": "Kasutajat ei leitud",
-      "bot": "Bot",
       "local_time": "{time} kohalik aeg",
       "permissions": {
         "title": "Mida ta saab teha",
@@ -243,8 +255,8 @@
     "owner_welcome": {
       "title": "Teie server on valmis",
       "intro": "Olete selle serveri omanik. Teie konto kaitsmiseks on omaniku õigused tavakasutuse ajal välja lülitatud.",
-      "shield_active": "Privilegeeritud režiim on järgmised 15 minutit sees, nii et saate oma serveri kohe seadistada. Hiljem lülitage see uuesti sisse oma nime kõrval oleva kilbinupuga.",
-      "shield_inactive": "Serveri seadistamiseks aktiveerige privilegeeritud režiim oma nime kõrval oleva kilbinupuga. See jääb sisse 15 minutiks.",
+      "shield_active": "Privilegeeritud režiim on järgmised 15 minutit sees, nii et saate oma serveri kohe seadistada. Hiljem lülitage see uuesti sisse oma nime kõrval oleva tabalukunupuga.",
+      "shield_inactive": "Serveri seadistamiseks aktiveerige privilegeeritud režiim oma nime kõrval oleva tabalukunupuga. See jääb sisse 15 minutiks.",
       "shield_failed": "Privilegeeritud režiimi ei õnnestunud aktiveerida.",
       "next_steps": "Järgmised sammud",
       "continue_setup": "Jätka seadistamist"

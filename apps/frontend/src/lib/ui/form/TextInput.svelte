@@ -16,6 +16,7 @@
     description,
     required = false,
     labelHidden = false,
+    prominent = false,
     disabled = false,
     autocomplete,
     minlength,
@@ -44,6 +45,8 @@
     required?: boolean;
     /** Keep the label available to assistive technology without displaying it. */
     labelHidden?: boolean;
+    /** Give the main value in a form more space, for example a room name. */
+    prominent?: boolean;
     disabled?: boolean;
     autocomplete?: HTMLInputAttributes['autocomplete'];
     minlength?: number;
@@ -61,13 +64,13 @@
     trailingText?: string;
     /**
      * Interactive content inside the field at the inline start, such as an
-     * emoji picker trigger. Use one `field-action` button; the input reserves
+     * emoji picker trigger. Use one `IconButton size="sm"`; the input reserves
      * its width.
      */
     leading?: Snippet;
     /**
      * Interactive content inside the field at the inline end, such as a clear
-     * button. Use one `field-action` button; the input reserves its width.
+     * button. Use one `IconButton size="sm"`; the input reserves its width.
      */
     trailing?: Snippet;
     onkeydown?: (e: KeyboardEvent) => void;
@@ -106,6 +109,7 @@
       {oninput}
       class={[
         surface === 'composer' ? 'chat-input-field' : 'input',
+        prominent && 'min-h-12 text-xl font-medium placeholder:font-normal',
         leadingIcon && 'ps-8',
         leading && 'ps-10',
         (trailingText || trailing) && 'pe-10'

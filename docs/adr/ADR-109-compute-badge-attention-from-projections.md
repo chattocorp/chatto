@@ -20,7 +20,7 @@ held 119,000 live keys across 14.9 million sequences. The sparse message
 blocks slowed startup and increased memory while watchers loaded them.
 
 The marker only answered one question: does this user have Badge attention in
-this room or thread? The notification decision projection already consumes the
+this room or thread? The Server Content View (ADR-089) consumes the
 facts that answer it: messages, mentions, reactions, retractions, thread
 follows, membership, notification policy, and RBAC.
 
@@ -28,12 +28,23 @@ follows, membership, notification policy, and RBAC.
 
 Compute Badge attention when it is read. Do not store per-user Badge state.
 
-The notification decision projection keeps a Badge source index. It records
+The notification source component keeps a Badge source index. It records
 root messages, thread replies, and the sources that address one user: direct,
-role, `@here`, and `@all` mentions, replies to the user's messages, reactions
-to the user's messages, and the first reply in a thread that the user started.
-It also records when each membership, account, universal room, and thread
-follow began. It stores IDs as handles and keeps no message content.
+role, `@here`, and `@all` mentions, replies to the user's messages, and
+the first reply in a thread that the user started.
+It also records when each membership, account and universal room began.
+It stores IDs as handles and keeps no message content.
+
+Room Timeline supplies the room, thread and author of a post even after
+the source expires. It records an explicit retraction only if the post
+already exists. Key destruction can hide the content but does not count
+as an explicit retraction for Badge attention.
+
+Threads supplies the current followers and the EVT sequence at which each
+follow began. A repeated follow keeps that sequence. A follow after an
+unfollow starts a new range. The notification source component uses the
+posted reply order from Threads to identify the first reply. An imported or
+retracted first reply still occupies that position.
 
 A source gives a user Badge attention when all of these are true:
 
@@ -43,7 +54,9 @@ A source gives a user Badge attention when all of these are true:
   occurrences. A direct mention also accepts interaction-scoped read access.
 - The source is after the start of the user's current membership. For a
   followed thread, it is also after the follow began.
-- The read boundary of the source's room or thread scope does not cover it.
+- The latest applicable read boundary does not cover the source. Room and
+  thread sources inherit both the shared room boundary and the server
+  boundary. An automatic room read covers only the room timeline.
 - The user did not create it. It is not retracted, and it is younger than 90
   days. An echo or historical import is never a source.
 
@@ -51,8 +64,7 @@ A room query includes the room's threads. The first reply in a thread counts
 for the root author unless the author explicitly unfollowed the thread,
 because posting that reply follows the thread for the author only afterwards.
 
-Read boundaries remain in `RUNTIME_STATE`. Badge attention does not use the
-visibility boundary. It uses current visibility only, so an unread message
+Read boundaries remain in `RUNTIME_STATE`. Badge attention uses current visibility only, so an unread message
 counts again when the user can read it again. Recording a boundary for every
 user who cannot see a source would reintroduce per-message writes.
 
@@ -69,15 +81,14 @@ Realtime hints remain content-free:
   turns attention on.
 - A retraction compares each possible recipient's attention with the message
   counted as not retracted against the current attention. It hints the users
-  whose attention ended. A reaction removal hints the message author if the
-  author can see the room.
+  whose attention ended.
 - A notification policy change compares the actor's room attention in the
   policy scope before and after the change and hints the changed rooms. A
   manual follow or unfollow hints the thread.
-- A user-scoped visibility change hints the user's rooms. A room-scoped
-  visibility change hints the room's members. Server-wide and room-group-wide
-  changes send no hints; clients converge when they next read their rooms.
-  Hints go only to users who belong to the room or can join it.
+- Role, permission, room-group, and universal-room changes send no hints. They
+  have realtime events of their own, and clients read their rooms and
+  notifications again when they receive one (#4121). Before 2026-12-22, changes
+  for one user or one room sent hints.
 
 ## Consequences
 
@@ -88,14 +99,13 @@ Realtime hints remain content-free:
   Following a thread shows only replies posted after the follow.
 - After a user regains read access, unread messages from before and during
   the loss can give attention again.
-- `has_unread` evaluates in memory, in about one microsecond for a room on a
-  production copy.
-- The notification decision projection uses more memory. It keeps one compact
-  record for every message, because a later reply or reaction needs the
-  message's author. Its source lists keep the sources of the last 90 days. A
-  periodic sweep removes expired sources from threads that get no new
-  activity. On a production copy
-  the projection grew from about 3 MB to about 12 MB. Its snapshot contract
-  changes, so the first start cold-replays it.
+- The Badge index keeps recent room and thread sources in stream order.
+  Each entry stores the message handle, actor handle, sequence and creation
+  time. Reads can skip old or own posts before checking Timeline. A sweep
+  removes expired sources from quiet threads. Snapshots omit sources older
+  than 90 days relative to the newest indexed source.
+- The admin metric `badge_sources` counts retained room and thread list
+  entries. Timeline owns the full post history. The earlier production
+  measurements of memory and read time predate this change.
 - Existing `notification_unread_marker.*` keys are no longer read or written.
   They expire through their 90-day TTL.

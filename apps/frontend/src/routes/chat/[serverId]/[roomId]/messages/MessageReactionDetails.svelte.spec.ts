@@ -22,6 +22,7 @@ vi.mock('@chatto/client/api/users', () => ({
 }));
 
 vi.mock('$lib/state/server/scope.svelte', () => ({
+  hasServerScope: () => true,
   useServerScope: () => ({
     serverId: 'server-1',
     connection: {

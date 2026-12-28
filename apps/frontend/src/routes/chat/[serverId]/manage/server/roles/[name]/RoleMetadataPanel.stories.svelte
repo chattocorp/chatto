@@ -13,16 +13,13 @@
   };
 
   const { Story } = defineMeta({
-    title: 'Admin/Role details',
+    title: 'Features/Admin/RoleMetadataPanel',
+    tags: ['autodocs'],
     component: RoleMetadataPanel,
     args: {
       role: everyone,
-      saving: false,
-      savingSetting: false,
       showShieldSetting: true,
-      onSaveShield: async () => true,
-      onSaveMetadata: () => {},
-      onSavePingable: async () => true,
+      onSave: async () => true,
       onDelete: () => {}
     }
   });

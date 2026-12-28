@@ -3,7 +3,7 @@
   import ShortcutTextInput from './ShortcutTextInput.svelte';
 
   const { Story } = defineMeta({
-    title: 'Form/ShortcutTextInput',
+    title: 'UI/Forms/ShortcutTextInput',
     component: ShortcutTextInput,
     tags: ['autodocs'],
     parameters: {

@@ -452,7 +452,7 @@ it('keeps the noise gate visible and independent of default-off voice boosting',
   const preferences = new CallPreferencesState('voice-ui');
   preferences.setMicrophoneThreshold(-30);
   const screen = render(CallDeviceSettings, { preferences });
-  const checkbox = screen.getByRole('checkbox', { name: 'Voice Boosting' });
+  const checkbox = screen.getByRole('checkbox', { name: 'Voice boosting' });
   await expect.element(checkbox).not.toBeChecked();
   expect(screen.container.querySelectorAll('input[type=range]')).toHaveLength(1);
   checkbox.element().focus();
@@ -478,7 +478,7 @@ it('disables voice boosting when processing is unavailable', async () => {
     inCall: true,
     gateUnavailable: true
   });
-  await expect.element(screen.getByRole('checkbox', { name: 'Voice Boosting' })).toBeDisabled();
+  await expect.element(screen.getByRole('checkbox', { name: 'Voice boosting' })).toBeDisabled();
 });
 
 it('switches the selected test output without stopping capture or requiring another Start click', async () => {
@@ -528,7 +528,7 @@ it('lets the call own Boost changes and allows disabling a failed processor', as
     gateUnavailable: true,
     onBoostChange: change
   });
-  const checkbox = screen.getByRole('checkbox', { name: 'Voice Boosting' });
+  const checkbox = screen.getByRole('checkbox', { name: 'Voice boosting' });
   await expect.element(checkbox).toBeEnabled();
   checkbox.element().focus();
   await userEvent.keyboard(' ');

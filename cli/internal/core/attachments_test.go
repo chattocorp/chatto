@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"io"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -304,6 +305,31 @@ func TestChattoCore_UploadAttachment_S3(t *testing.T) {
 	}
 }
 
+func TestAttachmentTypeStoredInS3(t *testing.T) {
+	core, _, client := setupTestCoreWithS3(t)
+	ctx := testContext(t)
+	for _, tc := range []struct{ declared, want string }{
+		{"image/jpeg", "image/png"},
+		{"application/pdf", FallbackContentType},
+		{"text/plain", FallbackContentType},
+	} {
+		t.Run(tc.declared, func(t *testing.T) {
+			data := createTestPNG(2, 2)
+			a, err := core.mediaModel.uploadAttachmentBinary(ctx, "room", "file", tc.declared, bytes.NewReader(data))
+			if err != nil {
+				t.Fatal(err)
+			}
+			info, err := client.StatObject(ctx, a.Storage.GetS3().Key)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if info.ContentType != tc.want || a.ContentType != tc.want {
+				t.Fatalf("S3 type %q, attachment type %q, want %q", info.ContentType, a.ContentType, tc.want)
+			}
+		})
+	}
+}
+
 func TestChattoCore_UploadAttachment_S3PathPrefixKeepsStoredKeyLogical(t *testing.T) {
 	core, _, s3Client, rawS3Client, _ := setupTestCoreWithS3PathPrefix(t, "tenant-a/chatto")
 	ctx := testContext(t)
@@ -437,7 +463,10 @@ func TestChattoCore_S3PathPrefixCanMoveBasePathWithoutChangingStoredKey(t *testi
 		t.Fatalf("TryPresignedAttachmentURL after prefix change: %v", err)
 	}
 	if !bytes.Contains([]byte(presignedURL), []byte("tenant-b/chatto/"+storedKey)) {
-		t.Fatalf("presigned URL %q does not contain new physical prefix", presignedURL)
+		t.Fatal("presigned URL does not contain new physical prefix")
+	}
+	if strings.Contains(presignedURL, attachment.GetFilename()) {
+		t.Fatal("presigned URL contains the original filename")
 	}
 }
 
@@ -882,8 +911,12 @@ func setupTestCoreWithS3(t *testing.T) (*ChattoCore, *nats.Conn, *S3Client) {
 // raw bucket-root client for assertions about physical object keys.
 func setupTestCoreWithS3PathPrefix(t *testing.T, pathPrefix string) (*ChattoCore, *nats.Conn, *S3Client, *S3Client, config.S3Config) {
 	t.Helper()
+	return setupTestCoreOnFakeS3(t, fakes3.NewServer(t), pathPrefix)
+}
 
-	s3Server := fakes3.NewServer(t)
+func setupTestCoreOnFakeS3(t *testing.T, s3Server *fakes3.Server, pathPrefix string) (*ChattoCore, *nats.Conn, *S3Client, *S3Client, config.S3Config) {
+	t.Helper()
+
 	endpointHost := s3Server.EndpointHost()
 
 	_, nc := testutil.StartNATS(t)
@@ -1183,8 +1216,20 @@ func TestChattoCore_DeleteMessageOwnedAssetsForUser_CleansUpDerivativeCaches(t *
 		t.Fatalf("Failed to post message: %v", err)
 	}
 
-	if deleted := core.assetModel.DeleteMessageOwnedAssetsForUser(ctx, user.Id, user.Id); deleted != 4 {
-		t.Fatalf("Expected original and derivative assets to be deleted, got %d", deleted)
+	// A rejected child append must not remove the parent index needed on retry.
+	if err := core.assetModel.deleteMessageOwnedAssetsForUser(ctx, "", user.Id, nil); err == nil {
+		t.Fatal("missing actor should reject deletion")
+	}
+	if got := len(core.assetModel.AssetSubtreeIDs(original.Id)); got != 4 {
+		t.Fatalf("expected all four assets after rejection, got %d", got)
+	}
+	if err := core.assetModel.deleteMessageOwnedAssetsForUser(ctx, user.Id, user.Id, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{original.Id, thumbnail.Id, hlsSegment.Id, inheritedRoomDerivativeID} {
+		if !core.assetModel.AssetDeleted(id) {
+			t.Fatalf("missing deletion for %s", id)
+		}
 	}
 	if _, _, err := core.mediaModel.GetAttachment(ctx, hlsSegment.Id); err == nil {
 		t.Fatal("HLS segment binary still exists after owned asset cleanup")
@@ -1231,6 +1276,7 @@ func TestAttachmentCacheCleanupScansOnce(t *testing.T) {
 		t.Run(fmt.Sprint(failDelete), func(t *testing.T) {
 			keys := []string{
 				ImageCacheKey(AttachmentDerivativeCacheResource, "asset", 64, 64, "cover"),
+				ImageCacheKey(attachmentV2CacheResource, "asset", 64, 64, "cover"),
 				ImageCacheKey(AttachmentSignResource, "asset", 64, 64, "cover"),
 				ImageCacheKey(attachmentLegacyStableCacheResource, "asset", 64, 64, "cover"),
 			}

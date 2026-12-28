@@ -3,7 +3,7 @@
   import AccessDenied from './AccessDenied.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/AccessDenied',
+    title: 'UI/Status/AccessDenied',
     component: AccessDenied,
     tags: ['autodocs']
   });
@@ -31,7 +31,7 @@
       title="#leadership"
       message="You do not have permission to join this room."
       backHref="/chat"
-      backLabel="Return to Server"
+      backLabel="Return to server"
     />
   </div>
 </Story>

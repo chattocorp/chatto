@@ -3,7 +3,7 @@
   import VideoProcessingPlaceholder from './VideoProcessingPlaceholder.svelte';
 
   const { Story } = defineMeta({
-    title: 'Chat/Video processing placeholder',
+    title: 'Features/Messages/VideoProcessingPlaceholder',
     component: VideoProcessingPlaceholder,
     tags: ['autodocs'],
     parameters: {

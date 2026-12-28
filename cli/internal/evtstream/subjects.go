@@ -23,6 +23,7 @@ const (
 
 // Aggregate type segments. Stable identifiers; once written, never renamed.
 const (
+	AggregateReports       = "reports"
 	AggregateSetup         = "setup"
 	AggregateRoom          = "room"
 	AggregateConfig        = "config"
@@ -81,6 +82,7 @@ const (
 	EventRoomThreadingModeChanged = "room_threading_mode_changed"
 	// Keep the subject token used by previews so replay accepts their facts.
 	EventRoomFormatChanged                     = "room_mode_changed"
+	EventRoomDefaultChanged                    = "room_default_changed"
 	EventRoomMembershipEventsVisibilityChanged = "room_membership_events_visibility_changed"
 	EventRoomDeleted                           = "room_deleted"
 	EventUserJoinedRoom                        = "user_joined"
@@ -150,6 +152,9 @@ const (
 	EventServerRegistrationAdmissionChanged     = "server_registration_admission_changed"
 	EventServerMotdChanged                      = "server_motd_changed"
 	EventServerBlockedUsernamesChanged          = "server_blocked_usernames_changed"
+	EventCustomEmojiCreated                     = "custom_emoji_created"
+	EventCustomEmojiImageReplaced               = "custom_emoji_image_replaced"
+	EventCustomEmojiDeleted                     = "custom_emoji_deleted"
 	EventServerLogoSet                          = "server_logo_set"
 	EventServerLogoCleared                      = "server_logo_cleared"
 	EventServerBannerSet                        = "server_banner_set"
@@ -178,6 +183,7 @@ const (
 	EventUserAvatarSet                  = "avatar_set"
 	EventUserAvatarCleared              = "avatar_cleared"
 	EventUserVerifiedEmailAdded         = "verified_email_added"
+	EventUserVerifiedEmailRemoved       = "verified_email_removed"
 	EventUserPrimaryEmailChanged        = "primary_email_changed"
 	EventUserSessionsRevoked            = "sessions_revoked"
 	EventUserPasswordHashChanged        = "password_hash_changed"
@@ -295,6 +301,8 @@ func EventTypeOf(e *evtv1.Event) string {
 		return EventRoomThreadingModeChanged
 	case *evtv1.Event_RoomFormatChanged:
 		return EventRoomFormatChanged
+	case *evtv1.Event_RoomDefaultChanged:
+		return EventRoomDefaultChanged
 	case *evtv1.Event_RoomMembershipEventsVisibilityChanged:
 		return EventRoomMembershipEventsVisibilityChanged
 	case *evtv1.Event_RoomDeleted:
@@ -315,6 +323,8 @@ func EventTypeOf(e *evtv1.Event) string {
 		return EventRoomInvitationDeclined
 	case *evtv1.Event_RoomMemberAdded:
 		return EventRoomMemberAdded
+	case *evtv1.Event_ModerationCaseChanged:
+		return "moderation_case_changed"
 	case *evtv1.Event_RoomMemberRemoved:
 		return EventRoomMemberRemoved
 	case *evtv1.Event_VoiceCallParticipantJoined:
@@ -399,6 +409,12 @@ func EventTypeOf(e *evtv1.Event) string {
 		return EventServerMotdChanged
 	case *evtv1.Event_ServerBlockedUsernamesChanged:
 		return EventServerBlockedUsernamesChanged
+	case *evtv1.Event_CustomEmojiCreated:
+		return EventCustomEmojiCreated
+	case *evtv1.Event_CustomEmojiImageReplaced:
+		return EventCustomEmojiImageReplaced
+	case *evtv1.Event_CustomEmojiDeleted:
+		return EventCustomEmojiDeleted
 	case *evtv1.Event_ServerLogoSet:
 		return EventServerLogoSet
 	case *evtv1.Event_ServerLogoCleared:
@@ -468,6 +484,8 @@ func EventTypeOf(e *evtv1.Event) string {
 		return EventUserAvatarCleared
 	case *evtv1.Event_UserVerifiedEmailAdded:
 		return EventUserVerifiedEmailAdded
+	case *evtv1.Event_UserVerifiedEmailRemoved:
+		return EventUserVerifiedEmailRemoved
 	case *evtv1.Event_UserPrimaryEmailChanged:
 		return EventUserPrimaryEmailChanged
 	case *evtv1.Event_UserSessionsRevoked:
@@ -763,12 +781,6 @@ func RoomEventTypeFilter(eventType string) string {
 	return AggregateEventTypeFilter(AggregateRoom, eventType)
 }
 
-// GroupEventTypeFilter is the group analogue of RoomEventTypeFilter.
-// Pattern: evt.group.*.{eventType}
-func GroupEventTypeFilter(eventType string) string {
-	return AggregateEventTypeFilter(AggregateGroup, eventType)
-}
-
 // UserEventTypeFilter is the user analogue of RoomEventTypeFilter.
 // Pattern: evt.user.*.{eventType}
 func UserEventTypeFilter(eventType string) string {
@@ -854,3 +866,11 @@ func SetupAggregate() Aggregate { return Aggregate{Type: AggregateSetup, ID: "se
 
 // EventImportProgressed is a permanent import receipt, committed with its facts.
 const EventImportProgressed = "import_progressed"
+
+// ReportAggregate serializes cases for one canonical message, including later reports after closure.
+func ReportAggregate(messageID string) Aggregate {
+	return Aggregate{Type: AggregateReports, ID: messageID}
+}
+
+// ReportSubjectFilter covers every message in the private inbox.
+func ReportSubjectFilter() string { return SubjectRoot + AggregateReports + ".>" }

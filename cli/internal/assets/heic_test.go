@@ -3,7 +3,6 @@ package assets
 import (
 	"bytes"
 	"image"
-	"io"
 	"os"
 	"testing"
 )
@@ -20,14 +19,11 @@ func TestHEICImageProcessing(t *testing.T) {
 	if info.Format != "heic" || info.Width != 512 || info.Height != 512 {
 		t.Fatalf("unexpected image metadata: %+v", info)
 	}
-	result, err := TransformImage(data, 100, 100, FitContain)
+	result, err := transformTestImage(data, 100, 100, FitContain)
 	if err != nil {
 		t.Fatal(err)
 	}
-	output, err := io.ReadAll(result.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
+	output := result.Data
 	img, _, err := image.Decode(bytes.NewReader(output))
 	if err != nil {
 		t.Fatal(err)
@@ -51,7 +47,7 @@ func TestHEICInspectionRejectsInvalidContainers(t *testing.T) {
 			if _, err := InspectImage(bytes.NewReader(input)); err == nil {
 				t.Fatal("invalid HEIC accepted")
 			}
-			if _, err := TransformImage(input, 100, 100, FitContain); err == nil {
+			if _, err := transformTestImage(input, 100, 100, FitContain); err == nil {
 				t.Fatal("invalid HEIC transformed")
 			}
 		})
@@ -67,7 +63,7 @@ func TestHEIFGenericBrand(t *testing.T) {
 	if _, err := InspectImage(bytes.NewReader(data)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := TransformImage(data, 100, 100, FitContain); err != nil {
+	if _, err := transformTestImage(data, 100, 100, FitContain); err != nil {
 		t.Fatal(err)
 	}
 }

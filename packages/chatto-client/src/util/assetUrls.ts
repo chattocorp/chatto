@@ -33,3 +33,38 @@ export function assetUrlForServer(
     return rawUrl;
   }
 }
+
+/** Resolve a versioned emoji path on the connected server, including behind a proxy. */
+export function emojiAssetUrl(raw: string, base: string): string | undefined {
+  try {
+    const server = new URL(base);
+    const url = new URL(raw, server);
+    // The advertised host and scheme can differ behind a reverse proxy.
+    if (
+      /^https?:$/.test(server.protocol) &&
+      !server.username &&
+      !server.password &&
+      /^https?:$/.test(url.protocol) &&
+      /^\/assets\/emoji\/[^/]+\/[^/]+$/.test(url.pathname)
+    )
+      return new URL(url.pathname, server).href;
+  } catch {
+    // Invalid metadata leaves the original shortcode visible.
+  }
+}
+
+type EmojiImages = { imageUrl: string; stillUrl?: string };
+
+/** Bind both variants to the same server before exposing the image. */
+export function emojiAssetUrls(display: EmojiImages, base: string): EmojiImages | undefined {
+  const imageUrl = emojiAssetUrl(display.imageUrl, base);
+  const stillUrl =
+    display.stillUrl === undefined ? undefined : emojiAssetUrl(display.stillUrl, base);
+  if (!imageUrl || (display.stillUrl !== undefined && !stillUrl)) return;
+  return { imageUrl, stillUrl };
+}
+
+/** Static emoji use the same image in both modes. */
+export function emojiImageUrl(images: EmojiImages, reducedMotion: boolean): string {
+  return reducedMotion ? (images.stillUrl ?? images.imageUrl) : images.imageUrl;
+}

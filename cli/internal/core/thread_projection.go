@@ -3,11 +3,13 @@ package core
 import (
 	"cmp"
 	"slices"
+	"sort"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/table"
 )
 
 // threadEntry is one reply in a thread timeline and its retained state. event
@@ -49,10 +51,10 @@ func (p *ThreadProjection) latestPostAt(timeline *RoomTimelineProjection, roomID
 // the thread read lock before the timeline read lock, as latestPostAt does.
 // The timeline predicate must use the thread lock already held. Calling
 // HasInteraction would try to acquire that lock again.
-func (p *ThreadProjection) lastInteractionPostedMessageTimes(timeline *RoomTimelineProjection, userID, roomID string) (time.Time, time.Time) {
+func (p *ThreadProjection) lastInteractionPostedMessageTimes(timeline *RoomTimelineProjection, userID, roomID string, cutoff uint64) (time.Time, time.Time) {
 	p.RLock()
 	defer p.RUnlock()
-	return timeline.LastPostedMessageTimes(roomID, func(entry *TimelineEntry) bool {
+	return timeline.LastPostedMessageTimes(roomID, cutoff, func(entry *TimelineEntry) bool {
 		return p.hasInteractionLocked(userID, roomID, entry.ThreadRootEventID)
 	})
 }
@@ -67,46 +69,42 @@ type threadSummary struct {
 	lastReplyAt int64
 	// latestReply is an eventIDs handle.
 	latestReply eventHandle
-	// participants counts visible replies per author in first-reply order.
+	// room identifies the owner even before a thread gets its first reply.
+	room principalHandle
+	// participants lists distinct authors in first visible reply order.
 	// The first maxThreadParticipants entries form the display preview.
-	participants []threadParticipant
-	// participantIndex locates an author in participants once the thread has
+	participants []principalHandle
+	// participantIndex tracks membership once the thread has
 	// more than threadParticipantIndexMin authors. Smaller threads scan the
 	// slice, which costs less memory than a map.
-	participantIndex map[principalHandle]int
+	participantIndex map[principalHandle]struct{}
 }
 
 // threadParticipantIndexMin is the author count above which a thread summary
 // indexes its participants.
 const threadParticipantIndexMin = 32
 
-// countReply adds one visible reply by actor.
-func (s *threadSummary) countReply(actor principalHandle) {
-	index, ok := s.participantIndex[actor]
+func (s *threadSummary) hasParticipant(actor principalHandle) bool {
 	if s.participantIndex == nil {
-		index = slices.IndexFunc(s.participants, func(participant threadParticipant) bool { return participant.actor == actor })
-		ok = index >= 0
+		return slices.Contains(s.participants, actor)
 	}
-	if !ok {
-		s.participants = append(s.participants, threadParticipant{actor: actor})
-		index = len(s.participants) - 1
-		if s.participantIndex != nil {
-			s.participantIndex[actor] = index
-		} else if len(s.participants) > threadParticipantIndexMin {
-			s.participantIndex = make(map[principalHandle]int, len(s.participants))
-			for i, participant := range s.participants {
-				s.participantIndex[participant.actor] = i
-			}
-		}
-	}
-	s.participants[index].replies++
+	_, ok := s.participantIndex[actor]
+	return ok
 }
 
-// threadParticipant counts one author's visible replies in a thread. actor is
-// a principalIDs handle.
-type threadParticipant struct {
-	actor   principalHandle
-	replies uint32
+func (s *threadSummary) addParticipant(actor principalHandle) {
+	if actor == 0 || s.hasParticipant(actor) {
+		return
+	}
+	s.participants = append(s.participants, actor)
+	if s.participantIndex != nil {
+		s.participantIndex[actor] = struct{}{}
+	} else if len(s.participants) > threadParticipantIndexMin {
+		s.participantIndex = make(map[principalHandle]struct{}, len(s.participants))
+		for _, id := range s.participants {
+			s.participantIndex[id] = struct{}{}
+		}
+	}
 }
 
 type ThreadFollowState string
@@ -134,6 +132,18 @@ type threadFollowTarget struct {
 type threadFollowKey struct {
 	user principalHandle
 	threadFollowTarget
+}
+
+// threadFollowScope identifies one user's follows in one room.
+type threadFollowScope struct {
+	user, room principalHandle
+}
+
+// threadFollow keeps the latest choice, including an explicit unfollow.
+type threadFollow struct {
+	threadFollowKey
+	state compactThreadFollowState
+	since uint64 // First sequence of the current follow, zero after an unfollow.
 }
 
 type compactThreadFollowState uint8
@@ -190,25 +200,9 @@ type ThreadTimelineEntry struct {
 	StreamSeq uint64
 }
 
-// ThreadProjection holds an append-only event log per thread,
-// derived from the same evt.room.> firehose RoomTimelineProjection
-// consumes.
-//
-// "Per thread" means: reply posts (MessagePostedEvent with in_thread != "").
-// The thread root message itself is NOT stored here; the thread-view resolver
-// fetches the root from RoomTimelineProjection.Get(rootEventID) and
-// concatenates. Reply rows retain only event IDs and stream sequences, and
-// resolvers hydrate the full event from RoomTimelineProjection.
-//
-// To route edits and retracts to the right thread, we maintain a
-// secondary index mapping reply event_id → thread root event_id,
-// populated as MessagePostedEvent replies arrive. Edits and
-// retracts of root messages (which aren't in any thread bucket)
-// are silently skipped here; they'll be handled at the room-
-// timeline level.
-//
-// Edits and retractions targeting replies are folded into cached summaries and
-// latest-body state instead of being retained as separate thread rows.
+// ThreadProjection retains the replies, summaries, interactions and follow
+// choices of each room until RoomDeleted. The room timeline owns message
+// bodies and roots. Both projections use the same event handles.
 type ThreadProjection struct {
 	events.MemoryProjection
 	// eventIDs interns message and thread-root event IDs. The ServerContentView
@@ -240,12 +234,11 @@ type threadProjectionState struct {
 	// interactions maps each relationship to its room handle.
 	interactions    map[threadInteractionKey]principalHandle
 	summaryByThread map[eventHandle]*threadSummary
-	// followState holds the latest explicit follow state of each user and
-	// thread. followers and followedByUser index the current follows in
-	// follow order; reads sort them by ID.
-	followState    map[threadFollowKey]compactThreadFollowState
-	followers      map[threadFollowTarget][]principalHandle
-	followedByUser map[principalHandle][]threadFollowTarget
+	// Only current follows appear in the secondary indexes.
+	follows        *table.Table[threadFollowKey, threadFollow]
+	followers      *table.Index[threadFollowTarget, threadFollow]
+	followedByUser *table.Index[principalHandle, threadFollow]
+	followedInRoom *table.Index[threadFollowScope, threadFollow]
 	replayGuard    projectionReplayGuard
 	shreddedUsers  map[string]struct{}
 	// titles holds stream references to the encrypted title events of each
@@ -281,6 +274,7 @@ func newThreadProjection(eventIDs *eventIDTable) *ThreadProjection {
 }
 
 func newThreadProjectionState() threadProjectionState {
+	follows := table.New(func(f threadFollow) threadFollowKey { return f.threadFollowKey })
 	return threadProjectionState{
 		byThread:        make(map[eventHandle][]threadEntry),
 		replyRoots:      make(map[eventHandle]eventHandle),
@@ -288,13 +282,20 @@ func newThreadProjectionState() threadProjectionState {
 		dmRooms:         make(map[string]map[string]struct{}),
 		interactions:    make(map[threadInteractionKey]principalHandle),
 		summaryByThread: make(map[eventHandle]*threadSummary),
-		followState:     make(map[threadFollowKey]compactThreadFollowState),
-		followers:       make(map[threadFollowTarget][]principalHandle),
-		followedByUser:  make(map[principalHandle][]threadFollowTarget),
-		replayGuard:     newProjectionReplayGuard(),
-		shreddedUsers:   make(map[string]struct{}),
-		titles:          make(map[eventHandle]*threadTitleState),
-		roomThreads:     make(map[principalHandle]map[eventHandle]struct{}),
+		follows:         follows,
+		followers: table.NewIndex(follows, func(f threadFollow) (threadFollowTarget, bool) {
+			return f.threadFollowTarget, f.state == compactThreadFollowFollowing
+		}),
+		followedByUser: table.NewIndex(follows, func(f threadFollow) (principalHandle, bool) {
+			return f.user, f.state == compactThreadFollowFollowing
+		}),
+		followedInRoom: table.NewIndex(follows, func(f threadFollow) (threadFollowScope, bool) {
+			return threadFollowScope{user: f.user, room: f.room}, f.state == compactThreadFollowFollowing
+		}),
+		replayGuard:   newProjectionReplayGuard(),
+		shreddedUsers: make(map[string]struct{}),
+		titles:        make(map[eventHandle]*threadTitleState),
+		roomThreads:   make(map[principalHandle]map[eventHandle]struct{}),
 	}
 }
 
@@ -395,17 +396,12 @@ func (p *ThreadProjection) Apply(event *evtv1.Event, seq uint64) error {
 
 	case *evtv1.Event_RoomDeleted:
 		roomID := e.RoomDeleted.GetRoomId()
-		_, channel := p.channelRooms[roomID]
-		_, dm := p.dmRooms[roomID]
-		if !channel && !dm {
+		if roomID == "" {
 			return nil
 		}
 		delete(p.channelRooms, roomID)
 		delete(p.dmRooms, roomID)
-		if room, ok := p.principalIDs.Lookup(roomID); ok {
-			delete(p.roomThreads, room)
-		}
-		p.removeRoomInteractionStateLocked(roomID)
+		p.removeRoomStateLocked(roomID)
 		markApplied()
 
 	case *evtv1.Event_UserKeyShreddingRequested:
@@ -414,28 +410,21 @@ func (p *ThreadProjection) Apply(event *evtv1.Event, seq uint64) error {
 		p.applyUserKeyShreddedLocked(e.UserKeyShredded.GetUserId(), markApplied)
 
 	case *evtv1.Event_ThreadCreated:
-		threadRootID := e.ThreadCreated.GetThreadRootEventId()
-		if threadRootID == "" {
+		created := e.ThreadCreated
+		if created.GetThreadRootEventId() == "" || created.GetRoomId() == "" {
 			return nil
 		}
-		threadRoot := p.eventIDs.Intern(threadRootID)
-		if _, exists := p.byThread[threadRoot]; !exists {
-			p.byThread[threadRoot] = nil
-			p.addRoomThreadLocked(e.ThreadCreated.GetRoomId(), threadRoot)
-		}
-		if _, exists := p.summaryByThread[threadRoot]; !exists {
-			p.summaryByThread[threadRoot] = &threadSummary{}
-		}
+		p.ensureThreadLocked(p.eventIDs.Intern(created.GetThreadRootEventId()), created.GetRoomId())
 		markApplied()
 
 	case *evtv1.Event_ThreadFollowed:
 		follow := e.ThreadFollowed
-		p.setThreadFollowStateLocked(follow.GetUserId(), follow.GetRoomId(), follow.GetThreadRootEventId(), ThreadFollowStateFollowing)
+		p.setThreadFollowStateLocked(follow.GetUserId(), follow.GetRoomId(), follow.GetThreadRootEventId(), ThreadFollowStateFollowing, seq)
 		markApplied()
 
 	case *evtv1.Event_ThreadUnfollowed:
 		unfollow := e.ThreadUnfollowed
-		p.setThreadFollowStateLocked(unfollow.GetUserId(), unfollow.GetRoomId(), unfollow.GetThreadRootEventId(), ThreadFollowStateUnfollowed)
+		p.setThreadFollowStateLocked(unfollow.GetUserId(), unfollow.GetRoomId(), unfollow.GetThreadRootEventId(), ThreadFollowStateUnfollowed, seq)
 		markApplied()
 
 	case *evtv1.Event_ThreadTitleChanged:
@@ -462,52 +451,39 @@ func (p *ThreadProjection) Apply(event *evtv1.Event, seq uint64) error {
 
 	case *evtv1.Event_MessagePosted:
 		m := e.MessagePosted
-		if p.isInteractionRoomLocked(m.GetRoomId()) {
-			p.applyMessageInteractionStateLocked(event, m)
+		if event.GetId() == "" || m.GetRoomId() == "" {
+			return nil
 		}
 		threadRootID := m.GetInThread()
-		if threadRootID == "" {
-			if p.isInteractionRoomLocked(m.GetRoomId()) {
-				markApplied()
-			}
-			return nil // root-level message; not in any thread bucket
+		if p.isInteractionRoomLocked(m.GetRoomId()) {
+			p.applyMessageInteractionStateLocked(event, m)
+		} else if threadRootID == "" {
+			return nil
 		}
-		if event.GetId() == "" {
+		markApplied()
+		if threadRootID == "" {
 			return nil
 		}
 		threadRoot := p.eventIDs.Intern(threadRootID)
-		if _, exists := p.byThread[threadRoot]; !exists {
-			p.addRoomThreadLocked(m.GetRoomId(), threadRoot)
-		}
 		entry := threadEntry{
 			streamSeq: seq,
 			event:     p.eventIDs.Intern(event.GetId()),
 			actor:     p.principalIDs.Intern(messageAuthorID(event)),
 			createdAt: eventCreatedNanos(event),
 		}
+		summary := p.ensureThreadLocked(threadRoot, m.GetRoomId())
 		p.byThread[threadRoot] = append(p.byThread[threadRoot], entry)
 		p.replyRoots[entry.event] = threadRoot
-		summary := p.summaryByThread[threadRoot]
-		if summary == nil {
-			summary = &threadSummary{}
-			p.summaryByThread[threadRoot] = summary
-		}
 		p.applyReplyToSummaryLocked(summary, entry)
-		markApplied()
 
 	case *evtv1.Event_MessageEdited:
-		if _, ok := p.replyRootLocked(e.MessageEdited.GetEventId()); !ok {
-			return nil // target isn't a known thread reply
+		if _, root := p.replyRootLocked(e.MessageEdited.GetEventId()); root != 0 {
+			markApplied()
 		}
-		markApplied()
 
 	case *evtv1.Event_MessageRetracted:
-		handle, ok := p.eventIDs.Lookup(e.MessageRetracted.GetEventId())
-		if !ok {
-			return nil
-		}
-		root, ok := p.replyRoots[handle]
-		if !ok {
+		handle, root := p.replyRootLocked(e.MessageRetracted.GetEventId())
+		if root == 0 {
 			return nil
 		}
 		entries := p.byThread[root]
@@ -525,14 +501,53 @@ func (p *ThreadProjection) Apply(event *evtv1.Event, seq uint64) error {
 	return nil
 }
 
-// replyRootLocked returns the thread root handle of a known thread reply.
-func (p *ThreadProjection) replyRootLocked(eventID string) (eventHandle, bool) {
-	handle, ok := p.eventIDs.Lookup(eventID)
-	if !ok {
-		return 0, false
+// ensureThreadLocked also handles implicit threads established by a reply.
+func (p *ThreadProjection) ensureThreadLocked(root eventHandle, roomID string) *threadSummary {
+	if summary := p.summaryByThread[root]; summary != nil {
+		return summary
 	}
-	root, ok := p.replyRoots[handle]
-	return root, ok
+	room := p.principalIDs.Intern(roomID)
+	summary := &threadSummary{room: room}
+	p.byThread[root] = nil
+	p.summaryByThread[root] = summary
+	roots := p.roomThreads[room]
+	if roots == nil {
+		roots = make(map[eventHandle]struct{})
+		p.roomThreads[room] = roots
+	}
+	roots[root] = struct{}{}
+	return summary
+}
+
+// replyRootLocked returns the reply and its root. A zero root means no reply.
+func (p *ThreadProjection) replyRootLocked(eventID string) (eventHandle, eventHandle) {
+	handle, _ := p.eventIDs.Lookup(eventID)
+	return handle, p.replyRoots[handle]
+}
+
+// lastReplyThrough locates the last post covered by a room-wide read.
+// Replies stay in stream order, including retracted posts.
+func (p *ThreadProjection) lastReplyThrough(rootID string, through uint64) string {
+	p.RLock()
+	defer p.RUnlock()
+	root, _ := p.eventIDs.Lookup(rootID)
+	replies := p.byThread[root]
+	end := sort.Search(len(replies), func(i int) bool { return replies[i].streamSeq > through })
+	if end == 0 {
+		return rootID
+	}
+	return p.eventIDs.Resolve(replies[end-1].event)
+}
+
+// latestReplyLocked returns the last posted reply, including a retracted one.
+// A read cursor records a position in the timeline. Retraction changes the
+// visible summary but does not move that position backwards.
+func (p *ThreadProjection) latestReplyLocked(root eventHandle) string {
+	replies := p.byThread[root]
+	if len(replies) == 0 {
+		return ""
+	}
+	return p.eventIDs.Resolve(replies[len(replies)-1].event)
 }
 
 // summaryLocked returns the cached summary for a thread root ID.
@@ -553,9 +568,6 @@ func (p *ThreadProjection) isInteractionRoomLocked(roomID string) bool {
 }
 
 func (p *ThreadProjection) applyMessageInteractionStateLocked(event *evtv1.Event, message *evtv1.MessagePostedEvent) {
-	if event == nil || message == nil || event.GetId() == "" || message.GetRoomId() == "" {
-		return
-	}
 	rootID := message.GetInThread()
 	if rootID == "" {
 		rootID = message.GetEchoFromThreadRootEventId()
@@ -579,7 +591,8 @@ func (p *ThreadProjection) applyMessageInteractionStateLocked(event *evtv1.Event
 		p.addInteractionLocked(event.GetActorId(), room, root)
 	}
 	for userID := range p.dmRooms[message.GetRoomId()] {
-		if userID == event.GetActorId() {
+		// Deletion keeps DM membership and need not produce a leave event.
+		if _, erased := p.shreddedUsers[userID]; erased || userID == event.GetActorId() {
 			continue
 		}
 		p.addInteractionLocked(userID, room, root)
@@ -609,13 +622,32 @@ func (p *ThreadProjection) addInteractionLocked(userID string, room principalHan
 	}
 }
 
-// removeRoomInteractionStateLocked drops the message refs and relationships of
-// a deleted room. The room's message IDs stay in the append-only event ID
-// table.
-func (p *ThreadProjection) removeRoomInteractionStateLocked(roomID string) {
+// removeRoomStateLocked also covers legacy rooms without an interaction
+// index. The shared event ID table is append-only. Clear local handles only.
+func (p *ThreadProjection) removeRoomStateLocked(roomID string) {
 	room, ok := p.principalIDs.Lookup(roomID)
 	if !ok {
 		return
+	}
+	for root := range p.roomThreads[room] {
+		for _, entry := range p.byThread[root] {
+			delete(p.replyRoots, entry.event)
+		}
+		delete(p.byThread, root)
+		delete(p.summaryByThread, root)
+		delete(p.titles, root)
+	}
+	delete(p.roomThreads, room)
+	// Explicit unfollows have no secondary index. Collect the keys before
+	// changing the table, since deletion can move other rows.
+	var keys []threadFollowKey
+	for f := range p.follows.All() {
+		if f.room == room {
+			keys = append(keys, f.threadFollowKey)
+		}
+	}
+	for _, key := range keys {
+		p.follows.Delete(key)
 	}
 	for i := range p.messageRefs {
 		if p.messageRefs[i].room == room {
@@ -646,38 +678,22 @@ func (p *ThreadProjection) CompleteStartupReplay() {
 	p.replayGuard.completeReplay()
 }
 
-func (p *ThreadProjection) setThreadFollowStateLocked(userID, roomID, threadRootEventID string, state ThreadFollowState) {
+func (p *ThreadProjection) setThreadFollowStateLocked(userID, roomID, threadRootEventID string, state ThreadFollowState, seq uint64) {
 	if userID == "" || roomID == "" || threadRootEventID == "" {
 		return
 	}
 	target := threadFollowTarget{room: p.principalIDs.Intern(roomID), root: p.eventIDs.Intern(threadRootEventID)}
 	user := p.principalIDs.Intern(userID)
 	key := threadFollowKey{user: user, threadFollowTarget: target}
-	previous := p.followState[key]
+	previous, _ := p.follows.Get(key)
 	compactState := compactFollowState(state)
-	if previous == compactState {
-		return
+	if previous.state == compactState {
+		return // A repeated follow keeps its original start sequence.
 	}
-
-	if previous == compactThreadFollowFollowing {
-		if followers := slices.DeleteFunc(p.followers[target], func(follower principalHandle) bool { return follower == user }); len(followers) == 0 {
-			delete(p.followers, target)
-		} else {
-			p.followers[target] = followers
-		}
-		if followed := slices.DeleteFunc(p.followedByUser[user], func(thread threadFollowTarget) bool { return thread == target }); len(followed) == 0 {
-			delete(p.followedByUser, user)
-		} else {
-			p.followedByUser[user] = followed
-		}
+	if compactState != compactThreadFollowFollowing {
+		seq = 0
 	}
-
-	p.followState[key] = compactState
-
-	if state == ThreadFollowStateFollowing {
-		p.followers[target] = append(p.followers[target], user)
-		p.followedByUser[user] = append(p.followedByUser[user], target)
-	}
+	p.follows.Put(threadFollow{threadFollowKey: key, state: compactState, since: seq})
 }
 
 // followTargetLocked returns the handles of a thread without interning its IDs.
@@ -689,11 +705,7 @@ func (p *ThreadProjection) followTargetLocked(roomID, threadRootEventID string) 
 
 func (p *ThreadProjection) recomputeSummaryLocked(threadRoot eventHandle) {
 	summary := p.summaryByThread[threadRoot]
-	if summary == nil {
-		summary = &threadSummary{}
-		p.summaryByThread[threadRoot] = summary
-	}
-	*summary = threadSummary{participants: summary.participants[:0]}
+	*summary = threadSummary{room: summary.room, participants: summary.participants[:0]}
 	for _, entry := range p.byThread[threadRoot] {
 		p.applyReplyToSummaryLocked(summary, entry)
 	}
@@ -703,7 +715,7 @@ func (p *ThreadProjection) recomputeSummaryLocked(threadRoot eventHandle) {
 }
 
 func (p *ThreadProjection) applyReplyToSummaryLocked(summary *threadSummary, entry threadEntry) {
-	if summary == nil || entry.event == 0 || entry.retracted {
+	if entry.retracted {
 		return
 	}
 	if _, shredded := p.shreddedUsers[p.principalIDs.Resolve(entry.actor)]; shredded {
@@ -713,9 +725,7 @@ func (p *ThreadProjection) applyReplyToSummaryLocked(summary *threadSummary, ent
 	summary.replyCount++
 	summary.latestReply = entry.event
 	summary.lastReplyAt = entry.createdAt
-	if entry.actor != 0 {
-		summary.countReply(entry.actor)
-	}
+	summary.addParticipant(entry.actor)
 }
 
 // ThreadEvents returns reply event references for a thread in stream order.
@@ -740,19 +750,6 @@ func (p *ThreadProjection) ThreadEvents(rootEventID string) []ThreadTimelineEntr
 		out[i] = ThreadTimelineEntry{EventID: p.eventIDs.Resolve(entry.event), StreamSeq: entry.streamSeq}
 	}
 	return out
-}
-
-// ReplyCount returns how many visible MessagePostedEvent replies the thread
-// has accumulated. Edits don't bump the count; retractions and key-shredded
-// authors remove replies from the visible summary.
-func (p *ThreadProjection) ReplyCount(rootEventID string) int {
-	p.RLock()
-	defer p.RUnlock()
-	summary := p.summaryLocked(rootEventID)
-	if summary == nil {
-		return 0
-	}
-	return summary.replyCount
 }
 
 // ThreadMetadata reads the cached reply summary. If the root author has replied,
@@ -781,31 +778,71 @@ func (p *ThreadProjection) ThreadMetadata(rootEventID, rootAuthorID string) *Thr
 func (p *ThreadProjection) FollowState(userID, roomID, threadRootEventID string) ThreadFollowState {
 	p.RLock()
 	defer p.RUnlock()
-	user, userKnown := p.principalIDs.Lookup(userID)
-	target, targetKnown := p.followTargetLocked(roomID, threadRootEventID)
-	if !userKnown || !targetKnown {
-		return ThreadFollowStateNone
+	return p.followLocked(userID, roomID, threadRootEventID).state.public()
+}
+
+// followLocked looks up a choice without interning IDs. Zero handles match no row.
+func (p *ThreadProjection) followLocked(userID, roomID, rootID string) threadFollow {
+	user, _ := p.principalIDs.Lookup(userID)
+	target, _ := p.followTargetLocked(roomID, rootID)
+	follow, _ := p.follows.Get(threadFollowKey{user: user, threadFollowTarget: target})
+	return follow
+}
+
+// firstPostedReply works on either side of the Threads commit for this
+// event. Imported and retracted replies still occupy their original position.
+func (p *ThreadProjection) firstPostedReply(rootID, messageID string) bool {
+	p.RLock()
+	defer p.RUnlock()
+	root, _ := p.eventIDs.Lookup(rootID)
+	entries := p.byThread[root]
+	return len(entries) == 0 || p.eventIDs.Resolve(entries[0].event) == messageID
+}
+
+// anyRoomFollow checks current follows in one room. The predicate must not
+// call back into Threads while its read lock is held.
+func (p *ThreadProjection) anyRoomFollow(userID, roomID string, matches func(eventHandle, uint64) bool) bool {
+	p.RLock()
+	defer p.RUnlock()
+	user, _ := p.principalIDs.Lookup(userID)
+	room, _ := p.principalIDs.Lookup(roomID)
+	for f := range p.followedInRoom.Find(threadFollowScope{user: user, room: room}) {
+		if matches(f.root, f.since) {
+			return true
+		}
 	}
-	return p.followState[threadFollowKey{user: user, threadFollowTarget: target}].public()
+	return false
 }
 
 // ThreadFollowers returns the users who currently follow a thread, sorted by
 // user ID. A restore does not keep the follow order, so reads do not expose
 // it.
 func (p *ThreadProjection) ThreadFollowers(roomID, threadRootEventID string) []string {
+	ids := p.threadFollowerIDs(roomID, threadRootEventID)
+	slices.Sort(ids)
+	return ids
+}
+
+func (p *ThreadProjection) threadFollowerIDs(roomID, threadRootEventID string) []string {
 	p.RLock()
 	defer p.RUnlock()
 	target, known := p.followTargetLocked(roomID, threadRootEventID)
-	followers := p.followers[target]
-	if !known || len(followers) == 0 {
+	count := p.followers.Count(target)
+	if !known || count == 0 {
 		return nil
 	}
-	userIDs := make([]string, len(followers))
-	for i, user := range followers {
-		userIDs[i] = p.principalIDs.Resolve(user)
+	userIDs := make([]string, 0, count)
+	for f := range p.followers.Find(target) {
+		userIDs = append(userIDs, p.principalIDs.Resolve(f.user))
 	}
-	slices.Sort(userIDs)
 	return userIDs
+}
+
+func (p *ThreadProjection) followsBefore(userID, roomID, rootID string, seq uint64) bool {
+	p.RLock()
+	defer p.RUnlock()
+	follow := p.followLocked(userID, roomID, rootID)
+	return follow.state == compactThreadFollowFollowing && follow.since < seq
 }
 
 // FollowedThreadsForUser returns the threads that a user currently follows,
@@ -814,13 +851,13 @@ func (p *ThreadProjection) FollowedThreadsForUser(userID string) []threadFollowR
 	p.RLock()
 	defer p.RUnlock()
 	user, known := p.principalIDs.Lookup(userID)
-	followed := p.followedByUser[user]
-	if !known || len(followed) == 0 {
+	count := p.followedByUser.Count(user)
+	if !known || count == 0 {
 		return nil
 	}
-	refs := make([]threadFollowRef, len(followed))
-	for i, target := range followed {
-		refs[i] = threadFollowRef{roomID: p.principalIDs.Resolve(target.room), threadRootEventID: p.eventIDs.Resolve(target.root)}
+	refs := make([]threadFollowRef, 0, count)
+	for f := range p.followedByUser.Find(user) {
+		refs = append(refs, threadFollowRef{roomID: p.principalIDs.Resolve(f.room), threadRootEventID: p.eventIDs.Resolve(f.root)})
 	}
 	slices.SortFunc(refs, func(a, b threadFollowRef) int {
 		return cmp.Or(cmp.Compare(a.roomID, b.roomID), cmp.Compare(a.threadRootEventID, b.threadRootEventID))
@@ -863,41 +900,12 @@ func (p *ThreadProjection) hasInteractionLocked(userID, roomID, threadRootEventI
 	return ok && p.principalIDs.Resolve(room) == roomID
 }
 
-// ThreadCount returns how many threads are currently in the
-// projection. Diagnostics only.
-func (p *ThreadProjection) ThreadCount() int {
-	p.RLock()
-	defer p.RUnlock()
-	return len(p.byThread)
-}
-
 // ThreadExists reports whether an explicit ThreadCreatedEvent or at least one
 // reply has established this thread in the projection.
 func (p *ThreadProjection) ThreadExists(rootEventID string) bool {
 	p.RLock()
 	defer p.RUnlock()
-	root, ok := p.eventIDs.Lookup(rootEventID)
-	if !ok {
-		return false
-	}
-	_, ok = p.byThread[root]
-	return ok
-}
-
-// Stats returns aggregate counts useful for import/rollout diagnostics.
-func (p *ThreadProjection) Stats() (threads int, entries int, replies int) {
-	p.RLock()
-	defer p.RUnlock()
-	threads = len(p.byThread)
-	for _, threadEntries := range p.byThread {
-		entries += len(threadEntries)
-		for _, entry := range threadEntries {
-			if entry.event != 0 {
-				replies++
-			}
-		}
-	}
-	return threads, entries, replies
+	return p.summaryLocked(rootEventID) != nil
 }
 
 // ParticipantIDs returns current reply authors once each,
@@ -923,12 +931,7 @@ func (p *ThreadProjection) replyParticipantsLocked(summary *threadSummary, rootA
 		return nil, 0
 	}
 	rootActor, _ := p.principalIDs.Lookup(rootAuthorID)
-	_, rootReplied := summary.participantIndex[rootActor]
-	if summary.participantIndex == nil {
-		rootReplied = slices.ContainsFunc(summary.participants, func(participant threadParticipant) bool {
-			return participant.actor == rootActor
-		})
-	}
+	rootReplied := summary.hasParticipant(rootActor)
 	ids := make([]string, 0, min(count, limit))
 	if rootReplied {
 		ids = append(ids, rootAuthorID)
@@ -937,9 +940,8 @@ func (p *ThreadProjection) replyParticipantsLocked(summary *threadSummary, rootA
 		if len(ids) == limit {
 			break
 		}
-		id := p.principalIDs.Resolve(participant.actor)
-		if !rootReplied || id != rootAuthorID {
-			ids = append(ids, id)
+		if participant != rootActor {
+			ids = append(ids, p.principalIDs.Resolve(participant))
 		}
 	}
 	return ids, count
@@ -995,20 +997,6 @@ func (p *ThreadProjection) ObsoleteTitleSeqs(rootEventID string, all bool) []uin
 		}
 	}
 	return result
-}
-
-// addRoomThreadLocked records a new thread root in its room index.
-func (p *ThreadProjection) addRoomThreadLocked(roomID string, root eventHandle) {
-	if roomID == "" {
-		return
-	}
-	room := p.principalIDs.Intern(roomID)
-	roots := p.roomThreads[room]
-	if roots == nil {
-		roots = make(map[eventHandle]struct{})
-		p.roomThreads[room] = roots
-	}
-	roots[root] = struct{}{}
 }
 
 // RoomThreadRoots returns the root event IDs of all established threads of a

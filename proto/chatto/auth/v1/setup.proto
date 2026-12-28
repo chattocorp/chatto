@@ -7,7 +7,7 @@ message CompleteSetupRequest {
   string server_name = 1;
   // Optional public server description.
   string description = 2;
-  // Required owner login. Normal username rules apply.
+  // Required owner login. Uses the format described in chatto.api.v1.UpdateUserProfileRequest.
   string login = 3;
   // Required owner display name.
   string display_name = 4;

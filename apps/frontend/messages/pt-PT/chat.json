@@ -13,8 +13,8 @@
       "confirmation": "Durante 15 minutos, isto ativa as permissões adicionais que te foram atribuídas neste servidor."
     },
     "notifications": {
-      "all_notifications": "Todas as notificações",
-      "all_types": "Todos os tipos",
+      "all_notifications": "Todas",
+      "all_types": "Todos",
       "filter_status": "Estado",
       "filter_type": "Tipo",
       "reactions": "Reações",
@@ -23,7 +23,6 @@
       "next_unread_source": "Ir para a próxima origem não lida",
       "no_unread": "Sem notificações por ler",
       "title": "Notificações",
-      "subtitle": "Aqui estão as novidades",
       "clear_read": "Limpar lidas",
       "empty_title": "Sem notificação",
       "empty_body": "Estão todos actualizados!",
@@ -70,26 +69,47 @@
           "description": "descrição",
           "welcome_message": "mensagem de boas-vindas"
         }
-      }
+      },
+      "rooms_to_join": "Salas em que pode entrar",
+      "show_all_rooms": "Mostrar todas as salas"
     },
     "server_nav": {
-      "back_to_server": "Voltar ao servidor",
-      "server_fallback": "Servidor",
-      "administration": "Administração do servidor"
+      "back_to_server": "Voltar ao servidor"
     },
     "user_menu": {
       "edit_profile": "Editar perfil",
       "profile": "Perfil de utilizador",
       "send_message": "Abrir conversa",
       "view_profile": "Ver perfil",
-      "profile_requires_direct_message": "É necessária uma mensagem direta para ver este perfil.",
       "manage_bot": "Gerir bot",
       "view_in_admin": "Ver na administração do servidor",
       "copy_user_id": "Copiar ID do utilizador"
     },
     "server_info": {
       "title": "Informações do servidor",
-      "details": "Detalhes do servidor"
+      "details": "Detalhes do servidor",
+      "features": "Funcionalidades",
+      "search_features": "Pesquisar funcionalidades",
+      "client_only": "Apenas no cliente",
+      "maturity": "Maturidade",
+      "all_maturities": "Todos os níveis de maturidade",
+      "hide_client_only": "Ocultar funcionalidades exclusivas do cliente",
+      "since_version": "Desde a versão {version}",
+      "capabilities_count": {
+        "one": "{count} subfuncionalidade",
+        "many": "{count} subfuncionalidades",
+        "other": "{count} subfuncionalidades"
+      },
+      "category": "Categoria",
+      "all_categories": "Todas as categorias",
+      "categories": {
+        "accounts": "Contas",
+        "administration": "Administração",
+        "apps": "Aplicações",
+        "integrations": "Integrações",
+        "messaging": "Mensagens",
+        "notifications": "Notificações"
+      }
     },
     "compatibility": {
       "older_frontend": "A sua aplicação não suporta todas as funcionalidades deste servidor",
@@ -108,6 +128,8 @@
       "upgrade": "Para obter suporte completo, peça ao administrador do servidor para atualizar para {version} ou posterior.",
       "background_jobs_title": "As tarefas em segundo plano não estão disponíveis",
       "background_jobs_description": "Este servidor não pode mostrar nem repetir tarefas em segundo plano nas definições do servidor.",
+      "custom_status_title": "Estado pessoal",
+      "custom_status_description": "Esta aplicação não consegue mostrar nem guardar estados pessoais neste servidor.",
       "shield_role_selection_title": "Seleção de funções no modo privilegiado",
       "shield_role_selection_description": "Este servidor ativa todos os privilégios disponíveis ao mesmo tempo."
     },
@@ -151,10 +173,6 @@
       "required_version_value": "{version} ou mais recente",
       "check_again": "Verifique novamente"
     },
-    "server_signed_out": {
-      "title": "Terminou a sessão neste servidor",
-      "body": "Inicie sessão para ler e enviar mensagens neste servidor."
-    },
     "threads": {
       "sort_label": "Ordenar conversas",
       "sort_activity": "Atividade",
@@ -172,11 +190,8 @@
       "empty_title": "Nenhum tópico seguido",
       "empty_body": "Os tópicos que segue aparecerão aqui. Segue automaticamente os tópicos em que participa.",
       "all_caught_up": "Todos em dia",
-      "load_more": "Carregar mais",
       "no_unread": "Nenhum tópico não lido de momento.",
       "message_missing": "Mensagem já não está disponível",
-      "in_room": "em",
-      "in_room_capitalized": "Em",
       "load_failed": "Falha ao carregar tópicos",
       "notifications_count": {
         "one": "{count} notificação",
@@ -186,9 +201,7 @@
     "profile": {
       "verified_identities": "Identidades verificadas",
       "title": "Perfil",
-      "fallback_title": "Perfil",
       "not_found": "Utilizador não encontrado",
-      "bot": "Bot",
       "local_time": "{time}, hora local",
       "permissions": {
         "title": "O que pode fazer",
@@ -243,8 +256,8 @@
     "owner_welcome": {
       "title": "O seu servidor está pronto",
       "intro": "É o proprietário deste servidor. Para proteger a sua conta, as suas permissões de proprietário ficam desativadas durante a utilização normal.",
-      "shield_active": "O modo privilegiado está ativo durante os próximos 15 minutos, pelo que pode configurar o seu servidor agora. Para o ativar novamente mais tarde, utilize o botão de escudo junto ao seu nome.",
-      "shield_inactive": "Para configurar o seu servidor, ative o modo privilegiado com o botão de escudo junto ao seu nome. Fica ativo durante 15 minutos.",
+      "shield_active": "O modo privilegiado está ativo durante os próximos 15 minutos, pelo que pode configurar o seu servidor agora. Para o ativar novamente mais tarde, utilize o botão do cadeado junto ao seu nome.",
+      "shield_inactive": "Para configurar o seu servidor, ative o modo privilegiado com o botão do cadeado junto ao seu nome. Fica ativo durante 15 minutos.",
       "shield_failed": "Não foi possível ativar o modo privilegiado.",
       "next_steps": "Próximos passos",
       "continue_setup": "Continuar a configuração"

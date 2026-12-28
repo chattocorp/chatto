@@ -20,6 +20,8 @@ export type ServerPermissions = ViewerCapabilities & {
   canCreateBots: boolean;
   /** Effective server-wide `bot.manage`. */
   canManageBots: boolean;
+  canCreateEmojis: boolean;
+  canManageEmojis: boolean;
   /** Effective server-wide `user.invite`; create and manage own invitation codes. */
   canInviteUsers: boolean;
 };
@@ -44,6 +46,8 @@ export const NO_SERVER_PERMISSIONS: ServerPermissions = Object.freeze({
   canModerateRooms: false,
   canCreateBots: false,
   canManageBots: false,
+  canCreateEmojis: false,
+  canManageEmojis: false,
   canInviteUsers: false
 });
 
@@ -71,6 +75,8 @@ export function serverPermissionsFromViewer(
     canModerateRooms: can('room.remove-member'),
     canCreateBots: can('bot.create'),
     canManageBots: can('bot.manage'),
+    canCreateEmojis: can('emoji.create'),
+    canManageEmojis: can('emoji.manage'),
     canInviteUsers: can('user.invite')
   };
 }

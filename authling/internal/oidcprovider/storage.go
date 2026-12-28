@@ -389,24 +389,34 @@ func (s *Storage) resourceClaims(state *authRequestState) []string {
 	return client.accessTokenClaimScopes(state.Resource, state.Scopes)
 }
 
-// Authorize binds the current account to a pending request using OCC.
-func (s *Storage) Authorize(ctx context.Context, id, accountID string, authenticatedAt time.Time, grantID, passwordVersion string) error {
+// Authorize binds the current account to a pending request using OCC and
+// returns a new ID for the approved request. The callback gives the code to
+// any browser that has the ID, and the browser that started the request can
+// belong to another person. Return the new ID only to the browser that approved.
+func (s *Storage) Authorize(ctx context.Context, id, accountID string, authenticatedAt time.Time, grantID, passwordVersion string) (string, error) {
 	entry, state, err := s.readRequest(ctx, id)
 	if err != nil || state.Authorized || accountID == "" {
-		return errOIDCStateNotFound
+		return "", errOIDCStateNotFound
 	}
 	if err := state.checkAuthentication(authenticatedAt, s.now().UTC()); err != nil {
-		return err
+		return "", err
 	}
-	state.GrantID, state.PasswordVersion = grantID, passwordVersion
+	prefix, _, _ := strings.Cut(id, "_")
+	approvedID, err := ids.New(prefix)
+	if err != nil {
+		return "", err
+	}
+	state.ID, state.GrantID, state.PasswordVersion = approvedID, grantID, passwordVersion
 	state.Subject, state.Authorized, state.AuthTime = accountID, true, authenticatedAt.UTC()
 	remaining := state.ExpiresAt.Sub(s.now().UTC())
-	data, err := s.seal(s.requestKey(id), state)
-	if err != nil {
-		return err
+	// Only one approval can remove the revision that was read above.
+	if _, err := s.kv.DeleteAt(ctx, s.requestKey(id), entry.Revision()); err != nil {
+		return "", err
 	}
-	_, err = s.kv.UpdateWithTTL(ctx, s.requestKey(id), data, entry.Revision(), remaining)
-	return err
+	if err := s.create(ctx, s.requestKey(approvedID), state, remaining); err != nil {
+		return "", err
+	}
+	return approvedID, nil
 }
 
 // Deny consumes a pending request and returns its already-validated client redirect.

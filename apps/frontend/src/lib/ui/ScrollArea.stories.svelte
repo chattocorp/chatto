@@ -3,7 +3,7 @@
   import ScrollArea from './ScrollArea.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/ScrollArea',
+    title: 'UI/Layout/ScrollArea',
     component: ScrollArea,
     tags: ['autodocs'],
     parameters: {

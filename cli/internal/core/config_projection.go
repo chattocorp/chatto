@@ -16,9 +16,12 @@ type ConfigProjection struct {
 	events.MemoryProjection
 	server serverConfigState
 	users  map[string]*userConfigState
+	// deletedUsers has the ID of every deleted account.
+	deletedUsers map[string]struct{}
 }
 
 type serverConfigState struct {
+	emojis                emojiCatalogue
 	registrationAdmission evtv1.RegistrationAdmission
 	serverName            string
 	description           string
@@ -48,24 +51,49 @@ type userConfigState struct {
 }
 
 func NewConfigProjection() *ConfigProjection {
-	return &ConfigProjection{server: serverConfigState{neighbors: make(map[string]Neighbor)}, users: make(map[string]*userConfigState)}
+	return &ConfigProjection{server: serverConfigState{neighbors: make(map[string]Neighbor)}, users: make(map[string]*userConfigState), deletedUsers: make(map[string]struct{})}
 }
 
 func (p *ConfigProjection) Subjects() []string {
 	return []string{
 		evtstream.ConfigSubjectFilter(),
 		evtstream.UserEventTypeFilter(evtstream.EventUserServerPreferencesChanged),
+		evtstream.UserEventTypeFilter(evtstream.EventUserKeyShreddingRequested),
 		evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted),
 	}
 }
 
-func (p *ConfigProjection) Apply(event *evtv1.Event, _ uint64) error {
-	if event == nil {
-		return nil
+func (p *ConfigProjection) Apply(event *evtv1.Event, seq uint64) error {
+	change, err := p.Prepare(event, seq)
+	if err == nil {
+		change.Commit()
 	}
-	p.Lock()
-	defer p.Unlock()
+	return err
+}
 
+// Prepare validates catalogue facts before any ServerContentView component commits.
+func (p *ConfigProjection) Prepare(event *evtv1.Event, _ uint64) (events.PreparedMutation, error) {
+	if event == nil {
+		return events.PreparedMutationFunc(func() {}), nil
+	}
+	p.RLock()
+	change, err := p.server.emojis.prepare(event)
+	p.RUnlock()
+	if err != nil {
+		return nil, err
+	}
+	return events.PreparedMutationFunc(func() {
+		p.Lock()
+		defer p.Unlock()
+		if change != nil {
+			change()
+			return
+		}
+		p.applyLocked(event)
+	}), nil
+}
+
+func (p *ConfigProjection) applyLocked(event *evtv1.Event) {
 	switch e := event.GetEvent().(type) {
 	case *evtv1.Event_ServerNameChanged:
 		p.server.serverName = e.ServerNameChanged.GetName()
@@ -80,6 +108,8 @@ func (p *ConfigProjection) Apply(event *evtv1.Event, _ uint64) error {
 	case *evtv1.Event_ServerBlockedUsernamesChanged:
 		blocked := e.ServerBlockedUsernamesChanged.GetBlockedUsernames()
 		p.server.blockedUsernames = &blocked
+	case *evtv1.Event_UserKeyShreddingRequested:
+		p.server.emojis.detach(e.UserKeyShreddingRequested.GetUserId())
 	case *evtv1.Event_ServerLogoSet:
 		p.server.logo = cloneAssetRecord(e.ServerLogoSet.GetAsset())
 	case *evtv1.Event_ServerLogoCleared:
@@ -171,12 +201,21 @@ func (p *ConfigProjection) Apply(event *evtv1.Event, _ uint64) error {
 	case *evtv1.Event_UserServerPreferencesChanged:
 		p.applyLegacyUserPreferencesLocked(e.UserServerPreferencesChanged)
 	case *evtv1.Event_UserAccountDeleted:
-		delete(p.users, e.UserAccountDeleted.GetUserId())
+		p.server.emojis.detach(e.UserAccountDeleted.GetUserId())
+		if userID := e.UserAccountDeleted.GetUserId(); userID != "" {
+			delete(p.users, userID)
+			p.deletedUsers[userID] = struct{}{}
+		}
 	}
-	return nil
 }
 
+// ensureUserLocked returns the settings row that an event changes. For a
+// deleted account it returns a row that the projection does not keep: settings
+// use another OCC position than account deletion, so they can commit after it.
 func (p *ConfigProjection) ensureUserLocked(userID string) *userConfigState {
+	if _, deleted := p.deletedUsers[userID]; deleted {
+		return &userConfigState{}
+	}
 	if p.users == nil {
 		p.users = make(map[string]*userConfigState)
 	}

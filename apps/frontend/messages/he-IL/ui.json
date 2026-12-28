@@ -103,6 +103,19 @@
       "yesterday": "אתמול",
       "this_week": "השבוע",
       "this_month": "החודש"
+    },
+    "settings_form": {
+      "save_changes": "שמור שינויים",
+      "discard_changes": "בטל שינויים",
+      "unsaved_changes": "יש לך שינויים שלא נשמרו. האם לצאת מהדף ולבטל אותם?"
+    },
+    "image_upload": {
+      "drop_title": "שחרר תמונה",
+      "uploading": "מעלה...",
+      "remove": "הסר",
+      "removing": "מסיר...",
+      "invalid_type": "אנא בחר קובץ תמונה",
+      "too_large": "התמונה חייבת להיות קטנה מ-10MB"
     }
   }
 }

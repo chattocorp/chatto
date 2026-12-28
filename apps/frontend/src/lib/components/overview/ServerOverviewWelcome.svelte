@@ -23,6 +23,7 @@ rooms far down. Renders nothing when there is no welcome message.
         maskSize="1rem"
         fill={false}
         scrollClass="max-h-64"
+        aria-label={m('chat.overview.welcome_title')}
         data-testid="server-overview-welcome-scroll"
       >
         <MarkdownContent source={welcomeMessage} />

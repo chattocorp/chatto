@@ -11,6 +11,7 @@
   import { onMount } from 'svelte';
 
   type ConsentRequest = {
+    requestId: string;
     redirectUri: string;
     redirectOrigin: string;
     localRedirect: boolean;
@@ -54,6 +55,7 @@
       }
 
       const pendingRequest = {
+        requestId: result.requestId,
         redirectUri: result.redirectUri,
         redirectOrigin: result.redirectOrigin,
         localRedirect: isLocalCallback(result.redirectUri),
@@ -142,8 +144,17 @@
       const response = await csrfFetch(`/oauth/consent/${decision}`, {
         method: 'POST',
         credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        // Another tab can replace the pending request. Decide only on this one.
+        body: JSON.stringify({ requestId: request?.requestId }),
         signal: AbortSignal.timeout(10000)
       });
+      if (response.status === 409) {
+        // This request can no longer be decided, so remove its actions.
+        request = null;
+        error = m('auth.oauth.request_replaced');
+        return;
+      }
       const result = await response.json();
 
       if (!response.ok) {

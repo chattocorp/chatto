@@ -37,8 +37,8 @@ Do not backport:
 - A change that API clients or operators must adapt to, also when its note
   has the type `fix`. Examples are a different sign-out scope and a removed
   forced reconnect.
-- A change that adds events, changes stored records, or changes the behavior
-  of a mixed-version cluster, unless the user accepts this for a patch.
+- A change that adds events or changes stored records, unless the user
+  accepts this for a patch.
 - `performance` changes and refactors, unless the user requests them.
 
 Give the user the two lists and the reason for each exclusion before
@@ -92,26 +92,27 @@ minor version, a `feature` or `breaking` note is on the branch.
 
 ## 6. Merge and release
 
-Do not use the merge button. The repository permits only squash merges, and
+Do not use the merge button for the backport PR. The repository permits only squash merges, and
 a squash loses the individual backports and their source commits. The
 `release-*` ruleset permits a fast-forward push and blocks force pushes and
 deletion.
 
-1. On the work branch, run `mise x -- sweet bump .`. Examine the version
-   files and the new `CHANGELOG.md` section. Commit as
-   `chore: release Chatto X.Y.Z`.
-2. Push the work branch to the maintenance branch as a fast-forward:
+1. Check that the maintenance branch has the Prepare releases workflow for
+   `release-X.Y`. If necessary, backport the workflow first. This can open a
+   release PR for fixes already on the branch.
+2. Push only the reviewed backports that passed CI. The `release-*` ruleset
+   has no required checks.
 
    ```sh
    git push origin HEAD:release-X.Y
    ```
 
-   GitHub marks the pull request as merged. One push for the backports and
-   the release commit starts one CI run. That run checks the commit, makes
-   the tag, and starts publication.
-
-3. The `release-*` ruleset has no required checks. Thus only push commits
-   that passed CI in the pull request, plus the release commit.
+   GitHub marks the backport PR as merged. Prepare releases opens or updates
+   the Chatto release PR against `release-X.Y`.
+3. Check that the release PR includes all selected fixes, the expected version
+   files and the new `CHANGELOG.md` section. Wait for checks to pass. When
+   authorized to release, merge the release PR. CI checks the release commit,
+   makes the tag and starts publication.
 4. When the run reaches **Review deployments**, stop. Give the user the tag
    and a link to the run. The user approves signing and publication. See
    [chatto-release-checklist](../chatto-release-checklist/SKILL.md).
@@ -122,7 +123,10 @@ deletion.
   [chatto-release-checklist](../chatto-release-checklist/SKILL.md). If a later
   minor version is already stable, the patch must not move Latest, the
   `latest` image tags, the npm `latest` tag, Homebrew, or the stable
-  documentation.
+  documentation. If a higher version is public, even a prerelease, verify
+  that both `next` image tags still point to that higher version.
+- Leave `stable` unchanged. [Stable image promotion](../../../docs/RELEASING.md#stable-image-promotion)
+  is a separate manual workflow on `main`, including for hotfixes.
 - Bring the release record to `main` with a normal pull request:
   - Add the `## X.Y.Z` section of `CHANGELOG.md` at its position in version
     sequence.

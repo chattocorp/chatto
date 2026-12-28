@@ -96,50 +96,52 @@ func TestPresentableDisplayName(t *testing.T) {
 
 func TestValidateLogin(t *testing.T) {
 	tests := []struct {
-		name    string
 		login   string
 		wantErr error
 	}{
-		// Valid logins
-		{"simple lowercase", "alice", nil},
-		{"with digits", "alice123", nil},
-		{"with period", "alice.bob", nil},
-		{"with underscore", "alice_bob", nil},
-		{"with hyphen", "alice-bob", nil},
-		{"mixed case", "Alice", nil},
-		{"all digits except first letter", "a1234567890", nil},
-		{"starts with digit", "1alice", nil},
-		{"min length", "ab", nil},
-		{"max length", strings.Repeat("a", 64), nil},
-
-		// Invalid - too short
-		{"empty", "", ErrLoginTooShort},
-		{"single char", "a", ErrLoginTooShort},
-
-		// Invalid - too long
-		{"over max", strings.Repeat("a", 64+1), ErrLoginTooLong},
-
-		// Invalid - starts with punctuation
-		{"starts with period", ".alice", ErrLoginInvalidCharacter},
-		{"starts with underscore", "_alice", ErrLoginInvalidCharacter},
-		{"starts with hyphen", "-alice", ErrLoginInvalidCharacter},
-		{"ends with period", "alice.", ErrLoginInvalidCharacter},
-		{"ends with consecutive periods", "alice..", ErrLoginInvalidCharacter},
-		{"minimum length ending with period", "a.", ErrLoginInvalidCharacter},
-
-		// Invalid - disallowed characters
-		{"with space", "alice bob", ErrLoginInvalidCharacter},
-		{"with at sign", "alice@bob", ErrLoginInvalidCharacter},
-		{"with exclamation", "alice!", ErrLoginInvalidCharacter},
-		{"with slash", "alice/bob", ErrLoginInvalidCharacter},
-		{"with emoji", "alice😀", ErrLoginInvalidCharacter},
-		{"with unicode letter", "алиса", ErrLoginInvalidCharacter},
-		{"with hash", "#alice", ErrLoginInvalidCharacter},
+		{"alice", nil},
+		{"alice123", nil},
+		{"alice.bob", nil},
+		{"alice_bob", nil},
+		{"alice-bob", nil},
+		{"Alice", nil},
+		{"a1234567890", nil},
+		{"1alice", nil},
+		{"ab", nil},
+		{"a.b_c-3", nil},
+		{"7-8", nil},
+		{"", ErrLoginTooShort},
+		{"a", ErrLoginTooShort},
+		{".alice", ErrLoginInvalidFormat},
+		{"_alice", ErrLoginInvalidFormat},
+		{"-alice", ErrLoginInvalidFormat},
+		{"alice.", ErrLoginInvalidFormat},
+		{"alice..", ErrLoginInvalidFormat},
+		{"a..b", ErrLoginInvalidFormat},
+		{"a.", ErrLoginInvalidFormat},
+		{"a...b", ErrLoginInvalidFormat},
+		{"a--b", ErrLoginInvalidFormat},
+		{"a__b", ErrLoginInvalidFormat},
+		{"a.-b", ErrLoginInvalidFormat},
+		{"a_-b", ErrLoginInvalidFormat},
+		{"alice-", ErrLoginInvalidFormat},
+		{"alice_", ErrLoginInvalidFormat},
+		{"a-_b", ErrLoginInvalidFormat},
+		{"alice bob", ErrLoginInvalidCharacter},
+		{"alice@bob", ErrLoginInvalidCharacter},
+		{"alice!", ErrLoginInvalidCharacter},
+		{"alice/bob", ErrLoginInvalidCharacter},
+		{"alice😀", ErrLoginInvalidCharacter},
+		{"алиса", ErrLoginInvalidCharacter},
+		{"álîce", ErrLoginInvalidCharacter},
+		{"#alice", ErrLoginInvalidCharacter},
+		{"alice\n", ErrLoginInvalidCharacter},
+		{strings.Repeat("a", MaxLoginLength), nil},
+		{strings.Repeat("a", MaxLoginLength+1), ErrLoginTooLong},
 	}
-
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := ValidateLogin(tt.login, 64)
+		t.Run(tt.login, func(t *testing.T) {
+			err := ValidateLogin(tt.login, MaxLoginLength)
 			if !errors.Is(err, tt.wantErr) {
 				t.Errorf("ValidateLogin(%q) = %v, want %v", tt.login, err, tt.wantErr)
 			}

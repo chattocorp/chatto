@@ -32,14 +32,18 @@ Format: key, encoding, TTL, then contents.
 
 Read state and notifications:
 
-- `read.room.{userId}.{roomId}`: raw event ID, no TTL. Last-read root message;
+- `read.room.{userId}.{roomId}`: raw event ID, no TTL. Individual room read position;
   empty means joined with nothing read.
 - `read.thread.{userId}.{roomId}.{threadRootEventId}`: raw event ID, no TTL.
-  Latest seen thread message.
-- `notification_read_boundary.{userId}.{roomId}[.{threadRootEventId}]`: two
-  big-endian EVT sequences, 90 days after the latest update.
-- `notification_visibility_boundary.{userId}.{roomId}`: big-endian EVT
-  sequence, 90 days. Latest loss of room visibility.
+  Latest individual thread read.
+- [`read.thread.{userId}.{roomId}.all`](../../cli/internal/core/read_markers.go):
+  raw event ID, no TTL. Shared read position for the room and all its threads.
+- [`read.thread.{userId}.all.all`](../../cli/internal/core/read_markers.go):
+  raw event ID, no TTL. Shared position for all rooms and threads on the server.
+- `notification_read_boundary.{userId}.{roomId}[.{threadRootEventId}]`: big-endian
+  message EVT sequence and a legacy word, 90 days after the latest update. The
+  [`.all` suffix](../../cli/internal/core/notification_boundary_index.go) covers the room and all its threads.
+  The `.all.all` suffix covers all rooms and threads on the server.
 
 Presence and push:
 
@@ -71,7 +75,7 @@ Account workflows:
 - `email_otp.{hmac(subject)}.challenge`: JSON, same TTL. Attempt and issue
   counters.
 - `registration_completion.{hmac}`: JSON, 15 minutes.
-- `password_reset.{hmac}`: JSON, 1 hour.
+- `password_reset.{hmac}`: JSON with the verified email event ID on new links, 1 hour.
 - `password_reset_request.{hmac(userId)}`: reservation, 5 minutes.
 - `account_deletion_token.{hmac}`: JSON, 15 minutes.
 - `external_identity_create.{hmac}`: JSON, 15 minutes. Pending account
@@ -89,8 +93,9 @@ Messages, assets, and previews:
   (ADR-117).
 - `message_import.{systemActorId}.{uuid}`: protobuf `MessagePostClaim`,
   30 minutes. Operator historical import claim.
-- `asset_upload.{uploadId}`: JSON, 15 minutes while open, 24 hours when
-  complete. Attachment upload session.
+- `asset_upload.{uploadId}`: JSON, 15 minutes after the last committed chunk
+  while open, 24 hours when complete. A direct upload to S3 has a fixed expiry
+  24 hours after its creation while open (ADR-138). Attachment upload session.
 - `link_preview.{urlHash}`: protobuf `CachedLinkPreview`, 24 hours (1 hour
   after a failed fetch).
 - `link_preview_token.{hmac}`: JSON, 30 minutes. Composer link-preview token.
@@ -109,6 +114,7 @@ Keys and other records:
 
 ## MEMORY_CACHE keys
 
+- [`push_rejected.{recipientHmac}.{occurrenceHmac}.{revisionHmac}`](../../cli/internal/core/push.go): empty value, TTL until the alert deadline. HTTP 401 or 403 for one subscription revision.
 - `rate_limit.{bucket}.{hmac}`: 8-byte GCRA timestamp, TTL until the key is
   idle. Shared rate-limit state
   ([`rate_limits.go`](../../cli/internal/core/rate_limits.go), ADR-131).
@@ -125,7 +131,7 @@ Keys and other records:
 
 ## ENCRYPTION_KEYS keys
 
-- `kek.{keyId}`: protobuf `UserKeyEncryptionKey`. Per-user KEK; the key is
+- `kek.{keyId}`: protobuf `UserKeyEncryptionKey`. Per-user or per-case KEK; the key is
   the KMS key ref.
 - `user.{userId}`: raw 32-byte legacy per-user key for message bodies written
   before envelope encryption (`kms.LegacyUserKeyRef`).
@@ -137,7 +143,7 @@ Keys and other records:
 `ASSET_CACHE` (`{paramsHash}` is the first 16 hex characters of the SHA-256 of
 `{width}x{height}_{fit}`):
 
-- `attachment-stable-v2.{attachmentId}.{paramsHash}`: attachment derivative.
+- `attachment-stable-v3.{attachmentId}.{paramsHash}`: attachment derivative.
 - `server.{assetId}.{paramsHash}`: server asset transform.
 - `remote_image.{sourceSha256}-{generation}.{paramsHash}`: remote image in one
   preset (ADR-128).

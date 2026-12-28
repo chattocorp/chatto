@@ -152,9 +152,9 @@ func TestScopedPermissionMutationRechecksAfterRoleManageRevocation(t *testing.T)
 		return core.requireCanManageAdminRoles(ctx, actor.Id)
 	}
 
-	err = core.applyRolePermissionState(ctx, actor.Id, ScopeServer, "", RoleModerator, PermRoomCreate, PermissionStateAllow, authorize)
+	err = core.applyPermissionState(ctx, actor.Id, ScopeServer, "", rbacRoleSubject, RoleModerator, PermRoomCreate, PermissionStateAllow, authorize)
 	if !errors.Is(err, ErrPermissionDenied) {
-		t.Fatalf("applyRolePermissionState error = %v, want ErrPermissionDenied", err)
+		t.Fatalf("applyPermissionState error = %v, want ErrPermissionDenied", err)
 	}
 	if got := core.rbacModel.decision(ScopeServer, "", RoleModerator, PermRoomCreate); got == DecisionAllow {
 		t.Fatal("permission mutation committed after role.manage was revoked")

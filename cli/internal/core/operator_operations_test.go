@@ -38,6 +38,7 @@ func TestOperatorOperationsAcrossReplicas(t *testing.T) {
 	other, err := b.CreateHistoricalOperatorRoom(ctx, roomKey, "", "import-room", "")
 	require.NoError(t, err)
 	require.Equal(t, room.Id, other.Id)
+	requireCreatorDecisions(t, ctx, a, room.Id, SystemActorID, DecisionNone)
 	input := HistoricalMessageInput{RoomID: room.Id, AuthorID: userID, CreatedAt: time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC), Body: "before", OperationKey: uuid.NewString()}
 	for _, c := range []*ChattoCore{a, b} {
 		go func() {

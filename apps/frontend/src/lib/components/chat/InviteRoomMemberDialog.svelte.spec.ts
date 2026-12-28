@@ -68,6 +68,23 @@ describe('Invite room member dialog', () => {
     profiles.setDeactivated('recipient-1', false);
     await expect.element(page.getByRole('option')).toBeVisible();
   });
+  it('retains a deactivated recipient until removed or retried', async () => {
+    const onclose = vi.fn();
+    render(InviteRoomMemberDialog, { room, onclose });
+    await page.getByRole('combobox').fill('bob');
+    await page.getByRole('option').click();
+    profiles.set('recipient-1', new DirectoryMember({ user: { id: 'recipient-1', login: 'bob' } }));
+    profiles.setDeactivated('recipient-1', true);
+    const send = page.getByRole('button', { name: 'Send invitations' });
+    await send.click();
+    await expect.element(page.getByRole('alert')).toHaveTextContent('Bob');
+    expect(invitations.createRoomInvitation).not.toHaveBeenCalled();
+    expect(onclose).not.toHaveBeenCalled();
+    profiles.setDeactivated('recipient-1', false);
+    await send.click();
+    await vi.waitFor(() => expect(onclose).toHaveBeenCalledOnce());
+  });
+
   it('searches existing members and submits the selected recipient', async () => {
     const onclose = vi.fn();
     render(InviteRoomMemberDialog, { room, onclose });
@@ -95,6 +112,13 @@ describe('Invite room member dialog', () => {
       });
       const checkbox = page.getByRole('checkbox', { name: /Include previous conversations/ });
       await expect.element(checkbox).not.toBeChecked();
+      await expect
+        .element(
+          page.getByText(
+            'Leave unchecked to share only conversations started after you invite each person.'
+          )
+        )
+        .toBeVisible();
       await page.getByRole('combobox', { name: 'Members' }).fill('bob');
       await page.getByRole('option').click();
       if (includeHistory) {
@@ -109,18 +133,71 @@ describe('Invite room member dialog', () => {
       });
     }
   );
-  it('shows current room members as unavailable with an explanation', async () => {
-    rooms.batchGetMembers.mockReturnValue({
-      members: [{ user: { id: 'recipient-1', login: 'bob', displayName: 'Bob' } }]
+  it.each([false, true])(
+    'adds a conversation member directly with includeHistory %s',
+    async (includeHistory) => {
+      rooms.addMember.mockReturnValue({});
+      const onclose = vi.fn();
+      render(InviteRoomMemberDialog, {
+        room: { ...room, isConversation: true, isPrivate: true, viewerCanShareHistory: true },
+        onclose
+      });
+      const checkbox = page.getByRole('checkbox', { name: /Include previous conversations/ });
+      await expect.element(checkbox).not.toBeChecked();
+      await expect
+        .element(
+          page.getByText(
+            'Leave unchecked to share only conversations started after each person joins.'
+          )
+        )
+        .toBeVisible();
+      await page.getByRole('combobox', { name: 'Members' }).fill('bob');
+      await page.getByRole('option').click();
+      if (includeHistory)
+        await page.getByText('Include previous conversations', { exact: true }).click();
+      await page.getByRole('button', { name: 'Add people', exact: true }).click();
+      await vi.waitFor(() => expect(onclose).toHaveBeenCalledOnce());
+      expect(receivedRequest(rooms.addMember)).toMatchObject({
+        roomId: 'room-1',
+        userId: 'recipient-1',
+        includeHistory
+      });
+      expect(invitations.createRoomInvitation).not.toHaveBeenCalled();
+    }
+  );
+
+  it('explains invitation history when the sender cannot share earlier conversations', async () => {
+    render(InviteRoomMemberDialog, {
+      room: { ...room, isPrivate: true, viewerCanShareHistory: false },
+      onclose: vi.fn()
     });
-    render(InviteRoomMemberDialog, { room, onclose: vi.fn() });
-    await page.getByRole('combobox', { name: 'Members' }).fill('bob');
-    const option = page.getByRole('option');
-    await expect.element(option).toBeDisabled();
-    await expect.element(option).toHaveTextContent('Already in this room');
-    await expect.element(page.getByRole('button', { name: 'Send invitations' })).toBeDisabled();
-    expect(invitations.createRoomInvitation).not.toHaveBeenCalled();
+    await expect
+      .element(page.getByText('New members can read conversations started after you invite them.'))
+      .toBeVisible();
   });
+  it.each([false, true])(
+    'explains unavailable members with conversation=%s',
+    async (isConversation) => {
+      rooms.batchGetMembers.mockReturnValue({
+        members: [{ user: { id: 'recipient-1', login: 'bob', displayName: 'Bob' } }]
+      });
+      render(InviteRoomMemberDialog, { room: { ...room, isConversation }, onclose: vi.fn() });
+      await page.getByRole('combobox', { name: 'Members' }).fill('bob');
+      const option = page.getByRole('option');
+      await expect.element(option).toBeDisabled();
+      await expect
+        .element(option)
+        .toHaveTextContent(
+          isConversation ? 'Already in this conversation' : 'Already in this room'
+        );
+      await expect
+        .element(
+          page.getByRole('button', { name: isConversation ? 'Add people' : 'Send invitations' })
+        )
+        .toBeDisabled();
+      expect(invitations.createRoomInvitation).not.toHaveBeenCalled();
+    }
+  );
 
   it('keeps failed recipients selected and retries only them', async () => {
     const onclose = vi.fn();

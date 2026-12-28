@@ -4,21 +4,21 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import Panel from './Panel.svelte';
   import PaneContent from './PaneContent.svelte';
-  import { Button } from '$lib/ui/form';
+  import { Button, Checkbox, TextInput } from '$lib/ui/form';
 
   const componentDescription = `
   Bordered surface for grouped application content. Use \`Panel\` when a
   section needs a title band, optional summary copy, and optional header
-  actions. It owns the canonical \`panel-shell panel-shell-raised\` container
+  actions. It owns the canonical \`panel-shell\` container
   and the shared \`panel-header\` treatment. A slim surface frame wraps its rounded
   background work plane so forms, tables, and dense lists share one geometry.
-  A faint frame highlight and inner shadow give the content a recessed appearance.
+  The default form layout has 20 px of padding on each side. Use options for option rows and flush for content that supplies its own spacing.
   Inside \`PaneContent\`, panels automatically become flat sections below 768px.
   Standalone panels keep their frames at every width.
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/Panel',
+    title: 'UI/Layout/Panel',
     component: Panel,
     tags: ['autodocs'],
     parameters: {
@@ -31,18 +31,48 @@
   });
 </script>
 
-<Story name="Inline timestamp" asChild>
-  <div class="max-w-3xl">
-    <Panel title="Room notice" subtitle="Published 26 October 2026 at 14:05">
-      Welcome to the room.
+<Story name="Layouts" asChild>
+  <div class="grid items-start gap-4 md:grid-cols-3">
+    <Panel title="Form (default)">
+      <TextInput id="panel-room-name" label="Room name" value="Lobby" />
+    </Panel>
+    <Panel title="Options" layout="options">
+      <Checkbox id="panel-mentions" label="Mentions" checked />
+      <Checkbox id="panel-replies" label="Replies" />
+    </Panel>
+    <Panel title="Flush" layout="flush">
+      <ul class="divide-y divide-border">
+        <li class="px-4 py-3">Room created</li>
+        <li class="px-4 py-3">Member joined</li>
+      </ul>
     </Panel>
   </div>
 </Story>
 
-<Story name="Inline timestamp in a narrow panel" asChild>
-  <div class="w-72">
-    <Panel title="Room notice" subtitle="Published 26 October 2026 at 14:05">
-      Welcome to the room.
+<Story name="Subtitles in stacked panels" asChild>
+  <div class="flex max-w-3xl flex-col gap-6">
+    <Panel
+      title="Name & Description"
+      icon="iconify icon-[uil--edit]"
+      subtitle="Members see these in the room list and at the top of the room."
+    >
+      Room name and description.
+    </Panel>
+    <Panel
+      title="Visibility"
+      icon="iconify icon-[uil--eye]"
+      subtitle="Choose who is a member of this room."
+    >
+      Room visibility.
+    </Panel>
+  </div>
+</Story>
+
+<Story name="Compact actions in a narrow panel" asChild>
+  <div class="max-w-sm">
+    <Panel title="Lobby" count={8} compactActions>
+      {#snippet actions()}<Button size="compact" variant="ghost">Join all</Button>{/snippet}
+      Browse rooms in the lobby.
     </Panel>
   </div>
 </Story>
@@ -56,20 +86,12 @@
 
 <Story name="Page section on narrow screens" asChild>
   <PaneContent>
-    <Panel title="Recent activity" noPadding>
+    <Panel title="Recent activity" layout="flush">
       {#snippet actions()}<Button size="sm" variant="secondary">Dismiss read</Button>{/snippet}
       <div class="px-4 py-3">
         <p>Alex replied in a thread you follow in #release-planning.</p>
         <p class="text-sm text-muted">Today · 12 minutes ago</p>
       </div>
-    </Panel>
-  </PaneContent>
-</Story>
-
-<Story name="Title hidden on narrow screens" asChild>
-  <PaneContent>
-    <Panel title="Search query" titleHiddenOnNarrow>
-      <p>The title remains available to screen readers below 768px.</p>
     </Panel>
   </PaneContent>
 </Story>
@@ -101,7 +123,8 @@
       {/snippet}
 
       <p class="text-sm text-muted">
-        Panel content can be form sections, summary rows, or a table. Use <code>noPadding</code>
+        Panel content can be form sections, summary rows, or a table. Use <code>layout="flush"</code
+        >
         when a child component owns its work-plane treatment.
       </p>
     </Panel>
@@ -110,7 +133,7 @@
 
 <Story name="Fill available height" asChild>
   <div class="flex h-80 max-w-2xl flex-col">
-    <Panel title="Permission matrix" noPadding fillHeight>
+    <Panel title="Permission matrix" layout="flush" fillHeight>
       <div class="flex min-h-0 flex-1 items-center justify-center text-muted">
         Dense content can fill the available page height.
       </div>
@@ -148,19 +171,19 @@
 </Story>
 
 <Story
-  name="No padding"
+  name="Flush table rows"
   asChild
   parameters={{
     docs: {
       description: {
         story:
-          'Use `noPadding` when a table or another dense child owns the panel work plane. Tables use flush ruled rows.'
+          'Use `layout="flush"` when a table or another dense child owns the panel work plane. Tables use flush ruled rows.'
       }
     }
   }}
 >
   <div class="max-w-2xl">
-    <Panel title="Recent activity" noPadding>
+    <Panel title="Recent activity" layout="flush">
       <div class="divide-y divide-border text-sm">
         <div class="flex items-center justify-between px-4 py-3">
           <span>User registered</span>
@@ -188,7 +211,7 @@
   }}
 >
   <div class="max-w-2xl">
-    <Panel title="Rooms" noPadding>
+    <Panel title="Rooms" layout="flush">
       <ul class="selectable-list">
         <li>
           <button

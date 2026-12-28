@@ -13,6 +13,7 @@
  * modules become part of the initial bundles anyway.
  */
 import { runResetHandlers } from '@chatto/client/server/resetHandlers';
+import type { ReadStateChange } from '@chatto/client';
 import type { RealtimeProjectionUpdate } from '@chatto/client/realtime/eventBus';
 import type { ServerStateStore } from '@chatto/client/server/store';
 
@@ -32,6 +33,8 @@ export type ServerQueryCache = {
   removeProfile(serverId: string, userId: string): void;
   /** Remove admin snapshots that can retain a removed user's private data. */
   removeAdminUser(serverId: string, userId: string): void;
+  /** Refresh the active editor even when the sidebar projection has not changed. */
+  refreshRoomLayouts(serverId: string): void;
   /** Reconcile visible room groups and refresh matrix columns after layout changes. */
   reconcileAdminRoomGroups(serverId: string, visibleGroupIds: readonly string[]): void;
 };
@@ -40,8 +43,8 @@ export type ServerQueryCache = {
 export type FollowedThreadCache = {
   /** Drop the cached feed and refetch it. */
   reset(serverId: string): void;
-  /** Refetch the feed after activity changes a latest reply. */
-  refresh(serverId: string): void;
+  /** Refetch after activity or a viewer change. A bounded read can clear a matching row immediately. */
+  refresh(serverId: string, change?: ReadStateChange): void;
   /**
    * Drop the feed when a cached or pending page can show a retracted message;
    * otherwise refetch it in place.
@@ -69,31 +72,35 @@ export const queryCaches: {
 } = {};
 
 type ServerListener = (serverId: string) => void;
+type ServerCacheListener = (serverId: string, reason: 'remove' | 'refresh') => void;
 type AdminUserRemovalListener = (serverId: string, userId: string) => void;
 
 const adminUserRemovalListeners = new Set<AdminUserRemovalListener>();
 const queryCacheRemovalListeners = new Set<ServerListener>();
-const serverQueryCacheRemovalListeners = new Set<ServerListener>();
+const serverQueryCacheRemovalListeners = new Set<ServerCacheListener>();
 
 /** Reset handlers that notify each listener of a server. */
 function notify(listeners: Iterable<ServerListener>, serverId: string): (() => void)[] {
   return [...listeners].map((listener) => () => listener(serverId));
 }
 
+function notifyServerCaches(serverId: string, reason: 'remove' | 'refresh'): (() => void)[] {
+  return [
+    ...notify(queryCacheRemovalListeners, serverId),
+    ...[...serverQueryCacheRemovalListeners].map((listener) => () => listener(serverId, reason))
+  ];
+}
+
 /** Purge private reads and fence mutations at session or protocol recovery boundaries. */
 export function removeRegisteredServerQueries(serverId: string): boolean {
-  const listenersCleared = runResetHandlers(
-    notify([...queryCacheRemovalListeners, ...serverQueryCacheRemovalListeners], serverId)
-  );
+  const listenersCleared = runResetHandlers(notifyServerCaches(serverId, 'remove'));
   const cacheCleared = runResetHandlers([() => queryCaches.server?.remove(serverId)]);
   return listenersCleared && cacheCleared;
 }
 
 /** Fence optimistic results, then reauthorize each snapshot without replacing its observer. */
 export async function refreshRegisteredServerQueries(serverId: string): Promise<void> {
-  const fenced = runResetHandlers(
-    notify([...queryCacheRemovalListeners, ...serverQueryCacheRemovalListeners], serverId)
-  );
+  const fenced = runResetHandlers(notifyServerCaches(serverId, 'refresh'));
   await queryCaches.server?.refresh(serverId);
   if (!fenced) throw new Error('Permission refresh could not fence every mutation');
 }
@@ -128,8 +135,8 @@ export function registerQueryCacheRemovalListener(listener: ServerListener): () 
   return () => queryCacheRemovalListeners.delete(listener);
 }
 
-/** Fence account mutations only when the complete server session is being disposed. */
-export function registerServerQueryCacheRemovalListener(listener: ServerListener): () => void {
+/** Fence mutations on server resets and permission refreshes, excluding admin-only changes. */
+export function registerServerQueryCacheRemovalListener(listener: ServerCacheListener): () => void {
   serverQueryCacheRemovalListeners.add(listener);
   return () => serverQueryCacheRemovalListeners.delete(listener);
 }
@@ -141,16 +148,30 @@ export function registerServerQueryCacheRemovalListener(listener: ServerListener
  */
 export function connectQueryCaches(store: ServerStateStore): () => void {
   const serverId = store.serverId;
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  function cancelLayouts() {
+    clearTimeout(pending);
+    pending = undefined;
+  }
+  function refreshLayouts() {
+    pending ??= setTimeout(() => {
+      pending = undefined;
+      queryCaches.server?.refreshRoomLayouts(serverId);
+    }, 50);
+  }
   const stops = [
+    cancelLayouts,
     store.onReset(({ privacy, retainView }) => {
+      if (privacy) cancelLayouts();
       if (privacy && !removeRegisteredServerQueries(serverId)) {
         throw new Error('Query cleanup incomplete');
       }
-      if (retainView) return;
+      if (retainView) return refreshLayouts();
       queryCaches.followedThreads?.reset(serverId);
       refreshRegisteredAdminQueries(serverId);
     }),
     store.onSessionEnded(() => {
+      cancelLayouts();
       if (!removeRegisteredServerQueries(serverId)) throw new Error('Query cleanup incomplete');
     }),
     store.onRoomAccessLost(({ roomId, removed }) => {
@@ -168,8 +189,16 @@ export function connectQueryCaches(store: ServerStateStore): () => void {
       else refreshRegisteredAdminQueries(serverId);
     }),
     store.onPermissionsChanged(() => refreshRegisteredServerQueries(serverId)),
-    store.onUpdate((update) => refreshAfterUpdate(serverId, update)),
+    store.onReadStateChanged((change) => {
+      if (change.scope !== 'room') queryCaches.followedThreads?.refresh(serverId, change);
+    }),
+    store.onUpdate((update) => {
+      if (update.event?.event.case === 'roomLayoutChanged' || update.resource?.case === 'rooms')
+        refreshLayouts();
+      refreshAfterUpdate(serverId, update);
+    }),
     store.onDispose(() => {
+      cancelLayouts();
       removeRegisteredServerQueries(serverId);
     })
   ];
@@ -212,7 +241,6 @@ function refreshAfterUpdate(serverId: string, update: RealtimeProjectionUpdate):
       if (payload.value.threadRootEventId) queryCaches.followedThreads?.refresh(serverId);
       return;
     case 'messageEdited':
-    case 'threadViewerStateChanged':
       queryCaches.followedThreads?.refresh(serverId);
       return;
     case 'messageRetracted':

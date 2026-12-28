@@ -6,6 +6,8 @@ the same attachment-driven store lifecycle as the room shell so browser specs
 can exercise pagination wiring without mounting the full chat room.
 -->
 <script lang="ts">
+  import { provideRoomWording } from '$lib/render/roomWording';
+  import type { PendingInviteesStore } from '@chatto/client/room/pendingInvitees';
   import { untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import type { RoomData } from '$lib/hooks/useRoomData.svelte';
@@ -16,7 +18,7 @@ can exercise pagination wiring without mounting the full chat room.
 
   let {
     roomId = 'room-1',
-    roomData: _roomData,
+    roomData,
     activePanel = 'members',
     activeProfileUserId = null,
     onBackToMembers,
@@ -33,6 +35,8 @@ can exercise pagination wiring without mounting the full chat room.
     fileGroupingNow,
     onOpenFileMessage,
     onOpenSearchResult,
+    pendingInviteesStore,
+    onOpenProfile,
     onInviteMember,
     onToggleMaximized,
     onClose
@@ -52,10 +56,14 @@ can exercise pagination wiring without mounting the full chat room.
     fileGroupingNow?: Date;
     onOpenFileMessage?: (messageEventId: string, threadRootEventId: string | null) => void;
     onOpenSearchResult?: (messageEventId: string, threadRootEventId: string | null) => void;
+    pendingInviteesStore?: PendingInviteesStore;
+    onOpenProfile?: (userId: string) => void;
     onInviteMember?: () => void;
     onToggleMaximized?: () => void;
     onClose?: () => void;
   } = $props();
+
+  provideRoomWording(() => roomData.room.isConversation);
 
   const serverScope = useServerScope();
   const roomFilesStore = $derived(new RoomFilesStore(serverScope.connection, roomId));
@@ -88,6 +96,7 @@ can exercise pagination wiring without mounting the full chat room.
     {hasActiveCall}
     loading={false}
     {canBanRoomMembers}
+    isConversationMember={roomData.isConversationMember}
     {currentUserId}
     membersStore={roomMembersStore}
     {searchStore}
@@ -96,6 +105,8 @@ can exercise pagination wiring without mounting the full chat room.
     {fileGroupingNow}
     {onOpenFileMessage}
     {onOpenSearchResult}
+    {pendingInviteesStore}
+    {onOpenProfile}
     {onInviteMember}
     {onToggleMaximized}
     {onClose}

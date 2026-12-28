@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} de {users}",
+    "skin_tone": "Tono de piel de los emojis",
     "tone_default": "Amarillo predeterminado",
     "tone_light": "Claro",
     "tone_medium_light": "Medio claro",
@@ -9,6 +10,19 @@
     "tone_dark": "Oscuro",
     "search_placeholder": "Buscar emojis...",
     "no_results": "No se encontraron emojis",
-    "recently_used": "Usados recientemente"
+    "custom": "Emojis personalizados",
+    "recently_used": "Usados recientemente",
+    "add": "Añadir emoji",
+    "manage": "Gestionar emojis del servidor",
+    "replace": "Reemplazar imagen",
+    "name": "Nombre",
+    "taken": "Nombre en uso",
+    "choose": "Elige, suelta o pega una imagen",
+    "crop": "Recortar",
+    "zoom": "Zoom",
+    "sample": "¡Hola!",
+    "remove": "¿Eliminar :{name}:?",
+    "delete": "Eliminar emoji",
+    "wait": "Reintenta en {seconds} s"
   }
 }

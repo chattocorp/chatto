@@ -1,3 +1,4 @@
+import { resolveEmoji } from '../messaging/emojiShortcodes.js';
 import type { MessageResource } from '../api/messageResources.js';
 import type { UserAvatarUserView } from '../timeline/users.js';
 import { messagePostedPayload } from '../api/roomTimeline.js';
@@ -5,7 +6,7 @@ import type { TimelineEventView } from '../timeline/timelineEvents.js';
 import { Message } from '@chatto/api-types/api/v1/message_types_pb';
 import type { MessagesStore } from '../room/messages/MessagesStore.js';
 import type { RealtimeEvent } from '@chatto/api-types/realtime/v1/realtime_pb';
-import { MessageReconciler } from './messageReconciler.js';
+import { MESSAGE_BATCH_SIZE, MessageReconciler } from './messageReconciler.js';
 import type { RoomStores } from './roomStores.js';
 
 /** A message change that this client made, from {@link TimelineSync.applyLocalMutation}. */
@@ -62,7 +63,7 @@ export class TimelineSync {
   readonly #reconciler: MessageReconciler;
   /** Timelines with a window read in progress, and the reads that wait for it. */
   readonly #windowQueues = new WeakMap<MessagesStore, WindowRefresh[]>();
-  /** One current summary refresh per room; newer retractions supersede older reads. */
+  /** One current summary refresh per room; newer changes supersede older reads. */
   readonly #threadSummaryReads = new Map<string, symbol>();
 
   constructor(options: TimelineSyncOptions) {
@@ -138,11 +139,24 @@ export class TimelineSync {
     }
   }
 
+  /** Invitation activity appears only in the room. A generic hint can also
+   * refer to a response, which has no timeline row to anchor a read. */
+  refreshInvitation(roomId: string, anchor: string | null): void {
+    const store = this.#options.rooms.loaded(roomId)?.messages;
+    if (store) this.#refreshWindow(store, anchor, false, this.#options.eventCursor());
+  }
+
   /**
    * Read a changed message, and the messages that show it, once for every
    * loaded view of its room, including the file lists of closed threads.
    */
-  reconcile(roomId: string, id: string, insert = false, threadRootEventId?: string): void {
+  reconcile(
+    roomId: string,
+    id: string,
+    insert = false,
+    threadRootEventId?: string,
+    cursor = this.#options.eventCursor()
+  ): void {
     if (!roomId || !id) return;
     const rooms = this.#options.rooms;
     const stores = rooms.timelines(roomId);
@@ -152,12 +166,27 @@ export class TimelineSync {
     for (const related of files?.relatedMessageIds(id) ?? []) ids.add(related);
     if (threadRootEventId) ids.add(threadRootEventId);
     const generation = this.#options.generation();
-    const cursor = this.#options.eventCursor();
     let read: Promise<void> | undefined;
     for (const target of ids) {
       read = this.#reconciler.enqueue(roomId, target, target === id && insert, cursor);
     }
     if (read) this.#options.track(read, generation);
+  }
+
+  /** Counts and previews cannot be merged locally. A missing name means an unseen deletion. */
+  refreshEmojiReactions(names: ReadonlySet<string> | null, cursor: string): void {
+    const affected = (r: { emoji: string }) =>
+      names ? names.has(r.emoji.toLowerCase()) : resolveEmoji(r.emoji).kind === 'unknown';
+    for (const [roomId, room] of this.#options.rooms.entries()) {
+      const ids = new Set<string>();
+      for (const store of this.#options.rooms.timelines(roomId)) {
+        for (const { id, event } of store.events)
+          if ('reactions' in event && event.reactions.some(affected)) ids.add(id);
+      }
+      for (const pin of room.pins?.items ?? [])
+        if (pin.message?.reactions.some(affected)) ids.add(pin.message.id);
+      for (const id of ids) this.reconcile(roomId, id, false, undefined, cursor);
+    }
   }
 
   /** Remove a retracted message from the loaded views. Without a room, from every timeline. */
@@ -171,7 +200,7 @@ export class TimelineSync {
       store.applyMessageRetraction(messageEventId, retractedAt);
     }
     for (const [id] of this.#options.rooms.entries()) {
-      if (!roomId || id === roomId) this.#refreshThreadSummaries(id);
+      if (!roomId || id === roomId) this.refreshThreadSummaries(id);
     }
   }
 
@@ -197,7 +226,6 @@ export class TimelineSync {
     if (!roomId || !threadRootEventId) return;
     const room = this.#options.rooms.loaded(roomId);
     room?.messages?.setThreadRootFollowState(threadRootEventId, isFollowing);
-    if (room?.messages) this.reconcile(roomId, threadRootEventId);
     room?.threads[threadRootEventId]?.setThreadRootFollowState(threadRootEventId, isFollowing);
   }
 
@@ -214,11 +242,10 @@ export class TimelineSync {
   }
 
   /**
-   * Read each loaded root once for all views. Deleted replies are absent from
-   * batch message reads, so their root may be unknown. Refresh all loaded roots
-   * through thread timelines, without changing any view's loaded window.
+   * Refresh loaded thread summaries without changing the timeline windows.
+   * A deleted root is absent from batch reads but stays in its thread timeline.
    */
-  #refreshThreadSummaries(roomId: string): void {
+  refreshThreadSummaries(roomId: string): void {
     const roots = new Map<string, ((root: TimelineEventView) => void)[]>();
     for (const store of this.#options.rooms.timelines(roomId)) {
       for (const [id, apply] of store.captureThreadSummaries()) {
@@ -235,11 +262,23 @@ export class TimelineSync {
       this.#threadSummaryReads.get(roomId) === owner && generation === this.#options.generation();
     const read = async () => {
       try {
-        for (const [rootId, callbacks] of roots) {
+        const ids = [...roots.keys()];
+        for (let start = 0; start < ids.length; start += MESSAGE_BATCH_SIZE) {
           if (!current()) return;
-          const root = await this.#options.readThreadRoot(roomId, rootId, cursor);
-          if (!current()) return;
-          if (root) for (const apply of callbacks) apply(root);
+          const batch = ids.slice(start, start + MESSAGE_BATCH_SIZE);
+          // A single thread read also covers a deleted root in one request.
+          const resources =
+            batch.length === 1 ? [] : await this.#options.readMessages(roomId, batch, cursor);
+          const messages = new Map(
+            resources.map(({ message, timeline }) => [message.id, timeline])
+          );
+          for (const id of batch) {
+            if (!current()) return;
+            const root =
+              messages.get(id) ?? (await this.#options.readThreadRoot(roomId, id, cursor));
+            if (!current()) return;
+            if (root) for (const apply of roots.get(id)!) apply(root);
+          }
         }
       } catch (error) {
         if (current()) throw error;

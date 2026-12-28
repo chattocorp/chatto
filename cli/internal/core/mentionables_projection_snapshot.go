@@ -1,55 +1,58 @@
 package core
 
 import (
+	"errors"
 	"fmt"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
-	"sort"
+	"slices"
+	"strings"
 
 	"google.golang.org/protobuf/proto"
 
-	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/cli/internal/encryption"
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 )
 
-var mentionablesSnapshotContractID = snapshotContractID("v2", &projectionv1.MentionablesProjectionSnapshot{})
+var mentionablesSnapshotContractID = snapshotContractID("v3", &projectionv1.MentionablesProjectionSnapshot{})
 
 func (*MentionablesProjection) SnapshotContractID() string {
 	return mentionablesSnapshotContractID
+}
+
+// Validate the source before resolving a key. Even a shredded login must
+// have valid authentication context and a matching key event in the snapshot.
+// Capture only inspects projected state under the apply barrier.
+func (p *MentionablesProjection) snapshotLoginSource(userID string, login *projectedUserPII) (mentionableLoginSource, error) {
+	if login == nil {
+		return mentionableLoginSource{}, fmt.Errorf("mentionables snapshot has no login for user %q", userID)
+	}
+	key := p.deks.pii(userID, login.encrypted.GetContentKeyEpoch())
+	if userID == "" || login.eventID == "" || key == nil || login.purpose != "login" ||
+		(login.eventType != evtstream.EventUserAccountCreated && login.eventType != evtstream.EventUserLoginChanged) {
+		return mentionableLoginSource{}, fmt.Errorf("mentionables snapshot has invalid login source for user %q, event %q", userID, login.eventID)
+	}
+	return mentionableLoginSource{userID: userID, login: login, key: key}, nil
 }
 
 func (p *MentionablesProjection) Snapshot() ([]byte, error) {
 	p.RLock()
 	defer p.RUnlock()
 	snapshot := &projectionv1.MentionablesProjectionSnapshot{}
-	for _, userID := range sortedMapKeys(p.userLoginSources) {
-		snapshot.UserLoginSources = append(snapshot.UserLoginSources, proto.Clone(p.userLoginSources[userID]).(*evtv1.Event))
-	}
-	for _, userID := range sortedMapKeys(p.dekEvents) {
-		purposes := make([]int, 0, len(p.dekEvents[userID]))
-		for purpose := range p.dekEvents[userID] {
-			purposes = append(purposes, int(purpose))
-		}
-		sort.Ints(purposes)
-		for _, rawPurpose := range purposes {
-			purpose := evtv1.UserDEKPurpose(rawPurpose)
-			epochs := make([]int, 0, len(p.dekEvents[userID][purpose]))
-			for epoch := range p.dekEvents[userID][purpose] {
-				epochs = append(epochs, int(epoch))
+	// The order is by ID within each kind of owner.
+	for _, claim := range slices.SortedFunc(p.claims.All(), func(a, b mentionableClaim) int { return strings.Compare(a.owner.id, b.owner.id) }) {
+		switch claim.owner.kind {
+		case mentionableOwnerUser:
+			if _, err := p.snapshotLoginSource(claim.owner.id, claim.login); err != nil {
+				return nil, err
 			}
-			sort.Ints(epochs)
-			for _, epoch := range epochs {
-				snapshot.Keys = append(snapshot.Keys, proto.Clone(p.dekEvents[userID][purpose][int32(epoch)]).(*evtv1.UserDEKGeneratedEvent))
-			}
+			snapshot.UserLoginSources = append(snapshot.UserLoginSources, &projectionv1.MentionableUserLoginSnapshot{
+				UserId: claim.owner.id, Login: snapshotProjectedUserPII(claim.login),
+			})
+		case mentionableOwnerRole:
+			snapshot.RoleNames = append(snapshot.RoleNames, claim.owner.id)
 		}
 	}
-	roleSet := make(map[string]struct{})
-	for _, owners := range p.owners {
-		for owner := range owners {
-			if owner.kind == mentionableOwnerRole {
-				roleSet[owner.id] = struct{}{}
-			}
-		}
-	}
-	snapshot.RoleNames = sortedMapKeys(roleSet)
+	snapshot.Keys = p.deks.snapshot()
 	return proto.MarshalOptions{Deterministic: true}.Marshal(snapshot)
 }
 
@@ -61,51 +64,44 @@ func (p *MentionablesProjection) Restore(data []byte) error {
 		}
 	}
 	restored := newMentionablesProjectionWithDEKResolver(p.dekResolver)
-	seenKeys := make(map[string]struct{}, len(snapshot.GetKeys()))
-	for _, key := range snapshot.GetKeys() {
-		identity := fmt.Sprintf("%s\x00%d\x00%d", key.GetUserId(), key.GetPurpose(), key.GetEpoch())
-		if _, duplicate := seenKeys[identity]; duplicate {
-			return fmt.Errorf("mentionables snapshot repeats key")
-		}
-		seenKeys[identity] = struct{}{}
-		restored.applyDEKGenerated(key)
+	if !restored.deks.restore(snapshot.GetKeys()) {
+		return fmt.Errorf("mentionables snapshot has invalid or repeated key")
 	}
-	for _, event := range snapshot.GetUserLoginSources() {
-		if event.GetId() == "" {
-			return fmt.Errorf("mentionables snapshot has login source without event ID")
+	seenUsers := make(map[string]struct{}, len(snapshot.GetUserLoginSources()))
+	for _, row := range snapshot.GetUserLoginSources() {
+		value, err := restoreProjectedUserPII(row.GetLogin())
+		if err != nil {
+			return fmt.Errorf("mentionables snapshot login: %w", err)
 		}
-		var userID string
-		switch value := event.GetEvent().(type) {
-		case *evtv1.Event_UserAccountCreated:
-			userID = value.UserAccountCreated.GetUserId()
-			restored.applyUserAccountCreated(event.GetId(), value.UserAccountCreated)
-		case *evtv1.Event_UserLoginChanged:
-			userID = value.UserLoginChanged.GetUserId()
-			restored.applyUserLoginChanged(event.GetId(), value.UserLoginChanged)
-		default:
-			return fmt.Errorf("mentionables snapshot has invalid login source")
+		source, err := restored.snapshotLoginSource(row.GetUserId(), value)
+		if err != nil {
+			return err
 		}
-		if userID == "" || restored.userLogins[userID] == "" {
-			return fmt.Errorf("mentionables snapshot login source could not be restored")
+		if !insertUnique(seenUsers, source.userID, struct{}{}) {
+			return fmt.Errorf("mentionables snapshot repeats user %q", source.userID)
 		}
-		if _, duplicate := restored.userLoginSources[userID]; duplicate {
-			return fmt.Errorf("mentionables snapshot repeats user %q", userID)
+		login, err := source.resolve(restored.dekResolver)
+		if errors.Is(err, encryption.ErrKeyNotFound) {
+			// A shredding request after the cutoff can destroy the key before
+			// restart. Cold replay also skips this login (ADR-007).
+			continue
 		}
-		restored.userLoginSources[userID] = proto.Clone(event).(*evtv1.Event)
+		key := mentionableLookupKey(login)
+		if err != nil || key == "" {
+			return fmt.Errorf("mentionables snapshot login source could not be restored for user %q, event %q", source.userID, value.eventID)
+		}
+		restored.setUserLogin(source.userID, key, value)
 	}
 	seenRoles := make(map[string]struct{}, len(snapshot.GetRoleNames()))
+	if err := insertUniqueIDs(seenRoles, snapshot.GetRoleNames(),
+		"mentionables snapshot has empty role name", "mentionables snapshot repeats role"); err != nil {
+		return err
+	}
 	for _, roleName := range snapshot.GetRoleNames() {
-		if roleName == "" {
-			return fmt.Errorf("mentionables snapshot has empty role name")
-		}
-		if _, duplicate := seenRoles[roleName]; duplicate {
-			return fmt.Errorf("mentionables snapshot repeats role %q", roleName)
-		}
-		seenRoles[roleName] = struct{}{}
 		restored.addOwner(roleName, mentionableOwner{kind: mentionableOwnerRole, id: roleName})
 	}
 	p.Lock()
-	p.owners, p.userLogins, p.userLoginSources, p.dekEvents = restored.owners, restored.userLogins, restored.userLoginSources, restored.dekEvents
+	p.claims, p.deks = restored.claims, restored.deks
 	p.Unlock()
 	return nil
 }

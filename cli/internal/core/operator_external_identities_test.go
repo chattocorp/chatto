@@ -90,7 +90,7 @@ func TestOperatorIdentityConcurrentClaimsAndRemovalsAcrossReplicas(t *testing.T)
 	}
 	start = make(chan struct{})
 	for i, replica := range []*ChattoCore{first, second} {
-		hash := []string{externalIdentityHash("https://example.com", "shared"), alternate.SubjectHash}[i]
+		hash := []string{ExternalIdentityHash("https://example.com", "shared"), alternate.SubjectHash}[i]
 		go func() {
 			<-start
 			results <- replica.DisconnectExternalIdentityAs(ctx, owner.Id, owner.Id, hash, policy)
@@ -135,7 +135,7 @@ func TestLegacyOIDCCompletionAcrossReplicas(t *testing.T) {
 				t.Fatal(err)
 			}
 			issuer, subject := "https://legacy.example", "legacy-subject"
-			hash := externalIdentityHash(issuer, subject)
+			hash := ExternalIdentityHash(issuer, subject)
 			legacy := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_UserOidcSubjectLinked{
 				UserOidcSubjectLinked: &evtv1.UserOIDCSubjectLinkedEvent{UserId: user.Id, SubjectHash: hash},
 			}})
@@ -243,7 +243,7 @@ func TestOperatorIdentityLinkRetryPreservesLegacyMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hash := externalIdentityHash("https://example.com", "subject")
+	hash := ExternalIdentityHash("https://example.com", "subject")
 	event := newEvent(user.Id, &evtv1.Event{Event: &evtv1.Event_UserOidcSubjectLinked{UserOidcSubjectLinked: &evtv1.UserOIDCSubjectLinkedEvent{UserId: user.Id, SubjectHash: hash}}})
 	if _, err := c.appendUserEvent(ctx, user.Id, event, "", nil); err != nil {
 		t.Fatal(err)

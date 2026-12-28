@@ -8,10 +8,6 @@ import Harness from './UseRoomUnreadHarness.svelte';
 
 const mocks = vi.hoisted(() => ({ markRoomAsRead: vi.fn() }));
 
-vi.mock('@chatto/client/api/readState', () => ({
-  createReadStateAPI: () => ({ markRoomAsRead: mocks.markRoomAsRead })
-}));
-
 vi.mock(
   '$lib/state/server/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
@@ -44,7 +40,9 @@ function setPresent(): void {
 describe('useRoomUnread', () => {
   beforeEach(() => {
     roomUnread = new RoomUnreadStore();
-    server = createTestServerScope({ store: { roomUnread } });
+    server = createTestServerScope({
+      store: { roomUnread, readState: { markRoomAsRead: mocks.markRoomAsRead } }
+    });
     mocks.markRoomAsRead.mockReset();
     setPresent();
   });
@@ -84,10 +82,10 @@ describe('useRoomUnread', () => {
     flushSync();
 
     await vi.waitFor(() =>
-      expect(mocks.markRoomAsRead).toHaveBeenCalledWith(
-        { roomId: 'room-1', upToEventId: 'event-3' },
-        expect.anything()
-      )
+      expect(mocks.markRoomAsRead).toHaveBeenCalledWith('room-1', {
+        upToEventId: 'event-3',
+        signal: expect.any(AbortSignal)
+      })
     );
     expect(roomUnread.roomIsUnread('room-1')).toBe(true);
 

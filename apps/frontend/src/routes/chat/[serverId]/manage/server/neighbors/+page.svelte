@@ -198,11 +198,14 @@ polls the cache briefly after a change. See FDR-042.
 </script>
 
 <PageTitle
-  title={m('admin.common.server_admin_page_title', { title: m('admin.neighbors.title') })}
+  title={m('admin.common.server_admin_page_title', { title: m('chat.management_nav.neighbors') })}
 />
 
 <div class="pane-page">
-  <PaneHeader title={m('admin.neighbors.title')} subtitle={m('admin.neighbors.subtitle')} />
+  <PaneHeader
+    title={m('chat.management_nav.neighbors')}
+    subtitle={m('settings.overview.descriptions.neighbors')}
+  />
 
   <PaneContent fluid>
     <div class="flex flex-col gap-6">
@@ -316,7 +319,8 @@ polls the cache briefly after a change. See FDR-042.
 {#if deleteTarget}
   <ConfirmDialog
     title={m('admin.neighbors.delete_title')}
-    actionLabel={m('admin.neighbors.delete')}
+    actionLabel={m('admin.neighbors.delete_title')}
+    actionIcon="iconify icon-[uil--trash-alt]"
     loading={deleteMutationState.isPending}
     onconfirm={() => deleteTarget && deleteMutationState.mutate(deleteTarget)}
     onclose={() => (deleteTarget = null)}

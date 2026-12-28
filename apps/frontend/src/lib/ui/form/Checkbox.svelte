@@ -4,7 +4,7 @@
 Reusable checkbox option row for forms. Use this for settings, toggles, and
 other boolean controls that need a label plus optional helper or error text.
 The complete row shows the selected state, and its square indicator distinguishes
-it from the circular ChoiceRow radio pattern. The row positions the hidden native input so focus stays inside scrolling panes.
+it from the circular ChoiceGroup radio pattern. The row positions the hidden native input so focus stays inside scrolling panes.
 The native checkbox remains in
 the DOM for form semantics, keyboard focus, and screen-reader state.
 -->
@@ -74,9 +74,9 @@ the DOM for form semantics, keyboard focus, and screen-reader state.
   for={id}
   aria-busy={loading || pending || undefined}
   class={[
-    'relative checkbox-option',
-    checked && !error && 'checkbox-option-selected',
-    error && 'checkbox-option-error',
+    'relative option-row',
+    checked && !error && 'option-row-selected',
+    error && 'border-error/70 bg-error/5 hover:border-error/80 hover:bg-error/10',
     disabled && 'cursor-not-allowed opacity-60',
     disabled && !checked && !error && 'hover:border-border hover:bg-transparent'
   ]}
@@ -108,10 +108,10 @@ the DOM for form semantics, keyboard focus, and screen-reader state.
 
   <span
     class={[
-      'checkbox-box',
+      'option-indicator rounded-md',
       'peer-focus-visible:ring-2 peer-focus-visible:ring-action/35 peer-focus-visible:ring-offset-0',
-      checked && 'checkbox-box-selected',
-      error && 'checkbox-box-error peer-focus-visible:ring-error/30',
+      checked && 'option-indicator-selected',
+      error && 'border-error peer-focus-visible:ring-error/30',
       (loading || pending) && 'animate-pulse'
     ]}
     aria-hidden="true"
@@ -119,7 +119,7 @@ the DOM for form semantics, keyboard focus, and screen-reader state.
     <span aria-hidden="true" class="iconify icon-[uil--check] text-base"></span>
   </span>
 
-  <span class="min-w-0 flex-1">
+  <span class="min-w-0">
     <span class={['block text-text', checked && 'font-medium']}>
       {#if children}
         {@render children()}
@@ -129,13 +129,9 @@ the DOM for form semantics, keyboard focus, and screen-reader state.
     </span>
 
     {#if error}
-      <span id={`${id}-error`} role="alert" class="block text-sm text-error select-text"
-        >{error}</span
-      >
+      <span id={`${id}-error`} role="alert" class="option-description text-error">{error}</span>
     {:else if description}
-      <span id={`${id}-description`} class="block text-sm text-muted select-text"
-        >{description}</span
-      >
+      <span id={`${id}-description`} class="option-description text-muted">{description}</span>
     {/if}
   </span>
 </label>

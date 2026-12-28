@@ -8,7 +8,7 @@
   import avatarUrl from '$lib/assets/bot.svg';
 
   const { Story } = defineMeta({
-    title: 'Chat/Typing indicator',
+    title: 'Features/Messages/TypingIndicator',
     component: TypingIndicator,
     tags: ['autodocs'],
     parameters: {

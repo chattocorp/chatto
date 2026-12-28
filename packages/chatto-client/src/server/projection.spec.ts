@@ -116,45 +116,51 @@ describe('ServerProjectionStore', () => {
     expect(store.rooms.get('dm')?.hasMessageHistory).toBe(true);
   });
 
-  it('advances DM activity for roots and replies without regressing on duplicate or older facts', () => {
-    const store = new ServerProjectionStore();
-    const at = (seconds: number) => Timestamp.fromDate(new Date(seconds * 1000));
-    store.rooms.set(
-      'dm',
-      new RoomWithViewerState({
-        room: new Room({ id: 'dm', kind: RoomKind.DM }),
-        viewerState: new RoomViewerState({
-          isMember: true,
-          permissions: [new PermissionGrant({ permission: 'message.read', granted: true })]
-        }),
-        hasMessageHistory: false
-      })
-    );
-    const post = (seconds: number, threadRootEventId = '') =>
-      store.apply(
-        new RealtimeProjectionUpdate({
-          event: new RealtimeEvent({
-            createdAt: at(seconds),
-            event: {
-              case: 'messagePosted',
-              value: new MessagePostedEvent({ roomId: 'dm', threadRootEventId })
-            }
-          })
+  it.each([
+    { kind: RoomKind.DM, id: 'dm' },
+    { kind: RoomKind.CHANNEL, id: 'conversation' }
+  ])(
+    'advances $id activity for roots and replies without regressing on older facts',
+    ({ kind, id }) => {
+      const store = new ServerProjectionStore();
+      const at = (seconds: number) => Timestamp.fromDate(new Date(seconds * 1000));
+      store.rooms.set(
+        id,
+        new RoomWithViewerState({
+          room: new Room({ id, kind, private: kind === RoomKind.CHANNEL }),
+          viewerState: new RoomViewerState({
+            isMember: true,
+            permissions: [new PermissionGrant({ permission: 'message.read', granted: true })]
+          }),
+          hasMessageHistory: kind === RoomKind.DM ? false : undefined
         })
       );
-    post(10);
-    expect(store.rooms.get('dm')?.hasMessageHistory).toBe(true);
-    expect(store.rooms.get('dm')?.lastMessageAt).toEqual(at(10));
-    expect(store.rooms.get('dm')?.lastRootMessageAt).toEqual(at(10));
-    post(20, 'root');
-    post(20, 'root');
-    post(5);
-    expect(store.rooms.get('dm')?.lastMessageAt).toEqual(at(20));
-    expect(store.rooms.get('dm')?.lastRootMessageAt).toEqual(at(10));
-    post(30);
-    expect(store.rooms.get('dm')?.lastMessageAt).toEqual(at(30));
-    expect(store.rooms.get('dm')?.lastRootMessageAt).toEqual(at(30));
-  });
+      const post = (seconds: number, threadRootEventId = '') =>
+        store.apply(
+          new RealtimeProjectionUpdate({
+            event: new RealtimeEvent({
+              createdAt: at(seconds),
+              event: {
+                case: 'messagePosted',
+                value: new MessagePostedEvent({ roomId: id, threadRootEventId })
+              }
+            })
+          })
+        );
+      post(10);
+      expect(store.rooms.get(id)?.hasMessageHistory).toBe(kind === RoomKind.DM ? true : undefined);
+      expect(store.rooms.get(id)?.lastMessageAt).toEqual(at(10));
+      expect(store.rooms.get(id)?.lastRootMessageAt).toEqual(at(10));
+      post(20, 'root');
+      post(20, 'root');
+      post(5);
+      expect(store.rooms.get(id)?.lastMessageAt).toEqual(at(20));
+      expect(store.rooms.get(id)?.lastRootMessageAt).toEqual(at(10));
+      post(30);
+      expect(store.rooms.get(id)?.lastMessageAt).toEqual(at(30));
+      expect(store.rooms.get(id)?.lastRootMessageAt).toEqual(at(30));
+    }
+  );
 
   it('does not infer broad DM activity from interaction-only replies', () => {
     const store = new ServerProjectionStore();
@@ -189,7 +195,11 @@ describe('ServerProjectionStore', () => {
   it('does not replace or reorder the room directory for a channel reply', () => {
     const store = new ServerProjectionStore();
     const channel = new RoomWithViewerState({
-      room: new Room({ id: 'channel', kind: RoomKind.CHANNEL })
+      room: new Room({ id: 'channel', kind: RoomKind.CHANNEL, private: true, groupId: 'team' }),
+      viewerState: {
+        isMember: true,
+        permissions: [{ permission: 'message.read', granted: true }]
+      }
     });
     store.rooms.set('first', new RoomWithViewerState({ room: new Room({ id: 'first' }) }));
     store.rooms.set('channel', channel);

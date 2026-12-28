@@ -8,7 +8,6 @@ change the settings goes to the Members section instead.
 <script lang="ts">
   import { errorMessage } from '$lib/utils/errorMessage';
   import FeatureCompatibilityNotice from '$lib/components/chat/FeatureCompatibilityNotice.svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
@@ -21,10 +20,9 @@ change the settings goes to the Members section instead.
   import { createMutation, queryClient } from '$lib/query/client';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { toast } from '$lib/ui/toast';
-  import { ConfirmDialog, Panel } from '$lib/ui';
-  import { Select } from '$lib/ui/form';
   import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
   import { applyRoomSettingsResponse, type RoomSettingsPatch } from './roomSettings';
+  import RoomFormatSettingsPanel from './RoomFormatSettingsPanel.svelte';
   import RoomNameSettingsPanel from './RoomNameSettingsPanel.svelte';
   import RoomSlowModeSettingsPanel from './RoomSlowModeSettingsPanel.svelte';
   import RoomThreadingModeSettingsPanel from './RoomThreadingModeSettingsPanel.svelte';
@@ -36,47 +34,13 @@ change the settings goes to the Members section instead.
   const detail = useRoomManagement();
   /** Each section exposes its current draft state directly to the navigation guard. */
   type SettingsSection = { hasChanges(): boolean };
-  const formatValues = { chat: RoomFormat.CHAT, call: RoomFormat.CALL, forum: RoomFormat.FORUM };
-  type FormatValue = keyof typeof formatValues;
-  const currentFormat = $derived<FormatValue | null>(
-    detail.room.format === RoomFormat.CHAT
-      ? 'chat'
-      : detail.room.format === RoomFormat.CALL
-        ? 'call'
-        : detail.room.format === RoomFormat.FORUM
-          ? 'forum'
-          : null
+  const knownFormat = $derived(
+    detail.room.format === RoomFormat.CHAT ||
+      detail.room.format === RoomFormat.CALL ||
+      detail.room.format === RoomFormat.FORUM
   );
-  const formatOptions = $derived([
-    { value: 'chat', label: m('room.format.chat') },
-    { value: 'call', label: m('room.format.call') },
-    ...(serverScope.store.serverInfo.supportsForumRooms || currentFormat === 'forum'
-      ? [{ value: 'forum', label: m('room.format.forum') }]
-      : [])
-  ]);
-  /** Forum changes how the room shows its messages, so it needs a confirmation. */
-  let confirmForum = $state(false);
-  let savingFormat = $state(false);
-
-  async function saveFormat(value: FormatValue): Promise<void> {
-    savingFormat = true;
-    try {
-      await saveSettings({ format: formatValues[value] });
-    } finally {
-      savingFormat = false;
-      confirmForum = false;
-    }
-  }
-
-  function selectFormat(value: string): void {
-    if (value === currentFormat || !(value in formatValues)) return;
-    if (value === 'forum') {
-      confirmForum = true;
-      return;
-    }
-    void saveFormat(value as FormatValue);
-  }
   let nameSection = $state<SettingsSection>();
+  let formatSection = $state<SettingsSection>();
   let visibilitySection = $state<SettingsSection>();
   let slowModeSection = $state<SettingsSection>();
   let threadingSection = $state<SettingsSection>();
@@ -114,15 +78,25 @@ change the settings goes to the Members section instead.
         );
       }
       invalidateAdminRoomLayoutQueries(variables, variables.roomId);
-      void serverUi(serverScope.store).adminRoomLayout.refresh();
-      toast.success(m('admin.rooms_admin.room_updated'));
+      toast.success(
+        m(
+          detail.room.isConversation
+            ? 'room.conversation.updated'
+            : 'admin.rooms_admin.room_updated'
+        )
+      );
     },
     onError: (error, variables) => {
       if (!detail.isCurrentRoom(variables)) return;
       toast.error(
-        m('admin.rooms_admin.update_room_failed', {
-          error: errorMessage(error)
-        })
+        m(
+          detail.room.isConversation
+            ? 'room.conversation.update_failed'
+            : 'admin.rooms_admin.update_room_failed',
+          {
+            error: errorMessage(error)
+          }
+        )
       );
     }
   }));
@@ -150,6 +124,7 @@ change the settings goes to the Members section instead.
   hasChanges={() =>
     [
       nameSection,
+      formatSection,
       visibilitySection,
       slowModeSection,
       threadingSection,
@@ -160,19 +135,8 @@ change the settings goes to the Members section instead.
 {#if detail.canManageRoom}
   {#key detail.room.id}
     <RoomNameSettingsPanel bind:this={nameSection} room={detail.room} onSave={saveSettings} />
-    {#if currentFormat}
-      <Panel title={m('room.format.label')} icon="iconify icon-[uil--setting]">
-        <Select
-          id="room-format"
-          label={m('room.format.label')}
-          labelHidden
-          description={m('room.format.description')}
-          options={formatOptions}
-          value={currentFormat}
-          disabled={savingFormat}
-          onValueChange={selectFormat}
-        />
-      </Panel>
+    {#if knownFormat}
+      <RoomFormatSettingsPanel bind:this={formatSection} room={detail.room} onSave={saveSettings} />
     {/if}
     <RoomVisibilitySettingsPanel
       bind:this={visibilitySection}
@@ -195,7 +159,7 @@ change the settings goes to the Members section instead.
     <RoomThreadingModeSettingsPanel
       bind:this={threadingSection}
       room={detail.room}
-      forum={currentFormat === 'forum'}
+      forum={detail.room.format === RoomFormat.FORUM}
       onSave={saveSettings}
     />
     <RoomMembershipEventsSettingsPanel
@@ -205,14 +169,3 @@ change the settings goes to the Members section instead.
     />
   {/key}
 {/if}
-
-<ConfirmDialog
-  visible={confirmForum}
-  title={m('room.forum.convert_title')}
-  actionLabel={m('room.forum.convert_action')}
-  loading={savingFormat}
-  onconfirm={() => void saveFormat('forum')}
-  onclose={() => (confirmForum = false)}
->
-  <p>{m('room.forum.convert_body')}</p>
-</ConfirmDialog>

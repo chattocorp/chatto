@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} de {users}",
+    "skin_tone": "Haŭtnuanco de emoĝioj",
     "tone_default": "Defaŭlta flavo",
     "tone_light": "Hela",
     "tone_medium_light": "Mezhele",
@@ -9,6 +10,19 @@
     "tone_dark": "Malhela",
     "search_placeholder": "Serĉu emojis...",
     "no_results": "Neniuj emojis trovitaj",
-    "recently_used": "Lastatempe uzitaj"
+    "custom": "Propraj emoĝioj",
+    "recently_used": "Lastatempe uzitaj",
+    "add": "Aldoni emoĝion",
+    "manage": "Administri servilajn emoĝiojn",
+    "replace": "Anstataŭigi bildon",
+    "name": "Nomo",
+    "taken": "Nomo jam uzata",
+    "choose": "Elektu, faligu aŭ algluu bildon",
+    "crop": "Stuci",
+    "zoom": "Zomi",
+    "sample": "Saluton!",
+    "remove": "Ĉu forigi :{name}:?",
+    "delete": "Forigi emoĝion",
+    "wait": "Reprovu post {seconds} s"
   }
 }

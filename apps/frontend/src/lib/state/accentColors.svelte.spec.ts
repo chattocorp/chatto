@@ -1,9 +1,14 @@
 import '../../app.css';
+import { render } from 'vitest-browser-svelte';
+import { testSnippet } from '$lib/test-utils';
+import Pill from '$lib/ui/Pill.svelte';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
   accentColors,
   applyContrastAge,
   applySurfaceTones,
+  defaultAccentColor,
+  contrastAgeStep,
   hexFromComputedColor,
   surfaceTones
 } from './userPreferences.svelte';
@@ -16,7 +21,6 @@ beforeEach(() => {
 afterEach(() => {
   delete document.documentElement.dataset.accent;
   delete document.documentElement.dataset.theme;
-  document.documentElement.style.removeProperty('--depth-level');
   delete document.documentElement.dataset.lightTone;
   delete document.documentElement.dataset.darkTone;
   document.documentElement.style.removeProperty('--contrast-soft-mix');
@@ -48,6 +52,37 @@ function contrast(a: number[], b: number[]): number {
   return (high + 0.05) / (low + 0.05);
 }
 
+it.each(['default', 'neutral', 'muted', 'success', 'danger', 'action', 'server'] as const)(
+  '%s pill keeps opaque colours and at least 4.5:1 text contrast',
+  (tone) => {
+    const { container } = render(Pill, {
+      props: { tone, children: testSnippet('<span>Label</span>') }
+    });
+    const style = getComputedStyle(container.firstElementChild!);
+    const root = document.documentElement;
+    const accents = tone === 'action' ? accentColors : [defaultAccentColor];
+    for (const theme of ['light', 'dark']) {
+      root.dataset.theme = theme;
+      for (const palette of surfaceTones) {
+        root.dataset.lightTone = root.dataset.darkTone = palette;
+        for (let age = 20; age <= 40; age += contrastAgeStep) {
+          applyContrastAge(age);
+          for (const accent of accents) {
+            root.dataset.accent = accent;
+            const label = [tone, theme, palette, age, accent].join('/');
+            const text = rgba(style.color);
+            const fill = rgba(style.backgroundColor);
+            // Opaque colours keep the same contrast on every parent surface.
+            expect(fill[3], label).toBe(1);
+            expect(text[3], label).toBe(1);
+            expect(contrast(text, fill), label).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+    }
+  }
+);
+
 it.each(accentColors)(
   '%s preserves readable accent text and white button labels in both themes',
   (accent) => {
@@ -66,27 +101,11 @@ it.each(accentColors)(
       }
       expect(contrast(color('action'), color('on-action'))).toBeGreaterThanOrEqual(4.5);
       expect(color('on-button-action')).toEqual([1, 1, 1]);
-      // Read the real gloss from CSS so stronger modes cannot bypass this check.
-      const probe = document.createElement('span');
-      probe.className = 'btn-action';
-      probe.style.color = 'var(--lighting-top)';
-      document.body.append(probe);
-      try {
-        for (const depth of [0, 50, 100]) {
-          root.style.setProperty('--depth-level', String(depth));
-          const highlight = rgba(getComputedStyle(probe).color);
-          for (const fill of ['button-action', 'button-action-hover']) {
-            const glossy = color(fill).map(
-              (channel, index) => channel * (1 - highlight[3]) + highlight[index] * highlight[3]
-            );
-            expect(
-              contrast(glossy, color('on-button-action')),
-              `${accent}/${theme}/${depth} ${fill} gloss`
-            ).toBeGreaterThanOrEqual(4.5);
-          }
-        }
-      } finally {
-        probe.remove();
+      for (const fill of ['button-action', 'button-action-hover']) {
+        expect(
+          contrast(color(fill), color('on-button-action')),
+          `${accent}/${theme} ${fill}`
+        ).toBeGreaterThanOrEqual(4.5);
       }
     }
   }
@@ -319,21 +338,6 @@ it('saves startup colours that match app.html for the default tones', () => {
   expect(palettes?.light.background).not.toBe('#f3f4f6');
   expect(palettes?.dark.background).not.toBe('#171717');
   expect(palettes?.tones).toEqual({ light: 'forest', dark: 'plum' });
-});
-
-it.each([
-  [0, 0, 1],
-  [30, 0.45, 1],
-  [50, 0.75, 1],
-  [80, 1.35, 1.3],
-  [100, 1.75, 1.5]
-])('depth level %s gives strength %s and width %s', (level, strength, width) => {
-  const root = document.documentElement;
-  // 0, 50, and 100 match the former Flat, Kinda 3D, and Very 3D modes.
-  root.style.setProperty('--depth-level', String(level));
-  const style = getComputedStyle(root);
-  expect(Number(style.getPropertyValue('--depth-strength'))).toBeCloseTo(strength);
-  expect(Number(style.getPropertyValue('--depth-width'))).toBeCloseTo(width);
 });
 
 it.each([

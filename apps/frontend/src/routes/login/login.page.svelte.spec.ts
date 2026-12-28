@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { preloadPublicLocaleMessages } from '$lib/i18n/messages';
-import { setLocale } from '$lib/i18n/runtime';
+import { preloadPublicLocaleMessages, switchLocaleMessages } from '$lib/i18n/messages';
+import { getLocale } from '$lib/i18n/runtime';
 import LoginPage from './+page.svelte';
 
 const mocks = vi.hoisted(() => ({
@@ -68,6 +68,15 @@ describe('origin sign-in page', () => {
     });
   });
 
+  it('links to public server information outside compact sign-in windows', async () => {
+    const data = { ...standaloneData, serverInfo };
+    const screen = render(LoginPage, { props: { data } });
+    const link = screen.getByRole('link', { name: 'Server information' });
+    await expect.element(link).toHaveAttribute('href', '/chat/-/info');
+    await screen.rerender({ data: { ...data, redirectUrl: '/oauth/authorize' } });
+    await expect.element(link).not.toBeInTheDocument();
+  });
+
   it('shows provider errors without password controls when password login is disabled', async () => {
     const { getByRole, getByLabelText, getByText } = render(LoginPage, {
       props: {
@@ -108,7 +117,7 @@ describe('origin sign-in page', () => {
         getByText('The sign-in provider could not complete authentication. Please try again.')
       )
       .toBeVisible();
-    await expect.element(getByLabelText('Username or Email')).not.toBeInTheDocument();
+    await expect.element(getByLabelText('Username or email')).not.toBeInTheDocument();
     await expect.element(getByLabelText('Password')).not.toBeInTheDocument();
     await expect.element(getByRole('link', { name: 'Forgot password?' })).not.toBeInTheDocument();
     await expect
@@ -269,15 +278,17 @@ describe('origin sign-in page', () => {
     await expect
       .element(getByRole('link', { name: 'Password', exact: true }))
       .toHaveAttribute('href', '/login/password?redirect=%2Fchat%2Fabc');
-    await expect.element(getByLabelText('Username or Email')).not.toBeInTheDocument();
+    await expect.element(getByLabelText('Username or email')).not.toBeInTheDocument();
     await expect.element(getByRole('link', { name: 'Forgot password?' })).not.toBeInTheDocument();
     await expect
       .element(getByRole('link', { name: 'Create an account with email', exact: true }))
       .toHaveAttribute('href', '/register?method=email&redirect=%2Fchat%2Fabc');
 
-    onTestFinished(() => setLocale('en-GB'));
+    // Only switch the messages. Persisting a locale affects other specs in this browser.
     await preloadPublicLocaleMessages();
-    await setLocale('de-DE');
+    const previousLocale = getLocale();
+    onTestFinished(() => switchLocaleMessages(previousLocale));
+    await switchLocaleMessages('de-DE');
     await expect
       .element(getByRole('heading', { name: 'Melde dich an oder erstelle ein Konto' }))
       .toBeVisible();

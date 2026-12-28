@@ -3,12 +3,12 @@ package core
 import (
 	"slices"
 	"sort"
-	"sync"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/memsize"
 )
 
 // OAuthClientState is the durable administrator-visible state of one public
@@ -31,15 +31,14 @@ type OAuthClientState struct {
 
 type OAuthClientProjection struct {
 	events.MemoryProjection
-	clients                      map[string]*OAuthClientState
-	nextAccessDeniedWatcherID    uint64
-	accessDeniedWatchersByClient map[string]map[uint64]chan struct{}
+	clients  map[string]*OAuthClientState
+	watchers accessWatchers
 }
 
 func NewOAuthClientProjection() *OAuthClientProjection {
 	return &OAuthClientProjection{
-		clients:                      make(map[string]*OAuthClientState),
-		accessDeniedWatchersByClient: make(map[string]map[uint64]chan struct{}),
+		clients:  make(map[string]*OAuthClientState),
+		watchers: newAccessWatchers(),
 	}
 }
 
@@ -89,7 +88,7 @@ func (p *OAuthClientProjection) Apply(event *evtv1.Event, sequence uint64) error
 		if state := p.clients[payload.GetClientId()]; state != nil {
 			state.Policy = payload.GetPolicy()
 			if oauthClientPolicyDeniesAccess(state.Policy) {
-				p.closeAccessDeniedWatchersLocked(payload.GetClientId())
+				p.watchers.end(payload.GetClientId())
 			}
 		}
 	}
@@ -101,44 +100,11 @@ func (p *OAuthClientProjection) Apply(event *evtv1.Event, sequence uint64) error
 // and the current-state check share the projection lock so a concurrent Apply
 // cannot leave a watcher active after access is denied.
 func (p *OAuthClientProjection) watchAccessDenied(clientID string) (<-chan struct{}, func()) {
-	accessDenied := make(chan struct{})
 	p.Lock()
-	if state := p.clients[clientID]; state != nil &&
-		oauthClientPolicyDeniesAccess(state.Policy) {
-		close(accessDenied)
-		p.Unlock()
-		return accessDenied, func() {}
-	}
-	p.nextAccessDeniedWatcherID++
-	watcherID := p.nextAccessDeniedWatcherID
-	watchers := p.accessDeniedWatchersByClient[clientID]
-	if watchers == nil {
-		watchers = make(map[uint64]chan struct{})
-		p.accessDeniedWatchersByClient[clientID] = watchers
-	}
-	watchers[watcherID] = accessDenied
-	p.Unlock()
-
-	var cancelOnce sync.Once
-	return accessDenied, func() {
-		cancelOnce.Do(func() {
-			p.Lock()
-			if watchers := p.accessDeniedWatchersByClient[clientID]; watchers != nil {
-				delete(watchers, watcherID)
-				if len(watchers) == 0 {
-					delete(p.accessDeniedWatchersByClient, clientID)
-				}
-			}
-			p.Unlock()
-		})
-	}
-}
-
-func (p *OAuthClientProjection) closeAccessDeniedWatchersLocked(clientID string) {
-	for _, accessDenied := range p.accessDeniedWatchersByClient[clientID] {
-		close(accessDenied)
-	}
-	delete(p.accessDeniedWatchersByClient, clientID)
+	defer p.Unlock()
+	state := p.clients[clientID]
+	active := state == nil || !oauthClientPolicyDeniesAccess(state.Policy)
+	return p.watchers.watch(p, active, clientID, "")
 }
 
 func (p *OAuthClientProjection) get(clientID string) (OAuthClientState, bool) {
@@ -174,13 +140,11 @@ func cloneOAuthClientState(state *OAuthClientState) OAuthClientState {
 func (p *OAuthClientProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var estimatedBytes int64
+	// The keys are the IDs of the clients.
+	estimatedBytes := stringMapBytes(p.clients)
 	for _, state := range p.clients {
-		estimatedBytes += int64(len(state.ClientID) + len(state.ClientName) + len(state.ClientOrigin) + 64)
-		for _, origin := range state.RedirectOrigins {
-			estimatedBytes += int64(len(origin))
-		}
-		estimatedBytes += int64(len(state.authorizedUsers) * 32)
+		estimatedBytes += memsize.Value(state) + int64(len(state.ClientName)+len(state.ClientOrigin))
+		estimatedBytes += stringSliceBytes(state.RedirectOrigins) + stringMapBytes(state.authorizedUsers)
 	}
 	return int64(len(p.clients)), estimatedBytes, nil
 }

@@ -43,19 +43,19 @@ func TestNotificationAlertEligibleRejectsUnsupportedFutureSignal(t *testing.T) {
 	}
 }
 
-func TestNotificationSoundEligibleAllowsInAppNotificationWithoutPush(t *testing.T) {
+func TestNotificationAlertEligibleRequiresPushMode(t *testing.T) {
 	chattoCore, _ := newTestCore(t)
 	startCoreServices(t, chattoCore)
 	ctx := testContext(t)
-	recipient, err := chattoCore.CreateUser(ctx, SystemActorID, "sound-recipient", "Sound Recipient", "password")
+	recipient, err := chattoCore.CreateUser(ctx, SystemActorID, "alert-recipient", "Alert Recipient", "password")
 	if err != nil {
 		t.Fatalf("CreateUser recipient: %v", err)
 	}
-	author, err := chattoCore.CreateUser(ctx, SystemActorID, "sound-author", "Sound Author", "password")
+	author, err := chattoCore.CreateUser(ctx, SystemActorID, "alert-author", "Alert Author", "password")
 	if err != nil {
 		t.Fatalf("CreateUser author: %v", err)
 	}
-	room, err := chattoCore.CreateRoom(ctx, SystemActorID, KindChannel, "", "sound-room", "")
+	room, err := chattoCore.CreateRoom(ctx, SystemActorID, KindChannel, "", "alert-room", "")
 	if err != nil {
 		t.Fatalf("CreateRoom: %v", err)
 	}
@@ -70,7 +70,7 @@ func TestNotificationSoundEligibleAllowsInAppNotificationWithoutPush(t *testing.
 	); err != nil {
 		t.Fatalf("SetServerNotificationMode: %v", err)
 	}
-	posted, err := chattoCore.PostMessage(ctx, KindChannel, room.Id, author.Id, "hello @sound-recipient", nil, "", "", nil, false)
+	posted, err := chattoCore.PostMessage(ctx, KindChannel, room.Id, author.Id, "hello @alert-recipient", nil, "", "", nil, false)
 	if err != nil {
 		t.Fatalf("PostMessage: %v", err)
 	}
@@ -80,23 +80,9 @@ func TestNotificationSoundEligibleAllowsInAppNotificationWithoutPush(t *testing.
 	if err != nil {
 		t.Fatalf("Get occurrence: %v", err)
 	}
-	soundEligible, err := chattoCore.NotificationSoundEligible(ctx, occurrence)
-	if err != nil || !soundEligible {
-		t.Fatalf("NotificationSoundEligible = (%v, %v), want true, nil", soundEligible, err)
-	}
 	pushEligible, err := chattoCore.NotificationAlertEligible(ctx, occurrence)
 	if err != nil || pushEligible {
 		t.Fatalf("NotificationAlertEligible = (%v, %v), want false, nil", pushEligible, err)
-	}
-	if _, err := chattoCore.NotificationPolicy().SetServerNotificationMode(ctx, recipient.Id,
-		notificationTestSignalDirectMention,
-		evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_OFF,
-	); err != nil {
-		t.Fatalf("disable notification policy: %v", err)
-	}
-	soundEligible, err = chattoCore.NotificationSoundEligible(ctx, occurrence)
-	if err != nil || soundEligible {
-		t.Fatalf("NotificationSoundEligible after Off = (%v, %v), want false, nil", soundEligible, err)
 	}
 }
 
@@ -228,24 +214,33 @@ func TestNotificationAlertWorkerUsesRoomGroupPolicy(t *testing.T) {
 	}
 }
 
+// keepAlertsPending makes each push attempt fail, so that an alert stays
+// pending and only the eligibility check decides about it.
+func keepAlertsPending(c *ChattoCore) {
+	c.SetNotificationAlertHandler(func(context.Context, *notificationv1.NotificationOccurrence) error {
+		return errors.New("push transport is unavailable")
+	})
+}
+
 // Alert revalidation is not bound to a session, so an owner's alert follows
 // ordinary read access instead of the owner override.
-func TestNotificationSoundEligibleDoesNotApplyOwnerOverride(t *testing.T) {
+func TestNotificationAlertEligibleDoesNotApplyOwnerOverride(t *testing.T) {
 	chattoCore, _ := newTestCore(t)
+	keepAlertsPending(chattoCore)
 	startCoreServices(t, chattoCore)
 	ctx := testContext(t)
-	recipient, err := chattoCore.CreateUser(ctx, SystemActorID, "sound-owner", "Sound Owner", "password")
+	recipient, err := chattoCore.CreateUser(ctx, SystemActorID, "alert-owner", "Alert Owner", "password")
 	if err != nil {
 		t.Fatalf("CreateUser recipient: %v", err)
 	}
 	if err := chattoCore.AssignOwnerRole(ctx, recipient.Id); err != nil {
 		t.Fatalf("AssignOwnerRole: %v", err)
 	}
-	author, err := chattoCore.CreateUser(ctx, SystemActorID, "sound-owner-author", "Sound Author", "password")
+	author, err := chattoCore.CreateUser(ctx, SystemActorID, "alert-owner-author", "Alert Author", "password")
 	if err != nil {
 		t.Fatalf("CreateUser author: %v", err)
 	}
-	room, err := chattoCore.CreateRoom(ctx, SystemActorID, KindChannel, "", "sound-owner-room", "")
+	room, err := chattoCore.CreateRoom(ctx, SystemActorID, KindChannel, "", "alert-owner-room", "")
 	if err != nil {
 		t.Fatalf("CreateRoom: %v", err)
 	}
@@ -256,11 +251,11 @@ func TestNotificationSoundEligibleDoesNotApplyOwnerOverride(t *testing.T) {
 	}
 	if _, err := chattoCore.NotificationPolicy().SetServerNotificationMode(ctx, recipient.Id,
 		notificationTestSignalDirectMention,
-		evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_IN_APP_NOTIFICATION,
+		evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_PUSH_NOTIFICATION,
 	); err != nil {
 		t.Fatalf("SetServerNotificationMode: %v", err)
 	}
-	posted, err := chattoCore.PostMessage(ctx, KindChannel, room.Id, author.Id, "hello @sound-owner", nil, "", "", nil, false)
+	posted, err := chattoCore.PostMessage(ctx, KindChannel, room.Id, author.Id, "hello @alert-owner", nil, "", "", nil, false)
 	if err != nil {
 		t.Fatalf("PostMessage: %v", err)
 	}
@@ -269,15 +264,15 @@ func TestNotificationSoundEligibleDoesNotApplyOwnerOverride(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get occurrence: %v", err)
 	}
-	if eligible, err := chattoCore.NotificationSoundEligible(ctx, occurrence); err != nil || !eligible {
-		t.Fatalf("NotificationSoundEligible before deny = (%v, %v), want true, nil", eligible, err)
+	if eligible, err := chattoCore.NotificationAlertEligible(ctx, occurrence); err != nil || !eligible {
+		t.Fatalf("NotificationAlertEligible before deny = (%v, %v), want true, nil", eligible, err)
 	}
 	for _, perm := range []Permission{PermMessageRead, PermMessageReadInteractions} {
 		if err := chattoCore.DenyRoomPermission(ctx, SystemActorID, room.Id, RoleEveryone, perm); err != nil {
 			t.Fatalf("DenyRoomPermission %s: %v", perm, err)
 		}
 	}
-	if eligible, err := chattoCore.NotificationSoundEligible(ctx, occurrence); err != nil || eligible {
-		t.Fatalf("NotificationSoundEligible after deny = (%v, %v), want false, nil", eligible, err)
+	if eligible, err := chattoCore.NotificationAlertEligible(ctx, occurrence); err != nil || eligible {
+		t.Fatalf("NotificationAlertEligible after deny = (%v, %v), want false, nil", eligible, err)
 	}
 }

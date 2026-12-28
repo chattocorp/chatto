@@ -3,7 +3,11 @@
   import UrlLink from './UrlLink.svelte';
   import TipTapEditor from '../composer/TipTapEditor.svelte';
 
-  const { Story } = defineMeta({ title: 'Messages/Web links', component: UrlLink });
+  const { Story } = defineMeta({
+    title: 'Features/Messages/UrlLink',
+    tags: ['autodocs'],
+    component: UrlLink
+  });
   const longLink = 'http://chatto.ws55110.localhost:55110/chat/-/user/UT9SQd0NQaXj3pc';
 </script>
 

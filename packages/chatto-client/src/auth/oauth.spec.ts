@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  authorizationRequestUrl,
   createOAuthFlow,
   exchangeAuthorizationCode,
   exchangeOAuthCode,
@@ -196,4 +197,26 @@ describe('native browser OAuth', () => {
       exchangeOAuthCode(flow, callback(flow.state), { signal: controller.signal })
     ).rejects.toThrow('Could not complete browser sign-in');
   });
+});
+
+it('builds browser requests with provider-specific hints and a server-bound endpoint', async () => {
+  const request = {
+    ...config,
+    redirectUri: 'https://client.example/callback',
+    state: randomOAuthValue(32),
+    verifier: randomOAuthValue(64),
+    loginHint: 'example.test'
+  };
+  const plain = new URL(await authorizationRequestUrl(request));
+  expect(plain.searchParams.has('login_hint')).toBe(false);
+  const signup = new URL(
+    await authorizationRequestUrl({ ...request, providerId: 'test', screenHint: 'signup' })
+  );
+  expect(signup.searchParams.get('login_hint')).toBe(request.loginHint);
+  expect(signup.searchParams.get('provider_id')).toBe('test');
+  expect(signup.searchParams.get('screen_hint')).toBe('signup');
+  expect(signup.searchParams.get('code_challenge')).toBe(await pkceCodeChallenge(request.verifier));
+  await expect(
+    authorizationRequestUrl({ ...request, authorizeUrl: '//other.example/authorize' })
+  ).rejects.toThrow();
 });

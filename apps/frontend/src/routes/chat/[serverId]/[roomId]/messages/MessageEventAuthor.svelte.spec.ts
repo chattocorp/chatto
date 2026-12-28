@@ -28,7 +28,7 @@ function pendingEvent(): TimelineEventView {
 describe('realtime message author', () => {
   it('repairs an unresolved timeline author when the shared profile arrives', async () => {
     const userStore = new UserStore();
-    const event = { ...pendingEvent(), actorResolution: 'unavailable' as const };
+    const event = { ...pendingEvent(), actorResolution: undefined };
     const view = render(MessageEventTestHarness, { event, userStore });
 
     await expect.element(view.getByText('Unknown user', { exact: true })).toBeVisible();
@@ -110,10 +110,10 @@ describe('realtime message author', () => {
     }
   );
 
-  it('shows unknown after a failed lookup and deleted after account removal', async () => {
+  it('shows unknown without a profile and deleted after account removal', async () => {
     const event = pendingEvent();
     const view = render(MessageEventTestHarness, { event });
-    await view.rerender({ event: { ...event, actorResolution: 'unavailable' } });
+    await view.rerender({ event: { ...event, actorResolution: undefined } });
     await expect.element(view.getByText('Unknown user', { exact: true })).toBeVisible();
     expect(view.container.querySelector('[aria-busy="true"]')).toBeNull();
     expect(view.container.textContent).not.toContain('[deleted user]');

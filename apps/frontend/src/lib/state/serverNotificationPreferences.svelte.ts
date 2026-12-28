@@ -14,7 +14,11 @@ import {
   notificationSounds
 } from '$lib/audio/notificationSounds';
 import { Codecs, serverSlot, type StorageSlot } from '@chatto/client/storage/slot';
-import { getLegacyNotificationSoundPreferences } from '$lib/state/userPreferences.svelte';
+import {
+  getLegacyNotificationSoundPreferences,
+  isRecord,
+  normalizeNotificationSoundFilters
+} from '$lib/state/userPreferences.svelte';
 import { SvelteMap } from 'svelte/reactivity';
 
 interface ServerNotificationPreferences {
@@ -23,33 +27,6 @@ interface ServerNotificationPreferences {
 }
 
 const states = new SvelteMap<string, ServerNotificationPreferencesState>();
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
-  if (value < min || value > max) return fallback;
-  return value;
-}
-
-function normalizeFilters(value: unknown): NotificationSoundFilters {
-  const stored = isRecord(value) ? value : {};
-  return {
-    volume: clampNumber(stored.volume, 0, 2, defaultNotificationSoundFilters.volume),
-    highPassHz: clampNumber(
-      stored.highPassHz,
-      20,
-      2000,
-      defaultNotificationSoundFilters.highPassHz
-    ),
-    lowPassHz: clampNumber(stored.lowPassHz, 800, 20000, defaultNotificationSoundFilters.lowPassHz),
-    echo: clampNumber(stored.echo, 0, 100, defaultNotificationSoundFilters.echo),
-    reverb: clampNumber(stored.reverb, 0, 100, defaultNotificationSoundFilters.reverb),
-    crunch: clampNumber(stored.crunch, 0, 100, defaultNotificationSoundFilters.crunch)
-  };
-}
 
 function normalize(value: unknown, fallback: ServerNotificationPreferences) {
   const stored = isRecord(value) ? value : {};
@@ -61,7 +38,7 @@ function normalize(value: unknown, fallback: ServerNotificationPreferences) {
 
   return {
     notificationSound,
-    notificationSoundFilters: normalizeFilters(stored.notificationSoundFilters)
+    notificationSoundFilters: normalizeNotificationSoundFilters(stored.notificationSoundFilters)
   };
 }
 
@@ -100,7 +77,7 @@ export class ServerNotificationPreferencesState {
   }
 
   set notificationSoundFilters(value: NotificationSoundFilters) {
-    this.#preferences.notificationSoundFilters = normalizeFilters(value);
+    this.#preferences.notificationSoundFilters = normalizeNotificationSoundFilters(value);
     this.#persist();
   }
 

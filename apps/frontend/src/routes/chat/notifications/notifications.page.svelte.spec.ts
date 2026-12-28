@@ -72,7 +72,8 @@ const { mocks } = vi.hoisted(() => ({
         deleteOccurrences: vi.fn().mockResolvedValue(undefined),
         deleteAllOccurrences: vi.fn().mockResolvedValue(undefined)
       },
-      pendingHighlights: { set: vi.fn() }
+      pendingHighlights: { set: vi.fn() },
+      navigation: { rooms: [], currentUserId: null }
     }
   }
 }));
@@ -249,7 +250,10 @@ describe('notifications page', () => {
     await expect
       .element(screen.getByRole('radio', { name: 'Mentions', exact: true }))
       .toBeChecked();
-    await screen.getByRole('radio', { name: 'All notifications', exact: true }).click();
+    await screen
+      .getByRole('radiogroup', { name: 'Status' })
+      .getByRole('radio', { name: 'All', exact: true })
+      .click();
     expect(mocks.goto).toHaveBeenLastCalledWith('/chat/-/notifications?type=mentions&other=keep', {
       replaceState: true,
       keepFocus: true,
@@ -257,10 +261,18 @@ describe('notifications page', () => {
     });
     routePage.url.search = '?status=unknown&type=unknown';
     await expect
-      .element(screen.getByRole('radio', { name: 'All notifications', exact: true }))
+      .element(
+        screen
+          .getByRole('radiogroup', { name: 'Status' })
+          .getByRole('radio', { name: 'All', exact: true })
+      )
       .toBeChecked();
     await expect
-      .element(screen.getByRole('radio', { name: 'All types', exact: true }))
+      .element(
+        screen
+          .getByRole('radiogroup', { name: 'Type' })
+          .getByRole('radio', { name: 'All', exact: true })
+      )
       .toBeChecked();
   });
 
@@ -389,6 +401,7 @@ describe('notifications page', () => {
       const { container } = render(NotificationsPage);
       const desktopStore = {
         notifications: mocks.store.notifications,
+        navigation: mocks.store.navigation,
         knownMessage: () => undefined
       } as unknown as ServerStateStore;
       expect(desktopNotificationContent(desktopStore, occurrence).title).toBe(expected);

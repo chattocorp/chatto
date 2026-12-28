@@ -36,7 +36,8 @@ func TestRoomDirectoryDMActivityLockOrder(t *testing.T) {
 	done := make(chan struct{})
 	var message, root time.Time
 	go func() {
-		message, root = rooms.lastReadablePostedMessageTimes("AUTHOR", "DM", false)
+		dm := &readmodel.Room{Id: "DM", Kind: evtv1.RoomKind_ROOM_KIND_DM}
+		message, root = rooms.lastReadablePostedMessageTimes("AUTHOR", dm, false)
 		close(done)
 	}()
 	defer func() {
@@ -54,6 +55,44 @@ func TestRoomDirectoryDMActivityLockOrder(t *testing.T) {
 	<-done
 	require.Equal(t, fixedTime(2), message)
 	require.Equal(t, fixedTime(1), root)
+}
+
+type countingDirectoryMembership struct {
+	roomDirectoryMembership
+	roomID string
+	reads  int
+}
+
+func (m *countingDirectoryMembership) explicitRoomMembers(roomID string) ([]string, []string) {
+	if roomID == m.roomID {
+		m.reads++
+	}
+	return m.roomDirectoryMembership.explicitRoomMembers(roomID)
+}
+
+func TestRoomDirectorySnapshotReadsLabelMembersOnce(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	viewer := mustCreateUser(t, ctx, c, SystemActorID, "label-viewer", "Viewer", "password")
+	groupID := seedLobbyID(t, c)
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, viewer.Id, PermRoomCreate))
+	room, err := c.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: viewer.Id, GroupID: groupID, Private: true})
+	require.NoError(t, err)
+
+	reads := *c.RoomDirectoryReads()
+	membership := &countingDirectoryMembership{roomDirectoryMembership: reads.membership, roomID: room.Id}
+	reads.membership = membership
+	rooms, groups, err := reads.ListRoomsAndGroups(ctx, viewer.Id)
+	require.NoError(t, err)
+	require.True(t, directoryRoomsContain(rooms, room.Id))
+	require.Equal(t, 1, membership.reads)
+	for _, group := range groups {
+		if group.Group.Id == groupID {
+			require.True(t, directoryRoomsContain(group.Rooms, room.Id))
+			return
+		}
+	}
+	t.Fatal("snapshot omitted the room group")
 }
 
 func TestRoomDirectoryReadModelVisibilityAndJoinGroup(t *testing.T) {
@@ -298,4 +337,42 @@ func TestRoomDirectoryReadModelKeepsActiveDMsWhenMessageReadIsDenied(t *testing.
 	if !room.ViewerState.CanReadMessages || !room.ViewerState.HasUnread {
 		t.Fatalf("viewer state for readable DM %s = %+v", room.Room.GetId(), room.ViewerState)
 	}
+}
+
+func TestJoinGroupUsesDirectoryVisibility(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	actor := mustCreateUser(t, ctx, c, SystemActorID, "member", "Member", "password")
+	group := seedLobbyID(t, c)
+	visible := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, group, "visible", "")
+	archived := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, group, "archived", "")
+	_, err := c.ArchiveRoom(ctx, SystemActorID, KindChannel, archived.Id)
+	require.NoError(t, err)
+	_, err = c.CreateRoom(ctx, SystemActorID, KindChannel, group, "universal", "", WithUniversalRoom(true))
+	require.NoError(t, err)
+	restricted := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, group, "restricted", "")
+	require.NoError(t, c.DenyRoomPermission(ctx, SystemActorID, restricted.Id, RoleEveryone, PermRoomJoin))
+	hidden := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, group, "hidden", "")
+	require.NoError(t, c.DenyRoomPermission(ctx, SystemActorID, hidden.Id, RoleEveryone, PermRoomList))
+	sender := mustCreateUser(t, ctx, c, SystemActorID, "sender", "Sender", "password")
+	invited := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, group, "invited", "")
+	_, err = c.JoinRoom(ctx, sender.Id, KindChannel, sender.Id, invited.Id)
+	require.NoError(t, err)
+	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, invited.Id, sender.Id, PermRoomInvite))
+	_, err = c.RoomInvitations().Create(ctx, sender.Id, invited.Id, actor.Id, false)
+	require.NoError(t, err)
+	dir, err := c.RoomDirectoryReads().GetRoomGroup(ctx, actor.Id, group, RoomDirectoryGroupOptions{})
+	require.NoError(t, err)
+	require.False(t, directoryRoomsContain(dir.Rooms, hidden.Id))
+
+	joined, err := c.RoomCommands().JoinGroup(ctx, actor.Id, group)
+	require.NoError(t, err)
+	require.Equal(t, []string{visible.Id}, joined)
+	member, err := c.RoomMembershipExists(ctx, KindChannel, actor.Id, hidden.Id)
+	require.NoError(t, err)
+	require.False(t, member)
+
+	// A direct join by ID is governed by room.join independently of listing.
+	_, err = c.RoomCommands().JoinRoom(ctx, RoomIDInput{ActorID: actor.Id, RoomID: hidden.Id})
+	require.NoError(t, err)
 }

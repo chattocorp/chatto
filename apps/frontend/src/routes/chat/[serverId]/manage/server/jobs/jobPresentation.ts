@@ -34,6 +34,12 @@ export function knownJobTypeLabel(type: string): string | null {
       return m('admin.jobs.message_body_erasure');
     case 'thread_title_erasure':
       return m('admin.jobs.thread_title_erasure');
+    case 'emoji_cleanup':
+      return m('admin.jobs.emoji_cleanup');
+    case 'emoji_upload_check':
+      return m('admin.jobs.emoji_upload_check');
+    case 'direct_upload_check':
+      return m('admin.jobs.direct_upload_check');
     case 'branding_cleanup':
       return m('admin.jobs.branding_cleanup');
     case 'asset_cleanup':
@@ -44,10 +50,16 @@ export function knownJobTypeLabel(type: string): string | null {
       return m('admin.jobs.runtime_credential_cleanup');
     case 'push_subscription_cleanup':
       return m('admin.jobs.push_subscription_cleanup');
+    case 'report_key_erasure':
+      return m('admin.jobs.report_key_erasure');
+    case 'account_deletion_cleanup':
+      return m('admin.jobs.account_deletion_cleanup');
     case 'user_key_shredding':
       return m('admin.jobs.user_key_shredding');
     case 'notification_alert':
       return m('admin.jobs.notification_alert');
+    case 'notification_update':
+      return m('admin.jobs.notification_update');
     case 'email':
       return m('admin.jobs.email');
     default:

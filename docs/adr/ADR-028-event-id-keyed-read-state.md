@@ -2,7 +2,7 @@
 
 **Date:** 2026-05-06
 
-**Updated:** 2026-08-19
+**Updated:** 2026-12-16
 
 **Status:** Partially superseded
 
@@ -35,6 +35,39 @@ ADR-076 separated user-visible Badge attention from this navigation cursor.
 not compare the cursor with the latest room event. Marking a room or thread as
 read still advances its cursor and durably covers matching notification
 occurrences through the read-boundary handshake below.
+
+### Explicit room and server reads
+
+**Mark as read** advances one shared marker for the user. For a room,
+store the ID of its latest ordinary post, including thread replies. For
+the server, store the ID of the latest post across all rooms and threads.
+A server read takes one RPC and does not enumerate rooms. Normal reads
+advance only the individual room or thread marker. All markers use the
+existing read index and stable event IDs.
+
+Use the later of the shared room and server positions as the shared
+position. Keep the revision of the exact key for conditional writes.
+A server position can point to a private message. Never return that
+position to the caller. Send one server-wide read event to the user's
+sessions without a room ID, message ID or timestamp.
+
+For each timeline, use the later of its individual position and the
+last applicable post at or before the shared position. Compare positions
+in stream order. For the room, select a visible root or channel echo.
+For a thread, select a post in that thread after checking access to its
+root. The shared position also covers replies that become accessible
+later. It grants no access. The room read event tells clients when to
+refresh thread state.
+
+Each explicit read advances one notification boundary for the same scope
+as the shared marker. The room boundary covers its timeline and all its
+threads. The server boundary covers all rooms and threads. Automatic reads
+advance only the boundary of the individual timeline.
+
+Use the latest applicable boundary for unread dots, new notifications and
+repair. If a wider boundary already covers the message, skip the narrower
+write. Still check for unread occurrences so that a retry can finish an
+interrupted read. Each covered occurrence retains its own read fact.
 
 ### Lazy "caught up at first read post-deploy"
 
@@ -90,7 +123,7 @@ permanently unread. See ADR-076.
 - **`JoinRoom` / `joinDMRoom` always write a marker**, even for empty rooms. The empty-string sentinel is what lets `GetLastReadEventID` distinguish "fresh member, nothing read" from "deploy-era user, no marker at all".
 - **Auto-mark on `PostMessage` for thread replies looks up the room's last root event** (one extra subject lookup per thread-reply auto-mark) so the marker always points to a real root event ID. Previously this worked by accident because seqs are linear across root and thread events; with event IDs, we have to be explicit. Whether thread replies should dismiss room-level unread _at all_ is a separate question for a future ADR.
 - **Lazy init can silently swallow messages that arrived between deploy and a user's first post-deploy read.** Documented above; accepted.
-- **API contract is unchanged.** `MarkRoomAsReadResult` still returns `lastReadAt` and `previousLastReadAt` times — the same shape the frontend already consumed under ADR-026.
+- **API contract is unchanged.** `MarkRoomAsReadResponse` still returns `lastReadAt` and `previousLastReadAt` times — the same shape the frontend already consumed under ADR-026.
 - **Room and thread reads cross a bounded log boundary.** The durable
   read-boundary handshake makes notification reconciliation retryable without
   moving read cursors or notification work into permanent domain history.

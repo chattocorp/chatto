@@ -6,7 +6,7 @@ test('production frontend enforces its content security policy', async ({ page }
   expect(response).not.toBeNull();
   expect(response?.headers()['content-security-policy']).toBe("frame-ancestors 'none'");
   expect(response?.headers()['content-security-policy-report-only']).toBeUndefined();
-  await expect(page.getByRole('heading', { name: 'Sign In' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 
   const unauthorizedInlineScriptRan = await page.evaluate(async () => {
     const marker = '__chattoUnauthorizedInlineScriptRan';

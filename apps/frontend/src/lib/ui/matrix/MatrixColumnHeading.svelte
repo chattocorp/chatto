@@ -1,9 +1,9 @@
 <!--
 @component
 
-Domain-neutral vertical heading used by dense matrix columns. It owns the
-shared writing direction, rotation, and no-wrap geometry while callers supply
-the label or interactive control.
+Position the heading inside a relative table cell so long labels cannot
+increase the row height. Supply a single element with the full label and
+a title. Truncate that element so buttons and links keep their focus ring.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -21,7 +21,10 @@ the label or interactive control.
 </script>
 
 <span
-  class={['rotate-180 text-sm whitespace-nowrap [writing-mode:vertical-rl]', className]}
+  class={[
+    'absolute inset-0 flex rotate-180 items-center p-[inherit] text-sm whitespace-nowrap [writing-mode:vertical-rl] *:truncate rtl:justify-end',
+    className
+  ]}
   {title}
 >
   {@render children()}

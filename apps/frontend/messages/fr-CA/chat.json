@@ -13,8 +13,8 @@
       "confirmation": "Pendant 15 minutes, ceci active les autorisations supplémentaires qui te sont attribuées sur ce serveur."
     },
     "notifications": {
-      "all_notifications": "Toutes les notifications",
-      "all_types": "Tous les types",
+      "all_notifications": "Toutes",
+      "all_types": "Tous",
       "filter_status": "Statut",
       "filter_type": "Type",
       "reactions": "Réactions",
@@ -23,7 +23,6 @@
       "next_unread_source": "Accéder à la prochaine source non lue",
       "no_unread": "Aucune notification non lue",
       "title": "Notifications",
-      "subtitle": "Voici les nouveautés",
       "clear_read": "Effacer les notifications lues",
       "empty_title": "Aucune notification",
       "empty_body": "Vous êtes tous rattrapés !",
@@ -70,26 +69,47 @@
           "description": "description",
           "welcome_message": "message de bienvenue"
         }
-      }
+      },
+      "rooms_to_join": "Salles à rejoindre",
+      "show_all_rooms": "Afficher toutes les salles"
     },
     "server_nav": {
-      "back_to_server": "Retourner au serveur",
-      "server_fallback": "Serveur",
-      "administration": "Administration du serveur"
+      "back_to_server": "Retourner au serveur"
     },
     "user_menu": {
       "edit_profile": "Modifier le profil",
       "profile": "Profil de l'utilisateur",
       "send_message": "Ouvrir la conversation",
       "view_profile": "Voir le profil",
-      "profile_requires_direct_message": "Un message direct est requis pour voir ce profil.",
       "manage_bot": "Gérer le bot",
       "view_in_admin": "Voir dans l’administration du serveur",
       "copy_user_id": "Copier l’identifiant de l’utilisateur"
     },
     "server_info": {
       "title": "Informations du serveur",
-      "details": "Détails du serveur"
+      "details": "Détails du serveur",
+      "features": "Fonctionnalités",
+      "search_features": "Rechercher une fonctionnalité",
+      "client_only": "Côté client uniquement",
+      "maturity": "Maturité",
+      "all_maturities": "Tous les niveaux de maturité",
+      "hide_client_only": "Masquer les fonctionnalités propres au client",
+      "since_version": "Depuis la version {version}",
+      "capabilities_count": {
+        "one": "{count} sous-fonctionnalité",
+        "many": "{count} sous-fonctionnalités",
+        "other": "{count} sous-fonctionnalités"
+      },
+      "category": "Catégorie",
+      "all_categories": "Toutes les catégories",
+      "categories": {
+        "accounts": "Comptes",
+        "administration": "Administration",
+        "apps": "Applications",
+        "integrations": "Intégrations",
+        "messaging": "Messagerie",
+        "notifications": "Notifications"
+      }
     },
     "compatibility": {
       "older_frontend": "Votre application ne prend pas en charge toutes les fonctionnalités de ce serveur",
@@ -108,6 +128,8 @@
       "upgrade": "Pour une prise en charge complète, demandez à l’administrateur du serveur de passer à la version {version} ou ultérieure.",
       "background_jobs_title": "Les tâches en arrière-plan sont indisponibles",
       "background_jobs_description": "Ce serveur ne peut pas afficher ni relancer les tâches en arrière-plan dans les paramètres du serveur.",
+      "custom_status_title": "Statut personnel",
+      "custom_status_description": "Sur ce serveur, cette application ne peut ni afficher ni enregistrer les statuts personnels.",
       "shield_role_selection_title": "Sélection des rôles en mode privilégié",
       "shield_role_selection_description": "Ce serveur active tous les privilèges disponibles ensemble."
     },
@@ -151,10 +173,6 @@
       "required_version_value": "{version} ou plus récente",
       "check_again": "Vérifiez à nouveau"
     },
-    "server_signed_out": {
-      "title": "Vous êtes déconnecté de ce serveur",
-      "body": "Connectez-vous pour lire et envoyer des messages sur ce serveur."
-    },
     "threads": {
       "sort_label": "Trier les fils",
       "sort_activity": "Activité",
@@ -172,11 +190,8 @@
       "empty_title": "Aucun fil de discussion suivi",
       "empty_body": "Les discussions que vous suivez apparaîtront ici. Vous suivez automatiquement les discussions auxquelles vous participez.",
       "all_caught_up": "Tous rattrapés",
-      "load_more": "Charger plus",
       "no_unread": "Aucun fil de discussion non lu pour le moment.",
       "message_missing": "Le message n'est plus disponible",
-      "in_room": "dans",
-      "in_room_capitalized": "Dans",
       "load_failed": "Échec du chargement des discussions",
       "notifications_count": {
         "one": "{count} notification",
@@ -186,9 +201,7 @@
     "profile": {
       "verified_identities": "Identités vérifiées",
       "title": "Profil",
-      "fallback_title": "Profil",
       "not_found": "Utilisateur introuvable",
-      "bot": "Bot",
       "local_time": "Heure locale : {time}",
       "permissions": {
         "title": "Ce qu’il peut faire",
@@ -243,8 +256,8 @@
     "owner_welcome": {
       "title": "Votre serveur est prêt",
       "intro": "Vous êtes le propriétaire de ce serveur. Pour protéger votre compte, vos autorisations de propriétaire restent désactivées pendant l’utilisation normale.",
-      "shield_active": "Le mode privilégié est actif pendant les 15 prochaines minutes : vous pouvez configurer votre serveur dès maintenant. Pour le réactiver plus tard, utilisez le bouton en forme de bouclier à côté de votre nom.",
-      "shield_inactive": "Pour configurer votre serveur, activez le mode privilégié avec le bouton en forme de bouclier à côté de votre nom. Il reste actif pendant 15 minutes.",
+      "shield_active": "Le mode privilégié est actif pendant les 15 prochaines minutes : vous pouvez configurer votre serveur dès maintenant. Pour le réactiver plus tard, utilisez le bouton en forme de cadenas à côté de votre nom.",
+      "shield_inactive": "Pour configurer votre serveur, activez le mode privilégié avec le bouton en forme de cadenas à côté de votre nom. Il reste actif pendant 15 minutes.",
       "shield_failed": "Le mode privilégié n’a pas pu être activé.",
       "next_steps": "Prochaines étapes",
       "continue_setup": "Poursuivre la configuration"

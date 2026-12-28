@@ -1,3 +1,4 @@
+import ConversationTestHarness from '$lib/render/ConversationTestHarness.svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -55,6 +56,22 @@ describe('SystemEvent', () => {
     setReactiveLocale('en-GB');
   });
 
+  it.each([
+    [TimelineEventKind.UserJoinedRoom, 'joined the conversation'],
+    [TimelineEventKind.UserLeftRoom, 'left the conversation'],
+    [TimelineEventKind.RoomArchived, 'archived the conversation'],
+    [TimelineEventKind.CallStarted, 'started a call in this conversation']
+  ] as const)('uses conversation wording for %s', (kind, text) => {
+    const { container } = render(
+      SystemEvent,
+      {
+        props: { event: systemEvent(kind) }
+      },
+      { wrapper: ConversationTestHarness }
+    );
+    expect(container.textContent).toContain(text);
+  });
+
   it('renders member join copy with the actor name', () => {
     const { container } = render(SystemEvent, {
       props: { event: systemEvent(TimelineEventKind.UserJoinedRoom, 'Alice') }
@@ -71,6 +88,41 @@ describe('SystemEvent', () => {
     expect(container.textContent).toContain('Alice left the room');
   });
 
+  it('shows both names in a separate invitation row', () => {
+    const event = systemEvent(TimelineEventKind.UserJoinedRoom);
+    event.event = {
+      kind: TimelineEventKind.RoomInvitationCreated,
+      roomId: 'room-1',
+      recipient: { ...event.actor!, id: 'user-2', login: 'bob', displayName: 'Bob' }
+    };
+    const { container } = render(SystemEvent, { props: { event } });
+    expect(container.textContent).toContain('Alice invited Bob to this room');
+  });
+
+  it('shows who added whom in a conversation', () => {
+    const event = systemEvent(TimelineEventKind.UserJoinedRoom, 'Alice');
+    event.event = {
+      kind: TimelineEventKind.UserJoinedRoom,
+      roomId: 'room-1',
+      addedBy: { ...event.actor!, id: 'user-2', login: 'bob', displayName: 'Bob' }
+    };
+    const { container } = render(SystemEvent, { props: { event } });
+    expect(container.textContent).toContain('Bob added Alice');
+  });
+
+  it('shows who removed whom in a conversation', async () => {
+    await loadLocaleMessages('de-DE');
+    setReactiveLocale('de-DE');
+    const event = systemEvent(TimelineEventKind.UserLeftRoom, 'Alice');
+    event.event = {
+      kind: TimelineEventKind.UserLeftRoom,
+      roomId: 'room-1',
+      removedBy: { ...event.actor!, id: 'user-2', login: 'bob', displayName: 'Bob' }
+    };
+    const { container } = render(SystemEvent, { props: { event } });
+    expect(container.textContent).toContain('Bob hat Alice entfernt');
+  });
+
   it('renders an actor-attributed threading mode change', () => {
     const event = systemEvent(TimelineEventKind.RoomArchived, 'Alice');
     event.event = {
@@ -81,7 +133,7 @@ describe('SystemEvent', () => {
 
     const { container } = render(SystemEvent, { props: { event } });
 
-    expect(container.textContent).toContain('Alice changed Threading Mode to Encouraged');
+    expect(container.textContent).toContain('Alice changed threading mode to Encouraged');
   });
 
   it('renders an unknown threading mode as Disabled', () => {
@@ -94,7 +146,7 @@ describe('SystemEvent', () => {
 
     const { container } = render(SystemEvent, { props: { event } });
 
-    expect(container.textContent).toContain('Alice changed Threading Mode to Disabled');
+    expect(container.textContent).toContain('Alice changed threading mode to Disabled');
   });
 
   it('renders an actionable call-start event while its call is active', async () => {
@@ -174,13 +226,45 @@ describe('SystemEvent', () => {
 
     const name = page.getByRole('button', { name: 'Alice', exact: true });
     await name.click();
-    expect(onOpenUser).toHaveBeenCalledExactlyOnceWith(event.actor, expect.any(DOMRect));
+    expect(onOpenUser).toHaveBeenCalledExactlyOnceWith(event.actor, expect.any(HTMLElement));
 
-    const contextMenu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    const contextMenu = new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      button: 2,
+      clientX: 24,
+      clientY: 52
+    });
     name.element().dispatchEvent(contextMenu);
     expect(contextMenu.defaultPrevented).toBe(true);
     expect(onOpenUser).toHaveBeenCalledTimes(2);
-    expect(onOpenUser).toHaveBeenLastCalledWith(event.actor, expect.any(DOMRect));
+    expect(onOpenUser).toHaveBeenLastCalledWith(event.actor, {
+      position: { x: 24, y: 52 },
+      presentation: 'auto'
+    });
+    name
+      .element()
+      .dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, shiftKey: true, key: 'F10' }));
+    expect(onOpenUser).toHaveBeenLastCalledWith(event.actor, name.element());
+  });
+
+  it('waits for the native context menu on touch instead of starting a separate timer', () => {
+    const onOpenUser = vi.fn();
+    const event = systemEvent(TimelineEventKind.UserJoinedRoom, 'Alice');
+    render(SystemEvent, { props: { event, onOpenUser } });
+    const name = page.getByRole('button', { name: 'Alice', exact: true }).element();
+    vi.useFakeTimers();
+    try {
+      name.dispatchEvent(
+        new PointerEvent('pointerdown', { pointerType: 'touch', isPrimary: true })
+      );
+      vi.advanceTimersByTime(600);
+      expect(onOpenUser).not.toHaveBeenCalled();
+      name.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      expect(onOpenUser).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('opens the user menu from the actor avatar', async () => {
@@ -189,7 +273,7 @@ describe('SystemEvent', () => {
     render(SystemEvent, { props: { event, onOpenUser } });
 
     await page.getByRole('button', { name: 'alice', exact: true }).click();
-    expect(onOpenUser).toHaveBeenCalledExactlyOnceWith(event.actor, expect.any(DOMRect));
+    expect(onOpenUser).toHaveBeenCalledExactlyOnceWith(event.actor, expect.any(HTMLElement));
   });
 
   it('keeps the actor name and avatar static without a user menu handler', () => {

@@ -192,6 +192,11 @@ call_room:
   description: Drop in for a call.
 
 rooms:
+  - name: community-chat
+    community_group: Community Rooms
+    description: Start a conversation here or create your own room in this group.
+    members: [alice, bob]
+
   - name: engineering
     description: Day-to-day engineering chat, reviews, and incidents.
     members:

@@ -21,7 +21,7 @@
   ];
 
   const { Story } = defineMeta({
-    title: 'Navigation/Keyboard shortcut help',
+    title: 'Features/Navigation/KeyboardShortcutHelp',
     component: KeyboardShortcutHelp,
     tags: ['autodocs']
   });

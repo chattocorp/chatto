@@ -164,6 +164,20 @@ func TestContentKeyProjection_CompactStorageKeepsKeyFieldsAndIsolation(t *testin
 		t.Fatalf("Active(U2) = %v, %v", active, ok)
 	}
 
+	// The first event for a key wins, and a late old epoch does not become active.
+	for i, event := range []*evtv1.Event{contentKeyTestEvent("E6", "U2", body, 2), contentKeyTestEvent("E7", "U4", body, 3), contentKeyTestEvent("E8", "U4", body, 1)} {
+		event.GetUserDekGenerated().ContentKeyRef = event.GetId()
+		if err := p.Apply(event, uint64(i+6)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if first, _ := p.Active("U2", body); first.GetContentKeyRef() != "dek.U2.2" {
+		t.Fatalf("Active(U2) after a repeated key = %v", first)
+	}
+	if newest, _ := p.Active("U4", body); newest.GetEpoch() != 3 {
+		t.Fatalf("Active(U4) = %v, want epoch 3", newest)
+	}
+
 	// A purpose without its own keys falls back to the legacy purpose.
 	if fallback, ok := p.Active("U3", body); !ok || fallback.GetPurpose() != legacy || fallback.GetEpoch() != 1 {
 		t.Fatalf("Active(U3, body) = %v, %v; want legacy epoch 1", fallback, ok)

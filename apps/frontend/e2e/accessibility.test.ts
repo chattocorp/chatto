@@ -2,7 +2,7 @@ import { roomHeaderAction } from './pages/RoomPage';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect } from './setup';
-import { connectPost } from './fixtures/connectHelpers';
+import { connectPost, getDefaultRoomGroupIdViaConnect } from './fixtures/connectHelpers';
 import { createAndLoginTestUser, loginAsAdmin, verifyAdminEmail } from './fixtures/testUser';
 import * as routes from './routes';
 
@@ -223,7 +223,7 @@ test.describe('Route accessibility', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 
-  test('public authentication routes meet WCAG A and AA rules', async ({ page }) => {
+  test('public authentication routes meet WCAG A and AA rules', async ({ page, authPage }) => {
     for (const [state, route, heading] of [
       ['login', routes.login, /sign in/i],
       ['password login', routes.passwordLogin, /sign in/i],
@@ -234,6 +234,10 @@ test.describe('Route accessibility', () => {
       await expect(page.getByRole('heading', { name: heading })).toBeVisible();
       await expectNoAccessibilityViolations(page, state);
     }
+
+    await authPage.gotoRegister();
+    await authPage.verifyRegistrationEmail(`registration-a11y-${Date.now()}@example.com`);
+    await expectNoAccessibilityViolations(page, 'registration account details');
   });
 
   test('desktop chat and account settings meet WCAG A and AA rules', async ({ page, chatPage }) => {
@@ -288,7 +292,6 @@ test.describe('Route accessibility', () => {
     // above covers that destination.
     for (const [state, route] of [
       ['reset password', routes.resetPassword('invalid-token')],
-      ['registration completion', routes.registerComplete('invalid-token')],
       ['SSO confirmation', '/sso/confirm'],
       ['server callback', '/servers/callback'],
       ['error page', '/this-page-does-not-exist']
@@ -313,6 +316,7 @@ test.describe('Route accessibility', () => {
       ['threads list', routes.threads],
       ['notifications', routes.notifications],
       ['server overview', routes.serverOverview],
+      ['room directory', routes.serverRooms],
       ['server information', '/chat/-/info'],
       ['server directory', '/chat/servers'],
       ['search', '/chat/-/search?q=scan'],
@@ -377,16 +381,27 @@ test.describe('Route accessibility', () => {
       ['neighbours', routes.serverAdmin('neighbors')],
       ['security', routes.serverAdminSecurity],
       ['system', routes.serverAdminSystem],
-      ['system streams', `${routes.serverAdminSystem}/streams`],
-      ['system projections', `${routes.serverAdminSystem}/projections`],
-      ['system workers', `${routes.serverAdminSystem}/workers`],
-      ['system livekit', `${routes.serverAdminSystem}/livekit`],
-      ['room layout editor', routes.serverAdminRooms],
+      ['room groups', routes.serverAdminRooms],
+      [
+        'room layout editor',
+        routes.serverAdmin(
+          'room-groups/' + (await getDefaultRoomGroupIdViaConnect(page)) + '/layout'
+        )
+      ],
       ['room management', `${routes.serverAdminRooms}/${roomId}`],
       ['room members', `${routes.serverAdminRooms}/${roomId}/members`],
       ['room permissions', `${routes.serverAdminRooms}/${roomId}/permissions`]
     ] as const) {
       await scanRoute(page, state, route);
+      if (route === routes.serverAdminSystem) {
+        const diagnostics = page.locator('#system-diagnostics');
+        await expect(diagnostics).toBeVisible();
+        for (const toggle of await diagnostics.getByTestId('pane-section-header').all()) {
+          if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+        }
+        await settle(page);
+        await expectNoAccessibilityViolations(page, 'expanded System diagnostics');
+      }
     }
   });
 
@@ -413,6 +428,9 @@ test.describe('Route accessibility', () => {
     await message.locator.locator('.message-content-stack').click({ button: 'right' });
     const actionMenu = page.locator('[popover][role="menu"]');
     await expect(actionMenu).toBeVisible();
+    // Scan the lazy-loaded menu content, not its loading indicator.
+    await expect(actionMenu.getByRole('menuitem', { name: 'Copy message link' })).toBeVisible();
+    await expect(actionMenu.getByRole('menuitem', { name: 'View reactions' })).toBeDisabled();
     await expectNoAccessibilityViolations(page, 'message action menu', '[popover]');
 
     await actionMenu.getByLabel('More reactions').first().click();
@@ -444,7 +462,7 @@ test.describe('Route accessibility', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
 
-    await page.getByTitle('Add Server').click();
+    await page.getByTitle('Add server').click();
     await expect(page.getByRole('heading', { name: 'Server Directory' })).toBeVisible();
     await expectNoAccessibilityViolations(page, 'server directory');
     await page.goBack();

@@ -21,15 +21,7 @@ export class RoomUnreadStore {
   private roomOverrides = new ReactiveMap<string, boolean>();
   private optimisticReadRooms = new ReactiveSet<string>();
   private optimisticReads = new OptimisticMutationRegistry();
-  private roomRevisions = new ReactiveMap<string, number>();
-  private revision = 0;
-  readonly #serverHasUnknownUnreadOverrideSignal = signal<boolean | null>(null);
-  private get serverHasUnknownUnreadOverride(): boolean | null {
-    return this.#serverHasUnknownUnreadOverrideSignal.get();
-  }
-  private set serverHasUnknownUnreadOverride(value: boolean | null) {
-    this.#serverHasUnknownUnreadOverrideSignal.set(value);
-  }
+  readonly #unknownUnreadResolved = signal(false);
 
   constructor(private readonly getProjection?: () => ProjectedUnreadSource) {}
 
@@ -37,29 +29,20 @@ export class RoomUnreadStore {
     return `room:${roomId}`;
   }
 
-  private roomRevision(roomId: string): number {
-    return this.roomRevisions.get(roomId) ?? 0;
-  }
-
-  private advanceRoomRevision(roomId: string): void {
-    this.revision += 1;
-    this.roomRevisions.set(roomId, this.revision);
-  }
-
   private invalidateOptimisticRead(roomId: string): void {
     this.optimisticReads.clear(this.optimisticReadKey(roomId));
     this.optimisticReadRooms.delete(roomId);
   }
 
+  /** A local update supersedes any pending read for this room. */
   setRoomUnread(roomId: string, unread: boolean): void {
-    this.advanceRoomRevision(roomId);
     this.invalidateOptimisticRead(roomId);
     this.roomOverrides.set(roomId, unread);
   }
 
+  /** Hide attention immediately. Only the latest pending read can settle. */
   beginOptimisticRead(roomId: string): OptimisticRoomReadHandle {
     const token = this.optimisticReads.createToken();
-    const roomRevision = this.roomRevision(roomId);
     const key = this.optimisticReadKey(roomId);
 
     this.optimisticReads.mark(key, token);
@@ -68,27 +51,19 @@ export class RoomUnreadStore {
     return {
       commit: () => {
         if (!this.optimisticReads.isCurrent(key, token)) return;
-        if (this.roomRevision(roomId) !== roomRevision) return;
-        this.advanceRoomRevision(roomId);
         this.roomOverrides.set(roomId, false);
-        this.optimisticReads.clear(key);
-        this.optimisticReadRooms.delete(roomId);
+        this.invalidateOptimisticRead(roomId);
       },
       rollback: () => {
         if (!this.optimisticReads.isCurrent(key, token)) return;
-        this.optimisticReads.clear(key);
-        this.optimisticReadRooms.delete(roomId);
+        this.invalidateOptimisticRead(roomId);
       }
     };
   }
 
   get hasAnyUnread(): boolean {
-    const roomIds = new Set<string>(this.roomOverrides.keys());
-    for (const roomId of this.getProjection?.().rooms.keys() ?? []) roomIds.add(roomId);
-    for (const roomId of roomIds) if (this.roomIsUnread(roomId)) return true;
-    if (this.serverHasUnknownUnreadOverride !== null) {
-      return this.serverHasUnknownUnreadOverride;
-    }
+    if (this.getFirstUnreadRoomId() !== null) return true;
+    if (this.#unknownUnreadResolved.get()) return false;
     const projection = this.getProjection?.();
     return projection?.rooms.size === 0
       ? (projection.viewer?.viewerState?.hasUnreadRooms ?? false)
@@ -109,75 +84,34 @@ export class RoomUnreadStore {
     return this.getProjection?.().rooms.get(roomId)?.viewerState?.hasUnread ?? false;
   }
 
-  captureSnapshotRevision(): number {
-    return this.revision;
-  }
-
-  initRooms(
-    rooms: Array<{ id: string; hasUnread: boolean }>,
-    serverHasUnknownUnread = false,
-    snapshotRevision = this.captureSnapshotRevision()
-  ): void {
-    const snapshotRoomIds = new Set(rooms.map((room) => room.id));
-    for (const roomId of this.roomOverrides.keys()) {
-      if (!snapshotRoomIds.has(roomId) && this.roomRevision(roomId) <= snapshotRevision) {
-        this.roomOverrides.delete(roomId);
-      }
-    }
-    this.updateRooms(rooms, snapshotRevision);
-    this.serverHasUnknownUnreadOverride = serverHasUnknownUnread;
-  }
-
-  updateRooms(
-    rooms: Array<{ id: string; hasUnread: boolean }>,
-    snapshotRevision = this.captureSnapshotRevision()
-  ): void {
-    for (const room of rooms) {
-      if (this.roomRevision(room.id) > snapshotRevision) continue;
-      this.roomOverrides.set(room.id, room.hasUnread);
-    }
-  }
-
+  /** Hide the viewer fallback until the next viewer operation. */
   resolveUnknownUnread(): void {
-    this.serverHasUnknownUnreadOverride = false;
-  }
-
-  setServerHasUnread(hasUnread: boolean): void {
-    this.serverHasUnknownUnreadOverride = hasUnread;
-    if (!hasUnread) {
-      this.optimisticReads.clearAll();
-      this.optimisticReadRooms.clear();
-      this.roomOverrides.clear();
-    }
+    this.#unknownUnreadResolved.set(true);
   }
 
   /** Clear only local overlays confirmed by this projected unread value. */
   acknowledgeRoomProjection(roomId: string, hasUnread: boolean | undefined): void {
     if (hasUnread === undefined) return;
     if (hasUnread && this.optimisticReadRooms.has(roomId)) return;
-    this.advanceRoomRevision(roomId);
     if (hasUnread === false) this.invalidateOptimisticRead(roomId);
     this.roomOverrides.delete(roomId);
   }
 
   /** Remove all local state when the projected room itself disappears. */
   removeRoomProjection(roomId: string): void {
-    this.advanceRoomRevision(roomId);
     this.invalidateOptimisticRead(roomId);
     this.roomOverrides.delete(roomId);
   }
 
   /** A viewer operation supersedes the server-level fallback overlay. */
   acknowledgeViewerProjection(): void {
-    this.serverHasUnknownUnreadOverride = null;
+    this.#unknownUnreadResolved.set(false);
   }
 
   clear(): void {
     this.optimisticReads.clearAll();
     this.optimisticReadRooms.clear();
-    this.roomRevisions.clear();
-    this.revision = 0;
     this.roomOverrides.clear();
-    this.serverHasUnknownUnreadOverride = null;
+    this.#unknownUnreadResolved.set(false);
   }
 }

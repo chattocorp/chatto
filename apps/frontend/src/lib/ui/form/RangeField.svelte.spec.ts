@@ -50,7 +50,11 @@ describe('RangeField', () => {
     const field = input.closest('label') as HTMLLabelElement;
     const track = container.querySelector('.range-track') as HTMLElement;
     expect(track.style.getPropertyValue('--range-progress')).toBe('0.5');
-    expect(input.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    const target = input.getBoundingClientRect();
+    const grip = track.querySelector('.range-grip')!.getBoundingClientRect();
+    expect(target.height).toBe(44);
+    expect(target.bottom).toBe(field.getBoundingClientRect().bottom);
+    expect(target.bottom - grip.bottom).toBeCloseTo(8);
     expect(field.getBoundingClientRect().width).toBeCloseTo(
       field.parentElement!.getBoundingClientRect().width
     );
@@ -66,8 +70,8 @@ describe('RangeField', () => {
   ])('aligns the visible and native thumbs at $value in $direction', ({ direction, value }) => {
     const { container } = render(RangeField, {
       props: {
-        id: 'ui-depth',
-        label: 'Depth',
+        id: 'level',
+        label: 'Level',
         min: 0,
         max: 100,
         step: 10,
@@ -89,15 +93,6 @@ describe('RangeField', () => {
     expect(gripBox.left + gripBox.width / 2).toBeCloseTo(thumbCentre, 0);
     expect(container.querySelectorAll('.range-tick')).toHaveLength(11);
     expect(container.querySelectorAll('.range-tick-filled')).toHaveLength(value / 10 + 1);
-  });
-
-  it('keeps the bevel lighting on the grip', () => {
-    const { container } = render(RangeField, {
-      props: { id: 'bevel', label: 'Volume', min: 0, max: 100, value: 40, displayValue: '40%' }
-    });
-    const grip = container.querySelector('.range-grip') as HTMLElement;
-    // The hover halo composes with the bevel's inset shadows instead of replacing them.
-    expect(getComputedStyle(grip).boxShadow).toMatch(/inset/);
   });
 
   // Hover styling applies only where a pointer can hover; headless CI may report none.

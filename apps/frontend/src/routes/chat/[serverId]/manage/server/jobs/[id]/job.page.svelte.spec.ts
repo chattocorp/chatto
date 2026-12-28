@@ -107,18 +107,18 @@ describe('job details', () => {
     mocks.getJob.mockResolvedValue(job(changes));
     const screen = render(JobPage);
     await expect.element(screen.getByText(hint)).toBeVisible();
-    await expect.element(screen.getByRole('button', { name: 'Try Again' })).toBeDisabled();
+    await expect.element(screen.getByRole('button', { name: 'Try again' })).toBeDisabled();
   });
 
   it('retries the rendered budget and hides retry while queued', async () => {
     mocks.getJob.mockResolvedValueOnce(job()).mockResolvedValue(job(queued));
     mocks.retryJob.mockResolvedValue(job(queued));
     const screen = render(JobPage);
-    await screen.getByRole('button', { name: 'Try Again' }).click();
+    await screen.getByRole('button', { name: 'Try again' }).click();
     await expect.element(screen.getByText('Queued', { exact: true })).toBeVisible();
     await expect
       .poll(() => screen.container.querySelector('button[type="button"]')?.textContent ?? '')
-      .not.toContain('Try Again');
+      .not.toContain('Try again');
     expect(mocks.retryJob).toHaveBeenCalledExactlyOnceWith('job-1', 'a'.repeat(64));
   });
 
@@ -133,12 +133,12 @@ describe('job details', () => {
       .mockRejectedValueOnce(new ConnectError('job cannot be retried', Code.FailedPrecondition))
       .mockResolvedValue(job(queued));
     const screen = render(JobPage);
-    await screen.getByRole('button', { name: 'Try Again' }).click();
+    await screen.getByRole('button', { name: 'Try again' }).click();
     await expect.element(screen.getByText('new_failure')).toBeVisible();
     // The toast is the localized message, not the server text.
     expect(toast.error).toHaveBeenCalledExactlyOnceWith('Could not retry this job.');
-    await expect.element(screen.getByRole('button', { name: 'Try Again' })).toBeEnabled();
-    await screen.getByRole('button', { name: 'Try Again' }).click();
+    await expect.element(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+    await screen.getByRole('button', { name: 'Try again' }).click();
     await expect.element(screen.getByText('Queued', { exact: true })).toBeVisible();
     expect(mocks.retryJob).toHaveBeenNthCalledWith(1, 'job-1', 'a'.repeat(64));
     expect(mocks.retryJob).toHaveBeenNthCalledWith(2, 'job-1', 'b'.repeat(64));
@@ -149,10 +149,10 @@ describe('job details', () => {
     mocks.deleteJob.mockResolvedValue(undefined);
     const screen = render(JobPage);
     // An expired job cannot be retried, but it can be deleted.
-    await expect.element(screen.getByRole('button', { name: 'Try Again' })).toBeDisabled();
+    await expect.element(screen.getByRole('button', { name: 'Try again' })).toBeDisabled();
     await screen.getByRole('button', { name: 'Delete' }).click();
     const dialog = screen.getByRole('dialog');
-    await expect.element(dialog.getByText('Delete this job?')).toBeVisible();
+    await expect.element(dialog.getByRole('heading', { name: 'Delete job' })).toBeVisible();
     await dialog.getByRole('button', { name: 'Delete' }).click();
     await expect
       .poll(() => mocks.goto.mock.calls)
@@ -199,7 +199,7 @@ describe('job details', () => {
         })
     );
     const screen = render(JobPage);
-    await screen.getByRole('button', { name: 'Try Again' }).click();
+    await screen.getByRole('button', { name: 'Try again' }).click();
     mocks.getJob.mockRejectedValue(new ConnectError('denied', Code.PermissionDenied));
     removeRegisteredAdminQueries(scope.serverId);
     resolveRetry(job({ ...queued, failure: 'private_failure' }));

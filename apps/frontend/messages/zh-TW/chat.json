@@ -13,8 +13,8 @@
       "confirmation": "這會在 15 分鐘內啟用你在此伺服器上獲得的額外權限。"
     },
     "notifications": {
-      "all_notifications": "所有通知",
-      "all_types": "所有類型",
+      "all_notifications": "全部",
+      "all_types": "全部",
       "filter_status": "狀態",
       "filter_type": "類型",
       "reactions": "表情回應",
@@ -23,7 +23,6 @@
       "next_unread_source": "前往下一個未讀通知來源",
       "no_unread": "沒有未讀通知",
       "title": "通知",
-      "subtitle": "最新消息",
       "clear_read": "清除已讀",
       "empty_title": "沒有通知",
       "empty_body": "所有通知都已查看！",
@@ -69,26 +68,45 @@
           "description": "描述",
           "welcome_message": "歡迎訊息"
         }
-      }
+      },
+      "rooms_to_join": "可加入的聊天室",
+      "show_all_rooms": "顯示所有聊天室"
     },
     "server_nav": {
-      "back_to_server": "返回伺服器",
-      "server_fallback": "伺服器",
-      "administration": "伺服器管理"
+      "back_to_server": "返回伺服器"
     },
     "user_menu": {
       "edit_profile": "編輯個人資料",
       "profile": "使用者個人檔案",
       "send_message": "開啟對話",
       "view_profile": "查看個人資料",
-      "profile_requires_direct_message": "需要有私訊對話才能查看此個人資料。",
       "manage_bot": "管理機器人",
       "view_in_admin": "在伺服器管理中檢視",
       "copy_user_id": "複製使用者 ID"
     },
     "server_info": {
       "title": "伺服器資訊",
-      "details": "伺服器詳細資料"
+      "details": "伺服器詳細資料",
+      "features": "功能",
+      "search_features": "搜尋功能",
+      "client_only": "僅限用戶端",
+      "maturity": "成熟度",
+      "all_maturities": "所有成熟度",
+      "hide_client_only": "隱藏僅限用戶端的功能",
+      "since_version": "自 {version} 版本起",
+      "capabilities_count": {
+        "other": "{count} 項子功能"
+      },
+      "category": "類別",
+      "all_categories": "所有類別",
+      "categories": {
+        "accounts": "帳號",
+        "administration": "管理",
+        "apps": "應用程式",
+        "integrations": "整合",
+        "messaging": "訊息",
+        "notifications": "通知"
+      }
     },
     "compatibility": {
       "older_frontend": "你的應用程式不支援此伺服器的所有功能",
@@ -107,6 +125,8 @@
       "upgrade": "如需完整支援，請要求伺服器管理員升級至 {version} 或更新版本。",
       "background_jobs_title": "無法使用背景工作",
       "background_jobs_description": "此伺服器無法在伺服器設定中顯示或重試背景工作。",
+      "custom_status_title": "個人狀態",
+      "custom_status_description": "此應用程式無法在這個伺服器上顯示或儲存個人狀態。",
       "shield_role_selection_title": "特權模式角色選擇",
       "shield_role_selection_description": "此伺服器會同時啟用所有可用權限。"
     },
@@ -150,10 +170,6 @@
       "required_version_value": "{version} 或更新版本",
       "check_again": "重新檢查"
     },
-    "server_signed_out": {
-      "title": "你已登出此伺服器",
-      "body": "登入後即可在此伺服器上閱讀和傳送訊息。"
-    },
     "threads": {
       "sort_label": "討論串排序",
       "sort_activity": "活動",
@@ -171,11 +187,8 @@
       "empty_title": "沒有追蹤的討論串",
       "empty_body": "你追蹤的討論串會顯示在這裡。你參與的討論串會自動追蹤。",
       "all_caught_up": "全部已讀",
-      "load_more": "載入更多",
       "no_unread": "目前沒有未讀討論串。",
       "message_missing": "訊息已無法使用",
-      "in_room": "位於",
-      "in_room_capitalized": "位於",
       "load_failed": "無法載入討論串",
       "notifications_count": {
         "one": "{count} 則通知",
@@ -185,9 +198,7 @@
     "profile": {
       "verified_identities": "已驗證的身分",
       "title": "個人資料",
-      "fallback_title": "個人資料",
       "not_found": "找不到該使用者",
-      "bot": "機器人",
       "local_time": "當地時間 {time}",
       "permissions": {
         "title": "它能做什麼",
@@ -242,8 +253,8 @@
     "owner_welcome": {
       "title": "你的伺服器已準備就緒",
       "intro": "你是此伺服器的擁有者。為保護你的帳號，日常使用時擁有者權限會保持關閉。",
-      "shield_active": "特權模式將在接下來的 15 分鐘內保持開啟，你現在就可以設定伺服器。之後要再次開啟，請使用名稱旁的盾牌按鈕。",
-      "shield_inactive": "若要設定伺服器，請使用名稱旁的盾牌按鈕啟用特權模式。它會保持開啟 15 分鐘。",
+      "shield_active": "特權模式將在接下來的 15 分鐘內保持開啟，你現在就可以設定伺服器。之後要再次開啟，請使用名稱旁的掛鎖按鈕。",
+      "shield_inactive": "若要設定伺服器，請使用名稱旁的掛鎖按鈕啟用特權模式。它會保持開啟 15 分鐘。",
       "shield_failed": "無法啟用特權模式。",
       "next_steps": "後續步驟",
       "continue_setup": "繼續設定"

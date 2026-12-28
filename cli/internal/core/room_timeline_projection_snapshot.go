@@ -12,8 +12,8 @@ import (
 	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 )
 
-// v11 excludes import reconciliation facts from the visible timeline.
-var roomTimelineSnapshotContractID = snapshotContractID("v11", &projectionv1.RoomTimelineProjectionSnapshot{})
+// v14 includes deadlines for retained message versions.
+var roomTimelineSnapshotContractID = snapshotContractID("v14", &projectionv1.RoomTimelineProjectionSnapshot{})
 
 func (*RoomTimelineProjection) SnapshotContractID() string {
 	return roomTimelineSnapshotContractID
@@ -26,16 +26,17 @@ func (p *RoomTimelineProjection) Snapshot() ([]byte, error) {
 	for index := range p.entries {
 		entry := p.entryAtLocked(index)
 		row := &projectionv1.TimelineEntrySnapshot{
-			StreamSequence:    entry.StreamSeq,
-			EventId:           entry.EventID,
-			RoomId:            entry.RoomID,
-			ActorId:           entry.ActorID,
-			EventType:         entry.EventType,
-			ThreadRootEventId: entry.ThreadRootEventID,
-			EchoOfEventId:     entry.EchoOfEventID,
-			InThreadEventId:   entry.InThreadEventID,
-			HistoricalImport:  entry.HistoricalImport,
-			MessageAuthorId:   entry.MessageAuthorID,
+			StreamSequence:      entry.StreamSeq,
+			EventId:             entry.EventID,
+			RoomId:              entry.RoomID,
+			ActorId:             entry.ActorID,
+			EventType:           entry.EventType,
+			ThreadRootEventId:   entry.ThreadRootEventID,
+			EchoOfEventId:       entry.EchoOfEventID,
+			InThreadEventId:     entry.InThreadEventID,
+			HistoricalImport:    entry.HistoricalImport,
+			MessageAuthorId:     entry.MessageAuthorID,
+			ExplicitlyRetracted: p.entries[index].explicitlyRetracted,
 		}
 		if !entry.CreatedAt.IsZero() {
 			row.CreatedAt = timestamppb.New(entry.CreatedAt)
@@ -75,6 +76,7 @@ func (p *RoomTimelineProjection) Snapshot() ([]byte, error) {
 		return rows
 	}
 	snapshot.TombstonedAt = appendTimes(p.tombstonedAt)
+	snapshot.RetainedBodies = appendTimes(p.retainedBodies)
 	snapshot.ShreddedAt = appendTimes(p.shreddedAt)
 	for _, roomID := range sortedMapKeys(p.pinnedMessagesByRoom) {
 		for _, messageID := range sortedMapKeys(p.pinnedMessagesByRoom[roomID]) {
@@ -149,6 +151,10 @@ func (p *RoomTimelineProjection) Restore(data []byte) error {
 			return fmt.Errorf("room timeline snapshot repeats event %q", entry.EventID)
 		}
 		index := restored.appendRestoredEntryLocked(entry)
+		if row.GetExplicitlyRetracted() && !entry.IsMessagePost() {
+			return fmt.Errorf("explicit retraction on non-post timeline row")
+		}
+		restored.entries[index].explicitlyRetracted = row.GetExplicitlyRetracted()
 		restored.indexEventLocked(index)
 		if entry.IsMessagePost() {
 			restored.messagePostsByRoom[entry.RoomID] = append(restored.messagePostsByRoom[entry.RoomID], uint32(index))
@@ -222,22 +228,17 @@ func (p *RoomTimelineProjection) Restore(data []byte) error {
 	if err != nil {
 		return fmt.Errorf("room timeline tombstones: %w", err)
 	}
+	restored.retainedBodies, err = restoreTimes(snapshot.GetRetainedBodies())
+	if err != nil {
+		return fmt.Errorf("restore retained bodies: %w", err)
+	}
 	restored.shreddedAt, err = restoreTimes(snapshot.GetShreddedAt())
 	if err != nil {
 		return fmt.Errorf("room timeline shred timestamps: %w", err)
 	}
 	fillSet := func(values []string) (map[string]struct{}, error) {
 		set := make(map[string]struct{}, len(values))
-		for _, value := range values {
-			if value == "" {
-				return nil, fmt.Errorf("empty set value")
-			}
-			if _, duplicate := set[value]; duplicate {
-				return nil, fmt.Errorf("repeated set value %q", value)
-			}
-			set[value] = struct{}{}
-		}
-		return set, nil
+		return set, insertUniqueIDs(set, values, "empty set value", "repeated set value")
 	}
 	restored.retractedFlags, err = fillSet(snapshot.GetRetractedEventIds())
 	if err != nil {

@@ -1,7 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { Code, ConnectError } from '@connectrpc/connect';
-import { goto } from '$app/navigation';
 import { loadLocaleMessages } from '$lib/i18n/messages';
 import { queryClient } from '$lib/query/client';
 import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
@@ -71,8 +70,8 @@ describe('role catalog navigation', () => {
     ).not.toBeNull();
     expect(container.querySelector('a[href$="/new"]')).toBeNull();
     expect(container.querySelector('[data-role-member-count]')?.textContent).toBe('—');
-    expect(container.querySelector('button[title="Edit Role"]')).toBeNull();
-    expect(container.querySelector('button[title="Permissions"]')).toBeNull();
+    expect(container.querySelector('a[aria-label="Edit role"]')).toBeNull();
+    expect(container.querySelector('a[aria-label="Permissions"]')).toBeNull();
     expect(mocks.getRolePermissionTierMatrix).not.toHaveBeenCalled();
     expect(mocks.listAdminRoles).toHaveBeenCalledWith(
       expect.objectContaining({ signal: expect.any(AbortSignal) })
@@ -111,10 +110,12 @@ describe('role catalog navigation', () => {
     expect(row.querySelector('[data-role-member-count]')?.textContent).toBe('12');
     expect(row.querySelector('[data-role-grant-count]')?.textContent).toBe('3');
     expect(row.querySelector('[data-role-denial-count]')?.textContent).toBe('');
-    (row.querySelector('button[title="Edit Role"]') as HTMLButtonElement).click();
-    expect(goto).toHaveBeenLastCalledWith('/chat/origin/manage/server/roles/moderator');
-    (row.querySelector('button[title="Permissions"]') as HTMLButtonElement).click();
-    expect(goto).toHaveBeenLastCalledWith('/chat/origin/manage/server/roles/moderator/permissions');
+    expect(row.querySelector('a[aria-label="Edit role"]')?.getAttribute('href')).toBe(
+      '/chat/origin/manage/server/roles/moderator'
+    );
+    expect(row.querySelector('a[aria-label="Permissions"]')?.getAttribute('href')).toBe(
+      '/chat/origin/manage/server/roles/moderator/permissions'
+    );
     const search = container.querySelector('input')!;
     search.value = 'questions';
     search.dispatchEvent(new Event('input', { bubbles: true }));
@@ -135,7 +136,7 @@ describe('role catalog navigation', () => {
   it('shows a failed catalog read with a retry action', async () => {
     mocks.listAdminRoles.mockRejectedValue(new ConnectError('read denied', Code.PermissionDenied));
     const { container } = render(RolesPage);
-    await vi.waitFor(() => expect(container.textContent).toContain('Try Again'));
+    await vi.waitFor(() => expect(container.textContent).toContain('Try again'));
     expect(container.querySelector('a[href$="/moderator"]')).toBeNull();
     expect(mocks.getRolePermissionTierMatrix).not.toHaveBeenCalled();
   });

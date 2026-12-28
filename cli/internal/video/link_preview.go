@@ -41,7 +41,7 @@ func (s *Service) ConvertLinkPreviewGIF(ctx context.Context, sourceID string, so
 		return nil, &jobqueue.Failure{Category: "unprocessable", Permanent: true}
 	}
 	heights := selectVariantHeights(probe.Height)[:1]
-	outputs := s.encodeVariants(ctx, sourceID, inputPath, tmpDir, heights, false, gifInputOptions(probe), false)
+	outputs := s.encodeVariants(ctx, sourceID, inputPath, tmpDir, heights, false, animationInputOptions(probe), false)
 	if len(outputs) == 0 {
 		if parentCtx.Err() == nil && errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			return nil, &jobqueue.Failure{Category: "timeout", Permanent: true}

@@ -23,7 +23,8 @@ function renderPicker(
 }
 
 beforeEach(() => {
-  emojiPreferences.tone = 0;
+  uploadAllowed.value = false;
+  emojiPreferences.savedTone = null;
   localStorage.clear();
   __resetRecentEmojisForTests();
 });
@@ -43,6 +44,76 @@ async function type(input: HTMLInputElement, value: string) {
 }
 
 describe('EmojiPicker', () => {
+  it('jumps from search to a category and follows manual scrolling', async () => {
+    const { container } = renderPicker();
+    const input = searchInput(container);
+    await type(input, 'rocket');
+    const last = container.querySelector<HTMLButtonElement>('button[aria-label="Flags"]')!;
+    last.click();
+    await expect.poll(() => last.getAttribute('aria-current')).toBe('true');
+    expect(input.value).toBe('');
+    const results = container.querySelector('.grid')!.parentElement!.parentElement!;
+    expect(results.lastElementChild!.getBoundingClientRect().top).toBeCloseTo(
+      results.getBoundingClientRect().top,
+      0
+    );
+    results.scrollTop = 0;
+    await expect
+      .poll(() => container.querySelector('[aria-current]')?.getAttribute('aria-label'))
+      .toBe(EMOJI_BY_CATEGORY[0].name);
+  });
+
+  it.each(['ltr', 'rtl'])(
+    'browses results and previews the focused shortcode in %s',
+    async (dir) => {
+      const { container } = renderPicker();
+      container.dir = dir;
+      const input = searchInput(container);
+      input.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      const buttons = container.querySelectorAll<HTMLButtonElement>('.grid button');
+      expect(document.activeElement).toBe(buttons[0]);
+      await userEvent.keyboard(dir === 'ltr' ? '{ArrowRight}' : '{ArrowLeft}');
+      expect(document.activeElement).toBe(buttons[1]);
+      expect(container.querySelector('bdi')?.textContent).toBe(`:${buttons[1].title}:`);
+    }
+  );
+
+  it('keeps the column when moving past a short row of recent emoji', async () => {
+    localStorage.setItem(`chatto:i:${TEST_SERVER_ID}:recentEmojis`, JSON.stringify(['🔥', '🚀']));
+    const { container } = renderPicker();
+    searchInput(container).focus();
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}{ArrowDown}');
+    const grids = container.querySelectorAll('.grid');
+    expect(document.activeElement).toBe(grids[1].children[1]);
+    await userEvent.keyboard('{ArrowUp}');
+    expect(document.activeElement).toBe(grids[0].children[1]);
+  });
+
+  it('keeps the preview on the focused choice across a category boundary', async () => {
+    const { container } = renderPicker();
+    const food = container.querySelector<HTMLButtonElement>('button[aria-label="Food & Drink"]')!;
+    await tick();
+    food.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => food.getAttribute('aria-current')).toBe('true');
+    await userEvent.keyboard('{ArrowUp}');
+    await expect.poll(() => food.getAttribute('aria-current')).toBeNull();
+    const focused = document.activeElement as HTMLButtonElement;
+    expect(focused.matches('.grid button')).toBe(true);
+    expect(container.querySelector('bdi')?.textContent).toBe(`:${focused.title}:`);
+  });
+
+  it('chooses the first search match with Enter', async () => {
+    const onSelect = vi.fn();
+    const { container } = renderPicker({ onSelect });
+    const input = searchInput(container);
+    await type(input, 'rocket');
+    input.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('🚀');
+  });
+
   it('finds fuzzy names in the full picker search', async () => {
     const { container } = renderPicker();
     await type(searchInput(container), 'headshakingvertically');
@@ -85,20 +156,27 @@ describe('EmojiPicker', () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('👋🏽');
     expect(new EmojiPreferences().tone).toBe(4);
   });
+  it('uses the saved tone immediately for another emoji', async () => {
+    emojiPreferences.savedTone = 4;
+    const onSelect = vi.fn();
+    const { container } = renderPicker({ onSelect });
+    await type(searchInput(container), 'thumb');
+    (container.querySelector('button[title="+1::skin-tone-4"]') as HTMLButtonElement).click();
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('👍🏽');
+  });
   it.each(['Tab', 'Enter'])(
-    'preselects the saved tone and supports arrows and %s confirmation',
+    'starts on yellow and supports arrows and %s confirmation',
     async (key) => {
-      emojiPreferences.tone = 4;
       const onSelect = vi.fn();
       const { container } = renderPicker({ onSelect });
       await type(searchInput(container), 'thumb');
-      (container.querySelector('button[title="+1::skin-tone-4"]') as HTMLButtonElement).click();
+      (container.querySelector('button[title="+1"]') as HTMLButtonElement).click();
       flushSync();
-      expect(document.activeElement).toBe(container.querySelector('[data-emoji-tone="4"]'));
+      expect(document.activeElement).toBe(container.querySelector('[data-emoji-tone="0"]'));
       await userEvent.keyboard('{ArrowDown}');
-      expect(document.activeElement).toBe(container.querySelector('[data-emoji-tone="5"]'));
+      expect(document.activeElement).toBe(container.querySelector('[data-emoji-tone="2"]'));
       await userEvent.keyboard(`{${key}}`);
-      expect(onSelect).toHaveBeenCalledExactlyOnceWith('👍🏾');
+      expect(onSelect).toHaveBeenCalledExactlyOnceWith('👍🏻');
     }
   );
   it.each(['Escape', 'Back'])(
@@ -119,7 +197,7 @@ describe('EmojiPicker', () => {
       expect(container.querySelector('[data-emoji-tone]')).toBeNull();
       expect(onClose).not.toHaveBeenCalled();
       expect(onSelect).not.toHaveBeenCalled();
-      expect(emojiPreferences.tone).toBe(0);
+      expect(emojiPreferences.savedTone).toBeNull();
     }
   );
   describe('default state (no search)', () => {
@@ -200,10 +278,10 @@ describe('EmojiPicker', () => {
     });
   });
 
-  describe('Recently Used section', () => {
+  describe('Recently used section', () => {
     it('is not rendered when there are no recents', () => {
       const { container } = renderPicker();
-      expect(container.textContent).not.toContain('Recently Used');
+      expect(container.textContent).not.toContain('Recently used');
     });
 
     it('appears after selecting an emoji and shows the selection first', async () => {
@@ -213,7 +291,7 @@ describe('EmojiPicker', () => {
       firstButton.click();
       flushSync();
       await tick();
-      expect(container.textContent).toContain('Recently Used');
+      expect(container.textContent).toContain('Recently used');
       // The first button in the recent grid should be the just-selected emoji
       const recentGrid = container.querySelector('.grid') as HTMLElement;
       expect(recentGrid.querySelector('button')?.textContent?.trim()).toBe(emojiText);
@@ -222,7 +300,7 @@ describe('EmojiPicker', () => {
     it('hydrates from localStorage on mount', () => {
       localStorage.setItem(`chatto:i:${TEST_SERVER_ID}:recentEmojis`, JSON.stringify(['🚀', '🔥']));
       const { container } = renderPicker();
-      expect(container.textContent).toContain('Recently Used');
+      expect(container.textContent).toContain('Recently used');
       const firstGrid = container.querySelector('.grid') as HTMLElement;
       const recentButtons = Array.from(firstGrid.querySelectorAll('button'));
       expect(recentButtons[0]?.textContent?.trim()).toBe('🚀');
@@ -232,7 +310,7 @@ describe('EmojiPicker', () => {
     it('is scoped per server', () => {
       localStorage.setItem(`chatto:i:server-a:recentEmojis`, JSON.stringify(['🚀']));
       const { container } = renderPicker({ serverId: 'server-b' });
-      expect(container.textContent).not.toContain('Recently Used');
+      expect(container.textContent).not.toContain('Recently used');
     });
   });
 
@@ -270,7 +348,7 @@ describe('EmojiPicker', () => {
 });
 
 afterEach(async () => {
-  emojiPreferences.tone = 0;
+  emojiPreferences.savedTone = null;
   await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
   await page.viewport(1280, 720);
 });
@@ -292,3 +370,76 @@ it.each([false, true])('sizes emoji targets by touch capability, with touch=%s',
     expect(picker.getBoundingClientRect().width).toBeLessThanOrEqual(width);
   }
 });
+
+it('mixes recent choices by ID, follows replacements and never transfers recency on name reuse', async () => {
+  const { CustomEmoji } = await import('@chatto/api-types/api/v1/custom_emojis_pb');
+  const { getRecentEmojis } = await import('$lib/state/recentEmojis.svelte');
+  const { recentChoices } = await import('$lib/emojiChoices');
+  const catalogue = (id: string, version: string) => {
+    const row = new CustomEmoji({
+      id,
+      display: { name: 'MyKitty', imageUrl: '/assets/emoji/' + id + '/' + version }
+    });
+    return {
+      connection: { connectBaseUrl: location.origin + '/api/connect' },
+      customEmojis: { byId: new Map([[id, row]]), byName: new Map([['mykitty', row]]) }
+    };
+  };
+  const onSelect = vi.fn();
+  const serverId = TEST_SERVER_ID;
+  const recent = getRecentEmojis(serverId);
+  recent.record('🚀');
+  uploadAllowed.value = true;
+  const view = render(EmojiPicker, {
+    serverId,
+    source: catalogue('a', '1'),
+    onSelect,
+    onClose: () => {}
+  });
+  const recentIndex = view.container.textContent!.indexOf('Recently used');
+  expect(recentIndex).toBeGreaterThanOrEqual(0);
+  expect(view.container.textContent!.indexOf('Custom emoji')).toBeGreaterThan(recentIndex);
+  const button = () => view.container.querySelector<HTMLButtonElement>('button[title="MyKitty"]')!;
+  expect(view.container.querySelector('button[title="Add emoji"]')).toBeTruthy();
+  await tick();
+  view.container.querySelector<HTMLButtonElement>('button[aria-label="Custom emoji"]')!.focus();
+  await userEvent.keyboard('{Enter}');
+  expect(document.activeElement).toBe(button());
+  button().click();
+  expect(onSelect).toHaveBeenCalledWith(':MyKitty:', 'a');
+  expect(recent.recent).toEqual(['custom:a', '🚀']);
+  await view.rerender({ source: catalogue('a', '2'), mode: 'reaction' });
+  expect(view.container.querySelector<HTMLButtonElement>('.grid button')?.title).toBe('MyKitty');
+  button().click();
+  expect(onSelect).toHaveBeenLastCalledWith('MyKitty', 'a');
+  recent.recordReaction('MyKitty', 'a');
+  expect(
+    recentChoices(recent.quickReactions, catalogue('a', '2')).at(-1)?.custom?.imageUrl
+  ).toContain('/a/2');
+  await view.rerender({ source: catalogue('b', '3') });
+  expect(view.container.querySelector('.grid')?.textContent?.trim()).toBe('🚀');
+  expect(
+    recentChoices(recent.quickReactions, catalogue('b', '3')).some((entry) => entry.custom)
+  ).toBe(false);
+  await view.rerender({ mode: 'unicode' });
+  expect(button()).toBeNull();
+});
+
+// Keep the asset version observable without contacting a server.
+vi.mock('@chatto/client/util/assetUrls', async (original) => ({
+  ...(await original<typeof import('@chatto/client/util/assetUrls')>()),
+  emojiAssetUrls: ({ imageUrl }: { imageUrl: string }) => ({
+    imageUrl: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==#' + imageUrl
+  })
+}));
+
+const uploadAllowed = vi.hoisted(() => ({ value: false }));
+vi.mock('./emojiUpload', () => ({
+  hasEmojiUpload: () => uploadAllowed.value,
+  useEmojiUpload: () => () => {}
+}));
+vi.mock('$lib/emojiChoices', async (original) => ({
+  ...(await original<typeof import('$lib/emojiChoices')>()),
+  usePickerSource: () => () =>
+    uploadAllowed.value ? { permissions: { canCreateEmojis: true } } : undefined
+}));

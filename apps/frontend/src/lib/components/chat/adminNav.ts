@@ -1,3 +1,4 @@
+import type maturity from '$lib/featureMaturity.json';
 import { resolve } from '$app/paths';
 import { m } from '$lib/i18n/messages';
 import type { ServerFeature } from '@chatto/client/server/compatibility';
@@ -18,17 +19,20 @@ export type AdminNavPermissions = Pick<
   | 'canAssignRoles'
   | 'canAdminViewAudit'
   | 'canAdminViewSystem'
->;
+> &
+  Partial<Pick<ServerPermissions, 'canCreateEmojis' | 'canManageEmojis'>>;
 
 export type AdminNavItem = {
+  /** Product maturity shown on the settings card, independent of server support. */
+  feature?: keyof typeof maturity;
   href: string;
   label: string;
   icon: string;
   /** Short explanation displayed on the Settings Overview card. */
   description: string;
-  /** Opens Shield Mode for a page available only in the preview. */
+  /** Opens privileged mode for a page available only in the preview. */
   requestAccess?: () => void;
-  /** The selected Shield Mode roles grant access to this destination. */
+  /** The selected privileged mode roles grant access to this destination. */
   shieldActive?: boolean;
 };
 
@@ -53,6 +57,7 @@ const ADMIN_DESTINATIONS = {
     icon: 'iconify icon-[uil--envelope-share]'
   }),
   neighbors: (serverId) => ({
+    feature: 'neighbors',
     href: resolve('/chat/[serverId]/manage/server/neighbors', { serverId }),
     label: m('chat.management_nav.neighbors'),
     description: m('settings.overview.descriptions.neighbors'),
@@ -64,7 +69,15 @@ const ADMIN_DESTINATIONS = {
     description: m('settings.overview.descriptions.members'),
     icon: 'iconify icon-[uil--users-alt]'
   }),
+  emoji: (serverId) => ({
+    feature: 'customEmoji',
+    href: resolve('/chat/[serverId]/manage/server/emoji', { serverId }),
+    label: m('emoji.custom'),
+    description: m('emoji.manage'),
+    icon: 'iconify icon-[uil--smile]'
+  }),
   bots: (serverId) => ({
+    feature: 'botAccounts',
     href: resolve('/chat/[serverId]/manage/server/bots', { serverId }),
     label: m('settings.bots.title'),
     description: m('settings.overview.descriptions.bots'),
@@ -107,6 +120,7 @@ const ADMIN_DESTINATIONS = {
     icon: 'iconify icon-[uil--history]'
   }),
   jobs: (serverId) => ({
+    feature: 'backgroundJobs',
     href: resolve('/chat/[serverId]/manage/server/jobs', { serverId }),
     label: m('chat.management_nav.jobs'),
     description: m('settings.overview.descriptions.jobs'),
@@ -132,10 +146,12 @@ export function getAdminNavItems({
   serverSegment,
   permissions,
   preview,
+  ownsEmoji = false,
   limitedFeatures = []
 }: {
   serverSegment: string;
   permissions: AdminNavPermissions;
+  ownsEmoji?: boolean;
   /** The server previews ordinary permissions while active and all protected roles while inactive. */
   preview?: {
     active: boolean;
@@ -167,6 +183,7 @@ export function getAdminNavItems({
   add('members', (p) => p.canAdminViewUsers);
   // A signed-in human can manage an existing bot they own after bot.create is revoked.
   items.push(adminNavItem('bots', serverSegment));
+  add('emoji', (p) => !!(ownsEmoji || p.canCreateEmojis || p.canManageEmojis));
   add('rooms', (p) => p.canManageRooms);
   add('moderation', (p) => p.canModerateRooms);
   add('roles', (p) => p.canAdminManageRoles || p.canAssignRoles);

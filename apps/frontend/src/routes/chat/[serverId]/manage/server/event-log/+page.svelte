@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatNumber } from '$lib/utils/formatNumber';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -12,14 +13,19 @@
     type AdminEventLogEntry,
     type AdminEventLogFilter
   } from '$lib/api/adminEventLog';
-  import { Panel, DataTable, Hint, PaneContent, Pill, PaneHeader, PageTitle } from '$lib/ui';
+  import {
+    Panel,
+    DataTable,
+    DataTableDateTime,
+    Hint,
+    PaneContent,
+    Pill,
+    PaneHeader,
+    PageTitle
+  } from '$lib/ui';
   import UserCombobox from '$lib/components/users/UserCombobox.svelte';
   import { Button, Combobox } from '$lib/ui/form';
-  import {
-    formatDateTime as formatDateTimeUtil,
-    formatDayLabel,
-    timeFormatSettingsFor
-  } from '$lib/utils/formatTime';
+  import { formatDayLabel, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { getLocale } from '$lib/i18n/runtime';
   import { m } from '$lib/i18n/messages';
   import { adminQueryKeys } from '$lib/query/admin';
@@ -105,7 +111,7 @@
   });
   const draftFilterKey = $derived(filterKey(draftFilter));
   const hasDraftChanges = $derived(draftFilterKey !== activeFilterKey);
-  const formattedTotalCount = $derived(formatTotalCount(eventLog.totalCount));
+  const formattedTotalCount = $derived(formatNumber(eventLog.totalCount));
   const loadedUrlAndServerKey = $derived(`${activeServerId}:${activeFilterKey}`);
   const eventTypeItems = $derived.by(() => {
     const query = draftEventTypeText.trim().toLowerCase();
@@ -144,15 +150,6 @@
     return Boolean(
       filter.eventType || filter.actorId || filter.createdAtFrom || filter.createdAtTo
     );
-  }
-
-  function formatTotalCount(count: string): string {
-    const numeric = Number(count);
-    return Number.isSafeInteger(numeric) ? numeric.toLocaleString() : count;
-  }
-
-  function formatTimestamp(iso: string): string {
-    return formatDateTimeUtil(iso, userSettings, activeLocale);
   }
 
   function formatDateGroup(iso: string): string {
@@ -223,10 +220,15 @@
   }
 </script>
 
-<PageTitle title={m('admin.common.page_title', { title: m('admin.event_log.title') })} />
+<PageTitle
+  title={m('admin.common.server_admin_page_title', { title: m('chat.management_nav.event_log') })}
+/>
 
 <div class="pane-page">
-  <PaneHeader title={m('admin.event_log.title')} subtitle={m('admin.event_log.subtitle')} />
+  <PaneHeader
+    title={m('chat.management_nav.event_log')}
+    subtitle={m('settings.overview.descriptions.event_log')}
+  />
 
   <PaneContent bind:scrollContainer>
     <div class="flex flex-col gap-6">
@@ -239,7 +241,7 @@
           <span class="flex flex-wrap items-center gap-3">
             <span>
               {m('admin.event_log.filtered_scan', {
-                limit: eventLog.scanLimit.toLocaleString()
+                limit: formatNumber(eventLog.scanLimit)
               })}
             </span>
             {#if eventLog.hasOlder}
@@ -298,7 +300,7 @@
         </form>
       </Panel>
 
-      <Panel title={m('admin.system.events')} noPadding>
+      <Panel title={m('admin.system.events')} layout="flush">
         {#snippet subtitle()}
           {eventLog.totalCount === '1'
             ? m('admin.event_log.total_events_one', { count: formattedTotalCount })
@@ -306,14 +308,15 @@
           {#if eventLog.hasActiveFilter}
             · {eventLog.scannedCount === 1
               ? m('admin.event_log.inspected_rows_one', {
-                  count: eventLog.scannedCount.toLocaleString()
+                  count: formatNumber(eventLog.scannedCount)
                 })
               : m('admin.event_log.inspected_rows_many', {
-                  count: eventLog.scannedCount.toLocaleString()
+                  count: formatNumber(eventLog.scannedCount)
                 })}
           {/if}
         {/snippet}
         <DataTable
+          label={m('admin.system.events')}
           items={eventLog.entries}
           columns={5}
           loading={eventLog.loading}
@@ -336,7 +339,9 @@
             <td class="px-4 py-3 font-mono text-sm text-muted">
               <a class="data-table-row-link" href={entryHref(entry)}>{entry.sequence}</a>
             </td>
-            <td class="px-4 py-3 text-sm">{formatTimestamp(entry.createdAt)}</td>
+            <td class="px-4 py-2 text-sm">
+              <DataTableDateTime value={entry.createdAt} settings={userSettings} />
+            </td>
             <td class="px-4 py-3">
               <Pill tone="action">{entry.eventType || '—'}</Pill>
             </td>

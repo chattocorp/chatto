@@ -76,7 +76,8 @@ distinguish stable documentation from development documentation.
 
 ## Signing And Publication Approval
 
-When the tagged release workflow reaches **Review deployments**, stop and give
+When the tagged release workflow or the Android Play workflow reaches
+**Review deployments**, stop and give
 the user the release tag and a link to the workflow run. Leave signing and
 publication approval to the user unless they explicitly ask you to approve
 that specific release. A request such as “release the next beta” still requires
@@ -88,13 +89,28 @@ Use [the release process](../../../docs/RELEASING.md) for the expected
 artifacts and publication workflows. Check each applicable target separately:
 
 - Server archives and checksums on the GitHub release.
-- Server and frontend container images in GHCR.
+- Server and frontend container images in GHCR. Check the version tags and
+  [image release streams](../../../docs/RELEASING.md#chatto-image-release-streams).
+  Check `next` against the highest published Chatto version, including
+  prereleases. Check `latest` against the highest final release.
+  Publishing a release does not move `stable`. Do not start a promotion
+  as part of release verification.
+- After a separate [stable image promotion](../../../docs/RELEASING.md#stable-image-promotion),
+  verify that `stable`, `stable-<version>`, and `<version>` have the same digest
+  in each image repository for the selected version.
+  [Verify the managed stable stream](../../../docs/RELEASING.md#verify-the-managed-stable-stream)
+  with read-only checks. Do not move tags by hand or trigger reconciliation.
+  If you lack cluster access, report deployment as unverified.
 - Desktop packages and checksums, with successful signing verification for
   Windows and signing and notarisation for macOS.
 - The `@chatto/client` npm package.
-- The Homebrew update and stable docs build for a stable release. Verify the
-  deployed stable docs version and release links after deployment.
+- The Homebrew update and stable docs build for the highest final release.
+  Verify the deployed stable docs version and release links after deployment.
 - The independent iOS TestFlight workflow and upload result.
+- The independent Android Play internal testing workflow and upload result.
+  Its `publish` job waits for approval in the `mobile-play` environment. For
+  failures and retries, see the
+  [mobile guide](../../../apps/mobile/README.md#automated-play-internal-testing-updates).
 
 Confirm that artifacts and workflow results match the intended version and
 source commit. Check GitHub's draft and prerelease status; only the highest

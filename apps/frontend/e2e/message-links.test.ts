@@ -254,7 +254,7 @@ test.describe('Message links', () => {
       timeout: TIMEOUTS.REALTIME_EVENT
     });
 
-    // "Jump to Present" should NOT appear — the linked message is already at
+    // "Jump to present" should NOT appear — the linked message is already at
     // the end of the conversation, so we're already at the present.
     await expect(async () => {
       await expect(page.getByTestId('jump-to-present')).toHaveCount(0);
@@ -401,12 +401,12 @@ test.describe('Message links', () => {
       timeout: TIMEOUTS.REALTIME_EVENT
     });
 
-    // "Jump to Present" SHOULD appear (we jumped to an old message)
+    // "Jump to present" SHOULD appear (we jumped to an old message)
     await expect(page.getByTestId('jump-to-present')).toBeVisible({
       timeout: TIMEOUTS.UI_STANDARD
     });
 
-    // Activate "Jump to Present" to return to the latest messages. The floating
+    // Activate "Jump to present" to return to the latest messages. The floating
     // button can sit over a moving scroll layer, so avoid pointer interception
     // from timeline content while still exercising the button's click handler.
     await page.getByTestId('jump-to-present').evaluate((button: HTMLElement) => button.click());
@@ -416,7 +416,7 @@ test.describe('Message links', () => {
       timeout: TIMEOUTS.REALTIME_EVENT
     });
 
-    // "Jump to Present" button should disappear after returning to present
+    // "Jump to present" button should disappear after returning to present
     await expect(page.getByTestId('jump-to-present')).not.toBeVisible({
       timeout: TIMEOUTS.UI_STANDARD
     });

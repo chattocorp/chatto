@@ -13,8 +13,8 @@
       "confirmation": "Na 15 minut włączy to dodatkowe uprawnienia przypisane do ciebie na tym serwerze."
     },
     "notifications": {
-      "all_notifications": "Wszystkie powiadomienia",
-      "all_types": "Wszystkie typy",
+      "all_notifications": "Wszystkie",
+      "all_types": "Wszystkie",
       "filter_status": "Stan",
       "filter_type": "Typ",
       "reactions": "Reakcje",
@@ -23,7 +23,6 @@
       "next_unread_source": "Przejdź do następnego nieprzeczytanego źródła",
       "no_unread": "Brak nieprzeczytanych powiadomień",
       "title": "Powiadomienia",
-      "subtitle": "Oto nowości",
       "clear_read": "Usuń przeczytane",
       "empty_title": "Brak powiadomień",
       "empty_body": "Wszyscy jesteście zajęci!",
@@ -72,26 +71,48 @@
           "description": "opis",
           "welcome_message": "wiadomość powitalna"
         }
-      }
+      },
+      "rooms_to_join": "Pokoje, do których możesz dołączyć",
+      "show_all_rooms": "Pokaż wszystkie pokoje"
     },
     "server_nav": {
-      "back_to_server": "Powrót do serwera",
-      "server_fallback": "Serwer",
-      "administration": "Administracja serwerem"
+      "back_to_server": "Powrót do serwera"
     },
     "user_menu": {
       "edit_profile": "Edytuj profil",
       "profile": "Profil użytkownika",
       "send_message": "Otwórz rozmowę",
       "view_profile": "Zobacz profil",
-      "profile_requires_direct_message": "Aby zobaczyć ten profil, potrzebujesz bezpośredniej wiadomości.",
       "manage_bot": "Zarządzaj botem",
       "view_in_admin": "Wyświetl w administracji serwera",
       "copy_user_id": "Kopiuj identyfikator użytkownika"
     },
     "server_info": {
       "title": "Informacje o serwerze",
-      "details": "Szczegóły serwera"
+      "details": "Szczegóły serwera",
+      "features": "Funkcje",
+      "search_features": "Szukaj funkcji",
+      "client_only": "Tylko po stronie klienta",
+      "maturity": "Dojrzałość",
+      "all_maturities": "Wszystkie poziomy dojrzałości",
+      "hide_client_only": "Ukryj funkcje działające tylko po stronie klienta",
+      "since_version": "Od wersji {version}",
+      "capabilities_count": {
+        "one": "{count} podfunkcja",
+        "few": "{count} podfunkcje",
+        "many": "{count} podfunkcji",
+        "other": "{count} podfunkcji"
+      },
+      "category": "Kategoria",
+      "all_categories": "Wszystkie kategorie",
+      "categories": {
+        "accounts": "Konta",
+        "administration": "Administracja",
+        "apps": "Aplikacje",
+        "integrations": "Integracje",
+        "messaging": "Wiadomości",
+        "notifications": "Powiadomienia"
+      }
     },
     "compatibility": {
       "older_frontend": "Twoja aplikacja nie obsługuje wszystkich funkcji tego serwera",
@@ -110,6 +131,8 @@
       "upgrade": "Aby uzyskać pełną obsługę, poproś administratora serwera o aktualizację do wersji {version} lub nowszej.",
       "background_jobs_title": "Zadania w tle są niedostępne",
       "background_jobs_description": "Ten serwer nie może wyświetlać ani ponawiać zadań w tle w ustawieniach serwera.",
+      "custom_status_title": "Status osobisty",
+      "custom_status_description": "Ta aplikacja nie może wyświetlać ani zapisywać statusów osobistych na tym serwerze.",
       "shield_role_selection_title": "Wybór ról w trybie uprzywilejowanym",
       "shield_role_selection_description": "Ten serwer aktywuje wszystkie dostępne uprawnienia jednocześnie."
     },
@@ -157,10 +180,6 @@
       "required_version_value": "{version} lub nowsza",
       "check_again": "Sprawdź ponownie"
     },
-    "server_signed_out": {
-      "title": "Wylogowano Cię z tego serwera",
-      "body": "Zaloguj się, aby czytać i wysyłać wiadomości na tym serwerze."
-    },
     "threads": {
       "sort_label": "Sortuj wątki",
       "sort_activity": "Aktywność",
@@ -178,11 +197,8 @@
       "empty_title": "Brak obserwowanych wątków",
       "empty_body": "Wątki, które obserwujesz, pojawią się tutaj. Automatycznie obserwujesz wątki, w których bierzesz udział.",
       "all_caught_up": "Wszystko nadrobione",
-      "load_more": "Załaduj więcej",
       "no_unread": "W tej chwili nie ma nieprzeczytanych wątków.",
       "message_missing": "Wiadomość nie jest już dostępna",
-      "in_room": "w",
-      "in_room_capitalized": "W",
       "load_failed": "Nie udało się wczytać wątków",
       "notifications_count": {
         "one": "{count} powiadomienie",
@@ -194,9 +210,7 @@
     "profile": {
       "verified_identities": "Zweryfikowane tożsamości",
       "title": "Profil",
-      "fallback_title": "Profil",
       "not_found": "Nie znaleziono użytkownika",
-      "bot": "Bot",
       "local_time": "{time} czasu lokalnego",
       "permissions": {
         "title": "Co może robić",
@@ -251,8 +265,8 @@
     "owner_welcome": {
       "title": "Twój serwer jest gotowy",
       "intro": "Jesteś właścicielem tego serwera. Aby chronić Twoje konto, uprawnienia właściciela pozostają wyłączone podczas zwykłego użytkowania.",
-      "shield_active": "Tryb uprzywilejowany jest włączony przez następne 15 minut, więc możesz teraz skonfigurować serwer. Aby włączyć go ponownie później, użyj przycisku tarczy obok swojego imienia.",
-      "shield_inactive": "Aby skonfigurować serwer, włącz tryb uprzywilejowany przyciskiem tarczy obok swojego imienia. Pozostaje włączony przez 15 minut.",
+      "shield_active": "Tryb uprzywilejowany jest włączony przez następne 15 minut, więc możesz teraz skonfigurować serwer. Aby włączyć go ponownie później, użyj przycisku kłódki obok swojego imienia.",
+      "shield_inactive": "Aby skonfigurować serwer, włącz tryb uprzywilejowany przyciskiem kłódki obok swojego imienia. Pozostaje włączony przez 15 minut.",
       "shield_failed": "Nie udało się włączyć trybu uprzywilejowanego.",
       "next_steps": "Następne kroki",
       "continue_setup": "Kontynuuj konfigurację"

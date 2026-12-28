@@ -14,6 +14,7 @@ type collector struct {
 	replayComplete           *prometheus.Desc
 	scrapeError              *prometheus.Desc
 	users                    *prometheus.Desc
+	accounts                 *prometheus.Desc
 	presence                 *prometheus.Desc
 	rooms                    *prometheus.Desc
 	messages                 *prometheus.Desc
@@ -24,6 +25,8 @@ type collector struct {
 	s3Objects                *prometheus.Desc
 	s3Bytes                  *prometheus.Desc
 	s3Success                *prometheus.Desc
+	s3ScanSuccess            *prometheus.Desc
+	s3LastSuccess            *prometheus.Desc
 	s3Duration               *prometheus.Desc
 	s3LastRefresh            *prometheus.Desc
 }
@@ -60,8 +63,14 @@ func newCollector(server *Server) *collector {
 		),
 		users: prometheus.NewDesc(
 			"chatto_users_total",
-			"Current number of registered, non-deleted users by verified-email status.",
+			"Deprecated: use chatto_accounts. Current number of registered, non-deleted users by verified-email status.",
 			[]string{"email_status"},
+			nil,
+		),
+		accounts: prometheus.NewDesc(
+			"chatto_accounts",
+			"Current number of non-deleted accounts by kind and status. active: not deactivated and, for humans, with a verified email address or a linked external identity. deactivated: deactivated, whatever the verification. unverified: humans without either that are not deactivated. Bots are never unverified.",
+			[]string{"kind", "status"},
 			nil,
 		),
 		presence: prometheus.NewDesc(
@@ -90,19 +99,31 @@ func newCollector(server *Server) *collector {
 		),
 		s3Objects: prometheus.NewDesc(
 			"chatto_s3_bucket_objects",
-			"Cached S3 bucket object count.",
+			"S3 object count by scope. Absent when the required listings are unavailable.",
 			[]string{"scope"},
 			nil,
 		),
 		s3Bytes: prometheus.NewDesc(
 			"chatto_s3_bucket_bytes",
-			"Cached S3 bucket byte size.",
+			"S3 bytes by scope. Absent when the required listings are unavailable.",
 			[]string{"scope"},
 			nil,
 		),
 		s3Success: prometheus.NewDesc(
 			"chatto_s3_bucket_refresh_success",
-			"Whether the most recent S3 bucket-size refresh succeeded.",
+			"Whether both S3 listings succeeded in the latest refresh. Zero before the first refresh.",
+			nil,
+			nil,
+		),
+		s3ScanSuccess: prometheus.NewDesc(
+			"chatto_s3_bucket_scan_success",
+			"Whether this S3 listing succeeded in the latest refresh. Zero for failed or skipped listings and before the first refresh.",
+			[]string{"scope"},
+			nil,
+		),
+		s3LastSuccess: prometheus.NewDesc(
+			"chatto_s3_bucket_last_success_timestamp_seconds",
+			"Unix time of the last successful S3 inventory. Absent until both listings succeed in one refresh.",
 			nil,
 			nil,
 		),
@@ -127,6 +148,7 @@ func (c *collector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.replayComplete
 	ch <- c.scrapeError
 	ch <- c.users
+	ch <- c.accounts
 	ch <- c.presence
 	ch <- c.rooms
 	ch <- c.messages
@@ -137,6 +159,8 @@ func (c *collector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.s3Objects
 	ch <- c.s3Bytes
 	ch <- c.s3Success
+	ch <- c.s3ScanSuccess
+	ch <- c.s3LastSuccess
 	ch <- c.s3Duration
 	ch <- c.s3LastRefresh
 }
@@ -163,6 +187,9 @@ func (c *collector) Collect(ch chan<- prometheus.Metric) {
 	for _, emailStatus := range sortedKeys(snapshot.Users) {
 		ch <- prometheus.MustNewConstMetric(c.users, prometheus.GaugeValue, float64(snapshot.Users[emailStatus]), emailStatus)
 	}
+	for _, series := range accountSeriesList {
+		ch <- prometheus.MustNewConstMetric(c.accounts, prometheus.GaugeValue, float64(snapshot.Accounts[series]), series.Kind, series.Status)
+	}
 	for _, status := range sortedKeys(snapshot.Presence) {
 		ch <- prometheus.MustNewConstMetric(c.presence, prometheus.GaugeValue, float64(snapshot.Presence[status]), status)
 	}
@@ -181,34 +208,40 @@ func (c *collector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func (c *collector) collectS3(ch chan<- prometheus.Metric) {
-	stats := c.server.s3.snapshot()
-	if !stats.Configured {
+	if c.server.s3 == nil {
 		return
 	}
-	ch <- prometheus.MustNewConstMetric(c.snapshotInventorySuccess, prometheus.GaugeValue, boolMetric(stats.LastSuccess), "s3")
-	if stats.LastSuccess {
-		for _, value := range []struct {
-			scope          string
-			objects, bytes int64
-		}{
-			{"current", stats.SnapshotCurrentObjects, stats.SnapshotCurrentBytes},
-			{"non_current", maxInt64(0, stats.SnapshotAllObjects-stats.SnapshotCurrentObjects), maxInt64(0, stats.SnapshotAllBytes-stats.SnapshotCurrentBytes)},
-			{"all_versions", stats.SnapshotAllObjects, stats.SnapshotAllBytes},
-		} {
-			ch <- prometheus.MustNewConstMetric(c.snapshotObjects, prometheus.GaugeValue, float64(value.objects), "s3", value.scope)
-			ch <- prometheus.MustNewConstMetric(c.snapshotBytes, prometheus.GaugeValue, float64(value.bytes), "s3", value.scope)
+	stats := c.server.s3.snapshot()
+	complete := stats.complete()
+	ch <- prometheus.MustNewConstMetric(c.s3ScanSuccess, prometheus.GaugeValue, boolMetric(stats.current != nil), "current")
+	ch <- prometheus.MustNewConstMetric(c.s3ScanSuccess, prometheus.GaugeValue, boolMetric(stats.allVersions != nil), "all_versions")
+	ch <- prometheus.MustNewConstMetric(c.s3Success, prometheus.GaugeValue, boolMetric(complete))
+	ch <- prometheus.MustNewConstMetric(c.snapshotInventorySuccess, prometheus.GaugeValue, boolMetric(complete), "s3")
+	ch <- prometheus.MustNewConstMetric(c.scrapeError, prometheus.GaugeValue, inverseBoolMetric(complete), "s3")
+	if stats.lastRefreshUnixSeconds != 0 {
+		ch <- prometheus.MustNewConstMetric(c.s3Duration, prometheus.GaugeValue, stats.lastDurationSeconds)
+		ch <- prometheus.MustNewConstMetric(c.s3LastRefresh, prometheus.GaugeValue, float64(stats.lastRefreshUnixSeconds))
+	}
+	if stats.lastSuccessUnixSeconds != 0 {
+		ch <- prometheus.MustNewConstMetric(c.s3LastSuccess, prometheus.GaugeValue, float64(stats.lastSuccessUnixSeconds))
+	}
+
+	emit := func(scope string, inventory s3Inventory) {
+		ch <- prometheus.MustNewConstMetric(c.s3Objects, prometheus.GaugeValue, float64(inventory.objects), scope)
+		ch <- prometheus.MustNewConstMetric(c.s3Bytes, prometheus.GaugeValue, float64(inventory.bytes), scope)
+		// Snapshot storage metrics require a complete inventory for every scope.
+		if complete {
+			ch <- prometheus.MustNewConstMetric(c.snapshotObjects, prometheus.GaugeValue, float64(inventory.snapshotObjects), "s3", scope)
+			ch <- prometheus.MustNewConstMetric(c.snapshotBytes, prometheus.GaugeValue, float64(inventory.snapshotBytes), "s3", scope)
 		}
 	}
-	ch <- prometheus.MustNewConstMetric(c.s3Objects, prometheus.GaugeValue, float64(stats.CurrentObjects), "current")
-	ch <- prometheus.MustNewConstMetric(c.s3Bytes, prometheus.GaugeValue, float64(stats.CurrentBytes), "current")
-	ch <- prometheus.MustNewConstMetric(c.s3Objects, prometheus.GaugeValue, float64(stats.NonCurrentObjects), "non_current")
-	ch <- prometheus.MustNewConstMetric(c.s3Bytes, prometheus.GaugeValue, float64(stats.NonCurrentBytes), "non_current")
-	ch <- prometheus.MustNewConstMetric(c.s3Objects, prometheus.GaugeValue, float64(stats.AllVersionObjects), "all_versions")
-	ch <- prometheus.MustNewConstMetric(c.s3Bytes, prometheus.GaugeValue, float64(stats.AllVersionBytes), "all_versions")
-	ch <- prometheus.MustNewConstMetric(c.s3Success, prometheus.GaugeValue, boolMetric(stats.LastSuccess))
-	ch <- prometheus.MustNewConstMetric(c.s3Duration, prometheus.GaugeValue, stats.LastDurationSeconds)
-	ch <- prometheus.MustNewConstMetric(c.s3LastRefresh, prometheus.GaugeValue, float64(stats.LastRefreshUnixSeconds))
-	ch <- prometheus.MustNewConstMetric(c.scrapeError, prometheus.GaugeValue, inverseBoolMetric(stats.LastSuccess), "s3")
+	if stats.current != nil {
+		emit("current", *stats.current)
+	}
+	if complete {
+		emit("non_current", stats.allVersions.nonCurrent(*stats.current))
+		emit("all_versions", *stats.allVersions)
+	}
 }
 
 func boolMetric(v bool) float64 {

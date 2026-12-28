@@ -41,7 +41,7 @@ describe('timeline viewport', () => {
     // A recovering store keeps its anchor, so the offset stays too.
     setTimelineViewport(store, { eventId: 'E2', offset: 99 });
     state.recovery = { eventId: 'E1', hasNewer: true };
-    expect(recoveryViewport(store)).toEqual({ eventId: 'E1', offset: 17, hasNewer: true });
+    expect(recoveryViewport(store)).toEqual({ eventId: 'E1', offset: 17 });
 
     clearTimelineViewport(store);
     expect(recoveryViewport(store)).toBeNull();

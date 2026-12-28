@@ -4,7 +4,7 @@
   import PaletteSearch from './PaletteSearch.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/PaletteSearch',
+    title: 'UI/Overlays/PaletteSearch',
     component: PaletteSearch,
     tags: ['autodocs']
   });

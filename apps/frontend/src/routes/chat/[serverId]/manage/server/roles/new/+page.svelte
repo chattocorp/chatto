@@ -130,11 +130,9 @@
             saving={creating}
             submitLabel={m('admin.permissions.create_role_action')}
             savingLabel={m('admin.permissions.creating_role')}
+            hint={m('admin.permissions.create_after_hint')}
             onSubmit={createRole}
           />
-          <p class="mt-4 text-sm text-muted">
-            {m('admin.permissions.create_after_hint')}
-          </p>
         </Panel>
       {/if}
     </div>

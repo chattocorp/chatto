@@ -12,10 +12,11 @@ This component also owns link navigation, code copy actions, and footnote naviga
 targets are unique to each component, including when callers reuse rendered HTML.
 -->
 <script lang="ts">
+  import { updateCustomEmojis, type EmojiImage } from '$lib/markdownCustomEmojis';
   import { m } from '$lib/i18n/messages';
   import { trustedMarkdownHtml, parseTrustedMarkdownHtml } from '$lib/security/trustedHtml';
   import { renderArtifactFallback } from '$lib/markdown';
-  import { toast } from '$lib/ui/toast';
+  import { copyToClipboard } from '$lib/utils/copyToClipboard';
   import { handleRenderedLinkClick } from '$lib/navigation/renderedLink';
   import { attachCodeFrames } from '$lib/markdownArtifacts';
   import { attachCodeScrollFades } from '$lib/markdownCodeScroll';
@@ -25,10 +26,16 @@ targets are unique to each component, including when callers reuse rendered HTML
 
   let {
     html,
+    emojiImage,
+    publicProfile = false,
     artifactOwner,
     enhanceLink
   }: {
     html: string;
+    /** Trusted image URLs for the server that owns the Markdown. */
+    emojiImage?: EmojiImage;
+    /** Load discovery images without credentials, redirects or referrers. */
+    publicProfile?: boolean;
     /** Loaded message identity; images and layouts can survive virtualized row remounts. */
     artifactOwner?: object;
     /** Optional message-owned enhancement; its lifetime follows this rendered HTML. */
@@ -39,6 +46,12 @@ targets are unique to each component, including when callers reuse rendered HTML
   // Parent metadata updates can invalidate prop getters while their values stay
   // equal. Compare the values before creating another artifact attachment.
   const markup = $derived(html);
+  // The catalogue can arrive after parsing. Do not remount code frames or links.
+  function attachCustomEmojis(root: HTMLDivElement) {
+    if (markup.includes('data-custom-emoji=')) {
+      return updateCustomEmojis(root, emojiImage, publicProfile);
+    }
+  }
   const previewOwner = $derived(artifactOwner);
   const trusted = $derived(trustedMarkdownHtml(scopeFootnotes(markup)));
 
@@ -93,12 +106,8 @@ targets are unique to each component, including when callers reuse rendered HTML
       ?.getAttribute('data-copy-source');
     if (code === null || code === undefined) return;
 
-    try {
-      await navigator.clipboard.writeText(code);
-      if (button.isConnected) feedback.show(button, m('common.copied_to_clipboard'));
-      toast.success(m('common.copied_to_clipboard'));
-    } catch {
-      toast.error(m('room.message.actions.copy_text_failed'));
+    if ((await copyToClipboard(code)) && button.isConnected) {
+      feedback.show(button, m('common.copied_to_clipboard'));
     }
   }
 
@@ -137,6 +146,7 @@ targets are unique to each component, including when callers reuse rendered HTML
 
 <div
   class="markdown-html contents"
+  {@attach attachCustomEmojis}
   {@attach attachMarkdownActions}
   {@attach attachCodeFrames(markup, footnoteScope, showArtifactSource, previewOwner)}
   {@attach attachCodeScrollFades(markup)}

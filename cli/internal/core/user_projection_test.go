@@ -21,6 +21,64 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
+func TestUserAuthProjectionIdentityCollision(t *testing.T) {
+	hash := ExternalIdentityHash("issuer", "subject")
+	for _, remove := range []string{"unlink", "delete", "request shredding", "shred"} {
+		for _, userID := range []string{"first", "last"} {
+			t.Run(remove+"/"+userID, func(t *testing.T) {
+				p := newUserAuthProjection()
+				p.applyOIDCSubjectLinked(&evtv1.UserOIDCSubjectLinkedEvent{
+					UserId: "first", Issuer: "issuer", Subject: "subject",
+				})
+				p.applyExternalIdentityLinked(&evtv1.UserExternalIdentityLinkedEvent{
+					UserId: "last", Issuer: "issuer", Subject: "subject", SubjectHash: hash,
+				})
+
+				checkOwner := func(want string) {
+					t.Helper()
+					owner, claimed := p.ExternalIdentityOwnerID("issuer", "subject")
+					require.Equal(t, want, owner)
+					require.Equal(t, want != "", claimed)
+					authID, _, ok := p.ExternalIdentityAuthentication("issuer", "subject")
+					require.Equal(t, want, authID)
+					require.Equal(t, claimed, ok)
+					if claimed {
+						require.Equal(t, []string{want}, p.VerifiedAccountIDs())
+						require.Equal(t, 1, p.IdentityCount())
+					} else {
+						require.Empty(t, p.VerifiedAccountIDs())
+						require.Zero(t, p.IdentityCount())
+					}
+				}
+				checkOwner("last")
+				require.Len(t, p.ExternalIdentities("first"), 1)
+				require.Len(t, p.ExternalIdentities("last"), 1)
+
+				event := &evtv1.Event{Id: "remove"}
+				switch remove {
+				case "unlink":
+					event.Event = &evtv1.Event_UserExternalIdentityUnlinked{UserExternalIdentityUnlinked: &evtv1.UserExternalIdentityUnlinkedEvent{UserId: userID, SubjectHash: hash}}
+				case "delete":
+					event.Event = &evtv1.Event_UserAccountDeleted{UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: userID}}
+				case "request shredding":
+					event.Event = &evtv1.Event_UserKeyShreddingRequested{UserKeyShreddingRequested: &evtv1.UserKeyShreddingRequestedEvent{UserId: userID}}
+				case "shred":
+					event.Event = &evtv1.Event_UserKeyShredded{UserKeyShredded: &evtv1.UserKeyShreddedEvent{UserId: userID}}
+				}
+				require.NoError(t, p.Apply(event, 3))
+				require.Nil(t, p.ExternalIdentities(userID))
+				if userID == "last" {
+					checkOwner("")
+					require.Len(t, p.ExternalIdentities("first"), 1)
+				} else {
+					checkOwner("last")
+					require.Len(t, p.ExternalIdentities("last"), 1)
+				}
+			})
+		}
+	}
+}
+
 func TestUserAuthProjectionUnlinkCredentialReplay(t *testing.T) {
 	for _, preserve := range []bool{false, true} {
 		t.Run(fmt.Sprintf("preserve=%t", preserve), func(t *testing.T) {
@@ -69,11 +127,7 @@ func BenchmarkUserProjectionGetReferences(b *testing.B) {
 			login:       newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "login", encryptedLogin),
 			displayName: newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "display_name", encryptedDisplayName),
 		}
-		p.dekEvents[userID] = map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent{
-			evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII: {
-				1: {UserId: userID, Epoch: 1, Purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, ContentKeyRef: "dek.test"},
-			},
-		}
+		p.deks.store(&evtv1.UserDEKGeneratedEvent{UserId: userID, Epoch: 1, Purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, ContentKeyRef: "dek.test"})
 	}
 
 	for _, method := range []string{"hydrate-profiles", "active-ids", "admin-metadata"} {
@@ -82,7 +136,11 @@ func BenchmarkUserProjectionGetReferences(b *testing.B) {
 			for b.Loop() {
 				var count int
 				if method == "hydrate-profiles" {
-					count = len(p.GetReferences(userIDs))
+					users, err := p.GetReferencesContext(b.Context(), userIDs)
+					if err != nil {
+						b.Fatal(err)
+					}
+					count = len(users)
 				} else if method == "admin-metadata" {
 					count = len(p.ActiveDirectoryMetadata())
 				} else {
@@ -215,11 +273,7 @@ func addHydratableTestUser(t *testing.T, p *UserProjection, key []byte, userID s
 		login:       newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "login", encryptedLogin),
 		displayName: newProjectedUserPII(eventID, evtstream.EventUserAccountCreated, "display_name", encryptedDisplayName),
 	}
-	p.dekEvents[userID] = map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent{
-		evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII: {
-			1: {UserId: userID, Epoch: 1, Purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, ContentKeyRef: "dek." + userID},
-		},
-	}
+	p.deks.store(&evtv1.UserDEKGeneratedEvent{UserId: userID, Epoch: 1, Purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, ContentKeyRef: "dek." + userID})
 }
 
 func TestUserProjectionUsersContextHydratesConcurrently(t *testing.T) {
@@ -326,7 +380,8 @@ func TestUserProjection_AccountProfileAndLogin(t *testing.T) {
 	require.Equal(t, "Alice A.", got.GetDisplayName())
 	require.True(t, got.GetCreatedAt().AsTime().Equal(createdAt))
 
-	byLogin, ok := p.GetByLogin("alice")
+	byLogin, ok, err := p.GetByLoginContext(t.Context(), "alice")
+	require.NoError(t, err)
 	require.True(t, ok)
 	require.Equal(t, "U1", byLogin.GetId())
 	require.Equal(t, 1, p.Count())
@@ -438,13 +493,14 @@ func TestUserProjection_ReadErrorsDoNotBecomeAbsenceOrTombstones(t *testing.T) {
 			EncryptedEmail: encryptedEmail,
 		}},
 	}, 3))
-	require.NoError(t, p.Apply(&evtv1.Event{
+	auth := newUserAuthProjection()
+	require.NoError(t, auth.Apply(&evtv1.Event{
 		Id: "E3",
 		Event: &evtv1.Event_UserExternalIdentityLinked{UserExternalIdentityLinked: &evtv1.UserExternalIdentityLinkedEvent{
 			UserId:      "U1",
 			Issuer:      "https://issuer.example",
 			Subject:     "subject-1",
-			SubjectHash: externalIdentityHash("https://issuer.example", "subject-1"),
+			SubjectHash: ExternalIdentityHash("https://issuer.example", "subject-1"),
 		}},
 	}, 4))
 
@@ -452,8 +508,11 @@ func TestUserProjection_ReadErrorsDoNotBecomeAbsenceOrTombstones(t *testing.T) {
 	// The process cache still has the key. Drop it, as its lifetime does.
 	p.dekResolver.ForgetUser("U1")
 	changed := loginChanged(t, contentKey, "E4", "U1", "Alice2")
-	err = p.Apply(userEvent("E4", time.Now(), changed), 5)
+	event := userEvent("E4", time.Now(), changed)
+	_, err = p.Prepare(event, 5)
 	require.ErrorContains(t, err, "KMS unavailable")
+	require.ErrorContains(t, p.Apply(event, 5), "KMS unavailable", "failed preparation must allow a retry")
+	require.NoError(t, p.Apply(event, 5), "standalone Apply must ignore the duplicate")
 	require.True(t, p.LoginExists("Alice"), "failed projection apply must preserve the prior lookup")
 	require.False(t, p.LoginExists("Alice2"))
 	user, ok, err := p.GetContext(context.Background(), "U1")
@@ -467,7 +526,7 @@ func TestUserProjection_ReadErrorsDoNotBecomeAbsenceOrTombstones(t *testing.T) {
 	ownerID, claimed := p.EmailOwnerID("alice@example.com")
 	require.True(t, claimed, "uniqueness lookup must not depend on KMS availability")
 	require.Equal(t, "U1", ownerID)
-	ownerID, claimed = p.ExternalIdentityOwnerID("https://issuer.example", "subject-1")
+	ownerID, claimed = auth.ExternalIdentityOwnerID("https://issuer.example", "subject-1")
 	require.True(t, claimed, "identity uniqueness lookup must not depend on KMS availability")
 	require.Equal(t, "U1", ownerID)
 }
@@ -557,6 +616,8 @@ func TestUserProjection_CustomStatusSetClearAndExpiry(t *testing.T) {
 
 func TestUserProjection_VerifiedEmailAvatarOIDCAndDelete(t *testing.T) {
 	p, contentKey := newEncryptedUserProjection(t, "U1")
+	auth := newUserAuthProjection()
+	model := newTestUserModel(t, nil, p, nil, auth, nil, nil, nil)
 	createdAt := time.Date(2026, 5, 26, 10, 0, 0, 0, time.UTC)
 	verifiedAt := createdAt.Add(time.Hour)
 
@@ -578,7 +639,7 @@ func TestUserProjection_VerifiedEmailAvatarOIDCAndDelete(t *testing.T) {
 			Avatar: &evtv1.DeprecatedAsset{Asset: &evtv1.DeprecatedAsset_S3{S3: &evtv1.S3Asset{Key: "avatars/U1"}}},
 		}},
 	}, 4))
-	require.NoError(t, p.Apply(&evtv1.Event{
+	require.NoError(t, auth.Apply(&evtv1.Event{
 		Id: "E5",
 		Event: &evtv1.Event_UserOidcSubjectLinked{UserOidcSubjectLinked: &evtv1.UserOIDCSubjectLinkedEvent{
 			UserId:  "U1",
@@ -587,17 +648,20 @@ func TestUserProjection_VerifiedEmailAvatarOIDCAndDelete(t *testing.T) {
 		}},
 	}, 5))
 
-	emails := p.VerifiedEmails("U1")
+	emails, err := p.VerifiedEmailsContext(t.Context(), "U1")
+	require.NoError(t, err)
 	require.Len(t, emails, 1)
 	require.Equal(t, "Alice@Example.com", emails[0].Email)
 	require.True(t, emails[0].VerifiedAt.Equal(verifiedAt))
-	byEmail, ok := p.GetByEmail("alice@example.com")
+	byEmail, ok, err := p.GetByEmailContext(t.Context(), "alice@example.com")
+	require.NoError(t, err)
 	require.True(t, ok)
 	require.Equal(t, "U1", byEmail.GetId())
-	byOIDC, ok := p.GetByOIDCSubject("https://issuer.example", "subject-1")
+	byOIDC, ok, err := model.userByExternalIdentity(t.Context(), "https://issuer.example", "subject-1")
+	require.NoError(t, err)
 	require.True(t, ok)
 	require.Equal(t, "U1", byOIDC.GetId())
-	require.NoError(t, p.Apply(&evtv1.Event{
+	require.NoError(t, auth.Apply(&evtv1.Event{
 		Id: "E5b",
 		Event: &evtv1.Event_UserExternalIdentityLinked{UserExternalIdentityLinked: &evtv1.UserExternalIdentityLinkedEvent{
 			UserId:       "U1",
@@ -607,19 +671,21 @@ func TestUserProjection_VerifiedEmailAvatarOIDCAndDelete(t *testing.T) {
 			ProviderType: "github",
 		}},
 	}, 5))
-	byExternal, ok := p.GetByExternalIdentity("github-main", "12345")
+	byExternal, ok, err := model.userByExternalIdentity(t.Context(), "github-main", "12345")
+	require.NoError(t, err)
 	require.True(t, ok)
 	require.Equal(t, "U1", byExternal.GetId())
-	require.NoError(t, p.Apply(&evtv1.Event{
+	require.NoError(t, auth.Apply(&evtv1.Event{
 		Id: "E5c",
 		Event: &evtv1.Event_UserExternalIdentityUnlinked{UserExternalIdentityUnlinked: &evtv1.UserExternalIdentityUnlinkedEvent{
 			UserId:      "U1",
-			SubjectHash: externalIdentityHash("github-main", "12345"),
+			SubjectHash: ExternalIdentityHash("github-main", "12345"),
 		}},
 	}, 5))
-	_, ok = p.GetByExternalIdentity("github-main", "12345")
+	_, ok, err = model.userByExternalIdentity(t.Context(), "github-main", "12345")
+	require.NoError(t, err)
 	require.False(t, ok)
-	require.Len(t, p.ExternalIdentities("U1"), 1)
+	require.Len(t, auth.ExternalIdentities("U1"), 1)
 	avatar, ok := p.Avatar("U1")
 	require.True(t, ok)
 	require.Equal(t, "avatars/U1", avatar.GetS3().GetKey())
@@ -631,17 +697,21 @@ func TestUserProjection_VerifiedEmailAvatarOIDCAndDelete(t *testing.T) {
 	_, ok = p.Avatar("U1")
 	require.False(t, ok)
 
-	require.NoError(t, p.Apply(&evtv1.Event{
+	deleted := &evtv1.Event{
 		Id:    "E7",
 		Event: &evtv1.Event_UserAccountDeleted{UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: "U1"}},
-	}, 7))
+	}
+	require.NoError(t, p.Apply(deleted, 7))
+	require.NoError(t, auth.Apply(deleted, 7))
 	_, ok = p.Get("U1")
 	require.False(t, ok)
 	require.False(t, p.LoginExists("alice"))
 	require.False(t, p.EmailClaimed("Alice@Example.com"))
-	_, ok = p.GetByOIDCSubject("https://issuer.example", "subject-1")
+	_, ok, err = model.userByExternalIdentity(t.Context(), "https://issuer.example", "subject-1")
+	require.NoError(t, err)
 	require.False(t, ok)
-	_, ok = p.GetByExternalIdentity("github-main", "12345")
+	_, ok, err = model.userByExternalIdentity(t.Context(), "github-main", "12345")
+	require.NoError(t, err)
 	require.False(t, ok)
 }
 
@@ -685,4 +755,65 @@ func TestUserProjection_PublicAvatarIndexTracksLifecycle(t *testing.T) {
 		UserId: "U1",
 	}}}, 7))
 	require.False(t, p.IsPublicAvatarAsset("legacy-avatar-key"))
+}
+
+func TestUserProjectionBotOwnerFollowsCurrentProfile(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		isBot bool
+		owner string
+		shred bool
+	}{
+		{"replace owner then delete", true, "U2", false},
+		{"replace owner then shred", true, "U2", true},
+		{"clear owner", true, "", false},
+		{"replace bot with human", false, "U2", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p, key := newEncryptedUserProjection(t, "bot")
+			create := func(seq uint64, isBot bool, owner string) {
+				t.Helper()
+				id := fmt.Sprintf("E%d", seq)
+				created := accountCreated(t, key, id, "bot", "helper", "Helper")
+				created.GetUserAccountCreated().IsBot = isBot
+				created.GetUserAccountCreated().BotOwnerUserId = owner
+				require.NoError(t, p.Apply(userEvent(id, time.Now(), created), seq))
+			}
+			create(2, true, "U1")
+			require.Equal(t, []string{"bot"}, p.BotIDsOwnedBy("U1"))
+			create(3, tc.isBot, tc.owner)
+			require.Empty(t, p.BotIDsOwnedBy("U1"))
+			if !tc.isBot || tc.owner == "" {
+				require.Empty(t, p.BotIDsOwnedBy("U2"))
+				return
+			}
+			require.Equal(t, []string{"bot"}, p.BotIDsOwnedBy("U2"))
+
+			require.NoError(t, p.Apply(&evtv1.Event{Id: "E4", Event: &evtv1.Event_BotOwnerReassigned{
+				BotOwnerReassigned: &evtv1.BotOwnerReassignedEvent{UserId: "bot", OwnerUserId: "U3"},
+			}}, 4))
+			require.Empty(t, p.BotIDsOwnedBy("U2"))
+			require.Equal(t, []string{"bot"}, p.BotIDsOwnedBy("U3"))
+
+			event := &evtv1.Event{Id: "E5", Event: &evtv1.Event_UserAccountDeleted{UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: "bot"}}}
+			if tc.shred {
+				event.Event = &evtv1.Event_UserKeyShredded{UserKeyShredded: &evtv1.UserKeyShreddedEvent{UserId: "bot"}}
+			}
+			require.NoError(t, p.Apply(event, 5))
+			require.Empty(t, p.BotIDsOwnedBy("U3"))
+			// The read also filters inactive accounts. Check that the row is gone.
+			require.Zero(t, p.botOwners.Len())
+		})
+	}
+}
+
+func (p *UserProjection) Get(userID string) (*readmodel.User, bool) {
+	user, ok, _ := p.GetContext(context.Background(), userID)
+	return user, ok
+}
+
+func (p *UserAuthProjection) IdentityCount() int {
+	p.RLock()
+	defer p.RUnlock()
+	return p.identityClaims.Len()
 }

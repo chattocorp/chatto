@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { removeMemberPrompt } from '$lib/render/roomWording';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { accountManagementHref } from '$lib/navigation/accountManagementHref';
   import {
@@ -40,6 +41,8 @@
   let {
     roomId,
     roomName,
+    memberNames = false,
+    isConversation = false,
     isUniversal,
     isPrivate = false,
     archived,
@@ -48,6 +51,8 @@
   }: {
     roomId: string;
     roomName: string;
+    memberNames?: boolean;
+    isConversation?: boolean;
     isUniversal: boolean;
     isPrivate?: boolean;
     archived: boolean;
@@ -282,7 +287,9 @@
       if (!isCurrentTarget(target)) return;
       clearSelectedUser();
       toast.success({
-        text: m('admin.rooms_admin.member_added', { name: accountNameToken(0) }),
+        text: m(isConversation ? 'room.conversation.added' : 'admin.rooms_admin.member_added', {
+          name: accountNameToken(0)
+        }),
         accounts: [
           { name: user.displayName, identity: { isBot: user.isBot, deleted: user.deleted } }
         ]
@@ -308,7 +315,9 @@
       if (!isCurrentTarget(target)) return;
       removeCandidate = null;
       toast.success({
-        text: m('admin.rooms_admin.member_removed', { name: accountNameToken(0) }),
+        text: m(isConversation ? 'room.conversation.removed' : 'admin.rooms_admin.member_removed', {
+          name: accountNameToken(0)
+        }),
         accounts: [
           { name: user.displayName, identity: { isBot: user.isBot, deleted: user.deleted } }
         ]
@@ -333,19 +342,25 @@
   title={m('chat.management_nav.members')}
   icon="iconify icon-[uil--users-alt]"
   count={totalCount}
-  noPadding
+  layout="flush"
 >
   {#if isUniversal}
-    <div class="border-b border-border p-5">
+    <div class="border-b border-border panel-section">
       <Hint>{m('admin.rooms_admin.universal_members_description')}</Hint>
     </div>
   {:else if archived}
-    <div class="border-b border-border p-5">
-      <Hint>{m('admin.rooms_admin.archived_members_description')}</Hint>
+    <div class="border-b border-border panel-section">
+      <Hint
+        >{m(
+          isConversation
+            ? 'room.conversation.archived_members'
+            : 'admin.rooms_admin.archived_members_description'
+        )}</Hint
+      >
     </div>
   {:else if canManageMembers}
     <form
-      class="flex flex-col items-end gap-3 border-b border-border p-5 sm:flex-row"
+      class="flex flex-col items-end gap-3 border-b border-border panel-section sm:flex-row"
       onsubmit={addSelectedMember}
     >
       <div class="w-full sm:max-w-md">
@@ -404,10 +419,17 @@
   {/if}
 
   {#if loadError}
-    <div class="border-b border-border p-5">
+    <div class="border-b border-border panel-section">
       <Hint tone="danger">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <span>{m('admin.rooms_admin.load_members_failed', { error: loadError })}</span>
+          <span
+            >{m(
+              isConversation
+                ? 'room.conversation.load_members'
+                : 'admin.rooms_admin.load_members_failed',
+              { error: loadError }
+            )}</span
+          >
           <Button variant="secondary" size="sm" onclick={() => void membersQuery.refetch()}>
             {m('common.retry')}
           </Button>
@@ -420,6 +442,7 @@
     <LoadingDots class="m-5 h-32" label={m('admin.members.loading')} />
   {:else}
     <DataTable
+      label={m('chat.management_nav.members')}
       items={members}
       {columns}
       emptyMessage={m('admin.members.empty')}
@@ -431,7 +454,7 @@
     >
       {#snippet header()}
         <th class="table-header-cell">{m('admin.common.user')}</th>
-        <th class="table-header-cell">{m('admin.users.login')}</th>
+        <th class="table-header-cell">{m('common.username')}</th>
         {#if canEditMembership}
           <th class="table-header-cell text-end">
             <span class="sr-only">{m('admin.rooms_admin.remove_member')}</span>
@@ -462,14 +485,16 @@
         </td>
         <td class="px-4 py-3 text-muted">@{member.login}</td>
         {#if canEditMembership}
-          <td class="px-4 py-3 text-end">
+          <td class="w-0 px-4 py-2 text-end">
             <Button
-              variant="danger-secondary"
-              size="sm"
+              size="icon"
+              label={m('admin.rooms_admin.remove_member')}
+              title={m('admin.rooms_admin.remove_member')}
+              variant="danger-ghost"
               disabled={!!addingUserId || !!removingUserId}
               onclick={() => (removeCandidate = member)}
             >
-              {m('admin.rooms_admin.remove_member')}
+              <span aria-hidden="true" class="iconify icon-[uil--user-minus]"></span>
             </Button>
           </td>
         {/if}
@@ -488,10 +513,7 @@
     onclose={() => (removeCandidate = null)}
   >
     <AccountNameTokens
-      text={m('admin.rooms_admin.remove_member_prompt', {
-        name: accountNameToken(0),
-        room: `#${roomName}`
-      })}
+      text={removeMemberPrompt(accountNameToken(0), roomName, isConversation, memberNames)}
       accounts={[{ name: removeCandidate.displayName, identity: removeCandidate }]}
     />
   </ConfirmDialog>

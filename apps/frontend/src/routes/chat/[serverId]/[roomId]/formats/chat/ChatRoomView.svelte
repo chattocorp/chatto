@@ -58,7 +58,7 @@
     /** Room header that the shell renders above the timeline. */
     header: Snippet;
     onOpenThread: (threadRootEventId: string, options?: ThreadOpenOptions) => void;
-    onCloseThread: () => void;
+    onCloseThread: () => void | Promise<void>;
     onOpenCall: ComponentProps<typeof ConversationPane>['onOpenCall'];
     onOpenProfile: (userId: string) => void;
   } = $props();

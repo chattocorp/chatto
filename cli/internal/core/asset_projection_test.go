@@ -3,8 +3,12 @@ package core
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
+
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 )
 
 func TestAssetProjectionReadsCanonicalAndLegacyLifecycleEvents(t *testing.T) {
@@ -153,6 +157,49 @@ func TestAssetProjectionUsesFirstDurableAssetAttachment(t *testing.T) {
 	if !ok || owner.roomID != "R1" || owner.messageEventID != "M1" || owner.authorID != "U1" {
 		t.Fatalf("asset attachment = %+v, %v; want first attachment", owner, ok)
 	}
+}
+
+func TestAssetProjectionRestoresFirstOwnerAfterDeletion(t *testing.T) {
+	p := NewAssetProjection()
+	applyAll(t, p, []*evtv1.Event{
+		{Id: "attach", Event: &evtv1.Event_AssetAttached{AssetAttached: &evtv1.AssetAttachedEvent{
+			AssetId: "A2", RoomId: "R1", MessageEventId: "M1", UserId: "U1",
+		}}},
+		{Id: "delete", Event: &evtv1.Event_AssetDeleted{AssetDeleted: &evtv1.AssetDeletedEvent{AssetId: "A2"}}},
+		bodyEventWithAssets("body", "M2", "R2", "U2", "", []string{"A1", "A2"}, 3),
+	})
+	p.CompleteStartupReplay()
+	data, err := p.Snapshot()
+	require.NoError(t, err)
+	restored := NewAssetProjection()
+	require.NoError(t, restored.Restore(data))
+	for _, projection := range []*AssetProjection{p, restored} {
+		require.True(t, projection.AssetDeleted("A2")) // No room was declared.
+		require.Equal(t, []MessageAssetRef{{AssetID: "A2", RoomID: "R1", MessageEventID: "M1"}}, projection.MessageAssetsByAuthor("U1"))
+		require.Equal(t, []MessageAssetRef{{AssetID: "A1", RoomID: "R2", MessageEventID: "M2"}}, projection.MessageAssetsByAuthor("U2"))
+		require.NoError(t, projection.Apply(testCoreAssetCreatedEvent("R3", "A2", "image/png"), 4))
+		require.False(t, projection.AssetDeleted("A2"))
+		require.NoError(t, projection.Apply(bodyEventWithAssets("alias", "M3", "R3", "U3", "", []string{"A2"}, 5), 5))
+		require.Nil(t, projection.MessageAssetsByAuthor("U3"))
+		owner, ok := projection.assetMessageAttachment("A2")
+		require.True(t, ok)
+		require.Equal(t, assetMessageRef{roomID: "R1", messageEventID: "M1", authorID: "U1"}, owner)
+	}
+}
+
+func TestAssetProjectionRejectsDuplicateOwnerWithoutReplacingIndex(t *testing.T) {
+	p := NewAssetProjection()
+	applyAll(t, p, []*evtv1.Event{bodyEventWithAssets("body", "M", "R", "U", "", []string{"A"}, 1)})
+	data, err := proto.Marshal(&projectionv1.AssetProjectionSnapshot{
+		MessageOwners: []*projectionv1.AssetMessageOwnerSnapshot{
+			{AssetId: "B", RoomId: "R", MessageEventId: "M1", AuthorId: "U1"},
+			{AssetId: "B", RoomId: "R", MessageEventId: "M2", AuthorId: "U2"},
+		},
+	})
+	require.NoError(t, err)
+	require.ErrorContains(t, p.Restore(data), "repeats message owner")
+	require.Nil(t, p.MessageAssetsByAuthor("U1"))
+	require.Equal(t, []MessageAssetRef{{AssetID: "A", RoomID: "R", MessageEventID: "M"}}, p.MessageAssetsByAuthor("U"))
 }
 
 func TestAssetProjectionLegacyOwnershipRejectsDifferentUploader(t *testing.T) {

@@ -13,8 +13,8 @@
       "confirmation": "For 15 minutes, this enables the additional permissions assigned to you on this server."
     },
     "notifications": {
-      "all_notifications": "All notifications",
-      "all_types": "All types",
+      "all_notifications": "All",
+      "all_types": "All",
       "filter_status": "Status",
       "filter_type": "Type",
       "reactions": "Reactions",
@@ -23,7 +23,6 @@
       "next_unread_source": "Go to next unread source",
       "no_unread": "No unread notifications",
       "title": "Notifications",
-      "subtitle": "Here's what's new",
       "clear_read": "Dismiss read",
       "empty_title": "No notifications",
       "empty_body": "You're all caught up!",
@@ -70,26 +69,46 @@
           "description": "description",
           "welcome_message": "welcome message"
         }
-      }
+      },
+      "rooms_to_join": "Rooms to join",
+      "show_all_rooms": "Show all rooms"
     },
     "server_nav": {
-      "back_to_server": "Back to Server",
-      "server_fallback": "Server",
-      "administration": "Server administration"
+      "back_to_server": "Back to server"
     },
     "user_menu": {
       "edit_profile": "Edit profile",
       "profile": "User profile",
       "send_message": "Open conversation",
       "view_profile": "View profile",
-      "profile_requires_direct_message": "A direct message is required to view this profile.",
       "manage_bot": "Manage bot",
       "view_in_admin": "View in Server Admin",
       "copy_user_id": "Copy user ID"
     },
     "server_info": {
       "title": "Server information",
-      "details": "Server details"
+      "details": "Server details",
+      "features": "Features",
+      "search_features": "Search features",
+      "client_only": "Client only",
+      "maturity": "Maturity",
+      "all_maturities": "All maturity levels",
+      "hide_client_only": "Hide client-only features",
+      "since_version": "Since version {version}",
+      "capabilities_count": {
+        "one": "{count} capability",
+        "other": "{count} capabilities"
+      },
+      "category": "Category",
+      "all_categories": "All categories",
+      "categories": {
+        "accounts": "Accounts",
+        "administration": "Administration",
+        "apps": "Apps",
+        "integrations": "Integrations",
+        "messaging": "Messaging",
+        "notifications": "Notifications"
+      }
     },
     "compatibility": {
       "older_frontend": "Your app does not support all features on this server",
@@ -108,13 +127,15 @@
       "upgrade": "For full support, ask the server administrator to upgrade to {version} or newer.",
       "background_jobs_title": "Background jobs are unavailable",
       "background_jobs_description": "This server cannot show or retry background jobs in server settings.",
-      "shield_role_selection_title": "Shield Mode role selection",
+      "custom_status_title": "Personal status",
+      "custom_status_description": "This app cannot display or save personal statuses on this server.",
+      "shield_role_selection_title": "Privileged mode role selection",
       "shield_role_selection_description": "This server activates all eligible privileges together."
     },
     "server_gutter": {
       "move_up": "Move up",
       "move_down": "Move down",
-      "add_server": "Add Server",
+      "add_server": "Add server",
       "log_in": "Log in to server",
       "sign_out": "Sign out of server",
       "version": "Version {version}",
@@ -149,11 +170,7 @@
       "server_version": "Server version",
       "required_version": "Required version",
       "required_version_value": "{version} or newer",
-      "check_again": "Check Again"
-    },
-    "server_signed_out": {
-      "title": "You are signed out of this server",
-      "body": "Log in to read and send messages on this server."
+      "check_again": "Check again"
     },
     "threads": {
       "sort_label": "Sort threads",
@@ -172,11 +189,8 @@
       "empty_title": "No followed threads",
       "empty_body": "Threads you follow will appear here. You automatically follow threads you participate in.",
       "all_caught_up": "All caught up",
-      "load_more": "Load more",
       "no_unread": "No unread threads right now.",
       "message_missing": "Message no longer available",
-      "in_room": "in",
-      "in_room_capitalized": "In",
       "load_failed": "Failed to load threads",
       "notifications_count": {
         "one": "{count} notification",
@@ -186,9 +200,7 @@
     "profile": {
       "verified_identities": "Verified identities",
       "title": "Profile",
-      "fallback_title": "Profile",
       "not_found": "User not found",
-      "bot": "Bot",
       "local_time": "{time} local time",
       "permissions": {
         "title": "What it can do",
@@ -233,9 +245,9 @@
       "roles": "Roles",
       "permissions": "Permissions",
       "security": "Security",
-      "event_log": "Event Log",
+      "event_log": "Event log",
       "system": "System",
-      "back_to_server": "Return to Server",
+      "back_to_server": "Return to server",
       "invites": "Invites",
       "registration": "Registration",
       "jobs": "Jobs"
@@ -243,9 +255,9 @@
     "owner_welcome": {
       "title": "Your server is ready",
       "intro": "You are the owner of this server. To protect your account, your owner permissions stay off during ordinary use.",
-      "shield_active": "Shield Mode is on for the next 15 minutes, so you can set up your server now. To turn it on again later, use the shield button beside your name.",
-      "shield_inactive": "To set up your server, activate Shield Mode with the shield button beside your name. It stays on for 15 minutes.",
-      "shield_failed": "Shield Mode could not be activated.",
+      "shield_active": "Privileged mode is on for the next 15 minutes, so you can set up your server now. To turn it on again later, use the padlock button beside your name.",
+      "shield_inactive": "To set up your server, activate privileged mode with the padlock button beside your name. It stays on for 15 minutes.",
+      "shield_failed": "Privileged mode could not be activated.",
       "next_steps": "Next steps",
       "continue_setup": "Continue setup"
     }

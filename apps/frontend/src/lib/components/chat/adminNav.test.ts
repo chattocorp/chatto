@@ -30,10 +30,10 @@ describe('getAdminNavItems', () => {
       permissions: permissions({ canManageServer: true, canManageInvites: true })
     });
     expect(items.find((item) => item.label === 'Registration')?.description).toBe(
-      'Control how new accounts join this server.'
+      'Control how new accounts join this server'
     );
     expect(items.find((item) => item.label === 'Invites')?.description).toBe(
-      'Create and manage invitation codes.'
+      'Create and manage invitation codes'
     );
   });
 

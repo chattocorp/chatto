@@ -12,6 +12,7 @@ and cannot be combined with semantic actions.
   import { NARROW_TOUCH_QUERY } from '$lib/utils/inputMediaQueries';
   import { m } from '$lib/i18n/messages';
   import ModalSurface from './ModalSurface.svelte';
+  import IconButton from './IconButton.svelte';
   /** Task actions and specialized viewer footers are mutually exclusive. */
   type ActionContent =
     | {
@@ -220,22 +221,18 @@ and cannot be combined with semantic actions.
           {#if title}
             <h2
               id={titleId}
-              class={[
-                'min-w-0 text-xl font-semibold text-balance wrap-anywhere text-text-top',
-                mediaViewer && 'line-clamp-2'
-              ]}
+              class={['min-w-0 title-section wrap-anywhere', mediaViewer && 'line-clamp-2']}
             >
               {#if titleContent}{@render titleContent()}{:else}<bdi>{title}</bdi>{/if}
             </h2>
           {:else}<span></span>{/if}
-          <button
-            type="button"
+          <IconButton
+            icon="icon-[uil--times]"
+            iconSize="xl"
             onclick={close}
-            class="-m-2 icon-action shrink-0"
-            aria-label={m('ui.close')}
-          >
-            <span aria-hidden="true" class="iconify icon-[uil--times] text-xl"></span>
-          </button>
+            class="-m-2 shrink-0"
+            label={m('ui.close')}
+          />
         </header>
         <div
           class={[

@@ -1,14 +1,14 @@
 <!--
 @component
 
-Visibility of a room. The checkbox edits a local draft until the form submits.
+Visibility of a room. Each checkbox edits a local draft until the form submits.
 -->
 <script lang="ts">
-  import { DraftField } from '$lib/components/settings/DraftField.svelte';
+  import { useServerScope } from '$lib/state/server/scope.svelte';
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
   import { Hint, Panel } from '$lib/ui';
   import { Checkbox } from '$lib/ui/form';
-  import RoomSettingsForm from './RoomSettingsForm.svelte';
+  import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
   import { m } from '$lib/i18n/messages';
   import type { RoomSettingsPatch } from './roomSettings';
 
@@ -21,9 +21,19 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
     onSave: (patch: RoomSettingsPatch) => Promise<boolean>;
   } = $props();
 
-  const universal = new DraftField(() => room.isUniversal);
-  let form = $state<RoomSettingsForm>();
-  const changed = $derived(universal.value !== universal.original);
+  const { store } = useServerScope();
+  const editable = $derived(store.permissions.loaded && store.permissions.canManageServer);
+  const original = $derived(room.isUniversal);
+  const originalDefault = $derived(room.defaultRoom);
+  // Drop the draft on permission loss and keep showing the saved value.
+  let draft = $derived(editable ? original : undefined);
+  const universal = $derived(draft ?? original);
+  let defaultDraft = $derived(editable ? originalDefault : undefined);
+  const defaultRoom = $derived(defaultDraft ?? originalDefault);
+  let form = $state<SettingsForm>();
+  const changed = $derived(
+    editable && (universal !== original || (!universal && defaultRoom !== originalDefault))
+  );
 
   /** Lets the page guard navigation without copying the section's draft state. */
   export function hasChanges(): boolean {
@@ -31,35 +41,61 @@ Visibility of a room. The checkbox edits a local draft until the form submits.
   }
 
   function discard(): void {
-    universal.value = room.isUniversal;
+    draft = original;
+    defaultDraft = originalDefault;
   }
 </script>
 
 <Panel
   title={m('admin.rooms_admin.settings.visibility_title')}
-  subtitle={m('admin.rooms_admin.settings.visibility_subtitle')}
+  subtitle={room.isConversation ? undefined : m('admin.rooms_admin.settings.visibility_subtitle')}
   icon="iconify icon-[uil--eye]"
 >
   {#if room.isPrivate}
-    <p class="font-medium">{m('room.create.private_label')}</p>
-    <Hint>{m('room.create.private_permanence')} {m('room.create.private_description')}</Hint>
+    <p class="font-medium">
+      {m(room.isConversation ? 'common.group_conversation' : 'room.create.private_label')}
+    </p>
+    <Hint
+      >{m(room.isConversation ? 'room.conversation.permanence' : 'room.create.private_permanence')}
+      {room.isConversation
+        ? m('admin.rooms_admin.settings.conversation_access')
+        : m('room.create.private_description')}</Hint
+    >
   {:else}
-    <RoomSettingsForm
+    <SettingsForm
       bind:this={form}
       {changed}
-      onSave={() => onSave({ universal: universal.value })}
+      disabled={!editable}
+      onSave={() =>
+        onSave({
+          ...(universal !== original && { universal }),
+          ...(!universal && defaultRoom !== originalDefault && { defaultRoom })
+        })}
       onDiscard={discard}
     >
       {#snippet children(saving: boolean)}
         <Checkbox
           id="room-settings-universal"
-          bind:checked={universal.value}
-          disabled={saving}
+          bind:checked={() => universal, (value) => (draft = value)}
+          disabled={saving || !editable}
           label={m('admin.rooms_admin.universal_room')}
-          description={m('admin.rooms_admin.settings.universal_description')}
+          description={editable
+            ? m('admin.rooms_admin.settings.universal_description')
+            : m('admin.rooms_admin.settings.universal_server_permission')}
         />
+        {#if defaultRoom !== undefined && !universal}
+          <Checkbox
+            id="room-settings-default"
+            bind:checked={() => defaultRoom ?? false, (value) => (defaultDraft = value)}
+            disabled={saving || !editable}
+            label={m('admin.rooms_admin.settings.default_room')}
+            description={editable
+              ? m('admin.rooms_admin.settings.default_description')
+              : m('admin.rooms_admin.settings.universal_server_permission')}
+          />
+        {/if}
         <Hint>{m('admin.rooms_admin.settings.visibility_help')}</Hint>
       {/snippet}
-    </RoomSettingsForm>
+    </SettingsForm>
   {/if}
 </Panel>

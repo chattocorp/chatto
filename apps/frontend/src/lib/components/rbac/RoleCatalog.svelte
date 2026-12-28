@@ -1,13 +1,12 @@
 <!-- @component Searchable role catalog shared by managers and viewers of role rosters. -->
 <script lang="ts">
-  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { createRoleAPI } from '@chatto/client/api/roles';
   import { serverIdToSegment } from '$lib/navigation';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { adminQueryKeys } from '$lib/query/admin';
   import { createQuery } from '$lib/query/client';
-  import { DataTable, Hint, LoadingDots, Panel, Pill, ToggleChip } from '$lib/ui';
+  import { DataTable, Hint, IconButton, LoadingDots, Panel, Pill } from '$lib/ui';
   import { Button, TextInput } from '$lib/ui/form';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { m } from '$lib/i18n/messages';
@@ -37,19 +36,18 @@
   });
 </script>
 
-<div class="flex flex-col gap-4">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <div class="w-full sm:max-w-xs">
-      <TextInput
-        label={m('admin.permissions.search_roles')}
-        placeholder={m('admin.permissions.search_roles')}
-        labelHidden
-        leadingIcon="iconify icon-[uil--search]"
-        bind:value={search}
-      />
-    </div>
+<div class="flex flex-col gap-6">
+  <div class="list-toolbar">
+    <TextInput
+      label={m('admin.permissions.search_roles')}
+      placeholder={m('admin.permissions.search_roles')}
+      labelHidden
+      leadingIcon="iconify icon-[uil--search]"
+      bind:value={search}
+    />
     {#if rolesQuery.data?.viewerCanManageRoles}
-      <Button href={resolve('/chat/[serverId]/manage/server/roles/new', { serverId })}>
+      <Button size="sm" href={resolve('/chat/[serverId]/manage/server/roles/new', { serverId })}>
+        <span class="iconify icon-[uil--plus]" aria-hidden="true"></span>
         {m('admin.permissions.create_role_action')}
       </Button>
     {/if}
@@ -58,18 +56,23 @@
   <Panel
     title={m('admin.common.roles')}
     count={rolesQuery.isPending ? undefined : roles.length}
-    noPadding
+    layout="flush"
   >
     {#if rolesQuery.isPending}
       <LoadingDots class="m-5 h-32" label={m('admin.permissions.loading_role')} />
     {:else if rolesQuery.isError}
-      <div class="flex flex-col items-start gap-3 p-5">
+      <div class="flex flex-col items-start gap-3 panel-section">
         <Hint tone="danger">{errorMessage(rolesQuery.error)}</Hint>
         <Button variant="secondary" onclick={() => rolesQuery.refetch()}>{m('common.retry')}</Button
         >
       </div>
     {:else}
-      <DataTable items={roles} columns={6} getKey={(role) => role.name}>
+      <DataTable
+        label={m('admin.common.roles')}
+        items={roles}
+        columns={6}
+        getKey={(role) => role.name}
+      >
         {#snippet header()}
           <th class="table-header-cell">{m('admin.permissions.role_tab')}</th>
           <th class="table-header-cell">{m('rbac.role_form.description')}</th>
@@ -94,7 +97,7 @@
               {#if role.isSystem}<Pill>{m('chat.management_nav.system')}</Pill>{/if}
             </div>
           </td>
-          <td class="max-w-64 truncate px-4 py-2 text-muted" title={role.description}>
+          <td class="w-full max-w-48 truncate px-4 py-2 text-muted" title={role.description}>
             <bdi>{role.description}</bdi>
           </td>
           <td class="px-4 py-2 text-end tabular-nums" data-role-member-count
@@ -111,42 +114,22 @@
           <td class="px-3 py-2">
             {#if rolesQuery.data?.viewerCanManageRoles}
               <div class="flex items-center justify-end gap-1">
-                <ToggleChip
-                  tone="neutral"
-                  square
-                  title={m('admin.permissions.edit_role_title')}
-                  onclick={() =>
-                    goto(
-                      resolve('/chat/[serverId]/manage/server/roles/[name]', {
-                        serverId,
-                        name: role.name
-                      })
-                    )}
-                >
-                  <span
-                    class="iconify icon-[uil--pen] text-base"
-                    role="img"
-                    aria-label={m('admin.permissions.edit_role_title')}
-                  ></span>
-                </ToggleChip>
-                <ToggleChip
-                  tone="neutral"
-                  square
-                  title={m('admin.permissions.title')}
-                  onclick={() =>
-                    goto(
-                      resolve('/chat/[serverId]/manage/server/roles/[name]/permissions', {
-                        serverId,
-                        name: role.name
-                      })
-                    )}
-                >
-                  <span
-                    class="iconify icon-[uil--shield-check] text-base"
-                    role="img"
-                    aria-label={m('admin.permissions.title')}
-                  ></span>
-                </ToggleChip>
+                <IconButton
+                  icon="icon-[uil--pen]"
+                  label={m('admin.permissions.edit_role_title')}
+                  href={resolve('/chat/[serverId]/manage/server/roles/[name]', {
+                    serverId,
+                    name: role.name
+                  })}
+                />
+                <IconButton
+                  icon="icon-[uil--shield-check]"
+                  label={m('admin.permissions.title')}
+                  href={resolve('/chat/[serverId]/manage/server/roles/[name]/permissions', {
+                    serverId,
+                    name: role.name
+                  })}
+                />
               </div>
             {/if}
           </td>

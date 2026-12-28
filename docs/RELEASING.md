@@ -30,18 +30,22 @@ Add notes with `mise x -- sweet change <package-path>`. `fix` selects a patch,
 `feature` and `breaking` select a minor while versions are below 1.0. Review
 this policy before any package reaches 1.0. `chore` alone does not release.
 
-If a change amends an existing unreleased note in the same release unit, you
-can update that note or combine the notes and remove duplicates. Preserve the
-final behavior, required upgrade actions, and release type needed for the
-combined change. Do not rewrite published release notes. See
+Before you write a note, read the pending notes in `.sweet/`. Each pending
+note describes a change that no release contains yet. If a change modifies a
+feature that has a pending note, update that note instead of adding a note. Do not write compatibility, upgrade, or downgrade text about versions
+that were never released. You can combine unreleased notes and remove
+duplicates. Preserve the final behavior, required upgrade actions, and release
+type needed for the combined change. Do not rewrite published release notes. See
 [Writing change notes](../CONTRIBUTING.md#writing-change-notes).
 
-The Prepare releases workflow runs on `main` when notes, manifests, Sweet
-configuration, or the workflow change. It uses Sweet's pinned reusable workflow
-to create one PR per package. Run it manually to refresh a PR or retry a failure.
+The Prepare releases workflow runs on `main` and `release-X.Y` when notes,
+manifests, Sweet configuration, or the workflow change. On `main`, Sweet's
+pinned reusable workflow creates one PR per package. On a maintenance branch,
+the workflow prepares only a Chatto patch for that line. To refresh a PR or
+retry a failure, run the workflow manually on the target branch.
 A release PR consumes notes, updates version targets, and adds a changelog entry.
 A release PR that changes only these release files runs no product jobs in CI.
-The full checks run on `main` after the merge, before CI makes the tag. See
+The full checks run on the target branch after the merge, before CI makes the tag. See
 [CI Job Selection](../CONTRIBUTING.md#ci-job-selection).
 
 After all selected CI jobs succeed, the `release` job in CI calls
@@ -72,7 +76,7 @@ change it:
 
 | Release unit          | Publication                                                 |
 | --------------------- | ----------------------------------------------------------- |
-| `.` (Chatto)          | `release.yml`, and the TestFlight upload                    |
+| `.` (Chatto)          | `release.yml`, and the TestFlight and Play uploads          |
 | `authling`            | `build-authling-image.yml`, and a GitHub release with notes |
 | `packages/runling`    | `npm.yml`, and a GitHub release with notes                  |
 | `packages/translatto` | `npm.yml`, and a GitHub release with notes                  |
@@ -122,6 +126,22 @@ To release prereleases of a package, set `prerelease: <label>` in its
 final version. Sweet finalizes a prerelease manifest version that has no label
 on its next bump. The publication workflows accept prerelease versions.
 
+## Chatto development versions
+
+Mise sets `CHATTO_DEVELOPMENT_VERSION` from the root `.sweet.yml`. Pending
+change notes do not affect this value.
+
+- If `version` is a prerelease, keep its major, minor, and patch numbers.
+  For example, `0.7.0-beta.3` becomes `0.7.0-dev`.
+- If `version` is stable and the manifest has a `prerelease` key, increase
+  the minor number by one and set the patch number to zero. On `main`,
+  `0.6.0` becomes `0.7.0-dev`.
+- If `version` is stable and the manifest has no `prerelease` key, increase
+  the patch number by one. On `release-0.6`, `0.6.1` becomes `0.6.2-dev`.
+
+Commit images and manual desktop verification builds append `+` and the
+first 12 characters of the commit SHA to the development version.
+
 ## GitHub Latest release
 
 Only the highest stable Chatto version claims **Latest**. `sweet github release`
@@ -139,17 +159,83 @@ A rerun reuses a draft and replaces its assets. A published release stays
 unchanged. Do not change published tag targets or rebuild a version with new
 content.
 
-## Stable image promotion
+## Chatto image release streams
 
-Run **Promote Chatto stable images** from `main` and enter the exact published
-stable Chatto version, for example `0.6.1`.
+The server (`ghcr.io/chattocorp/chatto`) and frontend
+(`ghcr.io/chattocorp/chatto-client`) use the same three release streams.
+
+| Tag      | What sets it                                                                                                                              |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `next`   | [Next image promotion](../.github/workflows/promote-next-images.yml) selects the highest published Chatto version, including prereleases. |
+| `latest` | Release publication sets it only for the highest final Chatto version. A patch for an older line leaves it unchanged.                     |
+| `stable` | [Manual promotion](../.github/workflows/promote-stable-images.yml) selects a published final Chatto version.                              |
+
+The [stable documentation site](#documentation-channels) follows the highest
+final release independently of image promotion.
+
+### Next image promotion
+
+**Promote Chatto next images** runs after GitHub publishes a Chatto release,
+after maintenance branch CI and manual publication runs, and daily at 04:37 UTC.
+To retry, run it from `main`. Each run waits for the previous promotion to finish
+before it [checks published releases](../tools/release/promote-next-images.sh).
+
+The highest semantic version wins regardless of publication date. For example,
+`0.7.0-beta.2` stays ahead of a later `0.6.10` hotfix. The final `0.7.0` then
+replaces `0.7.0-beta.2`. Drafts and releases of other products do not qualify.
+
+The workflow checks both versioned images before it moves `next` on the frontend
+and then the server. It stops before writing if either tag already points to
+a higher version. If you retry an old prerelease, use the CI workflow on
+`main`. Older maintenance branches can still contain publication scripts that
+set `next` directly for prereleases.
+
+### Stable image promotion
+
+Publishing a release leaves `stable` unchanged, including for patches.
+There is no minimum wait. Promote a release only when you want managed
+servers on `stable` to start the upgrade.
+
+1. Open [Promote Chatto stable images](https://github.com/chattocorp/chatto/actions/workflows/promote-stable-images.yml)
+   in GitHub Actions and select **Run workflow**.
+2. Select `main`. Enter the exact final version without the `v` prefix,
+   for example `0.6.2`. You can skip versions.
+3. Select **Run workflow** and check the run for that version. If it fails,
+   fix the cause and run it again with the same version.
+
+Before it writes any tags, the workflow checks that each platform of both
+images has the selected final version in its OCI version label. It checks
+the GitHub release to exclude drafts and prereleases.
 
 The workflow adds `stable-<version>` and moves `stable` on the published
 frontend and server images, in that order. The server's versioned promotion tag
 tells Flux that both images are ready. Each tag uses the digest of its version
 tag. A retry preserves tags that already have that digest. The workflow stops
 if a versioned promotion tag has a different digest or `stable` already points
-to a later version.
+to a later version. If you withdraw a release that `stable` already uses,
+publish a corrected higher version and promote it. The workflow never
+downgrades `stable`.
+
+#### Verify the managed stable stream
+
+Deployment starts automatically after promotion. Do not move image tags
+by hand, edit the cluster version files, patch a ConfigMap, or force Flux
+to reconcile.
+
+1. Check the promotion run and the expected version above. In each image
+   repository, compare the digests of `stable`, `stable-X.Y.Z`, and `X.Y.Z`.
+2. If you have cluster access, check staging and production separately.
+   Flux selects the highest final `stable-X.Y.Z` server tag by semantic
+   version and commits it to Git. Kustomize writes `X.Y.Z` to
+   `data.chatto-stable` in both copies of the `chatto-versions` ConfigMap.
+3. Check instances on `channel: stable` without a version pin. The operator
+   can report the new version while the old pods still serve requests.
+   Check rollout health and the image digest of each pod that serves the
+   active service. Verify `profile.version` at `/.well-known/chatto`.
+
+Report a pending rollout or missing access separately from image publication.
+For a mismatch, identify the last successful step. Use the cluster release
+stream runbook for an explicitly requested rollback.
 
 ## iOS TestFlight
 
@@ -162,12 +248,27 @@ its `mobile-testflight` environment and Apple credentials as described in the
 A successful server or desktop release does not confirm a TestFlight upload.
 The workflow can also run manually from `main`.
 
+## Android Play internal testing
+
+For each Chatto `v*` tag, CI also starts the independent `Publish Android to
+Play internal testing` workflow as a manual run on the tag. That workflow keeps
+its own run number for the Android version code. It rebuilds the bundled
+frontend and releases a bundle signed with the upload key to the internal
+testing track. Configure its `mobile-play` environment and Google credentials
+as described in the
+[mobile release guide](../apps/mobile/README.md#automated-play-internal-testing-updates).
+A successful server or desktop release does not confirm a Play upload. The
+workflow can also run manually from `main`.
+
 ## Maintenance branches
 
-Release preparation runs on `main` only. CI also tags and publishes pushes to
-`release-[0-9]*` branches, with the same checks. To release a maintenance version,
-make the release commit on the branch with `mise x -- sweet bump <package-path>`
-and push it. Create the branch with a separate push first: CI does not tag the
+Each maintenance branch needs its own copy of the updated Prepare releases
+workflow. Backport the workflow to existing branches. That push can open a PR
+for pending fixes. The PR uses `sweet/maintenance-release-X.Y` as its head and
+`release-X.Y` as its base. Review the version, notes and checks before merging.
+Merging the release PR starts CI to tag and publish the patch.
+
+Create the branch with a separate push first: CI does not tag the
 push that creates a branch. `highest` keeps a maintenance version from moving
 Latest, `latest` image tags, the npm `latest` tag, Homebrew, and the stable
 documentation. The environments `chatto-release`, `desktop-signing`, and
@@ -195,8 +296,8 @@ upload release assets or push release images to GHCR.
 After the approval job, all builds, and desktop assembly succeed, the `release`
 job continues automatically. It checks the archive checksums, uploads the
 assets to the draft release, pushes the saved container images, and publishes
-the GitHub Release. Every release gets its version image tags. A prerelease also
-gets `next`. A stable release gets the server's `<major>.<minor>` tag. The
+the GitHub Release. Every release gets its version image tags. A separate
+workflow then checks `next`. A stable release gets the server's `<major>.<minor>` tag. The
 highest stable version also gets `latest`, then updates Homebrew and starts the
 stable documentation build. There is no second
 approval to make the GitHub Release public. Publication credentials are
@@ -236,8 +337,8 @@ Rerunning the old run uses the old workflows, so start a new run:
 2. Select the `main` branch. For a maintenance tag, you can also select its
    `release-[0-9]*` branch. Runs from other refs stop before they publish.
 3. Enter the existing tag, for example `v0.6.0-beta.4`.
-4. Select **testflight** only to upload a TestFlight build for a Chatto tag.
-   Each TestFlight run uploads a new build.
+4. Select **mobile** only to upload TestFlight and Play internal testing builds
+   for a Chatto tag. Each run uploads new builds.
 5. Approve the environments, as for a release from a push.
 
 The run does no CI checks: the tagged commit passed them before CI made the
@@ -256,8 +357,9 @@ this is safe:
   unchanged.
 - A container image version tag that exists already keeps its image. This
   includes the Chatto server and frontend images and the Authling release
-  image. Their other tags, such as `next` and `latest`, are set again from that
-  image. Thus a run for an older prerelease moves `next` back to it.
+  image. Publication sets tags such as `latest` again from the existing image.
+  [Next image promotion](#next-image-promotion) checks all published Chatto
+  releases again, so a retry on `main` cannot move `next` back.
 - An npm version with the same tarball content is skipped. An npm version with
   other content stops the run with an error, because npm versions never change.
   In that case, release a new version.
@@ -322,8 +424,9 @@ provisioning, protected-environment settings, renewal, and emergency revocation
 are documented in [`apps/desktop/README.md`](../apps/desktop/README.md).
 
 Release desktop builds use the exact shared version for the shell and frontend.
-Manual verification builds retain the checked-in package version for native
-packaging, but identify the frontend as `{development-version}+{commit-sha}`.
+Manual verification builds keep the checked-in package version for native
+packaging. The frontend displays the
+[development version and commit SHA](#chatto-development-versions).
 Matching release versions do not require matching client and server versions;
 the existing client-server compatibility rules still apply. See
 [ADR-118](adr/ADR-118-synchronized-chatto-desktop-releases.md).

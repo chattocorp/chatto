@@ -178,6 +178,13 @@ describe('MatrixTable', () => {
     expect(rowHeading.className).toContain('font-normal');
   });
 
+  it('places the top fade below the default sticky header', () => {
+    const { container } = render(MatrixTableTestHarness, { props: { stickyHeader: true } });
+    const header = container.querySelector('thead')!;
+    const fade = container.querySelector('.scroll-edge-fade')!;
+    expect(fade.getBoundingClientRect().top).toBeCloseTo(header.getBoundingClientRect().bottom);
+  });
+
   it('coordinates hover highlighting across the row, column, and intersection', () => {
     const { container } = render(MatrixTableTestHarness);
     const intersection = container.querySelector(

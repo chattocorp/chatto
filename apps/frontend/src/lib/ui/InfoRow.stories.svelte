@@ -5,7 +5,7 @@
   import MenuItem from './MenuItem.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/Info rows',
+    title: 'UI/Lists and data/InfoRow',
     component: InfoRow,
     tags: ['autodocs'],
     parameters: {

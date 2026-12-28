@@ -9,14 +9,15 @@ both modes.
 
 **Props:**
 - `user` - The user to display (must include id, login, displayName, presenceStatus)
-- `anchorRect` - Bounding rect of the trigger element (used for desktop positioning)
+- `anchor` - Live trigger element (used for desktop positioning)
 - `position` - Viewport point used by right-click and long-press triggers
 - `presentation` - Optional floating/sheet presentation selected by the trigger
 - `canSendMessage` - Whether to show the "Open conversation" command
 - `onSendMessage` - Callback when "Open conversation" is clicked
-- `canBanFromRoom` - Whether to show the room removal action
-- `banningFromRoom` - Whether the room removal action is currently running
-- `onBanFromRoom` - Callback when "Remove from room" is clicked
+- `onRemoveFromConversation` - Optional participant action to remove a peer
+- `canBanFromRoom` - Whether to offer moderated removal
+- `isConversation` - Whether the moderation action is for a conversation
+- `onBanFromRoom` - Opens the moderation dialog
 - `onOpenProfile` - Optional callback that opens the room sidebar's Profile View
   (shows "View profile"); only room surfaces supply it
 - `audioSource` - Which call volume the audio controls adjust
@@ -25,6 +26,8 @@ both modes.
 - `onClose` - Callback to close the popover/sheet
 -->
 <script lang="ts">
+  import RoomMenuActions from './RoomMenuActions.svelte';
+  import type { RoomsListItem } from '$lib/state/server/navigation';
   import ProfileHeader from '$lib/components/users/ProfileHeader.svelte';
   import UserCommands from './UserCommands.svelte';
   import { serverUi } from '$lib/state/server/serverUi';
@@ -45,16 +48,18 @@ both modes.
 
   let {
     user,
-    anchorRect,
+    anchor,
     position,
     presentation = 'auto',
     canSendMessage = false,
     canBanFromRoom = false,
-    banningFromRoom = false,
+    isConversation = false,
     audioSource = 'voiceVolume',
     extraActions,
+    notificationRoom,
     header,
     onSendMessage,
+    onRemoveFromConversation,
     onBanFromRoom,
     onOpenProfile,
     onClose
@@ -72,19 +77,22 @@ both modes.
       /** The status the host knows; live profile updates take precedence. */
       customStatus?: CustomUserStatus | null;
     };
-    anchorRect?: { top: number; bottom: number; left: number } | null;
+    anchor?: HTMLElement | null;
     position?: { x: number; y: number };
     presentation?: 'auto' | 'floating' | 'sheet';
     canSendMessage?: boolean;
     canBanFromRoom?: boolean;
-    banningFromRoom?: boolean;
+    isConversation?: boolean;
     /** Defaults to microphone controls; screen-share cards select streamVolume. */
     audioSource?: ParticipantVolumeControl;
     /** Host-owned actions rendered before profile actions, within this menu's context. */
     extraActions?: Snippet;
+    /** Only the sidebar menu opened from this DM offers room settings. */
+    notificationRoom?: RoomsListItem;
     /** Optional host content before the profile and its actions. */
     header?: Snippet;
     onSendMessage?: () => void;
+    onRemoveFromConversation?: () => void;
     onBanFromRoom?: () => void;
     onOpenProfile?: (userId: string) => void;
     onClose?: () => void;
@@ -110,7 +118,7 @@ both modes.
 
 <ContextMenu
   {position}
-  anchor={anchorRect}
+  {anchor}
   {presentation}
   role="dialog"
   ariaLabel={m('chat.user_menu.profile')}
@@ -124,14 +132,16 @@ both modes.
 
   {@render extraActions?.()}
 
-  <!-- One section for every command; the destructive one comes last. -->
+  <!-- Keep destructive commands at the end of the section. -->
   <MenuSection>
+    <RoomMenuActions room={notificationRoom} onClose={() => onClose?.()} submenu />
     <UserCommands
       {user}
       {canSendMessage}
       {canBanFromRoom}
-      {banningFromRoom}
+      {isConversation}
       {onSendMessage}
+      {onRemoveFromConversation}
       {onBanFromRoom}
       {onOpenProfile}
       {onClose}

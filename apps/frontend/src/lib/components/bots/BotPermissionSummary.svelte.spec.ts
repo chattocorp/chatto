@@ -95,7 +95,7 @@ it('hides stale effective grants after a read error and permits retry', async ()
   await expect.element(page.getByRole('alert')).toBeVisible();
   expect(view.container.textContent).not.toContain('Read all messages');
   mocks.listEffectivePermissions.mockResolvedValue([]);
-  await page.getByRole('button', { name: 'Try Again' }).click();
+  await page.getByRole('button', { name: 'Try again' }).click();
   await expect.element(page.getByText('No active permissions are visible to you.')).toBeVisible();
 });
 

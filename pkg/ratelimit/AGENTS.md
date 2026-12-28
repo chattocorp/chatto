@@ -1,15 +1,11 @@
 # Instructions for Agents Working in `pkg/ratelimit/`
 
-Read the root [`AGENTS.md`](../../AGENTS.md),
-[`cli/AGENTS.md`](../../cli/AGENTS.md), and
-[`authling/AGENTS.md`](../../authling/AGENTS.md) before changing this shared
-module. Also follow
+Follow [the shared rules](../AGENTS.md) and
 [ADR-056](../../docs/adr/ADR-056-extractable-nats-event-sourcing-framework.md)
 and [ADR-131](../../docs/adr/ADR-131-shared-rate-limiter.md).
 
 ## Boundary
 
-- Keep production code independent of applications.
 - This module owns rate limiting with named buckets: the GCRA policy, the
   local backend, and the shared backend on a NATS key-value bucket. Key-value
   client mechanics belong in `pkg/jetstreamutil`.
@@ -37,21 +33,3 @@ and [ADR-131](../../docs/adr/ADR-131-shared-rate-limiter.md).
 - `New` panics on a malformed bucket declaration, because declarations are
   program constants. `Allow` returns errors for invalid keys and
   storage failures.
-- This module has an independent pre-1.0 version. It has no API stability
-  promise.
-- The complete module is licensed under Apache-2.0. Keep its source, tests,
-  documentation, and standalone license metadata inside that permissive
-  boundary.
-
-## Verification
-
-Run:
-
-```sh
-mise lint-ratelimit
-mise test-ratelimit
-mise license-check
-```
-
-When Chatto or Authling use the module, also run `mise test-cli` and
-`(cd authling && mise test)`.

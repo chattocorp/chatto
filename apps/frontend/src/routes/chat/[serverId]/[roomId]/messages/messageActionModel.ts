@@ -7,6 +7,7 @@ type ReactionState = {
 };
 
 export type MessageActionModel = {
+  report?: () => void;
   serverId: string;
   messageBody: string;
   canReact: boolean;
@@ -33,6 +34,7 @@ export type MessageActionModel = {
 
 /** Binds one message target to the behavior shared by every message-action surface. */
 export function buildMessageActionModel({
+  report,
   actions,
   params,
   reactions,
@@ -49,6 +51,7 @@ export function buildMessageActionModel({
   secondaryReplyInRoomLabel,
   secondaryReplyInRoom
 }: {
+  report?: () => void;
   actions: MessageActions;
   params: MessageActionParams;
   reactions: ReactionState[];
@@ -73,6 +76,7 @@ export function buildMessageActionModel({
   const hasReacted = (emoji: string) => viewerReactions.has(getEmojiByName(emoji) ?? emoji);
 
   return {
+    report,
     serverId: params.serverId,
     messageBody: params.messageBody,
     canReact,

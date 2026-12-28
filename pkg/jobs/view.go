@@ -65,6 +65,9 @@ func (v *view) Apply(f *fact, seq uint64) error {
 	switch f.Kind {
 	case factQueued, factRetried:
 		e.job.Status, e.job.Attempts, e.job.Failure, e.job.NextAttemptAt = Queued, 0, "", time.Time{}
+		if f.Spec != nil && f.Spec.NotBefore != nil {
+			e.job.NextAttemptAt = *f.Spec.NotBefore
+		}
 	case factSucceeded:
 		e.job.Status, e.job.Attempts, e.job.Failure, e.job.NextAttemptAt = Succeeded, f.Attempts, "", time.Time{}
 		e.job.MaxAttempts = f.MaxAttempts

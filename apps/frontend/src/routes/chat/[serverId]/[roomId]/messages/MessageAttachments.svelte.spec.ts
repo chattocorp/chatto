@@ -760,61 +760,119 @@ describe('MessageAttachments', () => {
     });
   });
 
-  it('keeps processed GIFs autolooping and processed videos using standard playback', async () => {
-    const gif = hlsVideoAttachment({
-      id: 'gif_1',
-      filename: 'animated.gif',
-      contentType: 'image/gif',
-      videoProcessing: {
-        ...hlsVideoAttachment().videoProcessing!,
-        hlsMasterPlaylistUrl: null
-      }
-    });
-    const { container } = renderAttachments([gif, hlsVideoAttachment()]);
+  it.each(['image/gif', 'image/apng', 'image/png'])(
+    'opens the original %s when conversion fails',
+    (contentType) => {
+      const attachment = imageAttachment({
+        filename: 'animation',
+        contentType,
+        thumbnailAssetUrl: null,
+        videoProcessing: {
+          status: VideoProcessingStatus.Failed,
+          sourceAvailable: true,
+          reasonCode: 'processing_failed',
+          variants: []
+        }
+      });
+      const { container } = renderAttachment(attachment);
+      const { image, button } = imageFrame(container, attachment.filename);
+      expect(image.src).toBe(attachment.assetUrl?.url);
+      button.click();
+      expect(attachmentMocks.pushState).toHaveBeenCalledWith('', {
+        modal: expect.objectContaining({
+          type: 'attachmentViewer',
+          items: [expect.objectContaining({ id: attachment.id })]
+        })
+      });
+    }
+  );
 
-    await vi.waitFor(() => {
-      expect(
-        container.querySelectorAll('[data-testid="message-attachments-video-player"]')
-      ).toHaveLength(2);
-    });
-    const players = container.querySelectorAll<HTMLElement>(
-      '[data-testid="message-attachments-video-player"]'
-    );
-    expect(Array.from(players, (player) => player.dataset.autoLoop)).toEqual(['true', 'false']);
-  });
-
-  it('opens a processed GIF from its canvas without a reader toolbar', async () => {
-    const gif = hlsVideoAttachment({
-      filename: 'animated.gif',
-      contentType: 'image/gif',
-      videoProcessing: {
-        ...hlsVideoAttachment().videoProcessing!,
-        hlsMasterPlaylistUrl: null,
-        variants: [
-          {
-            quality: '360p',
-            width: 640,
-            height: 360,
-            size: 1024,
-            assetUrl: {
-              url: 'https://chat.example.test/loop.mp4',
-              expiresAt: '2099-01-01T00:00:00Z'
-            }
+  it.each([
+    ['image/png', false],
+    ['video/mp4', true]
+  ] as const)(
+    'keeps the processing error for %s when no image can be shown',
+    async (contentType, sourceAvailable) => {
+      const { container } = renderAttachment(
+        fileAttachment({
+          contentType,
+          videoProcessing: {
+            status: VideoProcessingStatus.Failed,
+            sourceAvailable,
+            reasonCode: sourceAvailable ? 'processing_failed' : 'original_missing',
+            variants: []
           }
-        ]
-      }
-    });
-    const view = renderAttachment(gif);
-    await view.getByTestId('message-attachments-video-player').click();
-    expect(view.container.querySelector('.preview-actions')).toBeNull();
-    expect(attachmentMocks.pushState).toHaveBeenCalledWith('', {
-      modal: expect.objectContaining({
-        type: 'attachmentViewer',
-        items: [expect.objectContaining({ id: gif.id })],
-        index: 0
-      })
-    });
-  });
+        })
+      );
+      await vi.waitFor(() => {
+        expect(
+          container.querySelector('[data-testid="message-attachments-video-player"]')
+        ).not.toBeNull();
+      });
+    }
+  );
+
+  it.each(['image/gif', 'image/apng', 'image/png'])(
+    'loops processed %s alongside standard video playback',
+    async (contentType) => {
+      const animation = hlsVideoAttachment({
+        id: 'animation_1',
+        filename: `animated.${contentType.split('/')[1]}`,
+        contentType,
+        videoProcessing: {
+          ...hlsVideoAttachment().videoProcessing!,
+          hlsMasterPlaylistUrl: null
+        }
+      });
+      const { container } = renderAttachments([animation, hlsVideoAttachment()]);
+
+      await vi.waitFor(() => {
+        expect(
+          container.querySelectorAll('[data-testid="message-attachments-video-player"]')
+        ).toHaveLength(2);
+      });
+      const players = container.querySelectorAll<HTMLElement>(
+        '[data-testid="message-attachments-video-player"]'
+      );
+      expect(Array.from(players, (player) => player.dataset.autoLoop)).toEqual(['true', 'false']);
+    }
+  );
+
+  it.each(['image/gif', 'image/apng', 'image/png'])(
+    'opens a processed %s from its canvas without a reader toolbar',
+    async (contentType) => {
+      const animation = hlsVideoAttachment({
+        filename: `animated.${contentType.split('/')[1]}`,
+        contentType,
+        videoProcessing: {
+          ...hlsVideoAttachment().videoProcessing!,
+          hlsMasterPlaylistUrl: null,
+          variants: [
+            {
+              quality: '360p',
+              width: 640,
+              height: 360,
+              size: 1024,
+              assetUrl: {
+                url: 'https://chat.example.test/loop.mp4',
+                expiresAt: '2099-01-01T00:00:00Z'
+              }
+            }
+          ]
+        }
+      });
+      const view = renderAttachment(animation);
+      await view.getByTestId('message-attachments-video-player').click();
+      expect(view.container.querySelector('.preview-actions')).toBeNull();
+      expect(attachmentMocks.pushState).toHaveBeenCalledWith('', {
+        modal: expect.objectContaining({
+          type: 'attachmentViewer',
+          items: [expect.objectContaining({ id: animation.id })],
+          index: 0
+        })
+      });
+    }
+  );
 
   it('reserves the image frame while an asset URL is missing', async () => {
     const attachment = imageAttachment({

@@ -264,6 +264,32 @@ describe('buildVirtualItems', () => {
       ]);
     });
 
+    it('keeps attributed joins separate when the sender is missing', () => {
+      const add = makeSystemEvent(TimelineEventKind.UserJoinedRoom, { id: 'added' });
+      add.event = { kind: TimelineEventKind.UserJoinedRoom, roomId: 'r_test', addedBy: null };
+      const events = [
+        makeSystemEvent(TimelineEventKind.UserJoinedRoom, { id: 'j1' }),
+        add,
+        makeSystemEvent(TimelineEventKind.UserJoinedRoom, { id: 'j2' })
+      ];
+      const items = buildVirtualItems(meta(events), null, false);
+      expect(items.filter((item) => item.type === 'system-group')).toHaveLength(2);
+      expect(items).toContainEqual(expect.objectContaining({ type: 'event', event: add }));
+    });
+
+    it('keeps removals separate from voluntary departures even if the remover was deleted', () => {
+      const removal = makeSystemEvent(TimelineEventKind.UserLeftRoom, { id: 'removal' });
+      removal.event = { kind: TimelineEventKind.UserLeftRoom, roomId: 'r_test', removedBy: null };
+      const events = [
+        makeSystemEvent(TimelineEventKind.UserLeftRoom, { id: 'l1' }),
+        removal,
+        makeSystemEvent(TimelineEventKind.UserLeftRoom, { id: 'l2' })
+      ];
+      const items = buildVirtualItems(meta(events), null, false);
+      expect(items.filter((item) => item.type === 'system-group')).toHaveLength(2);
+      expect(items).toContainEqual(expect.objectContaining({ type: 'event', event: removal }));
+    });
+
     it('groups leave events by actor-only membership facts', () => {
       const events = [
         makeSystemEvent(TimelineEventKind.UserLeftRoom, { id: 'l1', actorId: 'u_a' }),
@@ -373,5 +399,28 @@ describe('buildVirtualItems', () => {
       expect(keys).toContain('system-group-j2');
       expect(keys).toContain('system-group-l2');
     });
+  });
+});
+
+describe('buildVirtualItems older page error', () => {
+  const rows = (...ids: string[]) =>
+    computeEventMetadata(
+      ids.map((id) => makeMessageEvent({ id })),
+      utcSettings
+    );
+  const keys = (items: VirtualItem[]) =>
+    items.filter((item) => item.type !== 'day-separator').map((item) => item.key);
+
+  it('shows the notice where the missing rows belong', () => {
+    const build = (root: string | null) =>
+      keys(buildVirtualItems(rows('a', 'b'), null, false, false, true, root));
+    expect(build(null)).toEqual(['older-page-error', 'a', 'b']);
+    expect(build('a')).toEqual(['a', 'older-page-error', 'b']);
+    // A thread can show its replies before its root is loaded.
+    expect(build('root')).toEqual(['older-page-error', 'a', 'b']);
+  });
+
+  it('shows the notice when the window has no visible rows', () => {
+    expect(keys(buildVirtualItems([], null, false, true, true))).toEqual(['older-page-error']);
   });
 });

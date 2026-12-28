@@ -7,12 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"google.golang.org/protobuf/proto"
-
 	"github.com/chattocorp/chatto/cli/internal/encryption"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/table"
 )
 
 type mentionableOwnerKind string
@@ -28,28 +27,45 @@ type mentionableOwner struct {
 	id   string
 }
 
+// mentionableClaim is the one handle of a user, role or virtual owner. Several
+// owners can claim the same handle.
+type mentionableClaim struct {
+	owner  mentionableOwner
+	handle string // The result of mentionableLookupKey, never a plaintext login.
+	// login retains only the encrypted field and its authentication context.
+	// It is nil for roles and virtual owners.
+	login *projectedUserPII
+}
+
+type mentionableClaims struct {
+	*table.Table[mentionableOwner, mentionableClaim]
+	byHandle *table.Index[string, mentionableClaim]
+}
+
+func newMentionableClaims() mentionableClaims {
+	rows := table.New(func(c mentionableClaim) mentionableOwner { return c.owner })
+	return mentionableClaims{
+		Table:    rows,
+		byHandle: table.NewIndex(rows, func(c mentionableClaim) (string, bool) { return c.handle, true }),
+	}
+}
+
 // MentionablesProjection derives the global @handle namespace from durable
 // user and RBAC facts. It consumes the whole EVT stream so callers can use the
 // stream-wide OCC boundary for user-vs-role uniqueness without adding a
 // separate claim record.
 type MentionablesProjection struct {
 	events.MemoryProjection
-	owners     map[string]map[mentionableOwner]struct{}
-	userLogins map[string]string
-	// userLoginSources retains only the latest encrypted login event per user.
-	// Snapshot codecs use it instead of persisting the decrypted handle index.
-	userLoginSources map[string]*evtv1.Event
-	dekResolver      *unwrappedDEKResolver
-	dekEvents        map[string]map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent
+	claims      mentionableClaims
+	dekResolver *unwrappedDEKResolver
+	deks        userDEKs
 }
 
 func newMentionablesProjectionWithDEKResolver(dekResolver *unwrappedDEKResolver) *MentionablesProjection {
 	p := &MentionablesProjection{
-		owners:           make(map[string]map[mentionableOwner]struct{}),
-		userLogins:       make(map[string]string),
-		userLoginSources: make(map[string]*evtv1.Event),
-		dekResolver:      dekResolver,
-		dekEvents:        make(map[string]map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent),
+		claims:      newMentionableClaims(),
+		dekResolver: dekResolver,
+		deks:        newUserDEKs(),
 	}
 	p.addOwner(MentionHandleAll, mentionableOwner{kind: mentionableOwnerVirtual, id: MentionHandleAll})
 	p.addOwner(MentionHandleHere, mentionableOwner{kind: mentionableOwnerVirtual, id: MentionHandleHere})
@@ -60,51 +76,15 @@ func (p *MentionablesProjection) Subjects() []string {
 	return []string{evtstream.EventSubjectFilter()}
 }
 
-func (p *MentionablesProjection) Apply(event *evtv1.Event, _ uint64) error {
-	if event == nil {
-		return nil
+func (p *MentionablesProjection) Apply(event *evtv1.Event, sequence uint64) error {
+	mutation, err := p.Prepare(event, sequence)
+	if err != nil {
+		return err
 	}
-	p.Lock()
-	defer p.Unlock()
-
-	switch e := event.GetEvent().(type) {
-	case *evtv1.Event_UserDekGenerated:
-		p.applyDEKGenerated(e.UserDekGenerated)
-	case *evtv1.Event_UserAccountCreated:
-		if err := p.applyUserAccountCreated(event.GetId(), e.UserAccountCreated); err != nil {
-			return err
-		}
-		if p.userLogins[e.UserAccountCreated.GetUserId()] != "" {
-			p.userLoginSources[e.UserAccountCreated.GetUserId()] = proto.Clone(event).(*evtv1.Event)
-		}
-	case *evtv1.Event_UserLoginChanged:
-		if err := p.applyUserLoginChanged(event.GetId(), e.UserLoginChanged); err != nil {
-			return err
-		}
-		if p.userLogins[e.UserLoginChanged.GetUserId()] != "" {
-			p.userLoginSources[e.UserLoginChanged.GetUserId()] = proto.Clone(event).(*evtv1.Event)
-		}
-	case *evtv1.Event_UserAccountDeleted:
-		p.applyUserAccountDeleted(e.UserAccountDeleted)
-		delete(p.userLoginSources, e.UserAccountDeleted.GetUserId())
-	case *evtv1.Event_UserKeyShreddingRequested:
-		p.applyUserKeyShredded(e.UserKeyShreddingRequested.GetUserId())
-		delete(p.userLoginSources, e.UserKeyShreddingRequested.GetUserId())
-	case *evtv1.Event_UserKeyShredded:
-		p.applyUserKeyShredded(e.UserKeyShredded.GetUserId())
-		delete(p.userLoginSources, e.UserKeyShredded.GetUserId())
-	case *evtv1.Event_RbacRoleCreated:
-		p.addOwner(e.RbacRoleCreated.GetRoleName(), mentionableOwner{kind: mentionableOwnerRole, id: strings.ToLower(e.RbacRoleCreated.GetRoleName())})
-	case *evtv1.Event_RbacRoleDeleted:
-		roleName := strings.ToLower(e.RbacRoleDeleted.GetRoleName())
-		p.removeOwner(roleName, mentionableOwner{kind: mentionableOwnerRole, id: roleName})
+	if mutation != nil {
+		mutation.Commit()
 	}
 	return nil
-}
-
-type preparedMentionablesEvent struct {
-	login string
-	ready bool
 }
 
 // Prepare resolves encrypted user handles before the content view commits any
@@ -113,112 +93,53 @@ func (p *MentionablesProjection) Prepare(event *evtv1.Event, _ uint64) (events.P
 	if event == nil {
 		return nil, nil
 	}
-	prepared := preparedMentionablesEvent{}
-	p.RLock()
-	var err error
-	switch value := event.GetEvent().(type) {
-	case *evtv1.Event_UserAccountCreated:
-		created := value.UserAccountCreated
-		if created != nil && created.GetUserId() != "" {
-			prepared.login, prepared.ready, err = p.userPIIString(
-				event.GetId(), created.GetUserId(), evtstream.EventUserAccountCreated, "login", created.GetEncryptedLogin(),
-			)
+	switch event.GetEvent().(type) {
+	case *evtv1.Event_UserAccountCreated, *evtv1.Event_UserLoginChanged:
+		p.RLock()
+		source := p.loginSource(event)
+		p.RUnlock()
+		if source.key == nil {
+			return nil, nil
 		}
-	case *evtv1.Event_UserLoginChanged:
-		changed := value.UserLoginChanged
-		if changed != nil && changed.GetUserId() != "" {
-			prepared.login, prepared.ready, err = p.userPIIString(
-				event.GetId(), changed.GetUserId(), evtstream.EventUserLoginChanged, "login", changed.GetEncryptedLogin(),
-			)
+		login, err := source.resolve(p.dekResolver)
+		if errors.Is(err, encryption.ErrKeyNotFound) {
+			return nil, nil
 		}
-	}
-	p.RUnlock()
-	if err != nil {
-		return nil, err
+		if err != nil {
+			return nil, err
+		}
+		if login == "" {
+			return nil, nil
+		}
+		key := mentionableLookupKey(login)
+		return events.PreparedMutationFunc(func() {
+			p.Lock()
+			defer p.Unlock()
+			p.setUserLogin(source.userID, key, source.login)
+		}), nil
 	}
 	return events.PreparedMutationFunc(func() {
-		p.applyPreparedMentionablesEvent(event, prepared)
+		p.applyPreparedMentionablesEvent(event)
 	}), nil
 }
 
-func (p *MentionablesProjection) applyPreparedMentionablesEvent(event *evtv1.Event, prepared preparedMentionablesEvent) {
+func (p *MentionablesProjection) applyPreparedMentionablesEvent(event *evtv1.Event) {
 	p.Lock()
 	defer p.Unlock()
 	switch value := event.GetEvent().(type) {
 	case *evtv1.Event_UserDekGenerated:
-		p.applyDEKGenerated(value.UserDekGenerated)
-	case *evtv1.Event_UserAccountCreated:
-		if prepared.ready && prepared.login != "" {
-			p.setUserLogin(value.UserAccountCreated.GetUserId(), prepared.login)
-			p.userLoginSources[value.UserAccountCreated.GetUserId()] = proto.Clone(event).(*evtv1.Event)
-		}
-	case *evtv1.Event_UserLoginChanged:
-		if prepared.ready && prepared.login != "" {
-			p.setUserLogin(value.UserLoginChanged.GetUserId(), prepared.login)
-			p.userLoginSources[value.UserLoginChanged.GetUserId()] = proto.Clone(event).(*evtv1.Event)
-		}
+		p.deks.store(value.UserDekGenerated)
 	case *evtv1.Event_UserAccountDeleted:
 		p.applyUserAccountDeleted(value.UserAccountDeleted)
-		delete(p.userLoginSources, value.UserAccountDeleted.GetUserId())
 	case *evtv1.Event_UserKeyShreddingRequested:
 		p.applyUserKeyShredded(value.UserKeyShreddingRequested.GetUserId())
-		delete(p.userLoginSources, value.UserKeyShreddingRequested.GetUserId())
 	case *evtv1.Event_UserKeyShredded:
 		p.applyUserKeyShredded(value.UserKeyShredded.GetUserId())
-		delete(p.userLoginSources, value.UserKeyShredded.GetUserId())
 	case *evtv1.Event_RbacRoleCreated:
 		p.addOwner(value.RbacRoleCreated.GetRoleName(), mentionableOwner{kind: mentionableOwnerRole, id: strings.ToLower(value.RbacRoleCreated.GetRoleName())})
 	case *evtv1.Event_RbacRoleDeleted:
-		roleName := strings.ToLower(value.RbacRoleDeleted.GetRoleName())
-		p.removeOwner(roleName, mentionableOwner{kind: mentionableOwnerRole, id: roleName})
+		p.claims.Delete(mentionableOwner{kind: mentionableOwnerRole, id: strings.ToLower(value.RbacRoleDeleted.GetRoleName())})
 	}
-}
-
-func (p *MentionablesProjection) applyDEKGenerated(e *evtv1.UserDEKGeneratedEvent) {
-	if e == nil || e.GetUserId() == "" || e.GetEpoch() <= 0 || e.GetContentKeyRef() == "" {
-		return
-	}
-	byPurpose := p.dekEvents[e.GetUserId()]
-	if byPurpose == nil {
-		byPurpose = make(map[evtv1.UserDEKPurpose]map[int32]*evtv1.UserDEKGeneratedEvent)
-		p.dekEvents[e.GetUserId()] = byPurpose
-	}
-	epochs := byPurpose[e.GetPurpose()]
-	if epochs == nil {
-		epochs = make(map[int32]*evtv1.UserDEKGeneratedEvent)
-		byPurpose[e.GetPurpose()] = epochs
-	}
-	epochs[e.GetEpoch()] = proto.Clone(e).(*evtv1.UserDEKGeneratedEvent)
-}
-
-func (p *MentionablesProjection) applyUserAccountCreated(eventID string, e *evtv1.UserAccountCreatedEvent) error {
-	if e == nil || e.GetUserId() == "" {
-		return nil
-	}
-	login, ok, err := p.userPIIString(eventID, e.GetUserId(), evtstream.EventUserAccountCreated, "login", e.GetEncryptedLogin())
-	if err != nil {
-		return err
-	}
-	if !ok || login == "" {
-		return nil
-	}
-	p.setUserLogin(e.GetUserId(), login)
-	return nil
-}
-
-func (p *MentionablesProjection) applyUserLoginChanged(eventID string, e *evtv1.UserLoginChangedEvent) error {
-	if e == nil || e.GetUserId() == "" {
-		return nil
-	}
-	login, ok, err := p.userPIIString(eventID, e.GetUserId(), evtstream.EventUserLoginChanged, "login", e.GetEncryptedLogin())
-	if err != nil {
-		return err
-	}
-	if !ok || login == "" {
-		return nil
-	}
-	p.setUserLogin(e.GetUserId(), login)
-	return nil
 }
 
 func (p *MentionablesProjection) applyUserAccountDeleted(e *evtv1.UserAccountDeletedEvent) {
@@ -232,90 +153,69 @@ func (p *MentionablesProjection) applyUserKeyShredded(userID string) {
 	if userID == "" {
 		return
 	}
-	delete(p.dekEvents, userID)
+	p.deks.byUser.DeleteAll(userID)
 	p.removeUserLogin(userID)
 }
 
-func (p *MentionablesProjection) setUserLogin(userID, login string) {
-	p.removeUserLogin(userID)
-	key := mentionableLookupKey(login)
+func (p *MentionablesProjection) setUserLogin(userID, key string, login *projectedUserPII) {
+	owner := mentionableOwner{kind: mentionableOwnerUser, id: userID}
 	if key == "" {
+		p.claims.Delete(owner)
 		return
 	}
-	p.userLogins[userID] = key
-	p.addOwnerKey(key, mentionableOwner{kind: mentionableOwnerUser, id: userID})
+	p.claims.Put(mentionableClaim{owner: owner, handle: key, login: login})
 }
 
 func (p *MentionablesProjection) removeUserLogin(userID string) {
-	old := p.userLogins[userID]
-	if old == "" {
-		return
-	}
-	delete(p.userLogins, userID)
-	p.removeOwnerKey(old, mentionableOwner{kind: mentionableOwnerUser, id: userID})
+	p.claims.Delete(mentionableOwner{kind: mentionableOwnerUser, id: userID})
 }
 
 func (p *MentionablesProjection) addOwner(handle string, owner mentionableOwner) {
-	p.addOwnerKey(mentionableLookupKey(handle), owner)
-}
-
-func (p *MentionablesProjection) addOwnerKey(key string, owner mentionableOwner) {
+	key := mentionableLookupKey(handle)
 	if key == "" || owner.kind == "" || owner.id == "" {
 		return
 	}
-	owners := p.owners[key]
-	if owners == nil {
-		owners = make(map[mentionableOwner]struct{})
-		p.owners[key] = owners
-	}
-	owners[owner] = struct{}{}
+	p.claims.Put(mentionableClaim{owner: owner, handle: key})
 }
 
-func (p *MentionablesProjection) removeOwner(handle string, owner mentionableOwner) {
-	p.removeOwnerKey(mentionableLookupKey(handle), owner)
+type mentionableLoginSource struct {
+	userID string
+	login  *projectedUserPII
+	key    *evtv1.UserDEKGeneratedEvent
 }
 
-func (p *MentionablesProjection) removeOwnerKey(key string, owner mentionableOwner) {
-	owners := p.owners[key]
-	if owners == nil {
-		return
+func (p *MentionablesProjection) loginSource(event *evtv1.Event) mentionableLoginSource {
+	var source mentionableLoginSource
+	switch value := event.GetEvent().(type) {
+	case *evtv1.Event_UserAccountCreated:
+		source.userID = value.UserAccountCreated.GetUserId()
+		source.login = newProjectedUserPII(event.GetId(), evtstream.EventUserAccountCreated, "login", value.UserAccountCreated.GetEncryptedLogin())
+	case *evtv1.Event_UserLoginChanged:
+		source.userID = value.UserLoginChanged.GetUserId()
+		source.login = newProjectedUserPII(event.GetId(), evtstream.EventUserLoginChanged, "login", value.UserLoginChanged.GetEncryptedLogin())
 	}
-	delete(owners, owner)
-	if len(owners) == 0 {
-		delete(p.owners, key)
+	if source.login != nil {
+		source.key = p.deks.pii(source.userID, source.login.encrypted.GetContentKeyEpoch())
 	}
+	return source
 }
 
-func (p *MentionablesProjection) userPIIString(eventID, userID, eventType, purpose string, encrypted *evtv1.EncryptedUserString) (string, bool, error) {
-	if encrypted == nil {
-		return "", false, nil
+func (s mentionableLoginSource) resolve(resolver *unwrappedDEKResolver) (string, error) {
+	if resolver == nil || resolver.keyWrapper == nil || resolver.dekStore == nil {
+		return "", fmt.Errorf("mentionable user PII resolver unavailable")
 	}
-	byPurpose := p.dekEvents[userID]
-	if byPurpose == nil {
-		return "", false, nil
-	}
-	event := byPurpose[evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII][encrypted.GetContentKeyEpoch()]
-	if event == nil {
-		event = byPurpose[evtv1.UserDEKPurpose_USER_DEK_PURPOSE_UNSPECIFIED][encrypted.GetContentKeyEpoch()]
-	}
-	if event == nil || p.dekResolver == nil {
-		return "", false, nil
-	}
-	dek, err := p.dekResolver.Resolve(context.Background(), event, evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII)
+	dek, err := resolver.Resolve(context.Background(), s.key, evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII)
 	if err != nil {
-		if errors.Is(err, encryption.ErrKeyNotFound) {
-			return "", false, nil
-		}
-		return "", false, fmt.Errorf("resolve mentionable user PII key: %w", err)
+		return "", events.Retryable(fmt.Errorf("resolve mentionable user PII key: %w", err))
 	}
 	if dek == nil || len(dek.key) == 0 {
-		return "", false, nil
+		return "", fmt.Errorf("empty mentionable user PII key")
 	}
-	plaintext, err := decryptUserPIIString(dek.key, eventID, userID, eventType, purpose, encrypted)
+	plaintext, err := decryptUserPIIString(dek.key, s.login.eventID, s.userID, s.login.eventType, s.login.purpose, s.login.encrypted)
 	if err != nil {
-		return "", false, fmt.Errorf("decrypt mentionable user PII: %w", err)
+		return "", fmt.Errorf("decrypt mentionable user PII: %w", err)
 	}
-	return plaintext, true, nil
+	return plaintext, nil
 }
 
 func (p *MentionablesProjection) Availability(handle string, allowedOwner *mentionableOwner) MentionableAvailability {
@@ -325,40 +225,31 @@ func (p *MentionablesProjection) Availability(handle string, allowedOwner *menti
 	}
 	p.RLock()
 	defer p.RUnlock()
-	owners := p.owners[key]
-	if len(owners) == 0 {
+	claim, claimed := p.claims.byHandle.First(key)
+	if !claimed || allowedOwner != nil && claim.owner == *allowedOwner && p.claims.byHandle.Count(key) == 1 {
 		return MentionableAvailability{Available: true}
 	}
-	if allowedOwner != nil && len(owners) == 1 {
-		if _, ok := owners[*allowedOwner]; ok {
-			return MentionableAvailability{Available: true}
-		}
-	}
-	for owner := range owners {
-		return MentionableAvailability{Available: false, OwnerKind: owner.kind, OwnerID: owner.id}
-	}
-	return MentionableAvailability{Available: false}
+	return MentionableAvailability{Available: false, OwnerKind: claim.owner.kind, OwnerID: claim.owner.id}
 }
 
 func (p *MentionablesProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	var owners int64
-	var bytes int64
-	for handle, byOwner := range p.owners {
-		bytes += projectionMapEntryOverhead + int64(len(handle))
-		for owner := range byOwner {
-			owners++
-			bytes += projectionMapEntryOverhead + int64(len(owner.kind)+len(owner.id))
+	keyBytes := p.deks.estimatedBytes()
+	bytes := p.claims.EstimatedBytes() + keyBytes
+	var userLogins int64
+	for claim := range p.claims.All() {
+		bytes += int64(len(claim.handle)+len(claim.owner.id)) + projectedPIIBytes(claim.login)
+		if claim.owner.kind == mentionableOwnerUser {
+			userLogins++
 		}
 	}
-	for userID, handle := range p.userLogins {
-		bytes += projectionMapEntryOverhead + int64(len(userID)+len(handle))
-	}
-	return int64(len(p.owners)), bytes, []ProjectionAdminMetric{
-		{Name: "handles", Value: int64(len(p.owners)), Bytes: 0},
-		{Name: "owners", Value: owners, Bytes: 0},
-		{Name: "user_logins", Value: int64(len(p.userLogins)), Bytes: 0},
+	handles := int64(p.claims.byHandle.Len())
+	return handles, bytes, []ProjectionAdminMetric{
+		{Name: "handles", Value: handles, Bytes: 0},
+		{Name: "owners", Value: int64(p.claims.Len()), Bytes: 0},
+		{Name: "user_logins", Value: userLogins, Bytes: 0},
+		{Name: "encryption_keys", Value: int64(p.deks.Len()), Bytes: keyBytes},
 	}
 }
 

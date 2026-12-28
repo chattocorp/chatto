@@ -146,6 +146,7 @@ type RoomViewerState struct {
 	// This state is independent of the user's last-read message cursor.
 	HasUnread bool `protobuf:"varint,2,opt,name=has_unread,json=hasUnread,proto3" json:"has_unread,omitempty"`
 	// Effective room-scoped permission decisions after room state constraints.
+	// room.invite permits direct additions in conversations and invitations in grouped rooms.
 	Permissions []*PermissionGrant `protobuf:"bytes,3,rep,name=permissions,proto3" json:"permissions,omitempty"`
 	// Earliest time the current user may create another root message. Absent when
 	// slow mode is disabled, expired, or bypassed by moderation permissions.
@@ -250,23 +251,32 @@ type RoomWithViewerState struct {
 	// State and permission decisions resolved for the current user.
 	ViewerState *RoomViewerState `protobuf:"bytes,14,opt,name=viewer_state,json=viewerState,proto3" json:"viewer_state,omitempty"`
 	// Complete participant user IDs for a DM, including participants whose
-	// accounts were deleted. Clients show those as deleted users. Empty for
-	// channel rooms.
+	// accounts were deleted. Clients show those as deleted users. For a private
+	// channel without a name, up to 10 active member user IDs, so that clients
+	// can make a label from them. The IDs are sorted. Present only for members.
+	// Empty for other channel rooms.
 	MemberUserIds []string `protobuf:"bytes,15,rep,name=member_user_ids,json=memberUserIds,proto3" json:"member_user_ids,omitempty"`
 	// Whether this DM has an ordinary root message that the viewer can read.
 	// Absent for channel rooms.
 	HasMessageHistory *bool `protobuf:"varint,16,opt,name=has_message_history,json=hasMessageHistory,proto3,oneof" json:"has_message_history,omitempty"`
-	// Creation time of the latest ordinary DM message that the viewer can read,
-	// including thread replies. Interaction-only access includes related threads.
-	// Edits and retractions do not change this value; historical imports are excluded.
-	// Absent for other room kinds or when no ordinary message is readable.
+	// Creation time of the latest ordinary message the member can read in a DM
+	// or group conversation, including thread replies. Only threads visible in
+	// the member's history count. Interaction-only access limits this to related
+	// threads. Edits, retractions and historical imports do not change the time.
+	// Absent for other rooms, nonmembers or when no ordinary message is readable.
 	// Older servers can omit this field. Absence does not prove inactivity.
 	LastMessageAt *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=last_message_at,json=lastMessageAt,proto3" json:"last_message_at,omitempty"`
-	// Creation time of the latest ordinary DM root message, excluding thread replies.
+	// Creation time of the latest ordinary root message, excluding thread replies.
 	// Uses the same visibility, import, and absence rules as last_message_at.
 	LastRootMessageAt *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=last_root_message_at,json=lastRootMessageAt,proto3" json:"last_root_message_at,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Total active members, including the viewer if they are a member.
+	// Only members and viewers who can join directly receive the count.
+	// A pending invitation alone does not qualify. Deleted DM participants
+	// remain in member_user_ids but do not count. Absent for Universal rooms
+	// and on older servers. Zero means the room has no active members.
+	MemberCount   *int32 `protobuf:"varint,19,opt,name=member_count,json=memberCount,proto3,oneof" json:"member_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RoomWithViewerState) Reset() {
@@ -339,6 +349,13 @@ func (x *RoomWithViewerState) GetLastRootMessageAt() *timestamppb.Timestamp {
 		return x.LastRootMessageAt
 	}
 	return nil
+}
+
+func (x *RoomWithViewerState) GetMemberCount() int32 {
+	if x != nil && x.MemberCount != nil {
+		return *x.MemberCount
+	}
+	return 0
 }
 
 // Sidebar link metadata for room group navigation.
@@ -1209,15 +1226,17 @@ const file_chatto_api_v1_room_directory_proto_rawDesc = "" +
 	"\n" +
 	"can_rejoin\x18\x06 \x01(\bH\x00R\tcanRejoin\x88\x01\x01\x12*\n" +
 	"\x11can_share_history\x18\a \x01(\bR\x0fcanShareHistoryB\r\n" +
-	"\v_can_rejoin\"\xd3\x04\n" +
+	"\v_can_rejoin\"\x8c\x05\n" +
 	"\x13RoomWithViewerState\x12'\n" +
 	"\x04room\x18\x01 \x01(\v2\x13.chatto.api.v1.RoomR\x04room\x12A\n" +
 	"\fviewer_state\x18\x0e \x01(\v2\x1e.chatto.api.v1.RoomViewerStateR\vviewerState\x12&\n" +
 	"\x0fmember_user_ids\x18\x0f \x03(\tR\rmemberUserIds\x123\n" +
 	"\x13has_message_history\x18\x10 \x01(\bH\x00R\x11hasMessageHistory\x88\x01\x01\x12B\n" +
 	"\x0flast_message_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\rlastMessageAt\x12K\n" +
-	"\x14last_root_message_at\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\x11lastRootMessageAtB\x16\n" +
-	"\x14_has_message_historyJ\x04\b\x02\x10\x0eR\tis_memberR\n" +
+	"\x14last_root_message_at\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\x11lastRootMessageAt\x12&\n" +
+	"\fmember_count\x18\x13 \x01(\x05H\x01R\vmemberCount\x88\x01\x01B\x16\n" +
+	"\x14_has_message_historyB\x0f\n" +
+	"\r_member_countJ\x04\b\x02\x10\x0eR\tis_memberR\n" +
 	"has_unreadR\rcan_list_roomR\rcan_join_roomR\x10can_post_messageR\x12can_post_in_threadR\n" +
 	"can_attachR\tcan_reactR\x10can_echo_messageR\x19can_manage_others_messageR\x0fcan_manage_roomR\x14can_ban_room_members\"E\n" +
 	"\vSidebarLink\x12\x0e\n" +

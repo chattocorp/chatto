@@ -3,9 +3,10 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import PaneSection from './PaneSection.svelte';
 
+  // The generic section exports expand(), which does not match the CSF
+  // component type. Each asChild story renders the component directly.
   const { Story } = defineMeta({
-    title: 'Chat/Pane section',
-    component: PaneSection,
+    title: 'UI/Layout/PaneSection',
     tags: ['autodocs'],
     parameters: {
       docs: {
@@ -25,6 +26,7 @@
 </script>
 
 <script lang="ts">
+  let warning = $state(false);
   let discoveryExpanded = $state(false);
 </script>
 
@@ -152,6 +154,19 @@
     <PaneSection label="Bio" items={[]} persistKey="storybook:profile-bio" separated>
       {#snippet content()}
         <p class="px-1 py-2">I build chat software and help with development.</p>
+      {/snippet}
+    </PaneSection>
+  </div>
+</Story>
+
+<Story name="Open on a new warning" asChild>
+  <div class="w-72">
+    <Button size="sm" onclick={() => (warning = !warning)}
+      >{warning ? 'Clear warning' : 'Show warning'}</Button
+    >
+    <PaneSection label="Storage" items={[]} autoExpand={warning}>
+      {#snippet content()}
+        <p class="px-2">{warning ? '80%' : '40%'} used</p>
       {/snippet}
     </PaneSection>
   </div>

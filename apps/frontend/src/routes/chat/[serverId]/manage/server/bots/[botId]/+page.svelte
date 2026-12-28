@@ -18,8 +18,18 @@ owner reassignment, deactivation, and deletion actions.
     type UpdateUserProfileInput,
     type UserSummary
   } from '@chatto/client/api/users';
-  import { CopyId, Panel, ConfirmDialog, FormDialog, Hint, LoadingDots } from '$lib/ui';
+  import {
+    ConfirmDialog,
+    CopyId,
+    DetailItem,
+    DetailList,
+    FormDialog,
+    Hint,
+    LoadingDots,
+    Panel
+  } from '$lib/ui';
   import BotProfileSection from '$lib/components/bots/BotProfileSection.svelte';
+  import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
   import AvatarEditor from '$lib/components/users/AvatarEditor.svelte';
   import UserCombobox from '$lib/components/users/UserCombobox.svelte';
   import UserIdentity from '$lib/components/users/UserIdentity.svelte';
@@ -71,6 +81,7 @@ owner reassignment, deactivation, and deletion actions.
   });
   const owner = $derived(ownerQuery.data?.[0] ?? null);
 
+  let profileSection = $state<BotProfileSection>();
   let deactivationVisible = $state(false);
   let deactivationLoading = $state(false);
   let deleteVisible = $state(false);
@@ -215,6 +226,12 @@ owner reassignment, deactivation, and deletion actions.
     identity={bot ? { isBot: true } : undefined}
   />{/snippet}
 
+<!-- Deletion leaves this page. Unsaved edits of the deleted bot must not stop it. -->
+<UnsavedChangesGuard
+  enabled={detail.canEditIdentity && !deleteLoading}
+  hasChanges={() => profileSection?.hasChanges()}
+/>
+
 {#if bot}
   <Panel title={bot.displayName} titleContent={botName} subtitle={`@${bot.login}`}>
     {#snippet actions()}
@@ -243,29 +260,28 @@ owner reassignment, deactivation, and deletion actions.
         </Button>
       {/if}
     {/snippet}
-    <dl class="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-      <div>
-        <dt class="text-muted">{m('common.user_id')}</dt>
-        <dd class="mt-1"><CopyId value={bot.id} /></dd>
-      </div>
-      <div>
-        <dt class="text-muted">{m('settings.bots.owner')}</dt>
-        <dd class="mt-1">
-          {#if owner}
-            <UserIdentity user={{ ...owner, presenceStatus: PresenceStatus.OFFLINE }} />
-          {:else if ownerQuery.isPending}
-            <LoadingDots class="h-5 w-28" />
-          {:else}
-            <span class="text-muted">{m('common.unknown')}</span>
-          {/if}
-        </dd>
-      </div>
-    </dl>
+    <DetailList layout="stacked">
+      <DetailItem label={m('common.user_id')}><CopyId value={bot.id} /></DetailItem>
+      <DetailItem label={m('settings.bots.owner')}>
+        {#if owner}
+          <UserIdentity user={{ ...owner, presenceStatus: PresenceStatus.OFFLINE }} />
+        {:else if ownerQuery.isPending}
+          <LoadingDots class="h-5 w-28" />
+        {:else}
+          <span class="text-muted">{m('common.unknown')}</span>
+        {/if}
+      </DetailItem>
+    </DetailList>
   </Panel>
 
   {#if detail.canEditIdentity}
     {#key detail.botId}
-      <BotProfileSection {bot} canBypassLoginCooldown={canManageAccounts} onsave={updateProfile} />
+      <BotProfileSection
+        bind:this={profileSection}
+        {bot}
+        canBypassLoginCooldown={canManageAccounts}
+        onsave={updateProfile}
+      />
       <AvatarEditor
         user={{ ...bot, isBot: true }}
         onupload={uploadAvatar}
@@ -280,6 +296,7 @@ owner reassignment, deactivation, and deletion actions.
 <FormDialog
   bind:visible={reassignVisible}
   title={m('settings.bots.reassign_owner')}
+  size="sm"
   submitLabel={m('settings.bots.reassign_owner')}
   loading={reassignLoading}
   disabled={!reassignOwnerUserId || reassignOwnerUserId === bot?.ownerUserId}
@@ -318,7 +335,8 @@ owner reassignment, deactivation, and deletion actions.
 <ConfirmDialog
   bind:visible={deleteVisible}
   title={m('settings.bots.delete_title')}
-  actionLabel={m('common.delete')}
+  actionLabel={m('settings.bots.delete_title')}
+  actionIcon="iconify icon-[uil--trash-alt]"
   loading={deleteLoading}
   onconfirm={deleteBot}
   onclose={() => (deleteVisible = false)}

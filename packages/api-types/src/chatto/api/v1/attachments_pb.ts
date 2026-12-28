@@ -64,7 +64,7 @@ export class Asset extends Message<Asset> {
   assetUrl?: MessageAssetUrl;
 
   /**
-   * Signed thumbnail image URL, when available. GIFs routed to video processing
+   * Signed thumbnail image URL, when available. Animated images routed to video processing
    * use the generated video thumbnail without image transform options. Absent
    * when that thumbnail is unavailable.
    *
@@ -73,7 +73,7 @@ export class Asset extends Message<Asset> {
   thumbnailAssetUrl?: MessageAssetUrl;
 
   /**
-   * Video processing state for videos and animated GIFs.
+   * Video processing state for videos, animated GIFs, and animated PNGs.
    *
    * @generated from field: chatto.api.v1.MessageVideoProcessing video_processing = 9;
    */

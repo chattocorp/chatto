@@ -102,6 +102,19 @@
       "yesterday": "Dün",
       "this_week": "Bu hafta",
       "this_month": "Bu ay"
+    },
+    "settings_form": {
+      "save_changes": "Değişiklikleri Kaydet",
+      "discard_changes": "Değişiklikleri iptal et",
+      "unsaved_changes": "Kaydedilmemiş değişiklikleriniz var. Bu sayfadan çıkıp değişiklikleri iptal etmek istiyor musunuz?"
+    },
+    "image_upload": {
+      "drop_title": "Resmi bırak",
+      "uploading": "Yükleniyor...",
+      "remove": "Kaldır",
+      "removing": "Kaldırılıyor...",
+      "invalid_type": "Lütfen bir resim dosyası seçin",
+      "too_large": "Resim 10 MB'tan küçük olmalıdır"
     }
   }
 }

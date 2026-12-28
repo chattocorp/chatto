@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { testSnippet } from '$lib/test-utils';
@@ -6,45 +7,32 @@ import PaneContent from './PaneContent.svelte';
 import { cdp, page } from 'vitest/browser';
 import '../../app.css';
 
-function renderPanel(noPadding = false) {
+function renderPanel(layout?: ComponentProps<typeof Panel>['layout']) {
   return render(Panel, {
     props: {
       title: 'General',
-      noPadding,
+      layout,
       children: testSnippet('<div data-testid="content">Content</div>')
     }
   });
 }
 
 describe('Panel inset structure', () => {
-  it('places inline metadata beside the title and wraps it in narrow panels', async () => {
-    const host = document.createElement('div');
-    host.style.width = '800px';
-    document.body.append(host);
-    const view = render(Panel, {
-      target: host,
-      props: {
-        title: 'Room notice',
-        subtitle: 'Published 26 October 2026 at 14:05',
-        children: testSnippet('<div>Notice</div>')
-      }
+  it.each([800, 280])('places the subtitle below the title at %i px', async (width) => {
+    const { container } = render(Panel, {
+      title: 'Visibility',
+      subtitle: 'Choose who is a member of this room.',
+      icon: 'iconify icon-[uil--eye]',
+      children: testSnippet('<div>Content</div>')
     });
-    const title = host.querySelector('h2')!;
-    const subtitle = host.querySelector('.panel-header p')!;
-    try {
-      expect(subtitle.getBoundingClientRect().left).toBeGreaterThan(
-        title.getBoundingClientRect().right
-      );
-      host.style.width = '280px';
-      await expect
-        .poll(() => subtitle.getBoundingClientRect().top)
-        .toBeGreaterThanOrEqual(title.getBoundingClientRect().bottom);
-      expect(host.scrollWidth).toBeLessThanOrEqual(280);
-    } finally {
-      await view.unmount();
-      host.remove();
-    }
+    container.style.width = `${width}px`;
+    const title = container.querySelector('h2')!.getBoundingClientRect();
+    const subtitle = container.querySelector('.panel-header p')!.getBoundingClientRect();
+    expect(subtitle.top).toBeGreaterThanOrEqual(title.bottom);
+    expect(subtitle.left).toBe(title.left);
+    expect(container.scrollWidth).toBeLessThanOrEqual(width);
   });
+
   it('moves actions below the title when the panel is narrow on a wide viewport', async () => {
     const host = document.createElement('div');
     host.style.width = '900px';
@@ -74,12 +62,44 @@ describe('Panel inset structure', () => {
     }
   });
 
+  it('fits a short title beside compact actions and still wraps when space runs out', async () => {
+    const { container, rerender } = render(Panel, {
+      title: 'Lobby',
+      count: 8,
+      actions: testSnippet('<button>Join all</button>'),
+      children: testSnippet('<div>Rooms</div>')
+    });
+    container.style.width = '360px';
+    const title = container.querySelector('h2')!;
+    const action = container.querySelector('button')!;
+    const sameLine = () =>
+      action.getBoundingClientRect().top < title.getBoundingClientRect().bottom;
+    expect(sameLine()).toBe(false);
+    await rerender({ compactActions: true });
+    expect(sameLine()).toBe(true);
+    const endGap = () =>
+      container.getBoundingClientRect().right - action.getBoundingClientRect().right;
+    const inlineGap = endGap();
+    container.style.width = '150px';
+    expect(sameLine()).toBe(false);
+    expect(endGap()).toBeCloseTo(inlineGap);
+  });
+
+  it.each([
+    [undefined, '20px'],
+    ['form', '20px'],
+    ['options', '7px'],
+    ['flush', '0px']
+  ] as const)('uses the %s inset in a framed panel', (layout, padding) => {
+    const { container } = renderPanel(layout);
+    expect(getComputedStyle(container.querySelector('.panel-inset')!).padding).toBe(padding);
+  });
+
   it('flattens page panels on narrow touch and mouse screens while standalone panels keep their frames', async () => {
     const flat = render(Panel, {
       props: {
-        title: 'Search query',
-        titleHiddenOnNarrow: true,
-        children: testSnippet('<div>Search controls</div>')
+        title: 'Page section',
+        children: testSnippet('<div>Section content</div>')
       }
     });
     const pageContent = render(PaneContent, { props: { children: testSnippet('<div></div>') } });
@@ -96,7 +116,6 @@ describe('Panel inset structure', () => {
     dialog.append(dialogShell);
     const shell = flat.container.firstElementChild as HTMLElement;
     const inset = shell.lastElementChild!.firstElementChild as HTMLElement;
-    const heading = shell.querySelector('h2')!;
     try {
       for (const touch of [false, true]) {
         await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: touch });
@@ -107,9 +126,8 @@ describe('Panel inset structure', () => {
         expect(getComputedStyle(shell).backgroundImage).toBe('none');
         expect(getComputedStyle(inset).boxShadow).toBe('none');
         expect(getComputedStyle(inset).outlineStyle).toBe('none');
-        expect(getComputedStyle(inset).paddingLeft).toBe('16px');
+        expect(getComputedStyle(inset).padding).toBe('4px 16px 16px');
         expect(getComputedStyle(shell).marginLeft).toBe('-16px');
-        expect(getComputedStyle(heading).position).toBe('absolute');
         expect(getComputedStyle(normal.container.firstElementChild!).borderLeftWidth).toBe('1px');
         expect(getComputedStyle(dialogShell).borderLeftWidth).toBe('1px');
         expect(getComputedStyle(dialogShell).marginLeft).toBe('0px');
@@ -118,8 +136,7 @@ describe('Panel inset structure', () => {
       expect(getComputedStyle(shell).borderLeftWidth).toBe('1px');
       expect(getComputedStyle(shell).marginLeft).toBe('0px');
       expect(getComputedStyle(shell).borderRadius).not.toBe('0px');
-      expect(getComputedStyle(inset).paddingLeft).toBe('20px');
-      expect(getComputedStyle(heading).position).toBe('static');
+      expect(getComputedStyle(inset).padding).toBe('20px');
     } finally {
       await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
       await page.viewport(1280, 720);
@@ -141,22 +158,20 @@ describe('Panel inset structure', () => {
     expect(frame.className).toContain('pb-1');
     expect(frame.className).not.toContain('pt-1');
     expect(inset.className).toContain('panel-inset');
-    expect(inset.className).toContain('p-5');
     expect(header.className).toContain('panel-header');
   });
 
   it('clips edge-to-edge content inside the same rounded work plane', async () => {
-    const { container } = renderPanel(true);
+    const { container } = renderPanel('flush');
     const inset = container.querySelector('.panel-shell > div:last-child > div') as HTMLElement;
 
     expect(inset.className).toContain('panel-inset-flush');
-    expect(inset.className).not.toContain('p-5');
   });
 
   it('does not stack top frame spacing above edge-to-edge table content', async () => {
     const { container } = render(Panel, {
       props: {
-        noPadding: true,
+        layout: 'flush',
         children: testSnippet('<div>Content</div>')
       }
     });
@@ -178,6 +193,23 @@ describe('Panel inset structure', () => {
     expect(frame.className).toContain('p-1');
   });
 
+  it('wraps several actions inside a narrow panel', () => {
+    const button = (label: string) => `<button style="width: 160px">${label}</button>`;
+    const { container } = render(Panel, {
+      title: 'Bot',
+      actions: testSnippet(
+        `<div style="display: contents">${['Reassign', 'Deactivate', 'Delete'].map(button).join('')}</div>`
+      ),
+      children: testSnippet('<div>Content</div>')
+    });
+    container.style.width = '390px';
+
+    const panel = container.querySelector('[data-panel]')!.getBoundingClientRect();
+    for (const action of container.querySelectorAll('button')) {
+      expect(action.getBoundingClientRect().right).toBeLessThanOrEqual(panel.right);
+    }
+  });
+
   it('renders a rich subtitle snippet', async () => {
     const { container } = render(Panel, {
       props: {
@@ -194,7 +226,7 @@ describe('Panel inset structure', () => {
 
   it('can fill a flex page while preserving its inset structure', () => {
     const { container } = render(Panel, {
-      props: { fillHeight: true, noPadding: true, children: testSnippet('<div>Content</div>') }
+      props: { fillHeight: true, layout: 'flush', children: testSnippet('<div>Content</div>') }
     });
     const shell = container.querySelector('.panel-shell') as HTMLElement;
     const frame = shell.querySelector(':scope > div') as HTMLElement;

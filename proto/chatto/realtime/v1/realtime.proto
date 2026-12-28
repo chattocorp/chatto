@@ -178,7 +178,12 @@ message RealtimeEvent {
     UserAccountDeactivationChangedEvent user_account_deactivation_changed = 73;
     RoomMembershipEventsVisibilityChangedEvent room_membership_events_visibility_changed = 74;
     RoomFormatChangedEvent room_format_changed = 75;
-    ThreadTitleChangedEvent thread_title_changed = 76;
+    PendingInviteesChangedEvent pending_invitees_changed = 76;
+    CustomEmojiCreatedEvent custom_emoji_created = 77;
+    CustomEmojiImageReplacedEvent custom_emoji_image_replaced = 78;
+    CustomEmojiDeletedEvent custom_emoji_deleted = 79;
+    RoomDefaultChangedEvent room_default_changed = 80;
+    ThreadTitleChangedEvent thread_title_changed = 81;
   }
 }
 

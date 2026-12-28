@@ -1,12 +1,19 @@
 {
   "admin": {
     "rooms_admin": {
-      "subtitle": "Create, edit, organize, and archive rooms",
-      "empty_groups_body": "Create a set to start organizing rooms.",
-      "drag_hint": "Drag rooms between groups to organize them. Drag group headers to reorder groups. Archived rooms stay in their set but are hidden from members."
+      "empty_groups_body": "Create a group to start organizing rooms."
     },
     "system": {
       "asset_cleanup_initializing": "Initializing"
+    },
+    "security": {
+      "oauth_clients": {
+        "description": "Applications appear here after a member authorizes them. Trust is an administrative label and never skips individual consent; blocking prevents new access and revokes existing access tokens.",
+        "empty": "No OAuth clients have been authorized"
+      }
+    },
+    "layout": {
+      "cancelled": "Move canceled."
     }
   }
 }

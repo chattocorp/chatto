@@ -16,6 +16,12 @@
       "prompt": "Type after ? to search messages across your servers",
       "no_results": "No messages found"
     },
-    "start_dm_failed": "Failed to start DM"
+    "start_dm_failed": "Failed to start DM",
+    "show_all_in_rooms": "Show all results in Rooms",
+    "show_all_in_rooms_server": "Show all results in Rooms · {server}",
+    "results_count": {
+      "one": "{count} result",
+      "other": "{count} results"
+    }
   }
 }

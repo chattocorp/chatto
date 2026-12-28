@@ -22,7 +22,6 @@
       "role_manage": "ロールとその権限付与の作成、編集、削除、並べ替え",
       "role_assign": "ユーザーのロールの割り当てと取り消し",
       "admin_view_users": "管理者でユーザー ページを表示する",
-      "admin_view_system": "管理者で投影診断を表示する",
       "admin_view_audit": "管理者で監査ログを表示する",
       "user_delete_any": "別のユーザーのアカウントを削除する",
       "user_delete_self": "自分のアカウントを削除してください",
@@ -30,6 +29,8 @@
       "user_invite": "自分の招待コードを作成・管理します。",
       "user_manage_accounts": "ユーザーの作成、アカウント ID の編集、パスワードのリセット、確認済みメールの添付、ログインのクールダウンのクリア",
       "user_manage_permissions": "ユーザーごとの権限オーバーライドを直接編集する",
+      "emoji_create": "カスタム絵文字をアップロード",
+      "emoji_manage": "すべてのカスタム絵文字を管理",
       "bot_create": "ボットアカウントを作成する",
       "bot_manage": "すべてのボットアカウントを表示して管理",
       "call_start": "通話を開始する（call.join も必要）",
@@ -37,7 +38,7 @@
       "call_voice": "通話でマイクを使用する",
       "call_camera": "通話でカメラを使用する",
       "call_screenshare": "画面やアプリケーションを収録音声とともに共有する",
-      "room_invite": "参加しているルームにサーバーメンバーを招待します"
+      "room_invite": "参加中のルームに他の人を招待したり、会話に追加したりできます。"
     }
   }
 }

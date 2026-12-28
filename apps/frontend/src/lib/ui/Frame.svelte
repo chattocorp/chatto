@@ -1,7 +1,6 @@
 <!--
 @component
-Application content boundary. Desktop content appears raised in light mode and
-recessed in dark mode. The shared overlay does not intercept pointer input.
+Application content boundary. Desktop content is a rounded area on the shell surface.
 Narrow touch-capable windows keep content edge-to-edge. Mouse windows keep the
 frame at every width. Pane and navigation layouts still depend on available space.
 -->

@@ -3,6 +3,7 @@ syntax = "proto3";
 package chatto.core.evt.v1;
 
 import "chatto/core/evt/v1/event_values.proto";
+import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1;evtv1";
 
@@ -115,6 +116,13 @@ message MessageBodyEvent {
   MessageBody body = 3;
 }
 
+// Exact obsolete body. Only this version can be read through an open
+// report until erase_at. The deadline never changes after publication.
+message MessageErasure {
+  string body_event_id = 1;
+  google.protobuf.Timestamp erase_at = 2;
+}
+
 // MessageEditedEvent is the durable semantic event published when a message's
 // body or body metadata changes. The new body is published in a preceding
 // MessageBodyEvent.
@@ -129,6 +137,8 @@ message MessageEditedEvent {
 
   reserved 3;
   reserved "body";
+  // Absent for immediate erasure and historical events.
+  MessageErasure erasure = 4;
 }
 
 // MessageRetractedEvent is the durable event published when a message is
@@ -147,6 +157,8 @@ message MessageRetractedEvent {
   // Optional human-readable reason (e.g. "spam", "user requested",
   // "moderator action"). May be empty.
   string reason = 3;
+  // Absent for immediate erasure and historical events.
+  MessageErasure erasure = 4;
 }
 
 // MessagePinnedEvent adds a canonical message to its channel room's pinned

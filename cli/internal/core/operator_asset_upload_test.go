@@ -63,7 +63,11 @@ func TestOperatorHEICUpload(t *testing.T) {
 			if err != nil || !bytes.Equal(stored, content) {
 				t.Fatalf("original changed: %v", err)
 			}
-			preview, err := assets.TransformImage(stored, 100, 100, assets.FitContain)
+			src, err := assets.PrepareTransform(stored, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			preview, err := src.Transform(100, 100, assets.FitContain)
 			if err != nil || preview.ContentType != "image/jpeg" {
 				t.Fatalf("JPEG preview failed: %v", err)
 			}

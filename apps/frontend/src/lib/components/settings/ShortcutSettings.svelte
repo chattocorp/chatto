@@ -117,14 +117,13 @@
   {@const label = shortcutLabel(action)}
   {@const chord = shortcutPreferences.bindings[action]}
   {@const menuLabel = m('room.message.actions.more') + ' · ' + label}
-  <div class="group flex items-center gap-1 px-1">
+  <div class="group flex items-center gap-1 px-1 max-md:px-0">
     <button
       type="button"
       class={[
         'flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 selectable-list-item px-3 py-2 text-start',
         editing === action && 'bg-surface'
       ]}
-      aria-label={label + ' · ' + (bindingText(chord) || m('common.edit'))}
       aria-pressed={editing === action}
       onclick={(event) => {
         event.currentTarget.focus();
@@ -135,7 +134,9 @@
       onblur={stop}
       onkeydown={(event) => record(event, action)}
     >
-      <span class="min-w-0">{label}</span>
+      <span class="min-w-0"
+        >{label}<span class="sr-only">{' · ' + (chord ? bindingText(chord) : '')}</span></span
+      >
       {#if editing === action}
         <span class="max-w-[55%] text-end text-action">{recordingHint(action)}</span>
       {:else if chord}
@@ -162,7 +163,12 @@
       <span class="iconify icon-[uil--ellipsis-h]" aria-hidden="true"></span>
     </CompactActionButton>
     {#if menu?.action === action}
-      <ContextMenu anchor={menu.anchor} ariaLabel={menuLabel} onclose={closeMenu}>
+      <ContextMenu
+        scrollDismissal="all"
+        anchor={menu.anchor}
+        ariaLabel={menuLabel}
+        onclose={closeMenu}
+      >
         <MenuSection>
           {#if chord}
             <MenuItem
@@ -194,13 +200,13 @@
   <PaneHeader {title} subtitle={m('settings.app_preferences.subtitle')} />
   <PaneContent>
     <div class="flex max-w-3xl flex-col gap-6">
-      <Panel noPadding title={m('common.keyboard_shortcuts.app')}>
+      <Panel layout="flush" title={m('common.keyboard_shortcuts.app')}>
         <div class="selectable-list">
           {#each appShortcutActions as action (action)}{@render row(action)}{/each}
         </div>
       </Panel>
       {#if desktopMuteShortcut()}
-        <Panel noPadding title={m('common.keyboard_shortcuts.system')}
+        <Panel layout="flush" title={m('common.keyboard_shortcuts.system')}
           ><div class="selectable-list">
             {@render row(
               'mute'

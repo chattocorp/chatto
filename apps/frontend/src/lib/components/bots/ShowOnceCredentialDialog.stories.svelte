@@ -3,7 +3,7 @@
   import ShowOnceCredentialDialog from './ShowOnceCredentialDialog.svelte';
 
   const { Story } = defineMeta({
-    title: 'Bots/ShowOnceCredentialDialog',
+    title: 'Features/Admin/ShowOnceCredentialDialog',
     component: ShowOnceCredentialDialog,
     args: {
       visible: true,

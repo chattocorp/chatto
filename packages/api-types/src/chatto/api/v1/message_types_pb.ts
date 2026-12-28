@@ -379,7 +379,7 @@ export class MessageAttachment extends Message$1<MessageAttachment> {
 
   /**
    * Signed URL for a thumbnail image, when available.
-   * GIFs routed to video processing use the generated video thumbnail. The URL
+   * Animated images routed to video processing use the generated video thumbnail. The URL
    * is absent when that thumbnail is unavailable.
    *
    * @generated from field: chatto.api.v1.MessageAssetUrl thumbnail_asset_url = 7;
@@ -387,7 +387,7 @@ export class MessageAttachment extends Message$1<MessageAttachment> {
   thumbnailAssetUrl?: MessageAssetUrl;
 
   /**
-   * Video processing metadata for videos and animated GIFs.
+   * Video processing metadata for videos, animated GIFs, and animated PNGs.
    *
    * @generated from field: chatto.api.v1.MessageVideoProcessing video_processing = 8;
    */
@@ -447,7 +447,7 @@ export class MessageAttachment extends Message$1<MessageAttachment> {
  */
 export class MessageReaction extends Message$1<MessageReaction> {
   /**
-   * Emoji or reaction key.
+   * Registered spelling for a non-conflicting registered emoji, otherwise the exact reaction key.
    *
    * @generated from field: string emoji = 1;
    */
@@ -851,6 +851,13 @@ export class Message extends Message$1<Message> {
    */
   viewerState?: MessageViewerState;
 
+  /**
+   * Opaque version of the visible content. Required to report this version.
+   *
+   * @generated from field: string content_version = 24;
+   */
+  contentVersion = "";
+
   constructor(data?: PartialMessage<Message>) {
     super();
     proto3.util.initPartial(data, this);
@@ -877,6 +884,7 @@ export class Message extends Message$1<Message> {
     { no: 21, name: "deleted_at", kind: "message", T: Timestamp },
     { no: 22, name: "pinned", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 23, name: "viewer_state", kind: "message", T: MessageViewerState },
+    { no: 24, name: "content_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Message {

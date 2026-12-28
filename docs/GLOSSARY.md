@@ -14,7 +14,7 @@ Names for visible surfaces and component groupings. When a name here disagrees w
 
 **Application Header** — Global bar across the top of the client. Client-wide navigation, notifications, and meta controls live on the left; the active server's message of the day occupies the centre; version and session controls live on the right. Implemented in `apps/frontend/src/lib/ui/AppHeader.svelte`.
 
-**App Preferences** — User choices that the current app applies to every registered server. They include appearance, thread presentation, language, message editor, and send-key behavior. The Application Header gear opens Overview in unified Settings for the active authenticated server. The App preferences group also contains Language and Composer. With no authenticated server, the same Settings sidebar and Overview show only App preferences that do not need a session. App Preferences do not sync to another browser or device. See [FDR-002](fdr/FDR-002-replies-and-threads.md), [FDR-021](fdr/FDR-021-admin-dashboard.md), [FDR-022](fdr/FDR-022-user-profile.md), and [FDR-032](fdr/FDR-032-message-formatting.md).
+**App Preferences** — User choices that the current app applies to every registered server. They include appearance, thread presentation, language, message editor, emoji skin tone, and send-key behavior. The Application Header gear opens Overview in unified Settings for the active authenticated server. The App preferences group also contains Language and Composer. With no authenticated server, the same Settings sidebar and Overview show only App preferences that do not need a session. App Preferences do not sync to another browser or device. See [FDR-002](fdr/FDR-002-replies-and-threads.md), [FDR-021](fdr/FDR-021-admin-dashboard.md), [FDR-022](fdr/FDR-022-user-profile.md), and [FDR-032](fdr/FDR-032-message-formatting.md).
 
 **User Preferences** — A user's choices for one server. They include time and region settings and notification behavior. The server can sync a preference, or the app can store it with a key for each server. The term identifies the user and server scope, not the storage method. The unified Settings sidebar puts these pages in the Your account group. See [FDR-012](fdr/FDR-012-notifications.md) and [FDR-022](fdr/FDR-022-user-profile.md).
 
@@ -26,7 +26,9 @@ Names for visible surfaces and component groupings. When a name here disagrees w
 
 **Server Menu** — Menu of actions on one server, such as Server information, Mark as read, and Sign out. Right-click or long-press a Server Gutter icon, or select the server name in the Server Sidebar header, to open it. Implemented in `apps/frontend/src/lib/components/ServerActionsMenu.svelte`.
 
-**Room invitation** — A request for an existing human server member to join a channel room. It appears in the room list and welcome screen, expires after seven days, and grants membership only after acceptance. It is distinct from a server invite link. See [FDR-051](fdr/FDR-051-room-invitations.md).
+**Room invitation** — A request for an existing human server member to join a channel room in a room group. It appears in the room list and welcome screen, expires after seven days, and grants membership only after acceptance. All current room members can see pending invitees and their invitation expiry. Only the sender and recipient can read the invitation. It is distinct from a server invite link. See [FDR-051](fdr/FDR-051-room-invitations.md).
+
+**Room directory** — The **Rooms** page at `/chat/{server}/rooms`, which the sidebar **Rooms** entry opens. It lists visible channel rooms by room group, in a panel for each room group. With search text, it shows one ranked list of matching rooms instead. It has a membership filter, **Join**, **Join all**, a **New room** action where the viewer has `room.create` and a **Group settings** button where the viewer has `room.manage`. The server Overview shows a short list of rooms to join from it. It is different from the server read model `RoomDirectoryReadModel`. See [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
 
 **Room View** — The main central area showing the current room: message list plus the composer at the bottom. Not "the chat area" — _Room View_ is the canonical name.
 
@@ -46,7 +48,7 @@ Names for visible surfaces and component groupings. When a name here disagrees w
 
 **Pane Header** — The top bar of a content pane (Room View, settings page, admin page, etc.). Carries the title, optional subtitle, optional back arrow, and icon-only action buttons via the `actions` snippet. Chunky labelled buttons belong in the body, not here. See [`AGENTS.md`](../AGENTS.md).
 
-**Quick Switcher** — Cmd-K / Ctrl-K palette for jumping between rooms, DMs, servers, and admin pages. Distinct from the Server Gutter — both let you change server, but the Quick Switcher is keyboard-first and searchable. See [FDR-015](fdr/FDR-015-quick-switcher.md).
+**Quick Switcher** — Cmd-K / Ctrl-K palette for jumping between rooms, DMs, servers, and Notifications. It also finds messages, users, and rooms to join. Distinct from the Server Gutter — both let you change server, but the Quick Switcher is keyboard-first and searchable. See [FDR-015](fdr/FDR-015-quick-switcher.md).
 
 **About** — Public Markdown text on a human or bot account's profile. The API field is `bio`. See [FDR-022](fdr/FDR-022-user-profile.md).
 
@@ -66,7 +68,7 @@ Names for visible surfaces and component groupings. When a name here disagrees w
 
 **Hover Lift** — Shared motion cue that raises an interactive card or visual choice slightly while the pointer hovers over it. Appearance swatches, server cards, and Settings Overview cards use it. It stays still with reduced motion. See [the design system](../apps/frontend/DESIGN_SYSTEM.md#hover-lift).
 
-**Inset Frame** — Shared visual treatment for context menus, palettes, dialog trays, and previews: a raised outer rim around recessed content. `inset-frame` defines the border, corners, fill, and default rim; `inset-content` defines the inner surface. Consumer variants add layout and elevation. See [the design system](../apps/frontend/DESIGN_SYSTEM.md#inset-frame).
+**Inset Frame** — Shared visual treatment for context menus, palettes, dialog trays, and previews: a filled outer rim around inset content. `inset-frame` defines the border, corners, fill, and default rim; `inset-content` defines the inner surface. Consumer variants add layout and elevation. See [the design system](../apps/frontend/DESIGN_SYSTEM.md#inset-frame).
 
 **Preview Actions** — The one place for the actions of a preview, such as an image, file, or link preview: a small pill in the top end corner of its frame. It shows on hover or keyboard focus, and always for touch input. It never covers text. `PreviewToolbar` renders it. See [the design system](../apps/frontend/DESIGN_SYSTEM.md#preview-actions).
 
@@ -87,6 +89,8 @@ User-facing concepts. If a user might say the word, it goes here.
 **Known Server** — A server that the user explicitly found by address and that the client remembers on the device as a discovery source. This does not register the server, create a session, or add it to the Server Gutter. See [FDR-042](fdr/FDR-042-chatto-neighbors.md).
 
 **Server Directory** — Client page at `/chat/servers` that shows registered servers, known servers, and their cached Neighborhoods in one grid, in that order. The Server Gutter opens this page. Address lookup adds a known server; modal lookup also registers and opens it when compatible sign-in is available. Only registered and explicitly discovered servers supply discovery results. Selecting a card's recommendation line opens all its sources in a dialog. See [FDR-042](fdr/FDR-042-chatto-neighbors.md).
+
+**Feature maturity** — The stage of a feature in a Chatto release. It describes stability and support. Server capabilities and local opt-ins determine availability separately. See [FDR-072](fdr/FDR-072-feature-catalog.md), [FDR-031](fdr/FDR-031-client-server-compatibility-discovery.md) and [FDR-059](fdr/FDR-059-client-experimental-features.md).
 
 **Client application** — Browser, desktop, mobile app, or integration that a user authorizes to access a Chatto server; its stable identity comes from CIMD or a built-in registration. A client appears in server administration after completing at least one user-approved authorization. Administrators may label it trusted or block it, but trust never replaces user consent. See [ADR-071](adr/ADR-071-cimd-identified-open-oauth-clients.md) and [FDR-023](fdr/FDR-023-authentication-and-sessions.md).
 
@@ -123,15 +127,19 @@ another address does not change the selection. See
 
 **Room notice** — One current Markdown notice for a channel room's members. A correction preserves device-local dismissals; explicit republishing makes the notice appear again. See [FDR-054](fdr/FDR-054-room-notices.md).
 
+**Default room** — A public channel that eligible people join automatically when Chatto creates their account. They can leave at any time. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
+
 **Universal room** — Channel room that behaves as joined for every server member currently eligible to join it, without writing per-user membership events. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
-**Private room** — Channel room that stays private for its lifetime. A person joins by accepting an invitation or when a manager adds them. Room discovery shows it to members and recipients with a pending invitation. New members can read conversations started after they join unless a current member explicitly shares earlier conversations. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
+**Private room** — Channel room that people cannot join on their own. It stays private for its lifetime. A person joins by accepting an invitation or when a manager adds them. Room discovery shows it to members and recipients with a pending invitation. It is not secret from people who manage it or edit permissions. By default, members can read conversations started after their invitation or, for a direct manager add, after they join. A current member with full history access can share earlier conversations. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
+
+**Conversation** — Private room without a room group, for a few people. A person who can start DMs can create one. The creator has no special rights. Human members can add people immediately and remove other members. Conversations have no invitations. The sidebar lists conversations with the DMs. A conversation has no name. Its title comes from the names of its members. Elsewhere, "conversation" can also mean a message and its thread. See [ADR-134](adr/ADR-134-conversations-are-private-rooms-without-a-group.md).
 
 **Room removal** — A moderator removes a current user from a channel room and records a reason. The user can rejoin when normal room permissions allow it, unless the moderator also applies a suspension. Universal rooms require a suspension. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
 **Room suspension** — A block on rejoining a channel room after a moderator removes the user. It ends at a set time or when a moderator lifts it; an indefinite suspension has no set end time. See [FDR-019](fdr/FDR-019-room-lifecycle.md).
 
-**Room Group** — Named collection of rooms within a server, with its own per-group permission overrides. See [ADR-031](adr/ADR-031-room-group-centric-acl.md) and [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
+**Room Group** — Named collection of rooms within a server, with its own per-group permission overrides. Managers arrange its rooms and sidebar links on the **Layout** tab of the group settings. See [ADR-031](adr/ADR-031-room-group-centric-acl.md) and [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
 
 **Sidebar Link** — Operator-managed link shown in the Server Sidebar inside a Room Group, ordered alongside rooms and stored as a durable group aggregate fact. See [FDR-017](fdr/FDR-017-room-groups-and-sidebar-layout.md).
 
@@ -189,17 +197,17 @@ Chatto's RBAC model. Read top-to-bottom — terms build on each other.
 
 **Permission** — Capability gate with an opaque, stable identifier, for example `message.post` or `role.assign`. Punctuation does not define authority. The catalog in `cli/internal/core/permission.go` defines scope and explicit inclusion.
 
-**Privileged Mode** — A fixed 15-minute window in which one human session can use grants from selected protected roles. See [ADR-096](adr/ADR-096-session-scoped-privileged-mode.md), [ADR-105](adr/ADR-105-privileged-mode-gates-owner-override.md), and [FDR-046](fdr/FDR-046-privileged-mode.md).
-
-**Shield Mode** — User-facing name for Privileged Mode, controlled by the shield button for the current server. The user chooses which protected roles to activate for the session. See [FDR-046](fdr/FDR-046-privileged-mode.md).
+**Privileged Mode** — A fixed 15-minute window in which one human session can use grants from selected protected roles. The user starts it with the padlock button for the current server and chooses the roles to activate. API fields such as `requires_shield_mode` and some code use the former name, Shield Mode. Do not use that name in user-facing text. See [ADR-096](adr/ADR-096-session-scoped-privileged-mode.md), [ADR-105](adr/ADR-105-privileged-mode-gates-owner-override.md), and [FDR-046](fdr/FDR-046-privileged-mode.md).
 
 **Position** — Numeric display/order value for a role. `everyone` = 0, `moderator` = 100, `admin` = 900, `owner` = 1000. Custom roles slot in the gaps. Position is not an authorization rank.
 
-**Effective owner** — A user with the durable `owner` role. A verified email listed in `owners.emails` causes Chatto to materialize this role. Effective owners are entitled to every known RBAC permission virtually. The owner override is effective only when the user selects `owner` in Shield Mode. Without it, an owner has only the permissions of their other roles, direct grants, and `everyone`. DM contents remain protected by participation checks at the API boundary.
+**Effective owner** — A user with the durable `owner` role. A verified email listed in `owners.emails` causes Chatto to materialize this role. Effective owners are entitled to every known RBAC permission virtually. The owner override is effective only when the user selects `owner` in privileged mode. Without it, an owner has only the permissions of their other roles, direct grants, and `everyone`. DM contents remain protected by participation checks at the API boundary.
 
 **Owner** — Top system role (position 1000). Conferred through role assignment or through verified `owners.emails` configuration.
 
 **Admin** — System role (position 900). Broad administrative defaults, still subject to explicit RBAC decisions unless the user is also an effective owner.
+
+**Moderation case** — All reports about one message, references to the reported versions and the single decision that closes the case. See [FDR-068](fdr/FDR-068-message-reports.md).
 
 **Moderator** — System role (position 100). Moderation permissions, no administrative reach.
 

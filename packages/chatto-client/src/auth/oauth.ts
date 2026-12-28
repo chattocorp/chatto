@@ -38,6 +38,50 @@ export type OAuthFlow = {
   authorizationUrl: string;
 };
 
+/**
+ * Build a request for the selected server. Generate state and verifier before
+ * opening a popup and keep both in memory until that attempt finishes.
+ */
+export async function authorizationRequestUrl(
+  input: Omit<OAuthFlow, 'authorizationUrl'> & {
+    authorizeUrl: string;
+    providerId?: string;
+    loginHint?: string;
+    screenHint?: 'signup';
+  }
+): Promise<string> {
+  const origin = new URL(input.origin);
+  const authorize = new URL(input.authorizeUrl, origin);
+  if (
+    !input.authorizeUrl ||
+    !input.clientId ||
+    !input.state ||
+    !input.verifier ||
+    !['http:', 'https:'].includes(origin.protocol) ||
+    authorize.origin !== origin.origin ||
+    authorize.username ||
+    authorize.password ||
+    authorize.hash
+  )
+    throw new Error('Invalid browser sign-in configuration');
+  const challenge = await pkceCodeChallenge(input.verifier);
+  for (const [name, value] of Object.entries({
+    response_type: 'code',
+    client_id: input.clientId,
+    redirect_uri: input.redirectUri,
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+    state: input.state
+  }))
+    authorize.searchParams.set(name, value);
+  if (input.providerId) {
+    authorize.searchParams.set('provider_id', input.providerId);
+    if (input.loginHint) authorize.searchParams.set('login_hint', input.loginHint);
+  }
+  if (input.screenHint) authorize.searchParams.set('screen_hint', input.screenHint);
+  return authorize.href;
+}
+
 /** Create an S256 authorization URL for the server's discovered authorization endpoint. */
 export async function createOAuthFlow(input: {
   origin: string;
@@ -46,19 +90,8 @@ export async function createOAuthFlow(input: {
   redirectUri: string;
 }): Promise<OAuthFlow> {
   const origin = nativeServerOrigin(input.origin).origin;
-  const authorize = new URL(input.authorizeUrl, origin);
   const callback = new URL(input.redirectUri);
-  if (
-    !input.authorizeUrl ||
-    authorize.origin !== origin ||
-    authorize.username ||
-    authorize.password ||
-    authorize.hash ||
-    callback.username ||
-    callback.password ||
-    callback.hash ||
-    !input.clientId
-  )
+  if (callback.username || callback.password || callback.hash)
     throw new Error('Invalid browser sign-in configuration');
   // Permit the built-in desktop route or HTTP on a literal loopback interface.
   if (
@@ -68,23 +101,14 @@ export async function createOAuthFlow(input: {
     throw new Error('A native callback is required');
   const verifier = randomOAuthValue(64);
   const state = randomOAuthValue(32);
-  const challenge = await pkceCodeChallenge(verifier);
-  for (const [name, value] of Object.entries({
-    response_type: 'code',
-    client_id: input.clientId,
-    redirect_uri: input.redirectUri,
-    code_challenge: challenge,
-    code_challenge_method: 'S256',
-    state
-  }))
-    authorize.searchParams.set(name, value);
+  const authorizationUrl = await authorizationRequestUrl({ ...input, origin, verifier, state });
   return {
     origin,
     clientId: input.clientId,
     redirectUri: input.redirectUri,
     state,
     verifier,
-    authorizationUrl: authorize.href
+    authorizationUrl
   };
 }
 

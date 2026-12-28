@@ -35,14 +35,14 @@
   {#each emojiTones as option, index (option.tone)}
     <button
       type="button"
-      class="menu-item focus:bg-surface focus:outline-none"
+      class="menu-item focus:bg-surface-hover focus:outline-none"
       data-emoji-tone={option.tone}
       {@attach (node) => {
         if (option.tone === emojiPreferences.tone) node.focus();
       }}
       onkeydown={(event) => handleKeydown(event, index)}
       onclick={() => {
-        emojiPreferences.tone = option.tone;
+        emojiPreferences.savedTone = option.tone;
         onSelect(emojiWithTone(name, option.tone));
       }}
     >

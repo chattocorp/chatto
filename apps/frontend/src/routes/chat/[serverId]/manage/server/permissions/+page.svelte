@@ -23,13 +23,13 @@
 </script>
 
 <PageTitle
-  title={m('admin.common.server_admin_page_title', { title: m('admin.permissions.title') })}
+  title={m('admin.common.server_admin_page_title', { title: m('chat.management_nav.permissions') })}
 />
 
 <div class="pane-page">
   <PaneHeader
-    title={m('admin.permissions.title')}
-    subtitle={canManageRoles ? m('admin.permissions.subtitle') : undefined}
+    title={m('chat.management_nav.permissions')}
+    subtitle={canManageRoles ? m('settings.overview.descriptions.permissions') : undefined}
   />
 
   <PaneContent fillHeight>

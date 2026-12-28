@@ -44,10 +44,12 @@ function routeLoad(
   user: { id: string } | null = { id: 'viewer-1' },
   setupRequired = false,
   path = '/chat/-/overview',
-  roomId?: string
+  roomId?: string,
+  routeId = '/chat/[serverId]/overview'
 ) {
   return load({
     params: { serverId: '-', roomId },
+    route: { id: routeId },
     parent: async () => ({ user, serverInfo: { setupRequired } }),
     url: new URL(path, 'https://chat.example.test')
   } as never);
@@ -62,6 +64,26 @@ describe('server route layout load', () => {
     mocks.store.currentUser.loading = false;
     mocks.store.currentUser.user = { id: 'viewer-1' };
     mocks.store.currentUser.load.mockResolvedValue(undefined);
+  });
+
+  it('allows the public report without replacing a guest return destination', async () => {
+    await expect(
+      routeLoad(null, false, '/chat/-/info#compatibility', undefined, '/chat/[serverId]/info')
+    ).resolves.toEqual({ serverSegment: '-' });
+    expect(mocks.saveReturnUrl).not.toHaveBeenCalled();
+  });
+
+  it('checks setup and registration before allowing public reports', async () => {
+    const report = (setup: boolean) =>
+      routeLoad(null, setup, '/chat/-/info', undefined, '/chat/[serverId]/info');
+    await expect(report(true)).rejects.toMatchObject({ location: '/setup' });
+    mocks.serverId = null;
+    await expect(report(false)).rejects.toMatchObject({ location: '/login' });
+  });
+
+  it('still requires login for the origin overview', async () => {
+    await expect(routeLoad(null)).rejects.toMatchObject({ location: '/login' });
+    expect(mocks.saveReturnUrl).toHaveBeenCalledWith('/chat/-/overview');
   });
 
   it('opens setup for the origin before requiring authentication', async () => {
@@ -96,6 +118,11 @@ describe('server route layout load', () => {
     await expect(
       load({
         params,
+        route: {
+          get id() {
+            throw new Error('signed-in load read route.id');
+          }
+        },
         parent: async () => ({ user: { id: 'viewer-1' }, serverInfo: { setupRequired: false } }),
         url: new URL('https://chat.example.test/chat/-/room-1')
       } as never)
@@ -111,7 +138,9 @@ describe('server route layout load', () => {
   it.each(['/chat/-/room-1', '/chat/-/room-1/m/message-1?view=a%26b#reply'])(
     'keeps the guest destination %s through the login redirect',
     async (path) => {
-      await expect(routeLoad(null, false, path, 'room-1')).rejects.toMatchObject({
+      await expect(
+        routeLoad(null, false, path, 'room-1', '/chat/[serverId]/[roomId]')
+      ).rejects.toMatchObject({
         status: 302,
         location: '/login?' + new URLSearchParams({ redirect: path })
       });

@@ -16,6 +16,13 @@
       "prompt": "Escreva depois de ? para pesquisar mensagens em todos os seus servidores",
       "no_results": "Nenhuma mensagem encontrada"
     },
-    "start_dm_failed": "Falha ao iniciar DM"
+    "start_dm_failed": "Falha ao iniciar DM",
+    "show_all_in_rooms": "Mostrar todos os resultados em Quartos",
+    "show_all_in_rooms_server": "Mostrar todos os resultados em Quartos · {server}",
+    "results_count": {
+      "one": "{count} resultado",
+      "many": "{count} resultados",
+      "other": "{count} resultados"
+    }
   }
 }

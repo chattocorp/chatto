@@ -3,12 +3,12 @@
   import Select from './Select.svelte';
 
   const componentDescription = `
-    Use Select for compact finite option sets where the user only chooses one value. Keep option
-    labels plain and explicit; use helper text or surrounding copy for longer consequences.
-  `.trim();
+Use Select for compact finite option sets where the user only chooses one value. Keep option
+labels plain and explicit; use helper text or surrounding copy for longer consequences.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'Form/Select',
+    title: 'UI/Forms/Select',
     component: Select,
     tags: ['autodocs'],
     parameters: {
@@ -60,6 +60,18 @@
   </div>
 </Story>
 
+<Story name="With leading icon" asChild>
+  <div class="max-w-md">
+    <Select
+      id="access"
+      label="Access"
+      options={visibility}
+      bind:value={v1}
+      leadingIcon={v1 === 'public' ? 'icon-[uil--globe]' : 'icon-[uil--lock]'}
+    />
+  </div>
+</Story>
+
 <Story
   name="Hidden label"
   asChild
@@ -86,24 +98,6 @@
 <Story name="Many devices and long labels" asChild>
   <div class="w-full max-w-md">
     <Select id="many-devices" label="Microphone" options={devices} bind:value={device} />
-  </div>
-</Story>
-
-<Story name="Flat" asChild>
-  <div class="max-w-md" style="--depth-strength: 0; --depth-width: 1">
-    <Select id="flat-role" label="Role" options={role} value="member" />
-  </div>
-</Story>
-
-<Story name="Kinda 3D" asChild>
-  <div class="max-w-md" style="--depth-strength: 0.75; --depth-width: 1">
-    <Select id="raised-role" label="Role" options={role} value="member" />
-  </div>
-</Story>
-
-<Story name="Very 3D" asChild>
-  <div class="max-w-md" style="--depth-strength: 1.75; --depth-width: 1.5">
-    <Select id="very-raised-role" label="Role" options={role} value="member" />
   </div>
 </Story>
 

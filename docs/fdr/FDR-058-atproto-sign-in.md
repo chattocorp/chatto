@@ -1,7 +1,7 @@
 # FDR-058: AT Protocol Sign-In
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-25
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -21,9 +21,11 @@ Independent verification by the viewer requires an issuer (ADR-124).
   other providers. A new account is confirmed in the window that started the
   sign-in.
 - The linked external identity is the DID. A handle change does not change the
-  link. With `manage_usernames`, a new account gets the handle as its username.
-  A handle that is not a valid username, for example one longer than the
-  configured username limit, then prevents account creation, as for other providers.
+  link. With `manage_usernames`, a new account gets a username from the handle.
+  Chatto applies the [managed username rules](FDR-023-authentication-and-sessions.md).
+  For example, `xn--` in a handle becomes `xn-` in the username. The account
+  link and displayed handle still use the verified identity. A result longer
+  than the configured username limit prevents account creation.
 - A new account gets the display name and avatar of the user's public Bluesky
   profile (`app.bsky.actor.profile`) as suggestions, when the repository has
   one. Without it, the handle is the display name suggestion. A signed-in
@@ -142,7 +144,7 @@ verification.
 ## Related
 
 - **ADRs:** ADR-071 (CIMD-identified OAuth clients), ADR-124 (verified AT
-  Protocol handles need an independent issuer)
+  Protocol handles need an independent issuer), ADR-141
 - **FDRs:** FDR-023 (Authentication & Sessions)
 
 ## Open Questions
@@ -160,7 +162,7 @@ verification.
 
 ### Configured owners without password login
 
-`owners.dids` grants the owner role to a matching DID from a configured AT Protocol provider. The stored issuer is the provider ID and the subject is the DID. Handles do not match. Like `owners.emails`, this policy grants roles at creation, linking, and startup; removal never revokes a role. Link grants use the durable notification-effects lane and wait for both its acknowledgement and the local RBAC projection.
+`owners.dids` grants the owner role to a matching DID from a configured AT Protocol provider. The stored issuer is the provider ID and the subject is the DID. Handles do not match. Like `owners.emails`, this policy grants roles at creation, linking, sign-in, and startup; removal never revokes a role. FDR-001, decision 5, gives the assignment and its recovery.
 
 When `auth.direct_login` is false and either owner list is non-empty, setup discovery returns false without changing durable setup state. Normal provider admission still applies, including `auto_provision` and invitation rules.
 

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -42,6 +43,15 @@ func webhookTestBot(t *testing.T, c *ChattoCore) (string, string, string) {
 	require.NoError(t, err)
 	return owner.GetId(), bot.User.GetId(), room.GetId()
 }
+
+// waitForBotOnReplica waits until replica knows the bot. A webhook command
+// checks the manager before it waits for its projections, so a replica that
+// lags behind the bot creation correctly returns ErrNotFound.
+func waitForBotOnReplica(t *testing.T, replica *ChattoCore, bot string) {
+	t.Helper()
+	require.NoError(t, replica.userModel.waitForUsersCurrent(testContext(t), "bot on replica", evtstream.UserAggregate(bot).AllEventsFilter()))
+}
+
 func waitWebhookOutcome(t *testing.T, c *ChattoCore, owner, bot, status string) *logv1.Entry {
 	t.Helper()
 	var result *BotOutboundWebhook
@@ -188,7 +198,7 @@ func TestBotOutboundWebhookRetriesAndAcknowledgement(t *testing.T) {
 	}
 	received := make(chan receivedRequest, 4)
 	var calls atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := newLocalhostServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		received <- receivedRequest{body, r.Header.Clone(), time.Now()}
 		if calls.Add(1) < 3 {
@@ -202,7 +212,7 @@ func TestBotOutboundWebhookRetriesAndAcknowledgement(t *testing.T) {
 	startCoreServices(t, c)
 	owner, bot, room := webhookTestBot(t, c)
 	ctx := testContext(t)
-	metadata, secret, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", strings.Replace(server.URL, "127.0.0.1", "localhost", 1), "Bearer receiver-secret", true)
+	metadata, secret, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", server.URL, "Bearer receiver-secret", true)
 	require.NoError(t, err)
 	source, err := c.PostMessage(ctx, KindDM, room, owner, "Hello @outbound_bot", nil, "", "", nil, false)
 	require.NoError(t, err)
@@ -239,7 +249,7 @@ func TestBotOutboundWebhookRetriesAndAcknowledgement(t *testing.T) {
 	stored := c.botWebhooks.projection.Projection().get(bot, metadata.ID).Configuration
 	encoded, err := proto.Marshal(stored)
 	require.NoError(t, err)
-	require.NotContains(t, string(encoded), strings.Replace(server.URL, "127.0.0.1", "localhost", 1))
+	require.NotContains(t, string(encoded), server.URL)
 	require.NotContains(t, string(encoded), secret)
 }
 func TestBotOutboundWebhookFailureAndAccessLoss(t *testing.T) {
@@ -252,7 +262,7 @@ func TestBotOutboundWebhookFailureAndAccessLoss(t *testing.T) {
 			c.config.BotWebhooks = config.BotWebhooksConfig{MaxAttempts: 2, RetryDelay: config.Duration(100 * time.Millisecond)}
 			var calls atomic.Int32
 			first := make(chan struct{}, 1)
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			server := newLocalhostServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				calls.Add(1)
 				select {
 				case first <- struct{}{}:
@@ -265,7 +275,7 @@ func TestBotOutboundWebhookFailureAndAccessLoss(t *testing.T) {
 			startCoreServices(t, c)
 			owner, bot, room := webhookTestBot(t, c)
 			ctx := testContext(t)
-			_, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", strings.Replace(server.URL, "127.0.0.1", "localhost", 1), "", true)
+			_, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", server.URL, "", true)
 			require.NoError(t, err)
 			_, err = c.PostMessage(ctx, KindDM, room, owner, "Hello", nil, "", "", nil, false)
 			require.NoError(t, err)
@@ -327,13 +337,13 @@ func TestBotOutboundWebhookExpiryAndRevocation(t *testing.T) {
 				c.config.BotWebhooks.RetryDelay = config.Duration(200 * time.Millisecond)
 			}
 			var calls atomic.Int32
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls.Add(1); w.WriteHeader(503) }))
+			server := newLocalhostServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls.Add(1); w.WriteHeader(503) }))
 			defer server.Close()
 			c.botWebhooks.client = newBotWebhookModel(c, c.botWebhooks.projection).client
 			startCoreServices(t, c)
 			owner, bot, room := webhookTestBot(t, c)
 			ctx := testContext(t)
-			endpoint, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", strings.Replace(server.URL, "127.0.0.1", "localhost", 1), "", true)
+			endpoint, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", server.URL, "", true)
 			require.NoError(t, err)
 			_, err = c.PostMessage(ctx, KindDM, room, owner, "Hello", nil, "", "", nil, false)
 			require.NoError(t, err)
@@ -363,7 +373,7 @@ func TestBotOutboundWebhookRestartRecoversRetryState(t *testing.T) {
 	require.NoError(t, err)
 	c.config.BotWebhooks = config.BotWebhooksConfig{MaxAttempts: 2, RetryDelay: config.Duration(time.Second)}
 	var calls atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls.Add(1); w.WriteHeader(503) }))
+	server := newLocalhostServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls.Add(1); w.WriteHeader(503) }))
 	defer server.Close()
 	c.botWebhooks.client = newBotWebhookModel(c, c.botWebhooks.projection).client
 	runCtx, cancel := context.WithCancel(testContext(t))
@@ -373,7 +383,7 @@ func TestBotOutboundWebhookRestartRecoversRetryState(t *testing.T) {
 	require.NoError(t, c.WaitForBoot(testContext(t)))
 	owner, bot, room := webhookTestBot(t, c)
 	ctx := testContext(t)
-	_, _, err = c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", strings.Replace(server.URL, "127.0.0.1", "localhost", 1), "", true)
+	_, _, err = c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", server.URL, "", true)
 	require.NoError(t, err)
 	_, err = c.PostMessage(ctx, KindDM, room, owner, "Hello", nil, "", "", nil, false)
 	require.NoError(t, err)
@@ -410,7 +420,7 @@ func TestBotOutboundWebhookRedirectDoesNotForwardSecrets(t *testing.T) {
 	var forwarded atomic.Int32
 	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { forwarded.Add(1) }))
 	defer target.Close()
-	redirect := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	redirect := newLocalhostServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, target.URL, http.StatusTemporaryRedirect)
 	}))
 	defer redirect.Close()
@@ -418,7 +428,7 @@ func TestBotOutboundWebhookRedirectDoesNotForwardSecrets(t *testing.T) {
 	startCoreServices(t, c)
 	owner, bot, room := webhookTestBot(t, c)
 	ctx := testContext(t)
-	_, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", strings.Replace(redirect.URL, "127.0.0.1", "localhost", 1), "Bearer secret", true)
+	_, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", redirect.URL, "Bearer secret", true)
 	require.NoError(t, err)
 	_, err = c.PostMessage(ctx, KindDM, room, owner, "Hello", nil, "", "", nil, false)
 	require.NoError(t, err)
@@ -433,7 +443,7 @@ func TestBotOutboundWebhookFanoutAcrossReplicas(t *testing.T) {
 	require.NoError(t, err)
 	c.config.BotWebhooks = config.BotWebhooksConfig{MaxAttempts: 2, RetryDelay: config.Duration(10 * time.Millisecond)}
 	var good, bad atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := newLocalhostServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/good" {
 			good.Add(1)
 			w.WriteHeader(204)
@@ -453,9 +463,9 @@ func TestBotOutboundWebhookFanoutAcrossReplicas(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, c.SetUserPermissionState(ctx, owner, second.User.GetId(), PermissionTargetScope{Kind: MatrixScopeDM}, PermMessageRead, PermissionStateAllow))
 	room := createLegacyDMForTest(t, c, ctx, []string{owner, first, second.User.GetId()})
-	_, _, err = c.CreateBotOutboundWebhook(ctx, owner, first, "Test endpoint", strings.Replace(server.URL, "127.0.0.1", "localhost", 1)+"/good", "", true)
+	_, _, err = c.CreateBotOutboundWebhook(ctx, owner, first, "Test endpoint", server.URL+"/good", "", true)
 	require.NoError(t, err)
-	_, _, err = c.CreateBotOutboundWebhook(ctx, owner, second.User.GetId(), "Test endpoint", strings.Replace(server.URL, "127.0.0.1", "localhost", 1)+"/bad", "", true)
+	_, _, err = c.CreateBotOutboundWebhook(ctx, owner, second.User.GetId(), "Test endpoint", server.URL+"/bad", "", true)
 	require.NoError(t, err)
 	_, err = c.PostMessage(ctx, KindDM, room.GetId(), owner, "Activate both bots", nil, "", "", nil, false)
 	require.NoError(t, err)
@@ -469,14 +479,14 @@ func TestBotOutboundWebhookSourceExpiryRecordsFailure(t *testing.T) {
 	c, _ := newTestCore(t)
 	c.config.BotWebhooks = config.BotWebhooksConfig{}
 	var calls atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls.Add(1) }))
+	server := newLocalhostServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls.Add(1) }))
 	defer server.Close()
 	c.botWebhooks.client = newBotWebhookModel(c, c.botWebhooks.projection).client
 	c.botWebhooks.now = func() time.Time { return time.Now().Add(25 * time.Hour) }
 	startCoreServices(t, c)
 	owner, bot, room := webhookTestBot(t, c)
 	ctx := testContext(t)
-	_, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", strings.Replace(server.URL, "127.0.0.1", "localhost", 1), "", true)
+	_, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", server.URL, "", true)
 	require.NoError(t, err)
 	_, err = c.PostMessage(ctx, KindDM, room, owner, "Expired before materialization", nil, "", "", nil, false)
 	require.NoError(t, err)
@@ -491,7 +501,7 @@ func TestBotOutboundWebhookDMReadInteractions(t *testing.T) {
 	c.config.BotWebhooks = config.BotWebhooksConfig{}
 	var calls atomic.Int32
 	delivered := make(chan struct{}, 2)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := newLocalhostServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
 		w.WriteHeader(http.StatusNoContent)
 		delivered <- struct{}{}
@@ -507,7 +517,7 @@ func TestBotOutboundWebhookDMReadInteractions(t *testing.T) {
 	broad, err := c.CanReadMessages(ctx, bot, KindDM, room)
 	require.NoError(t, err)
 	require.False(t, broad)
-	_, _, err = c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", strings.Replace(server.URL, "127.0.0.1", "localhost", 1), "", true)
+	_, _, err = c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", server.URL, "", true)
 	require.NoError(t, err)
 	message, err := c.PostMessage(ctx, KindDM, room, owner, "Hello without a mention", nil, "", "", nil, false)
 	require.NoError(t, err)
@@ -569,7 +579,7 @@ func TestBotOutboundWebhookChannelSelection(t *testing.T) {
 	c, _ := newTestCore(t)
 	c.config.BotWebhooks = config.BotWebhooksConfig{}
 	var calls atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls.Add(1); w.WriteHeader(204) }))
+	server := newLocalhostServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls.Add(1); w.WriteHeader(204) }))
 	defer server.Close()
 	c.botWebhooks.client = newBotWebhookModel(c, c.botWebhooks.projection).client
 	startCoreServices(t, c)
@@ -580,7 +590,7 @@ func TestBotOutboundWebhookChannelSelection(t *testing.T) {
 	_, err = c.AddMember(ctx, owner, KindChannel, room.GetId(), bot)
 	require.NoError(t, err)
 	require.NoError(t, c.SetUserPermissionState(ctx, owner, bot, PermissionTargetScope{Kind: MatrixScopeRoom, ID: room.GetId()}, PermMessageReadInteractions, PermissionStateAllow))
-	_, _, err = c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", strings.Replace(server.URL, "127.0.0.1", "localhost", 1), "", true)
+	_, _, err = c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", server.URL, "", true)
 	require.NoError(t, err)
 	for _, body := range []string{"Ordinary channel message", "@all broadcast", "Hello @outbound_bot"} {
 		_, err = c.PostMessage(ctx, KindChannel, room.GetId(), owner, body, nil, "", "", nil, false)
@@ -644,7 +654,7 @@ func TestBotOutboundWebhookMembershipLossIsTerminal(t *testing.T) {
 	c, _ := newTestCore(t)
 	c.config.BotWebhooks = config.BotWebhooksConfig{MaxAttempts: 2, RetryDelay: config.Duration(200 * time.Millisecond)}
 	var calls atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls.Add(1); w.WriteHeader(503) }))
+	server := newLocalhostServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls.Add(1); w.WriteHeader(503) }))
 	defer server.Close()
 	c.botWebhooks.client = newBotWebhookModel(c, c.botWebhooks.projection).client
 	startCoreServices(t, c)
@@ -655,7 +665,7 @@ func TestBotOutboundWebhookMembershipLossIsTerminal(t *testing.T) {
 	_, err = c.AddMember(ctx, owner, KindChannel, room.GetId(), bot)
 	require.NoError(t, err)
 	require.NoError(t, c.SetUserPermissionState(ctx, owner, bot, PermissionTargetScope{Kind: MatrixScopeRoom, ID: room.GetId()}, PermMessageReadInteractions, PermissionStateAllow))
-	_, _, err = c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", strings.Replace(server.URL, "127.0.0.1", "localhost", 1), "", true)
+	_, _, err = c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", server.URL, "", true)
 	require.NoError(t, err)
 	_, err = c.PostMessage(ctx, KindChannel, room.GetId(), owner, "Hello @outbound_bot", nil, "", "", nil, false)
 	require.NoError(t, err)
@@ -694,12 +704,35 @@ func TestBotOutboundWebhookFailureIsIdempotent(t *testing.T) {
 	require.Empty(t, facts)
 }
 
+// newLocalhostServer starts a server with a localhost URL. It listens on the
+// address that the webhook client dials first. Otherwise, a server of another
+// process on the same port of the other loopback address gets the requests.
+func newLocalhostServer(t *testing.T, handler http.Handler) *httptest.Server {
+	t.Helper()
+	addresses, err := net.DefaultResolver.LookupIP(t.Context(), "ip", "localhost")
+	require.NoError(t, err)
+	var listener net.Listener
+	// The client also skips an address that is not available on this host.
+	for _, address := range addresses {
+		if listener, err = net.Listen("tcp", net.JoinHostPort(address.String(), "0")); err == nil {
+			break
+		}
+	}
+	require.NoError(t, err)
+	server := httptest.NewUnstartedServer(handler)
+	require.NoError(t, server.Listener.Close())
+	server.Listener = listener
+	server.Start()
+	server.URL = fmt.Sprintf("http://localhost:%d", listener.Addr().(*net.TCPAddr).Port)
+	return server
+}
+
 func TestBotOutboundWebhookPoolBoundsHTTPAndCancelsOnShutdown(t *testing.T) {
 	c, _ := newTestCore(t)
 	c.config.BotWebhooks = config.BotWebhooksConfig{}
 	var calls atomic.Int32
 	release := make(chan struct{})
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := newLocalhostServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.Copy(io.Discard, r.Body)
 		calls.Add(1)
 		select {
@@ -717,7 +750,7 @@ func TestBotOutboundWebhookPoolBoundsHTTPAndCancelsOnShutdown(t *testing.T) {
 	go func() { done <- c.Run(runCtx) }()
 	require.NoError(t, c.WaitForBoot(ctx))
 	owner, bot, room := webhookTestBot(t, c)
-	_, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", strings.Replace(server.URL, "127.0.0.1", "localhost", 1), "", true)
+	_, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Test endpoint", server.URL, "", true)
 	require.NoError(t, err)
 	for range botWebhookConcurrency + 1 {
 		_, err = c.PostMessage(ctx, KindDM, room, owner, "Hello", nil, "", "", nil, false)
@@ -768,9 +801,9 @@ func TestBotOutboundWebhookMultipleEndpointsPreserveCredentials(t *testing.T) {
 	owner, bot, room := webhookTestBot(t, c)
 	ctx := testContext(t)
 	requests := make(chan string, 10)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { requests <- r.URL.Path; w.WriteHeader(204) }))
+	server := newLocalhostServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { requests <- r.URL.Path; w.WriteHeader(204) }))
 	defer server.Close()
-	endpointURL := strings.Replace(server.URL, "127.0.0.1", "localhost", 1)
+	endpointURL := server.URL
 	first, firstSecret, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "First", endpointURL+"/first", "Bearer first", true)
 	require.NoError(t, err)
 	second, secondSecret, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Second", endpointURL+"/second", "Bearer second", true)
@@ -813,12 +846,12 @@ func TestBotOutboundWebhookPauseResumeCancelsOldRetry(t *testing.T) {
 	c, _ := newTestCore(t)
 	c.config.BotWebhooks = config.BotWebhooksConfig{MaxAttempts: 3, RetryDelay: config.Duration(500 * time.Millisecond)}
 	var calls atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls.Add(1); w.WriteHeader(503) }))
+	server := newLocalhostServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls.Add(1); w.WriteHeader(503) }))
 	defer server.Close()
 	startCoreServices(t, c)
 	owner, bot, room := webhookTestBot(t, c)
 	ctx := testContext(t)
-	endpoint, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Endpoint", strings.Replace(server.URL, "127.0.0.1", "localhost", 1), "", true)
+	endpoint, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Endpoint", server.URL, "", true)
 	require.NoError(t, err)
 	_, err = c.PostMessage(ctx, KindDM, room, owner, "Hello", nil, "", "", nil, false)
 	require.NoError(t, err)
@@ -840,6 +873,7 @@ func TestBotOutboundWebhookLimitAcrossReplicas(t *testing.T) {
 	replica := startReplica(t, ns, c.config)
 	ctx := testContext(t)
 	owner, bot, _ := webhookTestBot(t, c)
+	waitForBotOnReplica(t, replica, bot)
 	for range 19 {
 		_, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Endpoint", "https://example.com/hook", "", false)
 		require.NoError(t, err)
@@ -978,7 +1012,7 @@ func TestBotOutboundWebhookEditCancelsOldRetry(t *testing.T) {
 	c, _ := newTestCore(t)
 	c.config.BotWebhooks = config.BotWebhooksConfig{MaxAttempts: 3, RetryDelay: config.Duration(500 * time.Millisecond)}
 	var oldCalls, newCalls atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := newLocalhostServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/old" {
 			oldCalls.Add(1)
 			w.WriteHeader(503)
@@ -991,7 +1025,7 @@ func TestBotOutboundWebhookEditCancelsOldRetry(t *testing.T) {
 	startCoreServices(t, c)
 	owner, bot, room := webhookTestBot(t, c)
 	ctx := testContext(t)
-	baseURL := strings.Replace(server.URL, "127.0.0.1", "localhost", 1)
+	baseURL := server.URL
 	endpoint, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Endpoint", baseURL+"/old", "", true)
 	require.NoError(t, err)
 	_, err = c.PostMessage(ctx, KindDM, room, owner, "Before edit", nil, "", "", nil, false)
@@ -1016,6 +1050,7 @@ func TestBotOutboundWebhookConcurrentEditsMergeAcrossReplicas(t *testing.T) {
 	replica := startReplica(t, ns, c.config)
 	ctx := testContext(t)
 	owner, bot, _ := webhookTestBot(t, c)
+	waitForBotOnReplica(t, replica, bot)
 	endpoint, secret, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Endpoint", "https://example.com/old", "", false)
 	require.NoError(t, err)
 	url, authorization := "https://example.com/new", "Bearer new"

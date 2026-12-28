@@ -6,7 +6,7 @@
   import type { Track } from 'livekit-client';
 
   const { Story } = defineMeta({
-    title: 'Voice/Video thumbnail',
+    title: 'Features/Voice/VideoThumbnail',
     component: VideoThumbnail,
     tags: ['autodocs'],
     parameters: {

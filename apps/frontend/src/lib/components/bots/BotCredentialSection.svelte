@@ -26,7 +26,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import ShowOnceCredentialDialog from './ShowOnceCredentialDialog.svelte';
-  import { ConfirmDialog, FormDialog } from '$lib/ui';
+  import { ConfirmDialog, DetailItem, FormDialog } from '$lib/ui';
   import BotIntegrationSection from './BotIntegrationSection.svelte';
   import BotIntegrationDetails from './BotIntegrationDetails.svelte';
   import { Button, TextInput } from '$lib/ui/form';
@@ -109,6 +109,7 @@
 
 <!-- @component Manages one named bot-credential collection, including create, show-once, and revoke dialogs. -->
 <BotIntegrationSection
+  limitNotice={atLimit ? labels.limitReached : undefined}
   title={labels.title}
   description={labels.description}
   {testId}
@@ -123,14 +124,8 @@
   {/snippet}
   {#snippet details(item)}
     <BotIntegrationDetails name={item.name}>
-      <div>
-        <dt class="text-muted">{labels.createdAt}</dt>
-        <dd>{item.createdAt}</dd>
-      </div>
-      <div>
-        <dt class="text-muted">{labels.lastUsed}</dt>
-        <dd>{item.lastUsed}</dd>
-      </div>
+      <DetailItem label={labels.createdAt}>{item.createdAt}</DetailItem>
+      <DetailItem label={labels.lastUsed}>{item.lastUsed}</DetailItem>
     </BotIntegrationDetails>
   {/snippet}
   {#snippet itemActions(item)}
@@ -144,17 +139,14 @@
       <span class="iconify icon-[uil--times-circle]" aria-hidden="true"></span>
     </Button>
   {/snippet}
-  {#snippet footer()}
-    {#if atLimit}<div class="border-t border-border px-5 py-3 text-muted">
-        {labels.limitReached}
-      </div>{/if}
-  {/snippet}
 </BotIntegrationSection>
 
 <FormDialog
   bind:visible={createVisible}
   title={labels.create}
+  size="sm"
   submitLabel={labels.create}
+  submitIcon="iconify icon-[uil--plus]"
   loading={createLoading}
   disabled={!normalizedName}
   onsubmit={createCredential}

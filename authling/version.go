@@ -2,4 +2,4 @@
 package authling
 
 // Version is the Authling release version.
-const Version = "0.6.0" // sweet-version
+const Version = "0.7.0" // sweet-version

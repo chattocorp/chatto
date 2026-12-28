@@ -12,7 +12,12 @@ const { mocks } = vi.hoisted(() => ({
     toastSuccess: vi.fn(),
     toastError: vi.fn(),
     leaveRoom: vi.fn(),
-    leaveRoomDirectory: [] as Array<{ id: string; viewerCanRejoin?: boolean }>,
+    leaveRoomDirectory: [] as Array<{
+      id: string;
+      viewerCanRejoin?: boolean;
+      name?: string;
+      isConversation?: boolean;
+    }>,
     deleteMessage: vi.fn(),
     deleteAttachment: vi.fn(),
     deleteLinkPreview: vi.fn(),
@@ -283,16 +288,13 @@ describe('ModalContainer About Chatto modal', () => {
       container.querySelector('a[href="https://github.com/chattocorp/chatto"]')
     ).not.toBeNull();
     expect(container.querySelector('a[href="https://docs.chatto.run"]')).not.toBeNull();
-    await vi.waitFor(
-      () => {
-        const wordmarkButton = container.querySelector<HTMLButtonElement>(
-          'button[aria-label="Fire a ready laser at Chatto"]'
-        );
-        expect(wordmarkButton).not.toBeNull();
-        expect(wordmarkButton?.querySelector('canvas')).not.toBeNull();
-      },
-      { timeout: 10_000 }
-    );
+    await vi.waitFor(() => {
+      const wordmarkButton = container.querySelector<HTMLButtonElement>(
+        'button[aria-label="Fire a ready laser at Chatto"]'
+      );
+      expect(wordmarkButton).not.toBeNull();
+      expect(wordmarkButton?.querySelector('canvas')).not.toBeNull();
+    });
   });
 });
 
@@ -330,11 +332,11 @@ describe('ModalContainer remove server modal', () => {
     const { container } = render(ModalContainer);
     await expect
       .element(q(container, '[href="/chat/remote.example.test/settings/account"]'))
-      .toHaveTextContent('Account Settings');
+      .toHaveTextContent('Account settings');
     expect(container.textContent).toContain(
       'Your account and data on the server will not be deleted.'
     );
-    const removeButton = findButton(container, 'Remove Server');
+    const removeButton = findButton(container, 'Remove server');
     removeButton.click();
     removeButton.click();
 
@@ -361,7 +363,7 @@ describe('ModalContainer remove server modal', () => {
     mocks.modal = { type: 'removeServer', serverId: 'remote', spaceName: 'Remote' };
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Remove Server');
+    clickButton(container, 'Remove server');
 
     await vi.waitFor(() => {
       expect(mocks.removeServer).toHaveBeenCalledWith('remote');
@@ -381,11 +383,11 @@ describe('ModalContainer remove server modal', () => {
     mocks.unsubscribePushBeforeLeaving.mockRejectedValueOnce(new Error('push cleanup unavailable'));
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Remove Server');
+    clickButton(container, 'Remove server');
 
     await vi.waitFor(() => {
       expect(mocks.toastError).toHaveBeenCalledWith('Network error. Please try again.');
-      expect(findButton(container, 'Remove Server').hasAttribute('aria-busy')).toBe(false);
+      expect(findButton(container, 'Remove server').hasAttribute('aria-busy')).toBe(false);
     });
     expect(mocks.clearLastRoom).not.toHaveBeenCalled();
     expect(mocks.removeServer).not.toHaveBeenCalled();
@@ -394,6 +396,35 @@ describe('ModalContainer remove server modal', () => {
 });
 
 describe('ModalContainer leave room modal', () => {
+  it('explains that a member can add you back to a conversation', async () => {
+    mocks.modal = { type: 'leaveRoom', serverId: 'remote', roomId: 'room-1', roomName: 'General' };
+    mocks.leaveRoomDirectory = [
+      { id: 'room-1', viewerCanRejoin: false, name: 'General', isConversation: true }
+    ];
+    const { container } = render(ModalContainer);
+    await vi.waitFor(() =>
+      expect(container.textContent).toContain('Another member can add you again.')
+    );
+    expect(container.textContent).toContain('Leave conversation');
+    expect(container.textContent).toContain('Are you sure you want to leave General?');
+    expect(container.textContent).not.toContain('invitation');
+  });
+  it('identifies a member list as the conversation being left', async () => {
+    mocks.modal = {
+      type: 'leaveRoom',
+      serverId: 'remote',
+      roomId: 'room-1',
+      roomName: 'Carol, Bob'
+    };
+    mocks.leaveRoomDirectory = [{ id: 'room-1', name: '', isConversation: true }];
+    const { container } = render(ModalContainer);
+    await vi.waitFor(() =>
+      expect(container.textContent).toContain(
+        'Are you sure you want to leave the conversation with Carol, Bob?'
+      )
+    );
+  });
+
   it.each([true, false, undefined])('explains rejoining with permission=%s', async (canRejoin) => {
     mocks.modal = { type: 'leaveRoom', serverId: 'remote', roomId: 'room-1', roomName: 'General' };
     mocks.leaveRoomDirectory = [{ id: 'room-1', viewerCanRejoin: canRejoin }];
@@ -407,6 +438,8 @@ describe('ModalContainer leave room modal', () => {
             : 'You will need a new invitation to join this room.'
       )
     );
+    expect(container.textContent).toContain('Leave room');
+    expect(container.textContent).toContain('Are you sure you want to leave #General?');
     expect(mocks.leaveRoom).not.toHaveBeenCalled();
   });
 
@@ -447,10 +480,10 @@ describe('ModalContainer message mutation modals', () => {
     );
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Delete');
+    clickButton(container, 'Delete message');
 
     await vi.waitFor(() => {
-      expect(findButton(container, 'Delete').getAttribute('aria-busy')).toBe('true');
+      expect(findButton(container, 'Delete message').getAttribute('aria-busy')).toBe('true');
     });
 
     const replacementModal = {
@@ -462,7 +495,7 @@ describe('ModalContainer message mutation modals', () => {
     setModal(replacementModal);
 
     await vi.waitFor(() => {
-      expect(findButton(container, 'Delete').hasAttribute('aria-busy')).toBe(false);
+      expect(findButton(container, 'Delete message').hasAttribute('aria-busy')).toBe(false);
     });
 
     finishDelete?.();
@@ -483,7 +516,7 @@ describe('ModalContainer message mutation modals', () => {
     };
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Delete');
+    clickButton(container, 'Delete message');
 
     await vi.waitFor(() => {
       expect(mocks.deleteMessage).toHaveBeenCalledWith('room-1', 'event-1');
@@ -509,7 +542,7 @@ describe('ModalContainer message mutation modals', () => {
     };
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Delete');
+    clickButton(container, 'Delete attachment');
 
     await vi.waitFor(() => {
       expect(mocks.deleteAttachment).toHaveBeenCalledWith('room-1', 'event-1', 'attachment-1');
@@ -534,7 +567,7 @@ describe('ModalContainer message mutation modals', () => {
     };
 
     const { container } = render(ModalContainer);
-    clickButton(container, 'Delete');
+    clickButton(container, 'Delete link preview');
 
     await vi.waitFor(() => {
       expect(mocks.deleteLinkPreview).toHaveBeenCalledWith(
@@ -565,7 +598,7 @@ describe('ModalContainer message mutation modals', () => {
 
     try {
       const { container } = render(ModalContainer);
-      clickButton(container, 'Delete');
+      clickButton(container, 'Delete message');
 
       await vi.waitFor(() => expect(mocks.toastError).toHaveBeenCalledOnce());
       expect(mocks.applyLocalMessageMutation).not.toHaveBeenCalled();

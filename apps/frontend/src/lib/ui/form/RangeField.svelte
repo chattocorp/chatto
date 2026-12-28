@@ -4,8 +4,8 @@
 Standard labeled range control for settings. Owns the value readout, optional
 icon, disabled state, and field spacing.
 
-The field has no background of its own. A slim recessed rail, a lit fill, and
-a round raised grip use the shared control primitives. The transparent native
+The field has no background of its own. A slim rail, a fill, and
+a round grip use the shared control primitives. The transparent native
 range input covers a 44px-high travel area. Its thumb has the grip's width, so
 pointer positions match the drawn grip while keyboard behaviour stays native.
 -->
@@ -56,17 +56,17 @@ pointer positions match the drawn grip while keyboard behaviour stays native.
 </script>
 
 <label for={id} class={['flex flex-col', disabled && 'opacity-60']}>
-  <span class="flex items-center justify-between gap-3 text-base">
+  <span class="flex items-center justify-between gap-3 pt-1.5 text-base">
     <span class="flex min-w-0 items-center gap-2 font-medium text-text">
       {#if icon}
         <span class={['iconify shrink-0 text-base text-muted', icon]} aria-hidden="true"></span>
       {/if}
-      <span>{label}</span>
+      <span class="cap-centered">{label}</span>
     </span>
-    <span class="shrink-0 text-muted tabular-nums">{displayValue}</span>
+    <span class="shrink-0 text-muted tabular-nums cap-centered">{displayValue}</span>
   </span>
   <span class="range-track" style:--range-progress={progress}>
-    <span class="range-travel" aria-hidden="true">
+    <span class="pointer-events-none absolute inset-0" aria-hidden="true">
       <span class="range-fill"></span>
       {#each ticks ?? [] as tick (tick)}
         <span

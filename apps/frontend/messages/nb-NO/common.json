@@ -52,8 +52,7 @@
       "username_min": "Må bestå av minst 2 tegn",
       "username_max": "Må være på maksimalt {max} tegn",
       "username_charset": "Bare bokstaver, tall, prikker, bindestreker, understreker",
-      "username_end_alphanumeric": "Må slutte med en bokstav eller et tall",
-      "username_no_consecutive_periods": "Ingen sammenhengende perioder tillatt",
+      "username_format": "Må begynne og slutte med en bokstav eller et siffer. Skill gruppene med ett punktum, én understrek eller én bindestrek.",
       "passwords_match": "Passordene samsvarer ikke",
       "fix_errors": "Rett opp feilene ovenfor"
     },
@@ -72,12 +71,16 @@
     "clear": "Fjern",
     "unknown": "Ukjent",
     "deleted_user": "[slettet bruker]",
+    "group_conversation": "Gruppesamtale",
+    "members_and_others_count": {
+      "other": "{names} og {count} til"
+    },
     "got_it": "Skjønner",
     "saved": "Lagret!",
     "rooms": "Rom",
     "copy_to_clipboard": "Kopier til utklippstavlen",
     "copied_to_clipboard": "Kopiert til utklippstavlen",
-    "user_search_placeholder": "Søk etter pålogging eller visningsnavn...",
+    "user_search_placeholder": "Søk etter brukernavn eller visningsnavn...",
     "no_users": "Ingen brukere funnet",
     "user_id": "Bruker-ID",
     "reason": "Grunn",

@@ -11,6 +11,7 @@ import (
 	corev1 "github.com/chattocorp/chatto/authling/internal/pb/authling/core/v1"
 	"github.com/chattocorp/chatto/pkg/datacrypto"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/nats-io/nats.go/jetstream"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -21,6 +22,8 @@ func (p *Projection) SetErasureChecker(check func(context.Context, string) (bool
 
 // replayEmailDigest only omits decryption when a committed erasure proves the
 // loss is intentional. Structural event validation still runs for erased data.
+// Apply calls it before it changes state, so the projector can repeat the event
+// when NATS did not answer.
 func (p *Projection) replayEmailDigest(id, userRef, dataRef string, ciphertext, nonce, aad []byte) ([32]byte, bool, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -32,7 +35,7 @@ func (p *Projection) replayEmailDigest(id, userRef, dataRef string, ciphertext, 
 	}
 	erased, err := check()
 	if err != nil {
-		return [32]byte{}, false, err
+		return [32]byte{}, false, events.Retryable(err)
 	}
 	if erased {
 		return [32]byte{}, true, nil
@@ -42,12 +45,16 @@ func (p *Projection) replayEmailDigest(id, userRef, dataRef string, ciphertext, 
 		// Another replica can commit deletion and purge keys after the first check.
 		erased, checkErr := check()
 		if checkErr != nil {
-			return [32]byte{}, false, checkErr
+			return [32]byte{}, false, events.Retryable(checkErr)
 		}
 		if erased {
 			return [32]byte{}, true, nil
 		}
-		return [32]byte{}, false, fmt.Errorf("resolve active account key: %w", err)
+		err = fmt.Errorf("resolve active account key: %w", err)
+		if errors.Is(err, jetstream.ErrKeyNotFound) {
+			return [32]byte{}, false, err // A lost key does not come back.
+		}
+		return [32]byte{}, false, events.Retryable(err)
 	}
 	defer clear(key)
 	plain, err := datacrypto.Open(key, ciphertext, nonce, aad)

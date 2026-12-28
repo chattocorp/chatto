@@ -8,7 +8,9 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/core"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func TestPrivateRoomRequiresExplicitMembership(t *testing.T) {
@@ -117,11 +119,13 @@ func TestRoomInvitationServicePrivacyAndDecline(t *testing.T) {
 	declined, err := s.DeclineRoomInvitation(withCaller(env.ctx, recipient), connect.NewRequest(&apiv1.DeclineRoomInvitationRequest{InvitationId: id}))
 	require.NoError(t, err)
 	require.Equal(t, apiv1.RoomInvitationStatus_ROOM_INVITATION_STATUS_DECLINED, declined.Msg.Invitation.Status)
+	require.Nil(t, declined.Msg.Invitation.IncludeHistory)
 	_, err = env.directory.GetRoom(withCaller(env.ctx, recipient), connect.NewRequest(&apiv1.GetRoomRequest{RoomId: room.Id}))
 	require.Equal(t, connect.CodePermissionDenied, errorCode(err))
 	list, err := s.ListRoomInvitations(ctx, connect.NewRequest(&apiv1.ListRoomInvitationsRequest{Sent: true}))
 	require.NoError(t, err)
 	require.Len(t, list.Msg.Invitations, 1)
+	require.NotNil(t, list.Msg.Invitations[0].IncludeHistory)
 	_, err = s.GetRoomInvitation(env.ctx, connect.NewRequest(&apiv1.GetRoomInvitationRequest{InvitationId: id}))
 	require.Equal(t, connect.CodeUnauthenticated, errorCode(err))
 }
@@ -168,13 +172,69 @@ func TestPrivateRoomHistoryAdmission(t *testing.T) {
 			require.NoError(t, err)
 			require.NotNil(t, invited.Msg.GetInvitation().IncludeHistory)
 			require.Equal(t, test.includeHistory, invited.Msg.GetInvitation().GetIncludeHistory())
+			id := invited.Msg.GetInvitation().GetId()
+			recipient := withCaller(env.ctx, user)
+			pageReq := connect.NewRequest(&apiv1.GetRoomEventsRequest{RoomId: roomID})
+			aroundReq := connect.NewRequest(&apiv1.GetRoomEventsAroundRequest{RoomId: roomID, EventId: id})
+			_, err = env.rooms.GetRoomEvents(recipient, pageReq)
+			require.Equal(t, connect.CodePermissionDenied, errorCode(err))
+			_, err = env.rooms.GetRoomEventsAround(recipient, aroundReq)
+			require.Equal(t, connect.CodePermissionDenied, errorCode(err))
+			checkRecipient := func(invitation *apiv1.RoomInvitation) {
+				t.Helper()
+				require.Equal(t, id, invitation.GetId())
+				// Even an explicit false would tell the recipient which history to expect.
+				require.Nil(t, invitation.IncludeHistory)
+			}
+			got, err := invitations.GetRoomInvitation(recipient, connect.NewRequest(&apiv1.GetRoomInvitationRequest{InvitationId: id}))
+			require.NoError(t, err)
+			checkRecipient(got.Msg.GetInvitation())
+			batch, err := invitations.BatchGetRoomInvitations(recipient, connect.NewRequest(&apiv1.BatchGetRoomInvitationsRequest{InvitationIds: []string{id}}))
+			require.NoError(t, err)
+			require.Len(t, batch.Msg.Invitations, 1)
+			checkRecipient(batch.Msg.Invitations[0])
+			list, err := invitations.ListRoomInvitations(recipient, connect.NewRequest(&apiv1.ListRoomInvitationsRequest{}))
+			require.NoError(t, err)
+			require.Len(t, list.Msg.Invitations, 1)
+			checkRecipient(list.Msg.Invitations[0])
+			room, err := env.directory.GetRoom(recipient, connect.NewRequest(&apiv1.GetRoomRequest{RoomId: roomID}))
+			require.NoError(t, err)
+			checkRecipient(room.Msg.GetRoom().GetViewerState().GetInvitation())
+			snapshot, err := env.api.BuildRealtimeSnapshot(env.ctx, user.GetId())
+			require.NoError(t, err)
+			checkRecipient(directoryRoomsByID(snapshot.Rooms.GetRooms())[roomID].GetViewerState().GetInvitation())
+
 			pendingPost, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, creator, "while the invitation is pending", nil, "", "", nil, false)
 			require.NoError(t, err)
 			member.pendingPostID = pendingPost.GetId()
-			_, err = invitations.AcceptRoomInvitation(withCaller(env.ctx, user), connect.NewRequest(&apiv1.AcceptRoomInvitationRequest{
-				InvitationId: invited.Msg.GetInvitation().GetId(),
+			accepted, err := invitations.AcceptRoomInvitation(recipient, connect.NewRequest(&apiv1.AcceptRoomInvitationRequest{
+				InvitationId: id,
 			}))
 			require.NoError(t, err)
+			checkRecipient(accepted.Msg.GetInvitation())
+			page, err := env.rooms.GetRoomEvents(recipient, pageReq)
+			require.NoError(t, err)
+			around, err := env.rooms.GetRoomEventsAround(recipient, aroundReq)
+			require.NoError(t, err)
+			require.Equal(t, id, around.Msg.Page.Events[around.Msg.TargetIndex].Id)
+			for _, result := range []*apiv1.RoomTimelinePage{page.Msg.Page, around.Msg.Page} {
+				require.Contains(t, result.Includes.Users, creator)
+				require.Contains(t, result.Includes.Users, user.Id)
+				found := false
+				for _, row := range result.Events {
+					if row.Id != id {
+						continue
+					}
+					found = true
+					require.Equal(t, creator, row.ActorId)
+					require.True(t, invited.Msg.Invitation.CreatedAt.AsTime().Equal(row.CreatedAt.AsTime()))
+					payload := row.GetRoomInvitationCreated()
+					require.Equal(t, roomID, payload.GetRoomId())
+					require.Equal(t, user.Id, payload.GetRecipientId())
+					require.Equal(t, 2, payload.ProtoReflect().Descriptor().Fields().Len())
+				}
+				require.True(t, found)
+			}
 		} else {
 			_, err := env.rooms.AddMember(creatorContext, connect.NewRequest(&apiv1.AddMemberRequest{
 				RoomId: roomID, UserId: user.GetId(), IncludeHistory: test.includeHistory,
@@ -206,7 +266,7 @@ func TestPrivateRoomHistoryAdmission(t *testing.T) {
 			require.NotContains(t, posts, oldRoot.GetId())
 		}
 		if member.pendingPostID != "" {
-			require.Equal(t, member.includeHistory, slices.Contains(posts, member.pendingPostID))
+			require.Contains(t, posts, member.pendingPostID)
 		}
 		batch, err := reads.BatchGetMessages(env.ctx, member.id, roomID, []string{oldRoot.GetId(), oldThreadReply.GetId(), newRoot.GetId()})
 		require.NoError(t, err)
@@ -244,6 +304,58 @@ func TestPrivateRoomHistoryAdmission(t *testing.T) {
 		RoomId: roomID, UserId: next.GetId(), IncludeHistory: true,
 	}))
 	require.Equal(t, connect.CodePermissionDenied, errorCode(err))
+}
+
+func TestConversationActivityRespectsAddHistory(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	creator := withCaller(env.ctx, env.viewer)
+	member, err := env.core.CreateUser(env.ctx, core.SystemActorID, "activity-member", "Activity Member", "password")
+	require.NoError(t, err)
+	recipient := withCaller(env.ctx, member)
+	created, err := env.rooms.CreateRoom(creator, connect.NewRequest(&apiv1.CreateRoomRequest{Private: true}))
+	require.NoError(t, err)
+	roomID := created.Msg.GetRoom().GetId()
+	check := func(message, root *timestamppb.Timestamp) {
+		t.Helper()
+		get, err := env.directory.GetRoom(recipient, connect.NewRequest(&apiv1.GetRoomRequest{RoomId: roomID}))
+		require.NoError(t, err)
+		snapshot, err := env.api.BuildRealtimeSnapshot(env.ctx, member.Id)
+		require.NoError(t, err)
+		for _, room := range []*apiv1.RoomWithViewerState{get.Msg.Room, directoryRoomsByID(snapshot.Rooms.Rooms)[roomID]} {
+			require.NotNil(t, room)
+			require.Nil(t, room.HasMessageHistory, "only DMs report the history flag")
+			require.True(t, proto.Equal(message, room.LastMessageAt), "latest post = %v, want %v", room.LastMessageAt, message)
+			require.True(t, proto.Equal(root, room.LastRootMessageAt), "latest root = %v, want %v", room.LastRootMessageAt, root)
+		}
+	}
+
+	hidden, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "before add", nil, "", "", nil, false)
+	require.NoError(t, err)
+	_, err = env.rooms.AddMember(creator, connect.NewRequest(&apiv1.AddMemberRequest{RoomId: roomID, UserId: member.Id}))
+	require.NoError(t, err)
+	check(nil, nil)
+
+	root, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, member.Id, "visible", nil, "", "", nil, false)
+	require.NoError(t, err)
+	check(root.CreatedAt, root.CreatedAt)
+	reply, err := env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "reply", nil, root.Id, "", nil, false)
+	require.NoError(t, err)
+	// A later reply in a thread from before the add is still hidden.
+	_, err = env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "hidden reply", nil, hidden.Id, "", nil, false)
+	require.NoError(t, err)
+	check(reply.CreatedAt, root.CreatedAt)
+
+	// With interaction-only access, the member's own thread still counts.
+	// A newer unrelated root must not replace either activity time.
+	require.NoError(t, env.core.DenyUserRoomPermission(env.ctx, core.SystemActorID, roomID, member.Id, core.PermMessageRead))
+	check(nil, nil)
+	require.NoError(t, env.core.GrantUserRoomPermission(env.ctx, core.SystemActorID, roomID, member.Id, core.PermMessageReadInteractions))
+	_, err = env.core.PostMessage(env.ctx, core.KindChannel, roomID, env.viewer.Id, "unrelated", nil, "", "", nil, false)
+	require.NoError(t, err)
+	check(reply.CreatedAt, root.CreatedAt)
+
+	require.NoError(t, env.core.RoomLayout().MoveRoomToGroup(env.ctx, core.SystemActorID, roomID, env.defaultRoomGroupID(t)))
+	check(nil, nil)
 }
 
 func TestPrivateRoomHistoryResetsOnRejoin(t *testing.T) {
@@ -298,8 +410,65 @@ func TestPrivateRoomHistoryResetsOnRejoin(t *testing.T) {
 		}
 		want := allPosts
 		if !admission.includeHistory {
-			want = []string{after.GetId()}
+			want = []string{before.GetId(), after.GetId()}
 		}
 		require.ElementsMatch(t, want, visiblePosts, "visible posts after %s", admission.name)
 	}
+}
+
+func TestListPendingInvitees(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	s := &roomInvitationService{api: env.api}
+	ctx := withCaller(env.ctx, env.viewer)
+	room, err := env.core.CreateRoom(ctx, env.viewer.Id, core.KindChannel, "", "pending", "")
+	require.NoError(t, err)
+	_, err = env.core.JoinRoom(ctx, env.viewer.Id, core.KindChannel, env.viewer.Id, room.Id)
+	require.NoError(t, err)
+	require.NoError(t, env.core.GrantUserRoomPermission(ctx, core.SystemActorID, room.Id, env.viewer.Id, core.PermRoomInvite))
+	var ids []string
+	for _, name := range []string{"first", "second", "third"} {
+		user, err := env.core.CreateUser(ctx, core.SystemActorID, name, name, "password123")
+		require.NoError(t, err)
+		_, err = env.core.RoomInvitations().Create(ctx, env.viewer.Id, room.Id, user.Id, false)
+		require.NoError(t, err)
+		ids = append(ids, user.Id)
+		_, err = s.ListPendingInvitees(withCaller(env.ctx, user), connect.NewRequest(&apiv1.ListPendingInviteesRequest{RoomId: room.Id}))
+		require.Equal(t, connect.CodePermissionDenied, errorCode(err))
+	}
+	slices.Sort(ids)
+	_, err = env.core.JoinRoom(ctx, ids[0], core.KindChannel, ids[0], room.Id)
+	require.NoError(t, err)
+	for i, id := range ids[1:] {
+		page, err := s.ListPendingInvitees(ctx, connect.NewRequest(&apiv1.ListPendingInviteesRequest{RoomId: room.Id, Page: &apiv1.PageRequest{Limit: 1, Offset: int32(i)}}))
+		require.NoError(t, err)
+		require.EqualValues(t, 2, page.Msg.Page.TotalCount)
+		require.Equal(t, i == 0, page.Msg.Page.HasMore)
+		require.Len(t, page.Msg.Invitees, 1)
+		row := page.Msg.Invitees[0]
+		require.Equal(t, id, row.RecipientId)
+		require.NotNil(t, row.ExpiresAt)
+		require.Equal(t, 2, row.ProtoReflect().Descriptor().Fields().Len())
+	}
+}
+
+func TestRoomInvitationInteractionsOnly(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	ctx := withCaller(env.ctx, env.viewer)
+	recipient, err := env.core.CreateUser(ctx, core.SystemActorID, "hidden-recipient", "Recipient", "password123")
+	require.NoError(t, err)
+	room, err := env.core.CreateRoom(ctx, env.viewer.Id, core.KindChannel, "", "activity", "")
+	require.NoError(t, err)
+	_, err = env.core.JoinRoom(ctx, env.viewer.Id, core.KindChannel, env.viewer.Id, room.Id)
+	require.NoError(t, err)
+	for _, permission := range []core.Permission{core.PermRoomInvite, core.PermMessageReadInteractions} {
+		require.NoError(t, env.core.GrantUserRoomPermission(ctx, core.SystemActorID, room.Id, env.viewer.Id, permission))
+	}
+	require.NoError(t, env.core.DenyUserRoomPermission(ctx, core.SystemActorID, room.Id, env.viewer.Id, core.PermMessageRead))
+	v, err := env.core.RoomInvitations().Create(ctx, env.viewer.Id, room.Id, recipient.Id, false)
+	require.NoError(t, err)
+	page, err := env.rooms.GetRoomEvents(ctx, connect.NewRequest(&apiv1.GetRoomEventsRequest{RoomId: room.Id}))
+	require.NoError(t, err)
+	require.Empty(t, page.Msg.Page.Events)
+	_, err = env.rooms.GetRoomEventsAround(ctx, connect.NewRequest(&apiv1.GetRoomEventsAroundRequest{RoomId: room.Id, EventId: v.ID}))
+	require.Equal(t, connect.CodePermissionDenied, errorCode(err))
 }

@@ -16,9 +16,10 @@
 </script>
 
 <script lang="ts">
+  import { sidebarNav } from '$lib/state/globals.svelte';
+  import { useRoomWording } from '$lib/render/roomWording';
   import type { ComponentProps } from 'svelte';
   import type RoomSidebar from './RoomSidebar.svelte';
-  import { m } from '$lib/i18n/messages';
   import { LoadingDots, LoadRetry } from '$lib/ui';
 
   let roomSidebarLoadAttempt = $state(0);
@@ -30,6 +31,8 @@
     presentation: 'mobile' | 'desktop';
     sidebarProps: (ComponentProps<typeof RoomSidebar> & { onClose: () => void }) | null;
   } = $props();
+
+  const wording = useRoomWording();
 
   const maximized = $derived(sidebarProps?.maximized ?? false);
 </script>
@@ -49,7 +52,7 @@
     <button
       type="button"
       class="absolute inset-0 z-10 bg-transparent lg:hidden"
-      aria-label={m('room.close_extras')}
+      aria-label={wording.closeExtras}
       onclick={sidebarProps.onClose}
     ></button>
     <div
@@ -62,6 +65,7 @@
 {:else if sidebarProps}
   <div
     class={['min-h-0 min-w-0', maximized ? 'flex flex-1' : 'hidden shrink-0 lg:flex']}
+    {@attach maximized ? () => sidebarNav.suspendDrawer() : undefined}
     data-room-call-wide={maximized || undefined}
     data-testid="room-sidebar-desktop-pane"
   >

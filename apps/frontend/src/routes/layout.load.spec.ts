@@ -5,7 +5,7 @@ const { mocks } = vi.hoisted(() => ({
     preloadPublicLocaleMessages: vi.fn(),
     getPublicServerInfo: vi.fn(),
     loadCurrentUser: vi.fn(),
-    isBackendCapableOrigin: vi.fn(),
+    originCanHostServer: vi.fn(),
     init: vi.fn(),
     registerOriginServer: vi.fn(),
     settleOriginUnauthenticated: vi.fn()
@@ -36,8 +36,8 @@ vi.mock('$lib/auth/loadAuth', () => ({
   loadCurrentUser: mocks.loadCurrentUser
 }));
 
-vi.mock('@chatto/client/util/runtimeOrigin', () => ({
-  isBackendCapableOrigin: mocks.isBackendCapableOrigin
+vi.mock('$lib/runtimeOrigin', () => ({
+  originCanHostServer: mocks.originCanHostServer
 }));
 
 import { load } from './+layout';
@@ -53,7 +53,7 @@ describe('root layout load', () => {
     mocks.preloadPublicLocaleMessages.mockResolvedValue(undefined);
     mocks.getPublicServerInfo.mockResolvedValue(serverInfo);
     mocks.loadCurrentUser.mockResolvedValue({ id: 'viewer-1' });
-    mocks.isBackendCapableOrigin.mockReturnValue(true);
+    mocks.originCanHostServer.mockReturnValue(true);
     mocks.registerOriginServer.mockResolvedValue(undefined);
   });
 

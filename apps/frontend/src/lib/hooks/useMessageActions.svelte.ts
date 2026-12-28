@@ -1,5 +1,6 @@
 import { useServerScope } from '$lib/state/server/scope.svelte';
 import { toast } from '$lib/ui/toast';
+import { copyToClipboard } from '$lib/utils/copyToClipboard';
 import { pushState } from '$app/navigation';
 import { getComposerContext } from '$lib/state/room/composerContext.svelte';
 import type { MessagesStore } from '@chatto/client/room/messages/MessagesStore';
@@ -25,16 +26,6 @@ export type MessageActionParams = {
   canRemoveChannelEcho?: boolean;
   messageStore?: MessagesStore | null;
 };
-
-/** Copy the plain message body, preserving its original Markdown source. */
-export async function copyMessageTextToClipboard(messageBody: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(messageBody);
-    toast.success(m('common.copied_to_clipboard'));
-  } catch {
-    toast.error(m('room.message.actions.copy_text_failed'));
-  }
-}
 
 /** Shared reaction mutation handlers for all message reaction controls. */
 export function useReactionActions() {
@@ -148,8 +139,9 @@ export function useMessageActions() {
     );
   }
 
+  /** Copy the message body with its original Markdown source. */
   async function copyMessageText(params: MessageActionParams) {
-    await copyMessageTextToClipboard(params.messageBody);
+    await copyToClipboard(params.messageBody);
   }
 
   return {

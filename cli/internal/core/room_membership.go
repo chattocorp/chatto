@@ -131,8 +131,17 @@ func (m *RoomMembershipModel) AddMember(ctx context.Context, actorID string, kin
 }
 
 // addMember rechecks command authorization after each room aggregate catch-up.
-func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, includeHistory bool, authorize func() error) (*readmodel.RoomMembership, error) {
-	if err := m.policy.authorizeAtStableInputs(ctx, authorize); err != nil {
+func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, includeHistory bool, authorize authorizeMembershipChange) (*readmodel.RoomMembership, error) {
+	var asParticipant bool
+	check := func() error {
+		if authorize == nil {
+			return nil
+		}
+		var err error
+		asParticipant, err = authorize()
+		return err
+	}
+	if err := m.policy.authorizeAtStableInputs(ctx, check); err != nil {
 		return nil, err
 	}
 	if kind == KindDM {
@@ -170,10 +179,8 @@ func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kin
 			}
 		}
 		if err := m.policy.authorizeAtStableInputs(ctx, func() error {
-			if authorize != nil {
-				if err := authorize(); err != nil {
-					return err
-				}
+			if err := check(); err != nil {
+				return err
 			}
 			if room.Private && includeHistory && !m.rooms.hasExplicitRoomMembership(roomID, targetUserID) {
 				return m.policy.requireRoomHistorySharing(withPrivilegedModeEvaluation(ctx, actorID, false), actorID, roomID)
@@ -201,23 +208,25 @@ func (m *RoomMembershipModel) addMember(ctx context.Context, actorID string, kin
 			return nil, ErrPermissionDenied
 		}
 
-		auditEvent := newEvent(actorID, &evtv1.Event{
-			Event: &evtv1.Event_RoomMemberAdded{
-				RoomMemberAdded: &evtv1.RoomMemberAddedEvent{
-					RoomId: roomID,
-					UserId: targetUserID,
-				},
-			},
-		})
-		joinEvent := newEvent(targetUserID, &evtv1.Event{
-			Event: &evtv1.Event_UserJoinedRoom{
-				UserJoinedRoom: &evtv1.UserJoinedRoomEvent{
-					RoomId: roomID, HistoryFromJoin: room.Private && !includeHistory,
-				},
-			},
-		})
-
-		if err := m.appendRoomMembershipAuditBatch(ctx, roomID, expectedSeq, auditEvent, joinEvent); err != nil {
+		join := &evtv1.UserJoinedRoomEvent{RoomId: roomID}
+		if room.Private && !includeHistory {
+			// The wildcard OCC guard covers every room fact, including posts.
+			// A concurrent room write forces a retry with a new EVT cutoff.
+			if expectedSeq == 0 {
+				return nil, stopRetry(fmt.Errorf("missing room history boundary"))
+			}
+			join.HistoryCutoffSeq = expectedSeq
+		}
+		var facts []*evtv1.Event
+		if asParticipant {
+			join.AddedByUserId = new(actorID)
+		} else {
+			facts = append(facts, newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RoomMemberAdded{
+				RoomMemberAdded: &evtv1.RoomMemberAddedEvent{RoomId: roomID, UserId: targetUserID},
+			}}))
+		}
+		facts = append(facts, newEvent(targetUserID, &evtv1.Event{Event: &evtv1.Event_UserJoinedRoom{UserJoinedRoom: join}}))
+		if err := m.appendMemberAdd(ctx, roomID, expectedSeq, facts); err != nil {
 			return nil, err
 		}
 		m.initializeRoomReadMarker(ctx, kind, targetUserID, roomID)
@@ -253,9 +262,15 @@ func (m *RoomMembershipModel) LeaveRoom(ctx context.Context, actorID string, kin
 		return ErrCannotLeaveUniversalRoom
 	}
 
-	agg := evtstream.RoomAggregate(room_id)
+	return m.leaveExplicitMembership(ctx, kind, user_id, room_id)
+}
+
+// leaveExplicitMembership commits an authorized leave or an account deletion
+// cleanup. Only the latter can reach this point for DMs and Universal rooms.
+func (m *RoomMembershipModel) leaveExplicitMembership(ctx context.Context, kind RoomKind, userID, roomID string) error {
+	agg := evtstream.RoomAggregate(roomID)
 	filter := agg.AllEventsFilter()
-	_, err = retryOnConflict(ctx, "publish room leave", nil, func(int) (struct{}, error) {
+	_, err := retryOnConflict(ctx, "publish room leave", nil, func(int) (struct{}, error) {
 		expectedSeq, err := m.publisher.LastSubjectSeq(ctx, filter)
 		if err != nil {
 			return struct{}{}, fmt.Errorf("read room leave OCC tail: %w", err)
@@ -263,31 +278,50 @@ func (m *RoomMembershipModel) LeaveRoom(ctx context.Context, actorID string, kin
 		if err := m.waitForRoomLeaveTail(ctx, filter, expectedSeq); err != nil {
 			return struct{}{}, fmt.Errorf("wait for room projections before leave: %w", err)
 		}
-		if !m.rooms.hasExplicitRoomMembership(room_id, user_id) {
+		if !m.rooms.hasExplicitRoomMembership(roomID, userID) {
 			return struct{}{}, nil
 		}
 
-		if err := m.appendRoomLeaveBatch(ctx, kind, room_id, user_id, expectedSeq); err != nil {
+		// DM membership is permanent. Account deletion needs a departure
+		// only to end participation in a call. Recheck after each conflict.
+		if kind == KindDM {
+			if _, active := callParticipantByUser(m.calls.roomSnapshot(roomID).Participants, userID); !active {
+				return struct{}{}, nil
+			}
+		}
+
+		if err := m.appendRoomLeaveBatch(ctx, kind, expectedSeq, newRoomLeaveEvent(roomID, userID)); err != nil {
 			return struct{}{}, err
 		}
-		m.logger.Info("Deleted room membership", "user_id", user_id, "kind", kind, "room_id", room_id)
+		m.logger.Info("Deleted room membership", "user_id", userID, "kind", kind, "room_id", roomID)
 		return struct{}{}, nil
 	})
 	return err
 }
 
 // RemoveMember removes another user's explicit channel-room membership.
-// Authorization: caller must verify room.manage before calling.
-//
-// The public membership transition remains a UserLeftRoomEvent with the target
-// user as actor. A separate moderation event records who performed the removal.
+// The caller must verify room.manage. Only the command path can authorize
+// a removal as a conversation participant.
 func (m *RoomMembershipModel) RemoveMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string) (bool, error) {
 	return m.removeMember(ctx, actorID, kind, roomID, targetUserID, nil)
 }
 
+// authorizeMembershipChange reports whether the actor acts as a conversation
+// member. Only participant actions are attributed in room history.
+type authorizeMembershipChange func() (asParticipant bool, err error)
+
 // removeMember rechecks command authorization after each room aggregate catch-up.
-func (m *RoomMembershipModel) removeMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, authorize func() error) (bool, error) {
-	if err := m.policy.authorizeAtStableInputs(ctx, authorize); err != nil {
+func (m *RoomMembershipModel) removeMember(ctx context.Context, actorID string, kind RoomKind, roomID, targetUserID string, authorize authorizeMembershipChange) (bool, error) {
+	var asParticipant bool
+	var check func() error
+	if authorize != nil {
+		check = func() error {
+			var err error
+			asParticipant, err = authorize()
+			return err
+		}
+	}
+	if err := m.policy.authorizeAtStableInputs(ctx, check); err != nil {
 		return false, err
 	}
 	if kind == KindDM {
@@ -303,8 +337,12 @@ func (m *RoomMembershipModel) removeMember(ctx context.Context, actorID string, 
 	if authorize == nil && room.GetArchived() {
 		return false, ErrRoomArchived
 	}
-	if _, err := m.users.GetUser(ctx, targetUserID); err != nil {
-		return false, err
+	// A participant can check membership below, but must not learn whether
+	// an arbitrary non-member has a server account.
+	if !asParticipant {
+		if _, err := m.users.GetUser(ctx, targetUserID); err != nil {
+			return false, err
+		}
 	}
 	agg := evtstream.RoomAggregate(roomID)
 	filter := agg.AllEventsFilter()
@@ -318,23 +356,19 @@ func (m *RoomMembershipModel) removeMember(ctx context.Context, actorID string, 
 				return false, fmt.Errorf("wait for room directory projection before member remove: %w", err)
 			}
 		}
-		if err := m.policy.authorizeAtStableInputs(ctx, authorize); err != nil {
+		if err := m.policy.authorizeAtStableInputs(ctx, check); err != nil {
 			return false, stopRetry(err)
 		}
 		if !m.rooms.hasExplicitRoomMembership(roomID, targetUserID) {
 			return false, nil
 		}
 
-		auditEvent := newEvent(actorID, &evtv1.Event{
-			Event: &evtv1.Event_RoomMemberRemoved{
-				RoomMemberRemoved: &evtv1.RoomMemberRemovedEvent{
-					RoomId: roomID,
-					UserId: targetUserID,
-				},
-			},
-		})
-
-		if err := m.appendRoomLeaveBatch(ctx, kind, roomID, targetUserID, expectedSeq, auditEvent); err != nil {
+		removalKind := evtv1.RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_MODERATION
+		if asParticipant {
+			removalKind = evtv1.RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_CONVERSATION_MEMBER
+		}
+		removal := newRoomRemovalEvent(actorID, roomID, targetUserID, removalKind, "")
+		if err := m.appendRoomLeaveBatch(ctx, kind, expectedSeq, removal); err != nil {
 			return false, err
 		}
 		m.logger.Info("Removed room membership", "actor_id", actorID, "user_id", targetUserID, "kind", kind, "room_id", roomID)
@@ -364,21 +398,34 @@ func (m *RoomMembershipModel) waitForRoomLeaveTail(ctx context.Context, filter s
 	return nil
 }
 
-func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind RoomKind, roomID, userID string, expectedSeq uint64, prefixEvents ...*evtv1.Event) error {
+func newRoomLeaveEvent(roomID, userID string) *evtv1.Event {
+	return newEvent(userID, &evtv1.Event{Event: &evtv1.Event_UserLeftRoom{
+		UserLeftRoom: &evtv1.UserLeftRoomEvent{RoomId: roomID},
+	}})
+}
+
+func newRoomRemovalEvent(actorID, roomID, userID string, kind evtv1.RoomMemberRemovalKind, reason string) *evtv1.Event {
+	return newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RoomMemberRemoved{
+		RoomMemberRemoved: &evtv1.RoomMemberRemovedEvent{RoomId: roomID, UserId: userID, Kind: kind, Reason: reason},
+	}})
+}
+
+// The first fact ends membership, and the notification worker removes older
+// notifications of the room when it handles that fact. Commit any suspension,
+// call cleanup and automatic archive in the same batch.
+func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind RoomKind, expectedSeq uint64, event *evtv1.Event, related ...*evtv1.Event) error {
+	return m.appendRoomLeaveWithDecision(ctx, kind, expectedSeq, nil, event, related...)
+}
+
+func (m *RoomMembershipModel) appendRoomLeaveWithDecision(ctx context.Context, kind RoomKind, expectedSeq uint64, decision *caseDecision, event *evtv1.Event, related ...*evtv1.Event) error {
+	departure, ok := RoomDepartureOf(event)
+	if !ok {
+		return fmt.Errorf("expected a room departure, got %T", event.GetEvent())
+	}
+	roomID, userID := departure.RoomID, departure.UserID
 	agg := evtstream.RoomAggregate(roomID)
 	filter := agg.AllEventsFilter()
-
-	leaveEvent := newEvent(userID, &evtv1.Event{
-		Event: &evtv1.Event_UserLeftRoom{
-			UserLeftRoom: &evtv1.UserLeftRoomEvent{
-				RoomId: roomID,
-			},
-		},
-	})
-
-	eventsToAppend := make([]*evtv1.Event, 0, len(prefixEvents)+3)
-	eventsToAppend = append(eventsToAppend, prefixEvents...)
-	eventsToAppend = append(eventsToAppend, leaveEvent)
+	eventsToAppend := append([]*evtv1.Event{event}, related...)
 
 	var cleanup roomLeaveCallCleanup
 	if m.calls != nil {
@@ -402,7 +449,7 @@ func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind Roo
 		}
 	}
 
-	entries := make([]evtstream.BatchEntry, 0, len(eventsToAppend))
+	entries := make([]evtstream.BatchEntry, 0, len(eventsToAppend)+1)
 	for i, event := range eventsToAppend {
 		entry := evtstream.BatchEntry{
 			Subject: agg.SubjectFor(event),
@@ -414,20 +461,23 @@ func (m *RoomMembershipModel) appendRoomLeaveBatch(ctx context.Context, kind Roo
 		entries = append(entries, entry)
 	}
 
-	seqs, err := m.publisher.AppendBatch(ctx, entries)
+	// ADR-134. Commit the last leave and the archive together. A concurrent
+	// join changes the room position above. A move into a group changes
+	// the group position below. Either conflict rebuilds the entire batch.
+	if groupSeq, archive := m.rooms.conversationEmptiedByLeave(roomID, userID); archive {
+		archiveEvent := newRoomArchivedEvent(SystemActorID, roomID)
+		entries = append(entries, evtstream.BatchEntry{
+			Subject: agg.SubjectFor(archiveEvent),
+			Event:   archiveEvent,
+			Expect:  events.ExpectFilterSeq(evtstream.GroupSubjectFilter(), groupSeq),
+		})
+	}
+
+	seqs, err := decision.commit(ctx, m.publisher, entries)
 	if err != nil {
 		return fmt.Errorf("publish room leave batch: %w", err)
 	}
-	leaveSequence := seqs[len(prefixEvents)]
-	// Record the committed cutoff before a rejoin can make an older delayed
-	// source look visible again. Creation itself remains owned exclusively by
-	// the causally ordered durable worker.
-	if m.notifications != nil {
-		if err := m.notifications.recordVisibilityBoundary(ctx, userID, roomID, leaveSequence); err != nil {
-			return fmt.Errorf("record notification visibility boundary: %w", err)
-		}
-	}
-	pos := events.SubjectPosition(filter, seqs[len(eventsToAppend)-1])
+	pos := events.SubjectPosition(filter, seqs[len(seqs)-1])
 
 	cleanupErr := m.calls.cleanupMembershipEndedCallKey(ctx, cleanup.endedKeyRef)
 
@@ -452,24 +502,16 @@ func (m *RoomMembershipModel) removeLiveKitParticipantAfterRoomLeave(ctx context
 	}
 }
 
-func (m *RoomMembershipModel) appendRoomMembershipAuditBatch(ctx context.Context, roomID string, expectedSeq uint64, auditEvent, membershipEvent *evtv1.Event) error {
+func (m *RoomMembershipModel) appendMemberAdd(ctx context.Context, roomID string, expectedSeq uint64, facts []*evtv1.Event) error {
 	agg := evtstream.RoomAggregate(roomID)
-	filter := agg.AllEventsFilter()
-
-	entries := []evtstream.BatchEntry{
-		{
-			Subject: agg.SubjectFor(auditEvent),
-			Event:   auditEvent,
-			Expect:  events.ExpectFilterSeq(filter, expectedSeq),
-		},
-		{
-			Subject: agg.SubjectFor(membershipEvent),
-			Event:   membershipEvent,
-		},
+	entries := make([]evtstream.BatchEntry, len(facts))
+	for i, fact := range facts {
+		entries[i] = evtstream.BatchEntry{Subject: agg.SubjectFor(fact), Event: fact}
 	}
+	entries[0].Expect = events.ExpectFilterSeq(agg.AllEventsFilter(), expectedSeq)
 	seqs, err := m.publisher.AppendBatch(ctx, entries)
 	if err != nil {
-		return fmt.Errorf("publish room membership audit batch: %w", err)
+		return fmt.Errorf("publish room member add: %w", err)
 	}
 
 	lastSubject := entries[len(entries)-1].Subject
@@ -520,94 +562,26 @@ func (m *RoomMembershipModel) GetUserRoomMemberships(ctx context.Context, kind R
 	return out, nil
 }
 
-// deleteUserRoomMembershipsOfKind removes all of a user's memberships of
-// the given kind. Called when a user is deleted.
-// Publishes UserLeftRoomEvent for each affected room, which projections apply.
-//
-// ADR-035 phase 6: event-only. The list of rooms to leave is read
-// from the projection rather than scanning the KV bucket. The kind
-// filter is applied via GetRoom to skip rooms of other kinds.
-func (m *RoomMembershipModel) deleteUserRoomMembershipsOfKind(ctx context.Context, user_id string, kind RoomKind) error {
-	allRoomIDs := m.rooms.explicitRoomIDsForUser(user_id)
-	if len(allRoomIDs) == 0 {
-		return nil
-	}
-
-	type roomEntry struct {
-		roomID string
-	}
-	var entries []roomEntry
-	for _, roomID := range allRoomIDs {
-		// Filter by kind: GetRoom returns ErrNotFound when the
-		// room exists but is of a different kind.
+// deleteUserRoomMembershipsOfKind attempts every room and reports incomplete
+// cleanup. A retry selects only memberships or call participants still present.
+func (m *RoomMembershipModel) deleteUserRoomMembershipsOfKind(ctx context.Context, userID string, kind RoomKind) error {
+	var failures []error
+	for _, roomID := range m.rooms.explicitRoomIDsForUser(userID) {
+		if err := ctx.Err(); err != nil {
+			return errors.Join(append(failures, err)...)
+		}
+		// GetRoom also returns ErrNotFound for rooms of the other kind.
 		if _, err := m.rooms.GetRoom(ctx, kind, roomID); err != nil {
-			if errors.Is(err, ErrNotFound) {
-				continue
+			if !errors.Is(err, ErrNotFound) {
+				failures = append(failures, fmt.Errorf("lookup room %s during membership cleanup: %w", roomID, err))
 			}
-			return fmt.Errorf("lookup room %s during membership cleanup: %w", roomID, err)
+			continue
 		}
-		entries = append(entries, roomEntry{roomID: roomID})
-	}
-
-	var lastSubject string
-	var lastSeq uint64
-	for _, entry := range entries {
-		agg := evtstream.RoomAggregate(entry.roomID)
-		filter := agg.AllEventsFilter()
-		published := false
-		for attempt := range maxJoinRoomRetries {
-			expectedSeq, err := m.publisher.LastSubjectSeq(ctx, filter)
-			if err != nil {
-				m.logger.Warn("Failed to read room leave OCC tail during user cleanup", "room_id", entry.roomID, "error", err)
-				break
-			}
-			if err := m.waitForRoomLeaveTail(ctx, filter, expectedSeq); err != nil {
-				m.logger.Warn("Failed to wait for room projections during user cleanup", "room_id", entry.roomID, "error", err)
-				break
-			}
-			if err := m.appendRoomLeaveBatch(ctx, kind, entry.roomID, user_id, expectedSeq); err != nil {
-				if errors.Is(err, events.ErrConflict) {
-					select {
-					case <-ctx.Done():
-						return ctx.Err()
-					case <-time.After(time.Duration(1<<attempt) * time.Millisecond):
-					}
-					continue
-				}
-				m.logger.Warn("Failed to publish UserLeftRoomEvent to EVT", "room_id", entry.roomID, "error", err)
-				break
-			}
-			pos, err := m.publisher.LastSubjectPosition(ctx, filter)
-			if err != nil {
-				m.logger.Warn("Failed to read room leave position after user cleanup", "room_id", entry.roomID, "error", err)
-				break
-			}
-			if pos.Seq > lastSeq {
-				lastSubject = filter
-				lastSeq = pos.Seq
-			}
-			published = true
-			break
-		}
-		if !published {
-			m.logger.Warn("Failed to publish UserLeftRoomEvent to EVT after retries", "room_id", entry.roomID)
-		}
-
-	}
-
-	if len(entries) > 0 {
-		m.logger.Info("Deleted user room memberships", "user_id", user_id, "kind", kind, "count", len(entries))
-	}
-
-	if lastSeq > 0 {
-		if err := m.rooms.waitForDirectory(ctx, events.SubjectPosition(lastSubject, lastSeq)); err != nil {
-			return fmt.Errorf("wait for room directory projection after membership cleanup: %w", err)
-		}
-		if err := m.rooms.waitForTimeline(ctx, events.SubjectPosition(lastSubject, lastSeq)); err != nil {
-			return fmt.Errorf("wait for room timeline projection after membership cleanup: %w", err)
+		if err := m.leaveExplicitMembership(ctx, kind, userID, roomID); err != nil {
+			failures = append(failures, fmt.Errorf("clean up membership in room %s: %w", roomID, err))
 		}
 	}
-	return nil
+	return errors.Join(failures...)
 }
 
 // GetRoomMembersList returns every user currently a member of the room.
@@ -679,6 +653,17 @@ func (m *RoomMembershipModel) ListRoomMemberReferencesForList(ctx context.Contex
 // user resources must remove IDs that they cannot hydrate.
 func (m *RoomMembershipModel) ListRoomMemberIDsForList(ctx context.Context, actorID, roomID string) ([]string, error) {
 	return m.listRoomMemberIDsForRead(ctx, actorID, roomID, true)
+}
+
+func (m *RoomMembershipModel) explicitRoomMemberCount(roomID, viewerID string) (int, bool) {
+	return m.rooms.countExplicitRoomMembers(roomID, viewerID, m.users.countActiveIDs)
+}
+
+// explicitRoomMembers returns the same membership snapshot with and without
+// inactive IDs. The directory uses it after checking the viewer's access.
+func (m *RoomMembershipModel) explicitRoomMembers(roomID string) (all, active []string) {
+	all = m.rooms.explicitRoomMemberIDs(roomID)
+	return all, m.users.activeIDs(all)
 }
 
 // ListActiveRoomMemberIDs authorizes a membership listing and removes deleted,

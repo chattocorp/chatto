@@ -50,10 +50,10 @@ message RoomAddedToGroupEvent {
   string room_id = 2;
 }
 
-// A room was removed from this group. Two paths trigger this: an
-// operator move (paired with RoomAddedToGroupEvent on the target
-// group) or a room deletion (paired with RoomDeletedEvent on the
-// room aggregate).
+// A room left this group in a move or a deletion. A move also emits
+// RoomAddedToGroupEvent on the target group. A deletion normally commits
+// this event together with RoomDeletedEvent on the room aggregate.
+// Startup can emit this event later to complete a legacy deletion.
 message RoomRemovedFromGroupEvent {
   string group_id = 1;
   string room_id = 2;

@@ -107,11 +107,8 @@ func (r *PermissionResolver) ResolveGroup(ctx context.Context, userID string, ki
 }
 
 func (r *PermissionResolver) resolveInContentView(ctx context.Context, resolve func(context.Context) (DecisionKind, error)) (DecisionKind, error) {
-	if r.view == nil {
-		return resolve(ctx)
-	}
 	decision := DecisionNone
-	err := r.view.ReadContext(ctx, func(readCtx context.Context, _ uint64) error {
+	err := r.readInContentView(ctx, func(readCtx context.Context) error {
 		var resolveErr error
 		decision, resolveErr = resolve(readCtx)
 		return resolveErr
@@ -119,15 +116,34 @@ func (r *PermissionResolver) resolveInContentView(ctx context.Context, resolve f
 	return decision, err
 }
 
+// readInContentView runs read in one consistent content view, when the
+// resolver has one.
+func (r *PermissionResolver) readInContentView(ctx context.Context, read func(context.Context) error) error {
+	if r.view == nil {
+		return read(ctx)
+	}
+	return r.view.ReadContext(ctx, func(readCtx context.Context, _ uint64) error {
+		return read(readCtx)
+	})
+}
+
 // resolveWithGroup resolves effective authorization. For humans, privileged
 // mode gates selected role grants and the owner override. An owner without active privileged mode resolves through direct
 // grants, named roles, and the everyone baseline like any other human.
 func (r *PermissionResolver) resolveWithGroup(ctx context.Context, userID string, kind RoomKind, roomID, explicitGroupID string, perm Permission) (DecisionKind, error) {
+	decision, _, err := r.resolveWithGroupDetail(ctx, userID, kind, roomID, explicitGroupID, perm)
+	return decision, err
+}
+
+// resolveWithGroupDetail is resolveWithGroup. It also reports whether a Deny
+// comes only from grants that need privileged mode, not from a deny decision.
+func (r *PermissionResolver) resolveWithGroupDetail(ctx context.Context, userID string, kind RoomKind, roomID, explicitGroupID string, perm Permission) (DecisionKind, bool, error) {
 	// A bot subject has no human session to arm, including during inspection.
 	if isBot, ownerUserID, exists := r.users.isBotAndOwner(userID); exists && isBot {
-		return r.resolveBotWithGroup(ctx, userID, ownerUserID, kind, roomID, explicitGroupID, perm)
+		decision, err := r.resolveBotWithGroup(ctx, userID, ownerUserID, kind, roomID, explicitGroupID, perm)
+		return decision, false, err
 	}
-	return r.resolveHumanWithGroup(ctx, userID, kind, roomID, explicitGroupID, perm, privilegedRoleAllows(ctx, userID, RoleOwner))
+	return r.resolveHumanWithGroupDetail(ctx, userID, kind, roomID, explicitGroupID, perm, privilegedRoleAllows(ctx, userID, RoleOwner))
 }
 
 // privilegedModeEvaluationKey carries a fixed privileged-mode state for work
@@ -206,17 +222,26 @@ func (r *PermissionResolver) resolveEntitlementWithGroup(ctx context.Context, us
 // whether an effective owner is allowed every known permission or resolves
 // through ordinary RBAC decisions.
 func (r *PermissionResolver) resolveHumanWithGroup(ctx context.Context, userID string, kind RoomKind, roomID, explicitGroupID string, perm Permission, ownerOverride bool) (DecisionKind, error) {
+	decision, _, err := r.resolveHumanWithGroupDetail(ctx, userID, kind, roomID, explicitGroupID, perm, ownerOverride)
+	return decision, err
+}
+
+// resolveHumanWithGroupDetail is resolveHumanWithGroup. It also reports
+// whether a Deny comes only from grants that need privileged mode: no
+// decision denies the permission, but an inactive privileged mode gates the
+// grants that would allow it.
+func (r *PermissionResolver) resolveHumanWithGroupDetail(ctx context.Context, userID string, kind RoomKind, roomID, explicitGroupID string, perm Permission, ownerOverride bool) (DecisionKind, bool, error) {
 	// Retain assigned roles while denying use, including background call
 	// reconciliation and the authority ceiling for this human's bots.
 	if r.users.deactivated(userID) {
-		return DecisionDeny, nil
+		return DecisionDeny, false, nil
 	}
 	if _, known := GetPermissionMetadata(perm); known {
 		if kind == KindDM && !PermissionAppliesAtScope(perm, ScopeDM) {
-			return DecisionDeny, nil
+			return DecisionDeny, false, nil
 		}
 		if ownerOverride && r.rbac.hasRole(userID, RoleOwner) {
-			return DecisionAllow, nil
+			return DecisionAllow, false, nil
 		}
 	}
 
@@ -230,6 +255,7 @@ func (r *PermissionResolver) resolveHumanWithGroup(ctx context.Context, userID s
 	}
 
 	gatedInclusion := false
+	explicitDeny := false
 	decision, err := resolvePermissionWithInclusions(perm, func(candidate Permission) (DecisionKind, error) {
 		decisions, err := r.applicableDecisions(ctx, userID, kind, roomID, groupID, candidate)
 		if err != nil {
@@ -238,13 +264,15 @@ func (r *PermissionResolver) resolveHumanWithGroup(ctx context.Context, userID s
 		result, winner, _ := resolveApplicablePermissionDecisions(decisions)
 		if winner.RoleName == "@privileged-mode" {
 			gatedInclusion = true
+		} else if result == DecisionDeny && candidate == perm {
+			explicitDeny = true
 		}
 		return result, nil
 	})
 	if decision == DecisionNone && gatedInclusion {
-		return DecisionDeny, err
+		return DecisionDeny, true, err
 	}
-	return decision, err
+	return decision, decision == DecisionDeny && gatedInclusion && !explicitDeny, err
 }
 
 func (r *PermissionResolver) resolveBotWithGroup(ctx context.Context, botUserID, ownerUserID string, kind RoomKind, roomID, explicitGroupID string, perm Permission) (DecisionKind, error) {
@@ -344,6 +372,38 @@ func (r *PermissionResolver) HasRoomPermission(ctx context.Context, userID strin
 	}
 	decision, err := r.Resolve(ctx, userID, kind, roomID, perm)
 	return decision == DecisionAllow, err
+}
+
+// CanInviteToRoom decides room.invite in a channel room. In a conversation, a
+// private room without a room group (ADR-134), every human member can add people
+// unless a decision denies room.invite. Other rooms need an allow. isMember
+// tells whether userID is a member of the room.
+//
+// A grant that needs an inactive privileged mode is not a deny decision. A
+// member with such a grant, for example an admin, can still add people as a
+// member of a conversation.
+func (r *PermissionResolver) CanInviteToRoom(ctx context.Context, userID, roomID string, isMember bool) (bool, error) {
+	decision := DecisionNone
+	privilegedModeOnly := false
+	err := r.readInContentView(ctx, func(readCtx context.Context) error {
+		var resolveErr error
+		decision, privilegedModeOnly, resolveErr = r.resolveWithGroupDetail(readCtx, userID, KindChannel, roomID, "", PermRoomInvite)
+		return resolveErr
+	})
+	if err != nil || decision == DecisionAllow {
+		return decision == DecisionAllow, err
+	}
+	if (decision == DecisionDeny && !privilegedModeOnly) || !isMember {
+		return false, nil
+	}
+	if isBot, _, _ := r.users.isBotAndOwner(userID); isBot {
+		return false, nil
+	}
+	room, err := r.rooms.GetRoom(ctx, KindChannel, roomID)
+	if err != nil {
+		return false, err
+	}
+	return isConversation(room), nil
 }
 
 // permissionMetadataHasScope checks if a permission applies at the given scope.

@@ -98,7 +98,7 @@ component on selection changes so playback and consent cannot cross items.
     referrerpolicy="no-referrer"
     class="h-full w-full rounded-md border-0 bg-white"
   ></iframe>
-{:else if url && item.videoProcessing?.status === 'COMPLETED' && (type.startsWith('video/') || type === 'image/gif')}
+{:else if url && item.videoProcessing?.status === 'COMPLETED' && (type.startsWith('video/') || type.startsWith('image/'))}
   {#await import('$lib/components/chat/VideoPlayer.svelte')}
     <LoadingFog class="h-full min-h-32 w-full" />
   {:then { default: VideoPlayer }}
@@ -116,7 +116,7 @@ component on selection changes so playback and consent cannot cross items.
       height={item.videoProcessing.height}
       reasonCode={item.videoProcessing.reasonCode}
       filename={item.filename}
-      autoLoop={type === 'image/gif'}
+      autoLoop={type.startsWith('image/')}
       onMediaError={onerror}
       onPosterError={() => {
         void onerror();

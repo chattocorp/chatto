@@ -35,7 +35,7 @@ describe('PermissionHelpDialog', () => {
     await expect
       .element(help)
       .not.toHaveTextContent(
-        'When granted directly to an account, this permission requires Shield Mode.'
+        'When granted directly to an account, this permission requires privileged mode.'
       );
   });
 
@@ -56,13 +56,13 @@ describe('PermissionHelpDialog', () => {
     await expect.element(help).toHaveTextContent('Included in message.post');
   });
 
-  it('shows no per-permission Shield Mode requirement', async () => {
+  it('shows no per-permission privileged mode requirement', async () => {
     const help = openHelp('message.manage');
 
     await expect
       .element(help)
       .not.toHaveTextContent(
-        'When granted directly to an account, this permission requires Shield Mode.'
+        'When granted directly to an account, this permission requires privileged mode.'
       );
   });
 

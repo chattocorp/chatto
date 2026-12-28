@@ -1,5 +1,6 @@
 <!-- @component Current notice and an explicit correction/republish editor. Stale drafts stay visible on conflict. -->
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import type { Snippet } from 'svelte';
   import { pushState } from '$app/navigation';
   import { page } from '$app/state';
@@ -30,6 +31,8 @@
     trigger?: Snippet<[open: (() => void) | undefined]>;
     mentions?: MarkdownMentionOptions;
   } = $props();
+
+  const wording = useRoomWording();
   const editorId = $props.id();
   let draft = $state<{ roomId: string; epoch: number; body: string; version: string } | null>(null);
   let saving = $state(false);
@@ -182,8 +185,8 @@
     </FormDialog>
     {#if confirmingClear}
       <ConfirmDialog
-        title={m('room.notice.clear_confirm_title')}
-        actionLabel={m('room.notice.clear')}
+        title={wording.clearNotice}
+        actionLabel={m('room.notice.clear_confirm_action')}
         actionIcon="iconify icon-[uil--trash-alt]"
         onconfirm={() => {
           confirmingClear = false;
@@ -191,7 +194,7 @@
         }}
         onclose={() => (confirmingClear = false)}
       >
-        {m('room.notice.clear_confirm_description')}
+        {wording.clearDescription}
       </ConfirmDialog>
     {/if}
   {/if}

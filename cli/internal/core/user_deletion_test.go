@@ -1,7 +1,21 @@
 package core
 
 import (
+	"bytes"
+	"context"
+	"errors"
+	"sync/atomic"
 	"testing"
+	"time"
+
+	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
+	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 )
 
 func TestChattoCore_DeleteUser(t *testing.T) {
@@ -370,4 +384,353 @@ func TestChattoCore_DeleteUser_KeepsDMMembership(t *testing.T) {
 	if !isMember {
 		t.Fatal("deleted account should stay a DM participant")
 	}
+}
+
+// A profile fact can commit after the account ended, if its writer checked the
+// account before. It must not bring personal data back.
+func TestUserProjectionIgnoresProfileFactsAfterAccountEnd(t *testing.T) {
+	encrypted := func() *evtv1.EncryptedUserString {
+		return &evtv1.EncryptedUserString{EncryptedValue: []byte("late"), Nonce: []byte("nonce")}
+	}
+	ends := map[string]*evtv1.Event{
+		"deleted":             {Id: "end", Event: &evtv1.Event_UserAccountDeleted{UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: "U1"}}},
+		"shredding requested": {Id: "end", Event: &evtv1.Event_UserKeyShreddingRequested{UserKeyShreddingRequested: &evtv1.UserKeyShreddingRequestedEvent{UserId: "U1"}}},
+		"shredded":            {Id: "end", Event: &evtv1.Event_UserKeyShredded{UserKeyShredded: &evtv1.UserKeyShreddedEvent{UserId: "U1"}}},
+	}
+	facts := map[string]func(p *UserProjection){
+		"login": func(p *UserProjection) {
+			p.applyLoginChangedWithLogin("late", &evtv1.UserLoginChangedEvent{UserId: "U1", EncryptedLogin: encrypted()}, timestamppb.Now(), "late")
+		},
+		"display name": func(p *UserProjection) {
+			p.applyDisplayNameChanged("late", &evtv1.UserDisplayNameChangedEvent{UserId: "U1", EncryptedDisplayName: encrypted()})
+		},
+		"bio": func(p *UserProjection) {
+			p.applyBioChanged("late", &evtv1.UserBioChangedEvent{UserId: "U1", EncryptedBio: encrypted()})
+		},
+		"legacy avatar": func(p *UserProjection) {
+			p.applyAvatarSet(&evtv1.UserAvatarSetEvent{UserId: "U1", Avatar: &evtv1.DeprecatedAsset{Asset: &evtv1.DeprecatedAsset_Nats{Nats: &evtv1.NATSAsset{Key: "late"}}}})
+		},
+		"avatar": func(p *UserProjection) {
+			p.applyAssetCreated(&evtv1.AssetCreatedEvent{UserId: "U1", Asset: &evtv1.AssetRecord{Id: "late"}})
+		},
+		"verified email": func(p *UserProjection) {
+			p.applyVerifiedEmailAddedWithEmail("late", &evtv1.UserVerifiedEmailAddedEvent{UserId: "U1", EncryptedEmail: encrypted()}, timestamppb.Now(), "late@example.test")
+		},
+		"preferences": func(p *UserProjection) {
+			p.applyServerPreferencesChanged(&evtv1.UserServerPreferencesChangedEvent{UserId: "U1", Preferences: &evtv1.ServerUserPreferences{Timezone: new("Europe/Berlin")}})
+		},
+		"login cooldown": func(p *UserProjection) {
+			p.applyLoginCooldownStarted(&evtv1.UserLoginCooldownStartedEvent{UserId: "U1"}, timestamppb.Now())
+		},
+		"custom status": func(p *UserProjection) {
+			p.applyCustomStatusSet(&evtv1.UserCustomStatusSetEvent{UserId: "U1", Status: &evtv1.CustomUserStatus{Text: "late"}})
+		},
+	}
+	for endName, end := range ends {
+		for factName, apply := range facts {
+			t.Run(endName+"/"+factName, func(t *testing.T) {
+				p := newUserProjectionWithDEKResolver(nil)
+				require.NoError(t, p.Apply(end, 1))
+				before, err := p.Snapshot()
+				require.NoError(t, err)
+
+				apply(p)
+
+				after, err := p.Snapshot()
+				require.NoError(t, err)
+				require.Equal(t, before, after)
+				require.False(t, p.IsPublicAvatarAsset("late"))
+				require.False(t, p.LoginExists("late"))
+				require.False(t, p.EmailClaimed("late@example.test"))
+				require.NoError(t, newUserProjectionWithDEKResolver(nil).Restore(after))
+			})
+		}
+	}
+}
+
+func TestAppendUserProfileEventRejectsDeletedAccount(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	user, err := core.CreateUser(ctx, SystemActorID, "late-profile", "Late Profile", "password123")
+	require.NoError(t, err)
+	status := func() *evtv1.Event {
+		return newEvent(user.Id, &evtv1.Event{Event: &evtv1.Event_UserCustomStatusSet{UserCustomStatusSet: &evtv1.UserCustomStatusSetEvent{
+			UserId: user.Id, Status: &evtv1.CustomUserStatus{Emoji: "🌿", Text: "late"},
+		}}})
+	}
+	filter := evtstream.UserAggregate(user.Id).AllEventsFilter()
+	require.NoError(t, core.appendUserProfileEvent(ctx, user.Id, status()))
+	require.NoError(t, core.DeleteUser(ctx, user.Id, user.Id))
+	before, err := core.EventPublisher.LastSubjectSeq(ctx, filter)
+	require.NoError(t, err)
+
+	require.ErrorIs(t, core.appendUserProfileEvent(ctx, user.Id, status()), ErrNotFound)
+
+	after, err := core.EventPublisher.LastSubjectSeq(ctx, filter)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+}
+
+func TestDeletedAccountKeepsNoLateSettings(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	user, err := core.CreateUser(ctx, SystemActorID, "late-settings", "Late Settings", "password123")
+	require.NoError(t, err)
+	input := UserSettingsInput{Timezone: new("Europe/Berlin")}
+	settings, err := core.UpdateUserSettings(ctx, user.Id, input)
+	require.NoError(t, err)
+	require.Equal(t, "Europe/Berlin", settings.GetTimezone())
+	require.NoError(t, core.DeleteUser(ctx, user.Id, user.Id))
+
+	// The writer passed its access check before the deletion.
+	_, err = core.UpdateUserSettings(ctx, user.Id, input)
+	require.NoError(t, err)
+
+	settings, err = core.GetUserSettings(ctx, user.Id)
+	require.NoError(t, err)
+	require.Nil(t, settings)
+}
+
+func TestDeleteUserForgetsRoomSuspension(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	moderator, err := core.CreateUser(ctx, SystemActorID, "suspending", "Suspending", "password123")
+	require.NoError(t, err)
+	user, err := core.CreateUser(ctx, SystemActorID, "suspended", "Suspended", "password123")
+	require.NoError(t, err)
+	room, err := core.CreateRoom(ctx, moderator.Id, KindChannel, "", "suspension-room", "")
+	require.NoError(t, err)
+	_, err = core.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
+	require.NoError(t, err)
+	_, err = core.roomMemberships.BanMember(ctx, moderator.Id, KindChannel, room.Id, user.Id, "private reason", nil)
+	require.NoError(t, err)
+	bans, err := core.roomMemberships.ListActiveRoomBans(ctx, nil)
+	require.NoError(t, err)
+	require.Len(t, bans, 1)
+
+	require.NoError(t, core.DeleteUser(ctx, user.Id, user.Id))
+
+	bans, err = core.roomMemberships.ListActiveRoomBans(ctx, nil)
+	require.NoError(t, err)
+	require.Empty(t, bans)
+}
+
+func TestDeletionCleanupRetry(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	c := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	u := mustCreateUser(t, ctx, c, SystemActorID, "cleanup-user", "Cleanup User", "password")
+	room := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, "", "cleanup-room", "")
+	_, err := c.JoinRoom(ctx, u.Id, KindChannel, u.Id, room.Id)
+	require.NoError(t, err)
+	require.NoError(t, c.AssignServerRole(ctx, SystemActorID, u.Id, RoleAdmin))
+
+	stopped, cancel := context.WithCancel(ctx)
+	cancel()
+	require.Error(t, c.deleteUserRoomMembershipsOfKind(stopped, u.Id, KindChannel))
+	require.True(t, c.roomModel.hasExplicitRoomMembership(room.Id, u.Id))
+
+	other := startReplica(t, ns, testCoreConfig())
+	before, err := c.EventPublisher.LastStreamSeq(ctx)
+	require.NoError(t, err)
+	cleanup := func(replica *ChattoCore) error {
+		return errors.Join(
+			replica.deleteUserRoomMembershipsOfKind(ctx, u.Id, KindChannel),
+			replica.RevokeAllUserRoles(ctx, SystemActorID, u.Id),
+		)
+	}
+	done := make(chan error, 1)
+	go func() { done <- cleanup(other) }()
+	first := cleanup(c)
+	require.NoError(t, <-done)
+	require.NoError(t, first)
+	require.NoError(t, cleanup(c))
+	require.False(t, c.roomModel.hasExplicitRoomMembership(room.Id, u.Id))
+	require.Empty(t, c.rbacModel.userRoles(u.Id))
+
+	facts, _, err := c.EventPublisher.SubjectEventsWithSubjectsAfter(ctx, evtstream.EventSubjectFilter(), before)
+	require.NoError(t, err)
+	var leaves, revocations int
+	for _, fact := range facts {
+		if fact.Event.GetUserLeftRoom().GetRoomId() == room.Id {
+			leaves++
+		}
+		if fact.Event.GetRbacRoleRevoked().GetUserId() == u.Id {
+			revocations++
+		}
+	}
+	require.Equal(t, 1, leaves)
+	require.Equal(t, 1, revocations)
+}
+
+func TestDeletionCleanupKeepsDMAndLeavesCallOnce(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	u := mustCreateUser(t, ctx, c, SystemActorID, "cleanup-dm", "DM User", "password")
+	peer := mustCreateUser(t, ctx, c, SystemActorID, "cleanup-peer", "DM Peer", "password")
+	dm, _, err := c.FindOrCreateDM(ctx, peer.Id, []string{u.Id})
+	require.NoError(t, err)
+	tail := func() uint64 {
+		seq, err := c.EventPublisher.LastSubjectSeq(ctx, evtstream.RoomAggregate(dm.Id).AllEventsFilter())
+		require.NoError(t, err)
+		return seq
+	}
+	before := tail()
+	require.NoError(t, c.deleteUserRoomMembershipsOfKind(ctx, u.Id, KindDM))
+	require.Equal(t, before, tail())
+	require.NoError(t, c.RecordCallParticipantJoined(ctx, dm.Id, u.Id, evtv1.CallParticipantEventSource_CALL_PARTICIPANT_EVENT_SOURCE_USER))
+	require.NoError(t, c.DeleteUser(ctx, u.Id, u.Id))
+	participants, _ := c.GetCallParticipants(dm.Id)
+	require.Empty(t, participants)
+	after := tail()
+	require.NoError(t, c.deleteUserRoomMembershipsOfKind(ctx, u.Id, KindDM))
+	require.Equal(t, after, tail())
+	require.True(t, c.roomModel.hasExplicitRoomMembership(dm.Id, u.Id))
+}
+
+type unavailableAvatarStore struct {
+	jetstream.ObjectStore
+	fail atomic.Bool
+}
+
+func (s *unavailableAvatarStore) Delete(ctx context.Context, key string) error {
+	if s.fail.Load() {
+		return errors.New("private storage error")
+	}
+	return s.ObjectStore.Delete(ctx, key)
+}
+
+func TestAccountDeletionCleanupJobRecoversRequestDuringGrace(t *testing.T) {
+	ctx := testContext(t)
+	ns, _ := testutil.StartNATS(t)
+	cfg := testCoreConfig()
+	cfg.DeletionGraceDays = 1
+	c, err := NewChattoCore(ctx, newReplicaConn(t, ns), cfg)
+	require.NoError(t, err)
+	store := &unavailableAvatarStore{ObjectStore: c.storage.serverAssets}
+	store.fail.Store(true)
+	c.storage.serverAssets = store
+	startCoreServices(t, c)
+	user := mustCreateUser(t, ctx, c, SystemActorID, "recover-delete", "Recover", "password")
+	room := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, "", "recover-delete", "")
+	_, err = c.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
+	require.NoError(t, err)
+	require.NoError(t, c.AssignServerRole(ctx, SystemActorID, user.Id, RoleAdmin))
+	avatar, err := c.UploadUserAvatar(ctx, user.Id, bytes.NewReader(createTestPNG(64, 64)))
+	require.NoError(t, err)
+	require.NoError(t, c.SetUserAvatar(ctx, user.Id, avatar))
+	file, err := c.UploadAttachment(ctx, user.Id, room.Id, "clip.mp4", "video/mp4", bytes.NewReader([]byte("video")))
+	require.NoError(t, err)
+	_, err = c.PostMessage(ctx, KindChannel, room.Id, user.Id, "video", []string{file.Id}, "", "", nil, false)
+	require.NoError(t, err)
+
+	// Stop at the durable boundary. Only the effect can finish this deletion.
+	request, seq, err := c.keyShredding.appendRequest(ctx, SystemActorID, user.Id)
+	require.NoError(t, err)
+	require.Eventually(t, func() bool {
+		jobs := jobsOfType(t, ctx, c, jobTypeAccountDeletionCleanup)
+		if len(jobs) != 1 {
+			return false
+		}
+		job := jobs[0]
+		return job.Status == jobqueue.Queued && job.Failure == "avatar" && job.Attempts == 1 && job.MaxAttempts == jobqueue.UnlimitedAttempts && !job.NextAttemptAt.IsZero() && len(job.Payload) == 0
+	}, 5*time.Second, 10*time.Millisecond)
+	require.False(t, c.roomModel.hasExplicitRoomMembership(room.Id, user.Id))
+	require.Empty(t, c.rbacModel.userRoles(user.Id))
+	facts, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.AssetAggregate(file.Id).Subject(evtstream.EventAssetDeleted))
+	require.NoError(t, err)
+	require.Len(t, facts, 1)
+	require.Equal(t, request.GetUserKeyShreddingRequested().EraseAt.AsTime(), facts[0].GetAssetDeleted().EraseAt.AsTime())
+	_, err = store.GetInfo(ctx, avatar.GetNats().GetKey())
+	require.NoError(t, err)
+	before, err := c.EventPublisher.LastStreamSeq(ctx)
+	require.NoError(t, err)
+	other := startReplica(t, ns, testCoreConfig())
+	require.NoError(t, other.finishAccountDeletion(ctx, request, seq))
+	_, err = store.GetInfo(ctx, avatar.GetNats().GetKey())
+	require.ErrorIs(t, err, jetstream.ErrObjectNotFound)
+	store.fail.Store(false)
+	require.NoError(t, c.finishAccountDeletion(ctx, request, seq))
+	after, err := c.EventPublisher.LastStreamSeq(ctx)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+}
+
+func TestAccountDeletionCleanupJobConcurrentWithRequest(t *testing.T) {
+	ctx := testContext(t)
+	ns, _ := testutil.StartNATS(t)
+	c := startReplica(t, ns, testCoreConfig())
+	other := startReplica(t, ns, testCoreConfig())
+	user := mustCreateUser(t, ctx, c, SystemActorID, "race-delete", "Race", "password")
+	avatar, err := c.UploadUserAvatar(ctx, user.Id, bytes.NewReader(createTestPNG(64, 64)))
+	require.NoError(t, err)
+	require.NoError(t, c.SetUserAvatar(ctx, user.Id, avatar))
+	request, seq, err := c.keyShredding.appendRequest(ctx, user.Id, user.Id)
+	require.NoError(t, err)
+	done := make(chan error, 1)
+	go func() { done <- other.finishAccountDeletion(ctx, request, seq) }()
+	first := c.finishAccountDeletion(ctx, request, seq)
+	require.NoError(t, <-done)
+	require.NoError(t, first)
+	for _, kind := range []string{evtstream.EventUserAccountDeleted, evtstream.EventAssetDeleted} {
+		facts, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.UserAggregate(user.Id).Subject(kind))
+		require.NoError(t, err)
+		require.Len(t, facts, 1)
+		require.Equal(t, user.Id, facts[0].GetActorId())
+	}
+}
+
+func TestAccountDeletionCleanupJobSurvivesRestartWithOwnedBot(t *testing.T) {
+	ctx := testContext(t)
+	ns, nc := testutil.StartNATS(t)
+	writer, err := NewChattoCore(ctx, nc, testCoreConfig())
+	require.NoError(t, err)
+	stop := testutil.StartService(t, "writer", writer.Run, writer.WaitForBoot)
+	owner := mustCreateUser(t, ctx, writer, SystemActorID, "recover-owner", "Owner", "password")
+	allowBotCreation(t, ctx, writer, owner.Id)
+	bot, err := writer.CreateBot(ctx, owner.Id, "recover_bot", "Recover bot")
+	require.NoError(t, err)
+	stream := writer.storage.jobsStream
+	_, err = stream.PauseConsumer(ctx, cleanupJobsConsumerName, time.Now().Add(time.Minute))
+	require.NoError(t, err)
+	// A bot can have joined the owner index between the initial sweep and
+	// the request. The worker must check the index again under user-family OCC.
+	_, _, err = writer.keyShredding.appendRequest(ctx, SystemActorID, owner.Id)
+	require.NoError(t, err)
+	require.Eventually(t, func() bool { return len(jobsOfType(t, ctx, writer, jobTypeAccountDeletionCleanup)) == 1 }, 3*time.Second, 10*time.Millisecond)
+	stop()
+	nc.Close()
+	survivor := startReplica(t, ns, testCoreConfig())
+	_, err = survivor.storage.jobsStream.ResumeConsumer(ctx, cleanupJobsConsumerName)
+	require.NoError(t, err)
+	require.Eventually(t, func() bool {
+		jobs := jobsOfType(t, ctx, survivor, jobTypeAccountDeletionCleanup)
+		return len(jobs) == 2 && jobs[0].Status == jobqueue.Succeeded && jobs[1].Status == jobqueue.Succeeded
+	}, 5*time.Second, 10*time.Millisecond)
+	for _, id := range []string{bot.User.Id, owner.Id} {
+		facts, _, err := survivor.EventPublisher.SubjectEvents(ctx, evtstream.UserAggregate(id).Subject(evtstream.EventUserAccountDeleted))
+		require.NoError(t, err)
+		require.Len(t, facts, 1)
+	}
+}
+
+type unavailableUsageStore struct{ jetstream.KeyValue }
+
+func (unavailableUsageStore) Delete(context.Context, string, ...jetstream.KVDeleteOpt) error {
+	return errors.Join(context.DeadlineExceeded, errors.New("private storage details"))
+}
+
+func TestAccountDeletionCleanupJobContinuesAfterUsageFailure(t *testing.T) {
+	ctx := testContext(t)
+	c, _ := newTestCore(t)
+	c.credentialUsage.kv = unavailableUsageStore{c.credentialUsage.kv}
+	startCoreServices(t, c)
+	user := mustCreateUser(t, ctx, c, SystemActorID, "usage-cleanup", "Usage cleanup", "password")
+	require.NoError(t, c.AssignServerRole(ctx, SystemActorID, user.Id, RoleAdmin))
+	request, seq, err := c.keyShredding.appendRequest(ctx, SystemActorID, user.Id)
+	require.NoError(t, err)
+	err = c.finishAccountDeletion(ctx, request, seq)
+	require.ErrorContains(t, err, "credential_usage (timeout)")
+	require.NotContains(t, err.Error(), "private storage details")
+	require.Empty(t, c.rbacModel.userRoles(user.Id))
 }

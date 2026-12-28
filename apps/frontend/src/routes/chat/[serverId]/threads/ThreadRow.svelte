@@ -3,7 +3,7 @@
   import type { Snippet } from 'svelte';
   import type { UserAvatarUserView } from '@chatto/client/timeline/users';
   import { NotificationAttentionLevel } from '@chatto/client/api/notifications';
-  import { ActivityListRow, UnreadDot } from '$lib/ui';
+  import { ActivityListRow, IconButton, UnreadDot } from '$lib/ui';
   import ActivityRowText from '$lib/components/ActivityRowText.svelte';
   import ActivityAvatar from '$lib/components/ActivityAvatar.svelte';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
@@ -102,27 +102,19 @@
   {#snippet actions()}
     <div class="flex justify-end">
       {#if canMarkRead}
-        <button
-          type="button"
-          class="icon-action"
+        <IconButton
+          icon="icon-[uil--check]"
           disabled={pending}
           onclick={onmarkread}
-          title={m('room_list.mark_as_read')}
-          aria-label={m('room_list.mark_as_read')}
-        >
-          <span class="iconify icon-[uil--check] text-base" aria-hidden="true"></span>
-        </button>
+          label={m('room_list.mark_as_read')}
+        />
       {/if}
-      <button
-        type="button"
-        class="icon-action"
+      <IconButton
+        icon="icon-[uil--bell-slash]"
         disabled={pending}
         onclick={onunfollow}
-        title={m('room.message.meta.unfollow_thread')}
-        aria-label={m('room.message.meta.unfollow_thread')}
-      >
-        <span class="iconify icon-[uil--bell-slash] text-base" aria-hidden="true"></span>
-      </button>
+        label={m('room.message.meta.unfollow_thread')}
+      />
     </div>
   {/snippet}
 </ActivityListRow>

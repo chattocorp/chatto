@@ -6,22 +6,21 @@ import (
 )
 
 // RoomMembershipModel owns explicit and effective membership reads, membership
-// writes and moderation. Its batches preserve call and notification boundaries;
-// the collaborating domains retain ownership of their external effects.
+// writes and moderation. Its batches preserve call boundaries; the
+// collaborating domains retain ownership of their external effects.
 type RoomMembershipModel struct {
-	rooms         *RoomModel
-	users         *UserModel
-	publisher     *evtstream.Publisher
-	policy        *AuthorizationModel
-	readState     *ReadStateModel
-	calls         *CallModel
-	notifications *NotificationMaterializer
-	logger        *log.Logger
+	rooms     *RoomModel
+	users     *UserModel
+	publisher *evtstream.Publisher
+	policy    *AuthorizationModel
+	readState *ReadStateModel
+	calls     *CallModel
+	logger    *log.Logger
 }
 
 // newRoomMembershipModel returns a RoomMembershipModel with all collaborators.
-// Production wiring constructs it after the authorization, read-state, call
-// and notification models, so no dependency is assigned later.
+// Production wiring constructs it after the authorization, read-state and call
+// models, so no dependency is assigned later.
 func newRoomMembershipModel(
 	rooms *RoomModel,
 	users *UserModel,
@@ -29,12 +28,11 @@ func newRoomMembershipModel(
 	policy *AuthorizationModel,
 	readState *ReadStateModel,
 	calls *CallModel,
-	notifications *NotificationMaterializer,
 	logger *log.Logger,
 ) *RoomMembershipModel {
 	return &RoomMembershipModel{
 		rooms: rooms, users: users, publisher: publisher, policy: policy,
-		readState: readState, calls: calls, notifications: notifications, logger: logger,
+		readState: readState, calls: calls, logger: logger,
 	}
 }
 

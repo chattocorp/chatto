@@ -116,9 +116,9 @@ export type NotificationPolicyOverrides = NotificationPolicyShape<NotificationDe
 export type NotificationPolicyField = keyof NotificationPolicyOverrides;
 export type NotificationPolicyPatch = Partial<NotificationPolicyOverrides>;
 
-/** Calls have no message to mark unread. All other policy fields support badge-only delivery. */
+/** Calls and reactions have no unread dot. */
 export function notificationPolicySupportsUnreadBadge(field: NotificationPolicyField): boolean {
-  return field !== 'directCalls' && field !== 'roomCalls';
+  return field !== 'directCalls' && field !== 'roomCalls' && field !== 'reactions';
 }
 
 export type NotificationPolicy = {

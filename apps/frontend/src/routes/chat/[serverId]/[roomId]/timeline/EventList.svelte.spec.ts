@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { tick } from 'svelte';
@@ -11,11 +11,18 @@ import {
 } from './EventListVirtualizerMock.svelte';
 import { loadLocaleMessages, m } from '$lib/i18n/messages';
 import { setReactiveLocale } from '$lib/i18n/state.svelte';
-import type { JumpToMessageState } from '$lib/state/room';
+import type { ComposerContext, JumpToMessageState } from '$lib/state/room';
 import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
-import { ReactiveMap } from '@chatto/client/reactivity';
+import { ReactiveMap, signal } from '@chatto/client/reactivity';
 import { Room } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
+
+const highlightFor = (eventId: string) => ({
+  roomId: 'room-1',
+  threadRootEventId: null,
+  eventId,
+  notificationIds: []
+});
 
 describe('EventList hidden-page backfill', () => {
   it.each([false, true])('continues through deleted pages (empty history: %s)', async (empty) => {
@@ -299,7 +306,7 @@ describe('EventList read position', () => {
         props: {
           eventIds: ['msg-a', 'msg-b'],
           scrollToEventId: null,
-          isJumpedMode: true,
+          needsLatestWindow: true,
           onReadPosition
         }
       });
@@ -368,28 +375,34 @@ describe('EventList jump completion', () => {
       requestFrame.mockRestore();
     }
   });
-  it('releases interrupted forward pagination when the snapshot viewport is restored', async () => {
-    let jumpState!: JumpToMessageState;
+  it('can page again after recovery supersedes a forward read', async () => {
+    const pending = Promise.withResolvers<{ status: 'superseded' }>();
+    const onLoadNewer = vi.fn(() => pending.promise);
     const rendered = render(EventListTestHarness, {
       props: {
-        eventIds: [],
+        eventIds: ['old'],
         scrollToEventId: null,
-        isLoading: true,
-        recoveryViewport: { eventId: 'msg-anchor', offset: 17, hasNewer: true },
-        onComposerReady: (context) => {
-          jumpState = context.jumpState;
-          jumpState.isJumpedMode = true;
-          // Snapshot invalidation prevents the old request's finally block
-          // from changing pagination state for the replacement window.
-          jumpState.isLoadingNewer = true;
-        }
+        needsLatestWindow: true,
+        onLoadNewer
       }
     });
+    const scroll = () =>
+      page.getByTestId('virtualizer-scroll-index').element().dispatchEvent(new Event('scroll'));
+    scroll();
+    scroll();
+    expect(onLoadNewer).toHaveBeenCalledOnce();
+    await rendered.rerender({
+      eventIds: [],
+      isLoading: true,
+      recoveryViewport: { eventId: 'msg-anchor', offset: 17 }
+    });
     await rendered.rerender({ eventIds: ['msg-anchor'], isLoading: false });
-    await expect.element(page.getByTestId('virtualizer-scroll-offset')).toHaveTextContent('17');
-    expect(jumpState.isLoadingNewer).toBe(false);
-    expect(jumpState.isJumpedMode).toBe(true);
-    expect(jumpState.hasReachedEnd).toBe(false);
+    await vi.waitFor(() =>
+      expect(page.getByTestId('recovery-anchor').element().textContent).toBe('')
+    );
+    scroll();
+    expect(onLoadNewer).toHaveBeenCalledTimes(2);
+    pending.resolve({ status: 'superseded' });
   });
   it('shows the loading indicator until the first page arrives', async () => {
     const rendered = render(EventListTestHarness, {
@@ -429,6 +442,41 @@ describe('EventList jump completion', () => {
     await rendered.rerender({ eventIds: [], scrollToEventId: null, loadError: new Error('') });
     await expect.element(page.getByRole('alert')).toHaveTextContent('Could not load messages.');
   });
+  it('shows a failed older page with a retry above the rows', async () => {
+    // The virtualizer mock renders one row.
+    setVirtualizerForcedRenderedIndex(0);
+    onTestFinished(() => setVirtualizerForcedRenderedIndex(null));
+    const onLoadMore = vi.fn(async () => {});
+    const props = { eventIds: ['msg-a'], scrollToEventId: null, onLoadMore };
+    const rendered = render(EventListTestHarness, {
+      props: { ...props, olderPageError: new Error('') }
+    });
+    await expect.element(page.getByRole('alert')).toHaveTextContent('Could not load messages.');
+    expect(onLoadMore).not.toHaveBeenCalled();
+    await page.getByRole('button', { name: m('common.retry') }).click();
+    expect(onLoadMore).toHaveBeenCalledOnce();
+
+    await rendered.rerender({ ...props, olderPageError: null });
+    await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+  });
+  it('shows a failed newer page with a retry only in a historical window', async () => {
+    const onLoadNewer = vi.fn(async () => ({ status: 'failed' as const }));
+    const props = {
+      eventIds: ['msg-a'],
+      scrollToEventId: null,
+      hasReachedStart: true,
+      newerPageError: new ConnectError('offline', Code.Unavailable),
+      onLoadNewer
+    };
+    const rendered = render(EventListTestHarness, { props: { ...props, needsLatestWindow: true } });
+    await expect.element(page.getByRole('alert')).toHaveTextContent(m('common.error.network'));
+    expect(onLoadNewer).not.toHaveBeenCalled();
+    await page.getByRole('button', { name: m('common.retry') }).click();
+    expect(onLoadNewer).toHaveBeenCalledOnce();
+
+    await rendered.rerender({ ...props, needsLatestWindow: false });
+    await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+  });
   it('clears the anchor of its store when it unmounts', async () => {
     // A closed thread pane relies on this to show the latest replies next time.
     const onClearAnchor = vi.fn();
@@ -451,6 +499,18 @@ describe('EventList jump completion', () => {
     });
     await expect.element(page.getByText('msg-retained', { exact: true })).toBeVisible();
     await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+  });
+  it('shows the retry below a retained thread root after a failed read', async () => {
+    render(EventListTestHarness, {
+      props: {
+        eventIds: ['msg-root'],
+        permalinkThreadRootEventId: 'msg-root',
+        scrollToEventId: null,
+        loadError: new ConnectError('offline', Code.Unavailable)
+      }
+    });
+    await expect.element(page.getByText('msg-root', { exact: true })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: m('common.retry') })).toBeVisible();
   });
   it.each([Code.NotFound, Code.PermissionDenied])(
     'shows the empty message without a retry for code %s',
@@ -482,14 +542,14 @@ describe('EventList jump completion', () => {
         eventIds: [],
         scrollToEventId: null,
         isLoading: true,
-        recoveryViewport: { eventId: 'msg-anchor', offset: 17, hasNewer: true }
+        recoveryViewport: { eventId: 'msg-anchor', offset: 17 }
       }
     });
     await rendered.rerender({
       eventIds: ['msg-before', 'msg-anchor', 'msg-after'],
       scrollToEventId: null,
       isLoading: false,
-      recoveryViewport: { eventId: 'msg-anchor', offset: 17, hasNewer: true }
+      recoveryViewport: { eventId: 'msg-anchor', offset: 17 }
     });
     await expect.element(page.getByText('msg-anchor', { exact: true })).toBeVisible();
     await expect
@@ -524,9 +584,8 @@ describe('EventList jump completion', () => {
       }
     });
 
-    await vi.waitFor(
-      () => expect(onComplete).toHaveBeenCalledExactlyOnceWith(false, 'msg-target', null),
-      { timeout: 2_000 }
+    await vi.waitFor(() =>
+      expect(onComplete).toHaveBeenCalledExactlyOnceWith(false, 'msg-target', null)
     );
   });
 
@@ -536,12 +595,11 @@ describe('EventList jump completion', () => {
       props: {
         eventIds: ['msg-new'],
         scrollToEventId: 'msg-old',
-        pendingHighlightId: 'msg-old',
         highlightRequest: {
           roomId: 'room-1',
           threadRootEventId: null,
           eventId: 'msg-old',
-          notificationId: 'notification-old'
+          notificationIds: ['notification-old']
         },
         onComplete
       }
@@ -550,7 +608,6 @@ describe('EventList jump completion', () => {
     await rendered.rerender({
       eventIds: ['msg-new'],
       scrollToEventId: 'msg-new',
-      pendingHighlightId: null,
       highlightRequest: null,
       onComplete
     });
@@ -567,9 +624,9 @@ describe('EventList jump completion', () => {
       roomId: 'room-1',
       threadRootEventId: null,
       eventId: 'msg-target',
-      notificationId: 'notification-1'
+      notificationIds: ['notification-1']
     };
-    const second = { ...first, notificationId: 'notification-2' };
+    const second = { ...first, notificationIds: ['notification-2'] };
     const rendered = render(EventListTestHarness, {
       props: {
         eventIds: ['msg-target'],
@@ -609,9 +666,8 @@ describe('EventList jump completion', () => {
     container.style.overflow = 'hidden';
     await rendered.rerender({ scrollToEventId: 'msg-target' });
 
-    await vi.waitFor(
-      () => expect(onComplete).toHaveBeenCalledExactlyOnceWith(false, 'msg-target', null),
-      { timeout: 2_000 }
+    await vi.waitFor(() =>
+      expect(onComplete).toHaveBeenCalledExactlyOnceWith(false, 'msg-target', null)
     );
   });
 
@@ -671,6 +727,200 @@ describe('EventList jump completion', () => {
     expect(loadLatest).not.toHaveBeenCalled();
   });
 
+  it('reloads history after a second jump misses its target', async () => {
+    let jumpState!: JumpToMessageState;
+    const loadLatest = vi.fn(async () => true);
+    render(EventListTestHarness, {
+      props: {
+        eventIds: ['old'],
+        scrollToEventId: 'old',
+        needsLatestWindow: true,
+        onJumpToPresent: loadLatest,
+        onComposerReady: (context) => {
+          jumpState = context.jumpState;
+        }
+      }
+    });
+    const button = page.getByTestId('jump-to-present');
+    await expect.element(button).toBeVisible();
+    await expect(jumpState.jumpToMessage('missing')).resolves.toBe(false);
+    await tick();
+    (button.element() as HTMLButtonElement).click();
+    expect(loadLatest).toHaveBeenCalledOnce();
+  });
+
+  it('cancels a pending jump without another read when the reader returns to present', async () => {
+    const loadLatest = vi.fn(async () => true);
+    const onCancelJump = vi.fn();
+    const view = render(EventListTestHarness, {
+      props: {
+        eventIds: ['latest'],
+        scrollToEventId: 'latest',
+        onJumpToPresent: loadLatest,
+        onCancelJump
+      }
+    });
+    const button = page.getByTestId('jump-to-present');
+    await expect.element(button).toBeVisible();
+    // A second jump has started but its page has not arrived yet.
+    await view.rerender({ isLoading: true, scrollToEventId: null });
+    (button.element() as HTMLButtonElement).click();
+    expect(onCancelJump).toHaveBeenCalledOnce();
+    // The latest rows are still loaded.
+    expect(loadLatest).not.toHaveBeenCalled();
+  });
+
+  it('keeps the button at the bottom of a historical window', async () => {
+    const completed = vi.fn();
+    render(EventListTestHarness, {
+      props: {
+        eventIds: ['old'],
+        scrollToEventId: 'old',
+        needsLatestWindow: true,
+        onComplete: completed
+      }
+    });
+    const button = page.getByTestId('jump-to-present');
+    await expect.element(button).toBeVisible();
+    const element = button.element();
+    await vi.waitFor(() => expect(completed).toHaveBeenCalledWith(true, 'old', null));
+    // A button that is fading out is still visible but no longer clickable.
+    expect(element).not.toHaveAttribute('inert');
+    await expect.element(button).toBeVisible();
+  });
+
+  it('keeps the reader in place when the last newer page extends past the viewport', async () => {
+    const onReachedBottom = vi.fn();
+    const pending = Promise.withResolvers<{ status: 'loaded'; hasNewer: boolean }>();
+    const onLoadNewer = vi.fn(() => pending.promise);
+    setVirtualizerScrollOffset(400);
+    try {
+      const view = render(EventListTestHarness, {
+        props: {
+          eventIds: ['old'],
+          scrollToEventId: null,
+          recoveryViewport: { eventId: 'old', offset: 0 },
+          needsLatestWindow: true,
+          onReachedBottom,
+          onLoadNewer
+        }
+      });
+      await vi.waitFor(() =>
+        expect(page.getByTestId('recovery-anchor').element().textContent).toBe('')
+      );
+      page.getByTestId('virtualizer-scroll-index').element().dispatchEvent(new Event('scroll'));
+      expect(onLoadNewer).toHaveBeenCalledOnce();
+      await view.rerender({ eventIds: ['old', 'latest'], needsLatestWindow: false });
+      pending.resolve({ status: 'loaded', hasNewer: false });
+      await tick();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      expect(onReachedBottom).not.toHaveBeenCalled();
+      await expect
+        .element(page.getByTestId('jump-to-present'))
+        .toHaveTextContent(m('room.jump_to_present'));
+    } finally {
+      setVirtualizerScrollOffset(700);
+    }
+  });
+
+  it.each([
+    ['reconnect', { readPending: true }],
+    ['projection reset', { isLoading: true, eventIds: [] as string[] }],
+    ['pending jump', { isLoading: true }]
+  ] as const)('announces new messages after a %s', async (_reason, pending) => {
+    const view = render(EventListTestHarness, {
+      props: {
+        eventIds: ['old'],
+        scrollToEventId: null,
+        recoveryViewport: { eventId: 'old', offset: 0 }
+      }
+    });
+    const button = page.getByTestId('jump-to-present');
+    await expect.element(button).toHaveTextContent(m('room.jump_to_present'));
+    await view.rerender({ ...pending, recoveryViewport: null });
+    await view.rerender({ eventIds: ['old', 'new'], isLoading: false, readPending: false });
+    expect(button.element()).toHaveTextContent(m('room.unread_separator'));
+  });
+
+  it('keeps the button hidden at the bottom during a pending read with retained rows', async () => {
+    const view = render(EventListTestHarness, {
+      props: { eventIds: ['old'], scrollToEventId: null }
+    });
+    await view.rerender({ readPending: true });
+    expect(page.getByTestId('jump-to-present').query()).toBeNull();
+  });
+
+  it('does not page forward or save a history anchor while refreshing the latest window', async () => {
+    const onSetAnchor = vi.fn();
+    const onLoadNewer = vi.fn(async () => ({ status: 'declined' as const }));
+    render(EventListTestHarness, {
+      props: {
+        eventIds: ['old'],
+        scrollToEventId: null,
+        readPending: true,
+        hasReachedStart: true,
+        onSetAnchor,
+        onLoadNewer
+      }
+    });
+    page.getByTestId('virtualizer-scroll-index').element().dispatchEvent(new Event('scroll'));
+    expect(onSetAnchor).toHaveBeenCalledWith(null);
+    expect(onLoadNewer).not.toHaveBeenCalled();
+  });
+
+  it('waits for the pending read instead of replacing its retained window on click', async () => {
+    const reload = vi.fn(async () => true);
+    const view = render(EventListTestHarness, {
+      props: {
+        eventIds: ['old'],
+        scrollToEventId: null,
+        recoveryViewport: { eventId: 'old', offset: 0 },
+        onJumpToPresent: reload
+      }
+    });
+    const button = page.getByTestId('jump-to-present');
+    await expect.element(button).toBeVisible();
+    await view.rerender({ readPending: true, recoveryViewport: null });
+    (button.element() as HTMLButtonElement).click();
+    expect(reload).not.toHaveBeenCalled();
+    await view.rerender({ eventIds: ['old', 'new'], readPending: false, recoveryViewport: null });
+    await expect.element(button).not.toBeInTheDocument();
+  });
+
+  it('retries the bottom scroll when a snapshot finishes with the same rows', async () => {
+    const recovering = signal(false);
+    createTestServerScope({
+      store: {
+        realtimeSync: {
+          get isRecoveringSnapshot() {
+            return recovering.get();
+          }
+        }
+      },
+      ui: { activeCallRooms: { getCallId: () => null } }
+    });
+    const view = render(EventListTestHarness, {
+      props: { eventIds: ['msg'], scrollToEventId: 'msg' }
+    });
+    const button = page.getByTestId('jump-to-present');
+    await expect.element(button).toBeVisible();
+    recovering.set(true);
+    await tick();
+    const scroller = view.container.querySelector<HTMLElement>(
+      '[data-testid="messages-container"]'
+    )!;
+    const bottom = vi.spyOn(scroller, 'scrollTop', 'set');
+    try {
+      (button.element() as HTMLButtonElement).click();
+      await tick();
+      expect(bottom).not.toHaveBeenCalled();
+      recovering.set(false);
+      await vi.waitFor(() => expect(bottom).toHaveBeenCalledWith(scroller.scrollHeight));
+    } finally {
+      bottom.mockRestore();
+    }
+  });
+
   it('scrolls to present after the latest window finishes loading', async () => {
     let finishLoading: ((loaded: boolean) => void) | undefined;
     const latestLoaded = new Promise<boolean>((resolve) => {
@@ -682,10 +932,10 @@ describe('EventList jump completion', () => {
       props: {
         eventIds: ['msg-target'],
         scrollToEventId: 'msg-target',
-        isJumpedMode: true,
+        needsLatestWindow: true,
         onJumpToPresent,
         onPresentRequested,
-        pendingHighlightId: 'suppress-normal-auto-scroll'
+        highlightRequest: highlightFor('msg-target')
       }
     });
 
@@ -705,15 +955,54 @@ describe('EventList jump completion', () => {
       .element(page.getByTestId('virtualizer-scroll-alignment'))
       .toHaveTextContent('center');
 
-    finishLoading?.(true);
+    // The pane releases the highlight and the store clears its rows for the read.
     await rendered.rerender({
-      eventIds: ['msg-target'],
+      eventIds: [],
+      isLoading: true,
       scrollToEventId: null,
-      isJumpedMode: false,
-      onJumpToPresent,
-      pendingHighlightId: 'suppress-normal-auto-scroll'
+      highlightRequest: null
     });
+    scroller.dispatchEvent(new WheelEvent('wheel'));
+    expect(scrollToBottom).not.toHaveBeenCalled();
+    finishLoading?.(true);
+    await rendered.rerender({ eventIds: ['latest'], isLoading: false, needsLatestWindow: false });
     await vi.waitFor(() => expect(scrollToBottom).toHaveBeenCalledWith(scroller.scrollHeight));
+    scrollToBottom.mockRestore();
+  });
+
+  it('leaves a historical window when the viewer posts a message', async () => {
+    let composer: ComposerContext | undefined;
+    const onCancelJump = vi.fn();
+    const onJumpToPresent = vi.fn(async () => true);
+    const onPresentRequested = vi.fn();
+    const rendered = render(EventListTestHarness, {
+      props: {
+        eventIds: ['old'],
+        scrollToEventId: null,
+        needsLatestWindow: true,
+        onJumpToPresent,
+        onPresentRequested,
+        onCancelJump,
+        onComposerReady: (context: ComposerContext) => (composer = context)
+      }
+    });
+    await vi.waitFor(() => expect(composer).toBeDefined());
+
+    composer!.scrollState.requestScrollToBottom();
+    expect(onJumpToPresent).toHaveBeenCalledOnce();
+    expect(onPresentRequested).toHaveBeenCalledOnce();
+
+    // At the present, posting scrolls without another read.
+    await rendered.rerender({ eventIds: ['old', 'posted'], needsLatestWindow: false });
+    const scroller = rendered.container.querySelector<HTMLElement>(
+      '[data-testid="messages-container"]'
+    )!;
+    const scrollToBottom = vi.spyOn(scroller, 'scrollTop', 'set');
+    composer!.scrollState.requestScrollToBottom();
+    await vi.waitFor(() => expect(scrollToBottom).toHaveBeenCalledWith(scroller.scrollHeight));
+    expect(onJumpToPresent).toHaveBeenCalledOnce();
+    // A jump that is still loading must not replace the window with the post.
+    expect(onCancelJump).toHaveBeenCalledOnce();
     scrollToBottom.mockRestore();
   });
 
@@ -781,9 +1070,8 @@ describe('EventList jump completion', () => {
     await page.getByRole('button', { name: '2 others' }).click();
     await expect.element(page.getByRole('button', { name: 'show less' })).toBeVisible();
 
-    // Extending the group changes its virtual-item key, forcing the mock
-    // virtualizer to remount the row just like forward pagination can.
-    const extendedEventIds = [...initialEventIds, 'join-6'];
+    // Replace the anchor, as a new window can, while keeping overlapping events.
+    const extendedEventIds = [...initialEventIds.slice(0, -1), 'join-0', 'join-6'];
     await rendered.rerender({
       eventIds: extendedEventIds,
       eventKind: 'join',
@@ -809,7 +1097,17 @@ describe('EventList jump completion', () => {
 });
 
 describe('EventList localisation', () => {
-  it('localises the beginning-of-conversation marker', async () => {
+  it.each([
+    ['', 'Dies ist der Anfang dieser Unterhaltung.'],
+    ['group-1', 'Hier beginnt dieser Raum.']
+  ])('localises the timeline start for group ID "%s"', async (groupId, expected) => {
+    const rooms = new Map([
+      ['room-1', new RoomWithViewerState({ room: new Room({ id: 'room-1', groupId }) })]
+    ]);
+    createTestServerScope({
+      store: { projection: { rooms }, realtimeSync: { isRecoveringSnapshot: false } },
+      ui: { activeCallRooms: { getCallId: () => null } }
+    });
     await loadLocaleMessages('de-DE');
     setReactiveLocale('de-DE');
     setVirtualizerForcedRenderedIndex(0);
@@ -823,9 +1121,7 @@ describe('EventList localisation', () => {
         }
       });
 
-      await expect
-        .element(page.getByText('Dies ist der Anfang dieser Unterhaltung.'))
-        .toBeVisible();
+      await expect.element(page.getByText(expected)).toBeVisible();
     } finally {
       setVirtualizerForcedRenderedIndex(null);
       await loadLocaleMessages('en-GB');
@@ -953,7 +1249,7 @@ describe('EventList unread entry landing', () => {
         eventIds,
         scrollToEventId: null,
         unreadAfterEventId: 'msg-2',
-        pendingHighlightId: 'msg-3'
+        highlightRequest: highlightFor('msg-3')
       }
     });
     const bottomScroll = observeBottomScroll(rendered.container);
@@ -965,7 +1261,7 @@ describe('EventList unread entry landing', () => {
       eventIds,
       scrollToEventId: null,
       unreadAfterEventId: 'msg-2',
-      pendingHighlightId: null
+      highlightRequest: null
     });
     await vi.waitFor(() => expect(bottomScroll).toHaveBeenCalled());
     await nextFrames();

@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { Panel, ChoiceRow, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
+  import { Panel, ChoiceGroup, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
+  import SwatchPicker from './SwatchPicker.svelte';
+  import { emojiPreferences } from '$lib/state/emojiPreferences.svelte';
+  import { emojiTones } from '$lib/emojiTones';
+  import { emojiWithTone } from '$lib/emoji';
   import { m } from '$lib/i18n/messages';
   import SettingsColumns from './SettingsColumns.svelte';
   import {
@@ -7,6 +11,8 @@
     type ComposerEditorKind,
     type ComposerSendMode
   } from '$lib/state/userPreferences.svelte';
+
+  const tones = emojiTones.map(({ tone }) => tone);
 
   const editorOptions = $derived([
     {
@@ -44,55 +50,60 @@
   />
 
   <PaneContent>
-    <SettingsColumns>
-      {#snippet start()}
-        <Panel
-          fillHeight
-          title={m('settings.preferences.editor.title')}
-          icon="iconify icon-[uil--edit]"
-        >
-          <div class="max-w-md">
-            <div
-              class="flex flex-col gap-2"
-              role="radiogroup"
-              aria-label={m('settings.preferences.editor.title')}
-            >
-              {#each editorOptions as option (option.value)}
-                <ChoiceRow
-                  label={option.label}
-                  description={option.description}
-                  selected={userPreferences.composerEditor === option.value}
-                  onclick={() => (userPreferences.composerEditor = option.value)}
-                />
-              {/each}
+    <div class="flex flex-col gap-6">
+      <SettingsColumns>
+        {#snippet start()}
+          <Panel
+            layout="options"
+            fillHeight
+            title={m('settings.preferences.editor.title')}
+            icon="iconify icon-[uil--edit]"
+          >
+            <div class="max-w-md">
+              <ChoiceGroup
+                label={m('settings.preferences.editor.title')}
+                options={editorOptions}
+                value={userPreferences.composerEditor}
+                onchange={(value) => (userPreferences.composerEditor = value)}
+              />
             </div>
-          </div>
-        </Panel>
-      {/snippet}
-      {#snippet end()}
-        <Panel
-          fillHeight
-          title={m('settings.preferences.send_mode.title')}
-          icon="iconify icon-[uil--message]"
-        >
-          <div class="max-w-md">
-            <div
-              class="flex flex-col gap-2"
-              role="radiogroup"
-              aria-label={m('settings.preferences.send_mode.title')}
-            >
-              {#each sendModeOptions as option (option.value)}
-                <ChoiceRow
-                  label={option.label}
-                  description={option.description}
-                  selected={userPreferences.composerSendMode === option.value}
-                  onclick={() => (userPreferences.composerSendMode = option.value)}
-                />
-              {/each}
+          </Panel>
+        {/snippet}
+        {#snippet end()}
+          <Panel
+            layout="options"
+            fillHeight
+            title={m('settings.preferences.send_mode.title')}
+            icon="iconify icon-[uil--message]"
+          >
+            <div class="max-w-md">
+              <ChoiceGroup
+                label={m('settings.preferences.send_mode.title')}
+                options={sendModeOptions}
+                value={userPreferences.composerSendMode}
+                onchange={(value) => (userPreferences.composerSendMode = value)}
+              />
             </div>
-          </div>
-        </Panel>
-      {/snippet}
-    </SettingsColumns>
+          </Panel>
+        {/snippet}
+      </SettingsColumns>
+      <Panel title={m('emoji.skin_tone')} icon="iconify icon-[uil--smile]">
+        <SwatchPicker
+          label={m('emoji.skin_tone')}
+          options={tones}
+          value={emojiPreferences.savedTone}
+          optionLabel={(value) =>
+            m(`emoji.${emojiTones.find(({ tone }) => tone === value)!.label}`)}
+          columns="grid-cols-3 @min-[36rem]:grid-cols-6"
+          swatchClass="items-center justify-center bg-surface-hover text-3xl"
+          compact
+          onchange={(tone) => (emojiPreferences.savedTone = tone)}
+        >
+          {#snippet sample(tone)}
+            {emojiWithTone('thumbsup', tone).emoji}
+          {/snippet}
+        </SwatchPicker>
+      </Panel>
+    </div>
   </PaneContent>
 </div>

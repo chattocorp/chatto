@@ -1,5 +1,11 @@
 {
   "settings": {
+    "maturity": {
+      "beta": "Beeta",
+      "experimental": "Katseline",
+      "deprecated": "Aegunud",
+      "stable": "Stabiilne"
+    },
     "experiments": {
       "nav": "Katsed",
       "title": "Katsefunktsioonid",
@@ -35,42 +41,39 @@
     },
     "overview": {
       "descriptions": {
-        "account": "Hallake parooli, e-posti aadresse ja sisselogimisviise.",
-        "profile": "Uuendage oma nime, avatari ja profiiliandmeid.",
+        "account": "Hallake parooli, e-posti aadresse ja sisselogimisviise",
+        "profile": "Uuendage oma nime, avatari ja profiiliandmeid",
         "time": "Vali, kuidas see server sulle kuupäevi ja kellaaegu kuvab",
         "notifications": "Seadistage teatiste saamise viis",
-        "language": "Valige selle brauseri jaoks keel ja piirkondlik sõnastus.",
+        "language": "Valige selle brauseri jaoks keel ja piirkondlik sõnastus",
         "bots": "Looge API kontosid ja kontrollige täpselt, mida nad saavad teha",
         "general": "Serveri identiteet, kaubamärk ja sõnumid",
         "neighbors": "Tutvustage sõbralikke Chatto servereid oma avalikus kataloogis",
         "members": "Saate vaadata ja hallata serveriliikmeid ja nende rolle",
-        "registration": "Määrake, kuidas uued kontod selle serveriga liituvad.",
-        "invitations": "Looge ja hallake kutsekoode.",
+        "registration": "Määrake, kuidas uued kontod selle serveriga liituvad",
+        "invitations": "Looge ja hallake kutsekoode",
         "rooms": "Looge, redigeerige, korraldage ja arhiivige ruume",
-        "moderation": "Vaata üle aktiivsed ruumi kasutamise peatamised",
-        "roles": "Hallake rolle ja nende liikmeid.",
+        "moderation": "Vaata üle teated ja aktiivsed ruumi kasutamise peatamised",
+        "roles": "Hallake rolle ja nende liikmeid",
         "permissions": "Hallake kogu serveri rolli vaikeseadeid",
         "security": "Registreerumispiirangud ja konto kaitse",
-        "appearance": "Kohandage rakendust värvide, teemade ja kuvamisvalikutega.",
-        "composer": "Valige sõnumiredaktor ja sõnumite saatmise viis.",
-        "voice": "Seadistage mikrofon, kõlarid ja kõneeelistused.",
-        "system": "Kontrollige serveri seisundit, salvestusruumi ja taustaülesandeid.",
-        "event_log": "Sirvige serverisündmusi ja uurige muudatusi.",
-        "jobs": "Vaadake taustatöid ja proovige ebaõnnestunud töid uuesti."
+        "appearance": "Kohandage rakendust värvide, teemade ja kuvamisvalikutega",
+        "composer": "Valige sõnumiredaktor, saatmisklahv ja emotikonide nahatoon",
+        "voice": "Seadistage mikrofon, kõlarid ja kõneeelistused",
+        "system": "Kontrollige serveri seisundit, salvestusruumi ja taustaülesandeid",
+        "event_log": "Sirvige serverisündmusi ja uurige muudatusi",
+        "jobs": "Vaadake taustatöid ning proovige ebaõnnestunud töid uuesti või kustutage need"
       },
       "title": "Ülevaade",
       "shield_active": "Privilegeeritud režiim on aktiivne",
-      "shield_notice": "Selles serveris oma lisaõiguste kasutamiseks aktiveerige privilegeeritud režiim oma nime kõrval oleva kilbinupuga."
+      "shield_notice": "Selles serveris oma lisaõiguste kasutamiseks aktiveerige privilegeeritud režiim oma nime kõrval oleva tabalukunupuga."
     },
     "nav": {
       "title": "Seaded",
       "back_to_server": "Tagasi serverisse",
       "profile": "Profiil",
-      "display": "Eelistused",
       "notifications": "Märguanded",
       "account": "konto",
-      "bots": "Botid",
-      "user_preferences": "Kasutaja eelistused",
       "app_preferences": "Rakenduse eelistused",
       "your_account": "Sinu konto",
       "server_configuration": "Server"
@@ -87,20 +90,12 @@
     },
     "profile": {
       "title": "Profiil",
-      "subtitle": "Hallake oma profiiliteavet",
       "avatar": {
         "title": "Avatar",
-        "drop_title": "Pildi kukutamine",
         "drop_subtitle": "Laadige üles oma avatarina",
-        "alt": "Sinu avatar",
         "description": "Laadige üles avatar. Piltide suurus muudetakse 512x512 pikslile.",
-        "uploading": "Üleslaadimine...",
         "upload": "Avatari üleslaadimine",
         "change": "Muuda avatari",
-        "removing": "Eemaldamine...",
-        "remove": "Eemalda",
-        "invalid_type": "Palun valige pildifail",
-        "too_large": "Pilt peab olema väiksem kui 10 MB",
         "uploaded": "Avatari üleslaadimine õnnestus",
         "upload_failed": "Avatari üleslaadimine ebaõnnestus",
         "removed": "Avatar eemaldatud",
@@ -115,7 +110,6 @@
         "label": "Kasutajanimi",
         "placeholder": "Sisestage oma kasutajanimi",
         "invalid": "Kehtetu kasutajanimi",
-        "cooldown_error": "Saate oma kasutajanime muuta ainult üks kord 30 päeva jooksul. Proovige uuesti {remaining}.",
         "cooldown_notice": "Saate oma kasutajanime uuesti muuta saidil {remaining}.",
         "confirm_title": "Muuda kasutajanime",
         "confirm_prompt": "Kas olete kindel, et soovite muuta oma kasutajanimeks @{login}?",
@@ -123,13 +117,10 @@
         "confirm_button": "Muuda kasutajanime"
       },
       "status": {
-        "title": "Kohandatud olek",
         "dialog_title": "Määrake olek",
         "set_custom_status": "Määra kohandatud olek",
         "edit_button": "Muuda olekut",
         "emoji": {
-          "label": "Oleku emotikon",
-          "placeholder": "🌿",
           "choose": "Valige emotikon"
         },
         "text": {
@@ -151,12 +142,9 @@
         },
         "suggestions": "Ettepanekud",
         "template": {
-          "label": "Mall",
-          "none": "Staatust pole",
           "out_for_lunch": "Lõunaks väljas",
           "vacation": "Puhkus",
-          "sick": "Haige",
-          "custom": "Kohandatud"
+          "sick": "Haige"
         },
         "emoji_required": "Valige oma oleku jaoks emotikon",
         "text_required": "Sisestage olekutekst",
@@ -168,7 +156,6 @@
       "presence": {
         "title_server": "Kohalolek selles serveris",
         "button": "Kohalolek: {status}",
-        "title": "Kohalolek",
         "online": "Internetis",
         "away": "Eemal",
         "do_not_disturb": "Mitte segada",
@@ -178,7 +165,6 @@
       "saved": "Profiili värskendamine õnnestus",
       "save_failed": "Profiili salvestamine ebaõnnestus",
       "conflict": "See profiil muutus sinu muutmise ajal. Laadi leht uuesti ja salvesta seejärel muudatused uuesti.",
-      "save_button": "Salvesta muudatused",
       "bio": {
         "label": "Teave",
         "description": "Kuni {max} tähemärki, nähtav sinu profiilis.",
@@ -188,8 +174,6 @@
     },
     "preferences": {
       "title": "Aeg ja piirkond",
-      "subtitle": "Vali, kuidas see server sulle kuupäevi ja kellaaegu kuvab",
-      "browser_scope": "See valik kehtib selles brauseris kõigile Chatto serveritele.",
       "theme": {
         "title": "Teema",
         "system": {
@@ -254,11 +238,7 @@
         }
       },
       "language": {
-        "title": "Keel",
-        "description": "Valige selle brauseri jaoks keel ja piirkondlik sõnastus.",
-        "english_uk": "inglise keel (Ühendkuningriik)",
-        "english_us": "inglise keel (Ameerika Ühendriigid)",
-        "german": "Deutsch"
+        "title": "Keel"
       },
       "timezone": {
         "title": "Ajavöönd",
@@ -266,7 +246,6 @@
         "browser_default": "Brauseri vaikeseade",
         "clear": "Tühjenda ajavöönd (kasuta brauseri vaikeseadet)",
         "invalid": "Valige loendist kehtiv ajavöönd",
-        "more_results": "{count} veel – tulemuste kitsendamiseks tippige",
         "current_time": "Praegune aeg seal: {time}"
       },
       "timezone_sharing": {
@@ -290,7 +269,6 @@
           "description": "nt 14:30"
         }
       },
-      "save_button": "Salvesta ajaseaded",
       "saved": "Ajaseaded salvestatud",
       "save_failed": "Ajaseadete salvestamine ebaõnnestus",
       "customization": {
@@ -328,18 +306,9 @@
         "softer": "pehmem kontrast",
         "current": "praegune kontrast",
         "stronger": "tugevam kontrast"
-      },
-      "depth": {
-        "title": "Kasutajaliidese stiil",
-        "label": "Sügavus",
-        "flat": "Lame",
-        "three_d": "Veidi 3D",
-        "very_3d": "Tugev 3D"
       }
     },
     "notifications": {
-      "title": "Märguanded",
-      "subtitle": "Seadistage teatiste saamise viis",
       "push": {
         "title": "Tõukemärguanded",
         "not_supported": "See brauser ei toeta tõukemärguandeid.",
@@ -417,7 +386,6 @@
         "description": "Vali iga tegevuse teavitusviis serveri, ruumirühma ja ruumi tasemel. Ruumid pärivad seadistuse oma rühmalt ja seejärel serverilt.",
         "load_failed": "Teavituste reeglite laadimine ebaõnnestus",
         "save_failed": "Teavituste reeglite salvestamine ebaõnnestus",
-        "effective": "Kehtiv: {mode}",
         "filter_label": "Filtreeri teavitusalasid",
         "filter_placeholder": "Filtreeri rühmi ja ruume…",
         "no_filter_matches": "Sellele filtrile ei vasta ükski teavitusala.",
@@ -450,7 +418,7 @@
         },
         "reason_hint": {
           "room_message": "Juursõnumid, mille teised liikmed postitavad otse kanaliruumidesse, mitte lõimedesse.",
-          "direct_message": "Teiste liikmete saadetud sõnumid otsesõnumivestlustes.",
+          "direct_message": "Uued sõnumid väljaspool lõimesid otsesõnumites ja rühmavestlustes.",
           "direct_mention": "Sõnumid, milles mainitakse otseselt sinu kasutajanime.",
           "reply": "Sõnumid, mis vastavad mõnele sinu sõnumile.",
           "role_mention": "Sõnumid, milles mainitakse sulle määratud rolli.",
@@ -462,11 +430,27 @@
           "room_call": "Kanaliruumis alustatud kõned.",
           "room_invitation": "Kutsed ruumidega liitumiseks."
         }
+      },
+      "quick": {
+        "change": "Muutke teavitusi",
+        "inherit": "Kasutage vaikeseadet",
+        "all": "Kõik sõnumid",
+        "mentions": "Mainimised ja vastused",
+        "otherwise": "Muidu ainult lugemata sõnumi täpp",
+        "dot": "Ainult lugemata sõnumi täpp",
+        "custom": "Kohandatud",
+        "server": "Server",
+        "group": "Rühm „{group}“",
+        "mixed": "Rühm ja server",
+        "messages": "Sõnumid ja reaktsioonid",
+        "details": "Avage üksikasjad",
+        "confirm": "Kas asendada teie sõnumite ja reaktsioonide sätted valikuga „{preset}“?",
+        "replace": "Asendage",
+        "default_mode": "Uued sõnumid – {mode} · {source}",
+        "default_preset": "{preset} · {source}"
       }
     },
     "account": {
-      "title": "konto",
-      "subtitle": "Hallake oma konto seadeid",
       "info_title": "Konto teave",
       "username": "Kasutajanimi",
       "display_name": "Kuvatav nimi",
@@ -477,7 +461,6 @@
         "add_description": "Sisesta uus e-posti aadress, mille soovid oma kontoga siduda. Saadame sellele aadressile kuuekohalise kinnituskoodi.",
         "confirm_address_label": "Kinnita e-posti aadress",
         "addresses_mismatch": "E-posti aadressid ei ühti",
-        "loading": "E-posti aadresside laadimine...",
         "load_failed": "E-posti aadresse ei saanud laadida",
         "none": "Kinnitatud e-posti aadresse veel ei ole.",
         "primary": "Peamine",
@@ -489,7 +472,6 @@
         "code_sent": "Kinnituskood saadeti",
         "request_failed": "Kinnituskoodi ei saanud saata",
         "code_label": "Kinnituskood",
-        "code_description": "Sisesta aadressile {email} saadetud kood.",
         "verify": "Kinnita e-post",
         "verified": "E-post kinnitatud",
         "already_verified": "See e-posti aadress on juba kinnitatud.",
@@ -551,26 +533,23 @@
         "disconnect_button": "Katkesta ühendus",
         "disconnecting": "Ühenduse katkestamine...",
         "disconnect_failed": "Sisselogimisteenuse pakkuja ühenduse katkestamine ebaõnnestus",
-        "disconnect_last_method": "Enne teenusepakkuja ühenduse katkestamist lisage parool või mõni muu sisselogimisviis.",
         "disconnect_fresh_auth_required": "Enne teenusepakkuja ühenduse katkestamist logige uuesti sisse.",
         "disconnect_modal": {
           "title": "Katkesta teenusepakkuja ühendus",
-          "body": "Kas katkestada {provider} ühendus selle kontoga?",
-          "action": "Katkesta ühendus"
+          "body": "Kas katkestada {provider} ühendus selle kontoga?"
         },
         "disconnect_blocked_modal": {
           "title": "Pakkuja ühendust ei saa katkestada",
           "body": "Enne pakkuja {provider} lahtiühendamist seadistage mõni muu selle serveri toetatud sisselogimisviis."
         },
         "fresh_auth_modal": {
-          "title": "Kas siduda {provider}?",
+          "title": "Seo {provider}",
           "body": "Pärast sidumist saate teenuse {provider} kaudu Chattosse sisse logida. Jätkamiseks sisestage oma praegune Chatto parool.",
           "password": "Chatto parool"
         },
         "disconnect_fresh_auth_modal": {
           "title": "Kinnitage parool",
-          "body": "Enne {provider} ühenduse katkestamist sisestage oma praegune parool.",
-          "action": "Katkesta ühendus"
+          "body": "Enne {provider} ühenduse katkestamist sisestage oma praegune parool."
         }
       },
       "delete_modal": {
@@ -579,27 +558,23 @@
         "warning_text": "See toiming on püsiv ja seda ei saa tagasi võtta.",
         "intro": "See kustutab teie konto jäädavalt ja:",
         "remove_from_rooms": "Eemaldab teid kõigist tubadest",
-        "delete_messages": "Kustutage kõik oma sõnumid (sisu ei saa taastada)",
+        "delete_messages": "Kustuta sinu sõnumid",
         "delete_profile": "Kustutage oma profiil, avatar ja seotud andmed",
         "confirm_label": "Kinnitamiseks tippige DELETE",
         "confirm_placeholder": "DELETE",
-        "cancel": "Tühista",
         "deleting": "Kustutamine..."
       }
     },
     "bots": {
       "title": "Botid",
-      "subtitle": "Looge API kontosid ja kontrollige täpselt, mida nad saavad teha",
       "singular": "bot",
+      "singular_label": "Bot",
       "list_title": "Botikontod",
       "deactivated": "Deaktiveeritud",
       "deactivated_notice": "See bot on deaktiveeritud. Server lükkab tema API-võtmed ja sissetulevad veebihaagid tagasi, kuni administraator ta uuesti aktiveerib.",
-      "loading": "Bottide laadimine...",
-      "empty_title": "Roboteid veel pole",
       "empty_body": "Looge robot, kui integratsioon vajab oma identiteeti ja õigusi.",
       "create_permission_required": "Saate olemasolevaid roboteid hallata, kuid teil pole õigust uut luua.",
       "create": "Loo robot",
-      "create_title": "Looge roboti konto",
       "create_failed": "Boti loomine ebaõnnestus",
       "created": "Bot loodud",
       "username": "Kasutajanimi",
@@ -621,7 +596,6 @@
       "owner_reassign_failed": "Boti omaniku ümbermääramine ebaõnnestus",
       "api_key_title": "Salvesta see API võti",
       "api_key_warning": "Seda klahvi näidatakse ainult üks kord. Enne selle akna sulgemist hoidke seda kuskil turvalises kohas.",
-      "default_key_name": "Vaikimisi API-võti",
       "key_title": "API-võtmed",
       "key_description": "Andke igale integratsioonile oma nimega API-võti, et saaksite juurdepääsu eraldi tühistada.",
       "key_create": "Loo API-võti",
@@ -650,8 +624,7 @@
       "deleted": "Bot kustutatud",
       "delete_failed": "Boti kustutamine ebaõnnestus",
       "permissions": {
-        "owner_ceiling": "Vali, mida see bot teha tohib. Saad anda talle ainult õigusi, mis sul endal on. Kui kaotad mõne õiguse, ei saa ka bot seda enam kasutada.",
-        "save_failed": "Boti loa värskendamine ebaõnnestus"
+        "owner_ceiling": "Vali, mida see bot teha tohib. Saad anda talle ainult õigusi, mis sul endal on. Kui kaotad mõne õiguse, ei saa ka bot seda enam kasutada."
       },
       "webhook_empty_description": "Ühtegi sissetulevat veebihaaki pole veel loodud.",
       "webhook_create": "Loo veebihaak",
@@ -701,7 +674,6 @@
         "resume": "Jätka",
         "revoke": "Tühista veebihaak",
         "revoked": "Veebihaak tühistatud.",
-        "revoke_title": "Tühistada väljaminev veebihaak?",
         "revoke_description": "See tühistab veebihaagi jäädavalt ja katkestab ootel korduskatsed.",
         "limit": "Oled jõudnud 20 väljamineva veebihaagi piirini.",
         "history": "Hiljutised tõrked",

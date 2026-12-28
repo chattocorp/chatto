@@ -39,8 +39,8 @@ export type ComposerEditorApi = {
   focus: (position?: 'start' | 'end') => void;
   /** Perform the editor's normal, context-sensitive Enter action. */
   performEnter: () => void;
-  /** Get plain text from document start to cursor position. */
-  getTextBeforeCursor: () => string;
+  /** Read up to the cursor, or the start of the text that insertText will replace. */
+  getTextBeforeCursor: (edge?: 'selectionStart') => string;
   /** Whether the current selection is inside a code block. */
   isInCodeBlock: () => boolean;
   /**

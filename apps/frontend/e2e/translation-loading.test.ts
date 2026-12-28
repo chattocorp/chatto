@@ -79,9 +79,9 @@ test('a failed English management download offers retry and a direct reload succ
   await page.goto('/chat/-/settings/appearance');
   await page.route(`**${english![0]}`, (route) => route.abort());
   await page.locator('a[href="/chat/-/manage/server/general"]').click();
-  await expect(page.getByRole('button', { name: 'Try Again', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
   await page.unroute(`**${english![0]}`);
-  await page.getByRole('button', { name: 'Try Again', exact: true }).click();
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
   await expect(page.locator('input#name')).toBeVisible();
   await expect(page.locator('body')).not.toContainText('⟦');
 });

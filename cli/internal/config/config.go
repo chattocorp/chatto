@@ -511,6 +511,9 @@ func (c *ChattoConfig) Validate() error {
 	if c.Core.ProjectionSnapshotRetention.Duration() < 0 {
 		errs = append(errs, "core.projection_snapshot_retention must be positive")
 	}
+	if c.Core.DeletionGraceDays < 0 || c.Core.DeletionGraceDays > 30 {
+		return fmt.Errorf("core.deletion_grace_days must be between 0 and 30")
+	}
 	if c.Core.EVTReadCacheIdleTTL.Duration() < 0 {
 		errs = append(errs, "core.evt_read_cache_idle_ttl must be positive")
 	}

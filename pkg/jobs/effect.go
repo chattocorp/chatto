@@ -19,6 +19,8 @@ import (
 
 // EffectOptions is the queue policy of one effect type.
 type EffectOptions struct {
+	// NotBefore reads the earliest execution time from a durable source.
+	NotBefore func(events.DurableDelivery) (time.Time, error)
 	// MaxAttempts is the automatic attempt budget. It must be positive.
 	MaxAttempts uint32
 	// RetryDelay is the first backoff delay, at least one millisecond.
@@ -92,7 +94,12 @@ func (e *Effect) selects(subject string) bool {
 	})
 }
 
-func (e *Effect) enqueue(ctx context.Context, d events.DurableDelivery) error {
+// Enqueue hands one source message to the queue. It returns nil when the queue
+// has the job, or when the effect does not select the message. An EffectSource
+// calls it for each message. An application that runs its own consumer can call
+// it for a message that it cannot process now. Acknowledge the message only
+// after Enqueue returns nil. Repeated calls for one message accept one job.
+func (e *Effect) Enqueue(ctx context.Context, d events.DurableDelivery) error {
 	if !e.selects(d.Subject) {
 		return nil
 	}
@@ -101,6 +108,14 @@ func (e *Effect) enqueue(ctx context.Context, d events.DurableDelivery) error {
 		if err != nil || !accepted {
 			return err
 		}
+	}
+	var notBefore time.Time
+	if e.options.NotBefore != nil {
+		at, err := e.options.NotBefore(d)
+		if err != nil {
+			return err
+		}
+		notBefore = at
 	}
 	digest := sha256.Sum256(d.Data)
 	payload, err := json.Marshal(effectSource{Subject: d.Subject, Sequence: d.StreamSequence, DataSHA256: digest[:]})
@@ -111,7 +126,7 @@ func (e *Effect) enqueue(ctx context.Context, d events.DurableDelivery) error {
 	// sequence numbers. Redelivery of the same message keeps the same identity.
 	source := fmt.Sprintf("%s:%d:%x", e.stream.CachedInfo().Config.Name, d.StreamSequence, digest)
 	return e.queue.Enqueue(ctx, Spec{
-		ID: ID(e.kind, source), Type: e.kind, Payload: payload,
+		NotBefore: notBefore, ID: ID(e.kind, source), Type: e.kind, Payload: payload,
 		MaxAttempts: e.options.MaxAttempts, RetryDelay: e.options.RetryDelay,
 	})
 }
@@ -218,7 +233,7 @@ func NewEffectSource(consumer jetstream.Consumer, effects []*Effect, options Eff
 	}
 	worker, err := events.NewDurableWorker(consumer, func(ctx context.Context, d events.DurableDelivery) error {
 		for _, effect := range effects {
-			if err := handOff(effect.kind, effect.enqueue(ctx, d)); err != nil {
+			if err := handOff(effect.kind, effect.Enqueue(ctx, d)); err != nil {
 				return err
 			}
 		}

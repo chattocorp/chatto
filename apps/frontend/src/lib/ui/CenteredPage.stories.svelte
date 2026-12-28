@@ -6,7 +6,7 @@
   import { Button, TextInput } from './form';
 
   const { Story } = defineMeta({
-    title: 'UI/CenteredPage',
+    title: 'UI/Layout/CenteredPage',
     component: CenteredPage,
     tags: ['autodocs']
   });

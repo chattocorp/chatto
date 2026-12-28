@@ -14,7 +14,7 @@
   import coast from '../../../e2e/fixtures/brighton.jpg?url';
 
   const { Story } = defineMeta({
-    title: 'UI/Preview frames',
+    title: 'UI/Media/Preview frames',
     tags: ['autodocs'],
     parameters: {
       docs: {
@@ -91,7 +91,7 @@
   }}
 >
   <div class="grid max-w-4xl grid-cols-1 items-start gap-6 p-4 sm:grid-cols-2">
-    <LinkPreviewCard {preview} showDismiss={false} />
+    <LinkPreviewCard {preview} />
     <div class="flex min-w-0 flex-col gap-4">
       {@render imagePreview()}
       {@render filePreview()}
@@ -203,26 +203,9 @@
   </div>
 </Story>
 
-<Story name="Depth settings" asChild>
-  <div class="flex flex-wrap items-start gap-5 p-4">
-    {#each [{ name: 'Flat', strength: 0, width: 1 }, { name: 'Kinda 3D', strength: 0.75, width: 1 }, { name: 'Very 3D', strength: 1.75, width: 1.5 }] as mode (mode.name)}
-      <div
-        class="flex w-64 max-w-full flex-col gap-3"
-        style:--depth-strength={mode.strength}
-        style:--depth-width={mode.width}
-      >
-        <p class="text-sm font-medium">{mode.name}</p>
-        {@render imagePreview()}
-        {@render filePreview()}
-        <LinkPreviewCard {preview} showDismiss={false} />
-      </div>
-    {/each}
-  </div>
-</Story>
-
 <Story name="Narrow and right to left" asChild>
   <div class="flex w-64 max-w-full flex-col gap-3 p-3" dir="rtl">
-    <LinkPreviewCard {preview} showDismiss={false} />
+    <LinkPreviewCard {preview} />
     <ComposerLinkPreviewCard {preview} onDismiss={() => {}} />
     {@render imagePreview('aspect-square')}
     {@render filePreview('A very long filename that must not widen this card.pdf')}

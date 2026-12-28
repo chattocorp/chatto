@@ -24,6 +24,7 @@ Invitations grant membership only after the recipient accepts them.
 
 ### CreateRoomInvitation
 
+Conversations do not support invitations. Use RoomService.AddMember instead.
 Requires room membership and room.invite. A duplicate from the same sender returns the pending invitation.
 A pending invitation from a different sender returns INVALID_ARGUMENT.
 
@@ -41,7 +42,7 @@ No message description provided.
 | --- | --- | --- |
 | `room_id` | `string` | No field description provided. |
 | `recipient_id` | `string` | No field description provided. |
-| `include_history` | `bool` | In a private room, share conversations from before the recipient joins. By default, the recipient can read only conversations started after joining. Requires the sender to be able to read the full history. Has no effect in other rooms. |
+| `include_history` | `bool` | In a private room, share the full history. By default, the recipient can read conversations started after the invitation or their last departure, whichever came later. Access starts when they join. Requires the sender to be able to read the full history. Has no effect in other rooms. |
 
 
 <a id="chatto-api-v1-CreateRoomInvitationResponse"></a>
@@ -151,6 +152,46 @@ No message description provided.
 | Field | Type | Description |
 | --- | --- | --- |
 | `invitations` | repeated [`RoomInvitation`](/reference/connectrpc-api/types/#chatto-api-v1-RoomInvitation) | No field description provided. |
+| `page` | [`PageInfo`](/reference/connectrpc-api/types/#chatto-api-v1-PageInfo) | No field description provided. |
+
+
+<a id="chatto-api-v1-RoomInvitationService-ListPendingInvitees"></a>
+
+### ListPendingInvitees
+
+Lists unexpired pending invitees by recipient ID. Default 50, maximum 100.
+Requires membership in an active, non-universal room in a group. Omits
+deleted accounts and current members, regardless of acceptance eligibility.
+While displaying the list, refresh on invitation and membership events.
+Remove rows at expires_at locally. Expiry sends no event. Check again on
+wake and stop timers when closing the list. Clear it on loss of access.
+Servers advertise this optional method as pendingInvitees.
+
+```http
+POST /api/connect/chatto.api.v1.RoomInvitationService/ListPendingInvitees
+```
+
+<a id="chatto-api-v1-ListPendingInviteesRequest"></a>
+
+#### Input: ListPendingInviteesRequest
+
+Selects a page of pending invitees for one room.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | No field description provided. |
+| `page` | [`PageRequest`](/reference/connectrpc-api/types/#chatto-api-v1-PageRequest) | No field description provided. |
+
+
+<a id="chatto-api-v1-ListPendingInviteesResponse"></a>
+
+#### Result: ListPendingInviteesResponse
+
+Pagination counts only pending recipients outside the current membership.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `invitees` | repeated [`PendingInvitee`](/reference/connectrpc-api/types/#chatto-api-v1-PendingInvitee) | No field description provided. |
 | `page` | [`PageInfo`](/reference/connectrpc-api/types/#chatto-api-v1-PageInfo) | No field description provided. |
 
 

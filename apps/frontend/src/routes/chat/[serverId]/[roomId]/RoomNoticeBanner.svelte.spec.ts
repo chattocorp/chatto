@@ -18,7 +18,7 @@ describe('RoomNoticeBanner', () => {
     setReactiveLocale('en-GB');
   });
 
-  it('keeps the same banner mounted when Shield Mode changes editing permission', async () => {
+  it('keeps the same banner mounted when privileged mode changes editing permission', async () => {
     const notice = new RoomNotice({ body: 'Stable notice', publicationId: 'p1' });
     const store = new RoomNoticeStore(
       { getAPI: () => ({ get: async () => notice }) } as unknown as ServerConnection,

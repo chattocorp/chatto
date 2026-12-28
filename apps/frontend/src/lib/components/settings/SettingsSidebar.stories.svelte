@@ -4,7 +4,11 @@
   import { getSettingsNavGroups } from '$lib/navigation/settingsNav';
   import SettingsSidebar from './SettingsSidebar.svelte';
 
-  const { Story } = defineMeta({ title: 'Settings/Sidebar', component: SettingsSidebar });
+  const { Story } = defineMeta({
+    title: 'Features/Settings/SettingsSidebar',
+    tags: ['autodocs'],
+    component: SettingsSidebar
+  });
 </script>
 
 <Story name="Signed out" asChild>

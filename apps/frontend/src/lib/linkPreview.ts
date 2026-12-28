@@ -106,13 +106,6 @@ const YOUTUBE_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com'
 const YOUTUBE_PATH_REGEX = /^\/(?:watch\?(?:.*&)?v=|embed\/|v\/|shorts\/)([a-zA-Z0-9_-]{11})/;
 
 /**
- * Checks if a URL is a YouTube video URL.
- */
-export function isYouTubeURL(url: string): boolean {
-  return parseYouTubeVideoID(url) !== null;
-}
-
-/**
  * Extracts the video ID from a YouTube URL.
  * Returns null if the URL is not a valid YouTube video URL.
  */

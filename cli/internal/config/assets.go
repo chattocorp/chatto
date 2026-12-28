@@ -28,6 +28,9 @@ type S3Config struct {
 	SecretAccessKey string `toml:"secret_access_key" env:"CHATTO_CORE_ASSETS_S3_SECRET_ACCESS_KEY" comment:"S3 secret access key. NEVER SHARE THIS!"`
 	UseSSL          *bool  `toml:"use_ssl" env:"CHATTO_CORE_ASSETS_S3_USE_SSL" comment:"Use HTTPS for S3 connections. Default: true."`
 	PathStyle       *bool  `toml:"path_style" env:"CHATTO_CORE_ASSETS_S3_PATH_STYLE" comment:"Use path-style URLs (bucket in path). Required for MinIO and most S3-compatible services. Default: auto (virtual-hosted for AWS S3, path-style for custom endpoints)."`
+	// DirectUploads offers clients signed URLs for large uploads (ADR-138). It
+	// has an effect only with storage_backend = "s3" and an HTTPS endpoint.
+	DirectUploads bool `toml:"direct_uploads" env:"CHATTO_CORE_ASSETS_S3_DIRECT_UPLOADS" comment:"Let clients upload large files directly to S3 with signed URLs. Requires HTTPS, a bucket CORS rule for PUT requests, and permission to list and abort multipart uploads. The storage provider receives the IP addresses of uploaders. Default: false."`
 }
 
 // UseSSLOrDefault returns whether to use SSL, defaulting to true.
@@ -48,6 +51,11 @@ func (c *S3Config) EndpointURL() string {
 		return "https://" + c.Endpoint
 	}
 	return "http://" + c.Endpoint
+}
+
+// UsesHTTPS reports whether the endpoint URL uses HTTPS.
+func (c *S3Config) UsesHTTPS() bool {
+	return strings.HasPrefix(c.EndpointURL(), "https://")
 }
 
 // PathStyleOrDefault returns whether to use path-style URLs, defaulting to false.
@@ -130,6 +138,8 @@ type AssetsConfig struct {
 
 // CoreConfig contains settings for the Chatto core service.
 type CoreConfig struct {
+	// DeletionGraceDays delays physical erasure only. Zero erases immediately.
+	DeletionGraceDays int `toml:"deletion_grace_days,commented" env:"CHATTO_CORE_DELETION_GRACE_DAYS" comment:"Days to retain keys for deleted accounts and closed cases, obsolete message versions and removed attachments (0-30, default 0)."`
 	// JobConcurrency bounds the worker pool of each webhook, cleanup, and
 	// key-deletion job type on each Chatto replica. Each type has its own
 	// pool; alerts and media have their own pool sizes.

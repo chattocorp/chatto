@@ -3,7 +3,6 @@
     "in_threads": "Mijn threads doorzoeken",
     "no_threads": "Geen overeenkomende threads",
     "title": "Berichten doorzoeken",
-    "open": "Berichten doorzoeken",
     "in_room": "In deze kamer zoeken",
     "action": "Zoeken",
     "checking": "Beschikbaarheid van zoeken controleren…",
@@ -18,9 +17,7 @@
       "placeholder": "Woorden, zinnen of filters…"
     },
     "scope": {
-      "all_rooms": "Alle kamers",
-      "room": "Kamer",
-      "clear": "Alle kamers doorzoeken"
+      "room": "Kamer"
     },
     "order": {
       "label": "Volgorde van resultaten",

@@ -168,7 +168,7 @@ func (t *TypedEventLog[E]) SubjectEventsWithSubjectsAfter(
 		if page.LastSequence > lastSeq {
 			lastSeq = page.LastSequence
 		}
-		if !page.More || len(page.Records) == 0 {
+		if !page.More {
 			break
 		}
 		afterSeq = page.LastSequence

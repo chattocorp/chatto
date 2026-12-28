@@ -16,8 +16,9 @@ import "chatto/api/v1/pagination.proto";
 // Names contain 1–128 ASCII letters, digits, underscores, plus signs, or hyphens,
 // without surrounding colons. Known emoji also accept valid Slack-style skin-tone
 // suffixes, such as thumbsup::skin-tone-4. The full name must fit in 128 characters.
-// Names are case-sensitive, must be in the bundled emoji catalogue, and are
-// stored unchanged. Unknown names return INVALID_ARGUMENT. Unicode glyphs are
+// Built-ins are case-sensitive. Active (existing, non-conflicting) custom names match without regard to
+// ASCII case. The result uses the registered spelling. Each actor counts once
+// per group, including for the 20-reaction limit. Unknown names return INVALID_ARGUMENT. Unicode glyphs are
 // not accepted; clients must send a supported shortcode name.
 message AddReactionRequest {
   // Required. Room containing the message event.
@@ -42,6 +43,7 @@ message AddReactionResponse {
 // When `message_event_id` names a channel echo of a thread reply, the server
 // treats it as an alias for the original thread reply and removes the reaction
 // from that original event.
+// For non-conflicting registered names remove all case variants for the caller. Otherwise match exactly.
 message RemoveReactionRequest {
   // Required. Room containing the message event.
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
@@ -62,7 +64,7 @@ message RemoveReactionResponse {
 }
 
 // Request all users with one emoji reaction on a message. Echo IDs resolve to
-// the original message. Users are ordered by user ID ascending.
+// the original message. Group non-conflicting registered names across ASCII case variants. Return distinct user IDs in ascending order.
 message ListReactionUsersRequest {
   // Room containing the message.
   string room_id = 1 [(buf.validate.field).string.min_len = 1];

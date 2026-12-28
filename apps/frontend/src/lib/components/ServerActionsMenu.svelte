@@ -18,9 +18,9 @@ gutter-only actions, such as reordering, in `ordering`.
   import { beginOriginReauthentication } from '$lib/auth/reauth';
   import { isRemoteSignInPending, startRemoteSignIn } from '$lib/auth/remoteSignIn.svelte';
   import { isSigningOut, confirmServerSignOut } from '$lib/auth/serverSignOut.svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
   import type { ServerStatus } from '$lib/state/server/serverStatus.svelte';
   import { ContextMenu, MenuItem, MenuSection } from '$lib/ui';
+  import { toast } from '$lib/ui/toast';
   import { copyToClipboard } from '$lib/utils/copyToClipboard';
 
   let {
@@ -60,9 +60,9 @@ gutter-only actions, such as reordering, in `ordering`.
     return () => cancelAnimationFrame(frame);
   };
 
-  function handleMarkServerRead(): void {
+  async function handleMarkServerRead(): Promise<void> {
     onclose();
-    void markNavigationServerAsRead(serverId);
+    if (!(await markNavigationServerAsRead(serverId))) toast.error(m('common.error.generic'));
   }
 
   async function handleCopyServerHostname(): Promise<void> {
@@ -162,9 +162,8 @@ gutter-only actions, such as reordering, in `ordering`.
     {#if status.serverActionsAvailable}
       <MenuItem
         icon="icon-[uil--check-circle]"
+        disabled={!stores.serverInfo.supportsMarkServerRead}
         onclick={handleMarkServerRead}
-        disabled={!serverUi(stores).roomUnread.hasAnyUnread &&
-          stores.notifications.unreadNotificationCount === 0}
       >
         {m('room_list.mark_as_read')}
       </MenuItem>

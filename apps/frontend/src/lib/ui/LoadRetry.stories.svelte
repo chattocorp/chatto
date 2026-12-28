@@ -3,12 +3,12 @@
   import LoadRetry from './LoadRetry.svelte';
 
   const componentDescription = `
-    Use LoadRetry where a lazily loaded part of the interface failed to load. It replaces
-    the part in place and lets the user start a new load attempt.
-  `.trim();
+Use LoadRetry where a lazily loaded part of the interface failed to load. It replaces
+the part in place and lets the user start a new load attempt.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/LoadRetry',
+    title: 'UI/Status/LoadRetry',
     component: LoadRetry,
     tags: ['autodocs'],
     parameters: {

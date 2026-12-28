@@ -1,33 +1,29 @@
 <!--
 @component
 
-Test-only wrapper around `RoomDirectory`. Constructs a real command store over
+Fixture for the room directory. Constructs a real command store over
 a fixture navigation view so component tests do not need a realtime transport.
 -->
 <script lang="ts">
   import { RoomKind } from '@chatto/client/api/roomDirectory';
   import type { RoomsListItem, RoomsListGroup } from '$lib/state/server/navigation';
-  import { RoomDirectoryStore, type DirectoryRoom } from '$lib/state/server/roomDirectory';
+  import type { DirectoryRoom } from '$lib/state/server/roomDirectory';
+  import { createTestRoomDirectory } from '$lib/test-utils/roomDirectory';
   import RoomDirectory from './RoomDirectory.svelte';
 
   let {
     initialRooms,
+    loading = false,
+    activeCallId,
     joinedRooms = [],
     roomGroups = null
   }: {
     initialRooms: DirectoryRoom[];
+    loading?: boolean;
+    activeCallId?: string;
     joinedRooms?: RoomsListItem[];
     roomGroups?: RoomsListGroup[] | null;
   } = $props();
-
-  const stubRoomAPI = {
-    joinRoom: async () => null,
-    leaveRoom: async () => true,
-    joinGroup: async () => []
-  };
-  const stubMemberDirectoryAPI = {
-    listRoomMembers: async () => ({ members: [], totalCount: 0, hasMore: false })
-  };
 
   const navigation = {
     get rooms() {
@@ -51,12 +47,15 @@ a fixture navigation view so component tests do not need a realtime transport.
     get roomGroups() {
       return roomGroups ?? [];
     },
-    isInitialLoading: false,
+    get isInitialLoading() {
+      return loading;
+    },
     isRoomMember(roomId: string) {
       return this.rooms.some((room) => room.id === roomId && room.viewerIsMember);
     }
   };
-  const directory = new RoomDirectoryStore(navigation, stubMemberDirectoryAPI, stubRoomAPI);
+  const activeCallRooms = { has: (id: string) => activeCallId === id };
+  const directory = createTestRoomDirectory(navigation);
 </script>
 
-<RoomDirectory {directory} serverSegment="-" />
+<RoomDirectory {directory} {activeCallRooms} serverSegment="-" />

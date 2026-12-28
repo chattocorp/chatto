@@ -1,6 +1,6 @@
 # ADR-007: Per-User Encryption Keys with Crypto-Shredding for GDPR
 
-**Date:** 2026-03-01 (updated 2026-12-01)
+**Date:** 2026-03-01 (updated 2026-12-22)
 
 ## Context
 
@@ -69,6 +69,14 @@ stored until a removal makes space, and reads use the shared store.
 The lifetime is a constant and not a configuration setting. A deployment that
 moves the KMS to a separate service must account for it: the KMS does not see
 the reads that the cache answers.
+
+### Shared erasure delay (amended 2026-12-22)
+
+The operator sets one delay for account keys, private case keys, obsolete message bodies and removed message attachments (FDR-066, FDR-068 and FDR-069). The default is zero. Each source fact fixes its own deadline. Ordinary access ends at the logical change. Durable jobs wait until the recorded deadline before physical destruction. Late cleanup does not extend access.
+
+The sole exception to logical key revocation is an authorized read of an existing open report (FDR-068). Authenticate the private reference, check the exact room, message, author and body event, and enforce the earliest applicable deadline on each request. Resolve only the required message key epoch. Never populate a normal key cache, restore a profile or create a missing key. Missing content or keys make the version unavailable.
+
+A case key protects the private submission, including the version reference. It cannot decrypt message content. Closing a case ends access to the private submissions immediately. The closure fact fixes the deadline for case key destruction using the shared delay in effect at closure. A missing deadline permits immediate destruction. The case deadline never changes the deadlines for messages or attachments. An open case cannot prevent erasure. The delay increases the time that keys exist on the server. Operators must account for separate backup retention.
 
 ## Consequences
 

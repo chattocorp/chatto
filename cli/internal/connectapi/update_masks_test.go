@@ -64,7 +64,7 @@ func TestResourceUpdateMaskCoverage(t *testing.T) {
 				require.NoError(t, applyUpdateMask(request))
 				mask := request.Get(maskField).Message().Interface().(*fieldmaskpb.FieldMask)
 				want := strings.Fields(spec.fields)
-				want = slices.DeleteFunc(want, func(field string) bool { return field == spec.wildcardRequiresValue })
+				want = slices.DeleteFunc(want, func(field string) bool { return slices.Contains(spec.wildcardRequiresValue, field) })
 				require.Equal(t, want, mask.Paths)
 				request.Set(maskField, protoreflect.ValueOfMessage((&fieldmaskpb.FieldMask{}).ProtoReflect()))
 				requireConnectCode(t, applyUpdateMask(request), connect.CodeInvalidArgument)
@@ -108,7 +108,7 @@ func TestRoomWildcardPreservesFormat(t *testing.T) {
 	request, err := normalizeUpdateMask(&apiv1.UpdateRoomRequest{
 		RoomId: "room", Name: new("Renamed"), UpdateMask: wildcard,
 	})
-	if err != nil || request.Format != nil {
+	if err != nil || request.Format != nil || request.DefaultRoom != nil {
 		t.Fatalf("older wildcard request = %v, err = %v", request, err)
 	}
 }

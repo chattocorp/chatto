@@ -33,7 +33,7 @@
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/Matrix/Table',
+    title: 'UI/Lists and data/MatrixTable',
     component: MatrixTable,
     tags: ['autodocs'],
     parameters: {
@@ -175,7 +175,11 @@
         ...rows,
         { id: 'long', label: 'A long permission label that wraps onto another line' }
       ]}
-      columns={[...columns, ...columns.map((column) => ({ ...column, id: `${column.id}-extra` }))]}
+      columns={[
+        { id: 'testing', label: '#Testing (Threads Encouraged)', kind: 'room' },
+        ...columns,
+        ...columns.map((column) => ({ ...column, id: `${column.id}-extra` }))
+      ]}
       getRowKey={(row) => row.id}
       getColumnKey={(column) => column.id}
       getGroupKey={() => 'permissions'}
@@ -199,7 +203,7 @@
   <div class="flex w-full max-w-5xl flex-col gap-3">
     <p class="text-muted">{manyColumns.length} rooms. Scroll horizontally to see every column.</p>
     <div class="flex h-[32rem] min-h-0 flex-col">
-      <Panel noPadding fillHeight>
+      <Panel layout="flush" fillHeight>
         <MatrixTable
           {rows}
           columns={manyColumns}
@@ -227,7 +231,9 @@
 {/snippet}
 
 {#snippet labelColumn(column: Column, highlighted: boolean)}
-  <span class={highlighted ? 'text-action' : 'text-muted'}>{column.label}</span>
+  <span dir="auto" title={column.label} class={highlighted ? 'text-action' : 'text-muted'}
+    >{column.label}</span
+  >
 {/snippet}
 
 {#snippet interactiveCell(row: Row, column: Column)}

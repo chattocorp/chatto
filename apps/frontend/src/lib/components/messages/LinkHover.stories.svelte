@@ -4,7 +4,11 @@
   import LinkHover from './LinkHover.svelte';
   import UrlLink from './UrlLink.svelte';
   import MessageContent from '../MessageContent.svelte';
-  const { Story } = defineMeta({ title: 'Messages/Link hover cards', component: LinkHover });
+  const { Story } = defineMeta({
+    title: 'Features/Messages/LinkHover',
+    tags: ['autodocs'],
+    component: LinkHover
+  });
   const href = 'https://chat.example.test/chat/-/development';
 </script>
 

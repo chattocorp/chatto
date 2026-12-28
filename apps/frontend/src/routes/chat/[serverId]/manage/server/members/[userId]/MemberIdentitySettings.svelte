@@ -1,26 +1,25 @@
 <script lang="ts">
-  import { passwordValidationError as validateNewPassword } from '$lib/passwordValidation';
+  import { NewPassword } from '$lib/auth/newPassword.svelte';
+  import NewPasswordFields from '$lib/components/auth/NewPasswordFields.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { Panel } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
   import { getLocale } from '$lib/i18n/runtime';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { Button, Form, FormError, TextInput } from '$lib/ui/form';
+  import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
+  import { Button, FormError, TextInput } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
-  import { untrack } from 'svelte';
   import type { AdminMember } from '$lib/api/adminUsers';
   import type { UpdateUserProfileInput, UserSummary } from '@chatto/client/api/users';
   import UserBioEditor from '$lib/components/users/UserBioEditor.svelte';
+  import { ProfileDraft } from '$lib/components/users/profileDraft.svelte';
   import { profileSaveErrorMessage } from '$lib/components/users/profileSaveError';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
   import {
     formatCooldownRemaining,
     getLoginChangeCooldownRemaining,
-    MAX_BIO_LENGTH,
-    validateAndNormalizeBio,
-    validateAndNormalizeDisplayName,
-    validateAndNormalizeLogin
+    MAX_BIO_LENGTH
   } from '$lib/validation';
 
   type Props = {
@@ -38,114 +37,47 @@
     timeFormatSettingsFor(serverScope.store.currentUser.user?.settings)
   );
   const activeLocale = $derived(getLocale());
-  // These are edit buffers, not mirrors. The parent unmounts this component
-  // while switching members, so capture the current values once per member.
-  // Dirty checks compare against these seeded values, so a concurrent change
-  // to an untouched field is not sent back with its stale value.
-  const seed = untrack(() => ({
-    login: member.login,
-    displayName: member.displayName,
-    bio: member.bio ?? ''
-  }));
-  let baseline = $state(seed);
-  let editLogin = $state(seed.login);
-  let editDisplayName = $state(seed.displayName);
-  let editBio = $state(seed.bio);
+  // The parent keys this component by member.
+  const draft = new ProfileDraft(() => member);
+  let identityForm = $state<SettingsForm>();
   let identityError = $state<string | null>(null);
-  let savingIdentity = $state(false);
   let clearingCooldown = $state(false);
-  let adminPassword = $state('');
-  let adminConfirmPassword = $state('');
+  const newPassword = new NewPassword();
   let passwordError = $state<string | null>(null);
   let settingPassword = $state(false);
 
-  const loginModified = $derived(editLogin !== baseline.login);
-  const displayNameModified = $derived(editDisplayName !== baseline.displayName);
-  const bioModified = $derived(editBio !== baseline.bio);
-  const identityModified = $derived(loginModified || displayNameModified || bioModified);
   const lastLoginChange = $derived(
     member?.lastLoginChange ? new Date(member.lastLoginChange) : null
   );
   const cooldownRemaining = $derived(getLoginChangeCooldownRemaining(lastLoginChange));
   const cooldownActive = $derived(cooldownRemaining > 0);
-  const adminPasswordValidationError = $derived(
-    adminPassword ? validateNewPassword(adminPassword) : undefined
-  );
-  const adminConfirmPasswordError = $derived(
-    adminConfirmPassword && adminPassword !== adminConfirmPassword
-      ? m('common.validation.passwords_match')
-      : undefined
-  );
-  const canSetMemberPassword = $derived(
-    !!member &&
-      adminPassword !== '' &&
-      adminConfirmPassword !== '' &&
-      !adminPasswordValidationError &&
-      !adminConfirmPasswordError &&
-      !settingPassword
-  );
+  const canSetMemberPassword = $derived(!!member && newPassword.ready && !settingPassword);
 
-  async function saveIdentity(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    if (!member || !identityModified || savingIdentity) return;
+  /** Reports unsaved identity edits to the page navigation guard. */
+  export function hasChanges(): boolean {
+    return identityForm?.hasChanges() ?? draft.changed;
+  }
 
+  async function saveIdentity(): Promise<boolean> {
     identityError = null;
-    const input: UpdateUserProfileInput = {};
-
-    if (displayNameModified) {
-      const result = validateAndNormalizeDisplayName(editDisplayName);
-      if (!result.valid || result.normalized === undefined) {
-        identityError = result.error ?? 'Invalid display name';
-        return;
-      }
-      input.displayName = result.normalized;
+    const { input, error: invalid } = draft.validate();
+    if (!input) {
+      identityError = invalid;
+      return false;
     }
 
-    if (loginModified) {
-      const result = validateAndNormalizeLogin(editLogin);
-      if (!result.valid || result.normalized === undefined) {
-        identityError = result.error ?? 'Invalid username';
-        return;
-      }
-      input.login = result.normalized;
-    }
-
-    if (bioModified) {
-      const result = validateAndNormalizeBio(editBio);
-      if (!result.valid || result.normalized === undefined) {
-        identityError = result.error ?? m('settings.profile.save_failed');
-        return;
-      }
-      input.bio = result.normalized;
-    }
-
-    savingIdentity = true;
     try {
-      const updated = await updateIdentity(input);
-      if (updated) {
-        baseline = {
-          login: updated.login,
-          displayName: updated.displayName,
-          bio: updated.bio ?? ''
-        };
-        editLogin = baseline.login;
-        editDisplayName = baseline.displayName;
-        editBio = baseline.bio;
-        toast.success(m('admin.members.identity_updated'));
-      }
+      if (!(await updateIdentity(input))) return false;
+      toast.success(m('admin.members.identity_updated'));
+      return true;
     } catch (error) {
       identityError = profileSaveErrorMessage(error, m('admin.members.update_failed'));
-    } finally {
-      savingIdentity = false;
+      return false;
     }
   }
 
-  function resetIdentity(): void {
-    if (!member) return;
-    baseline = { login: member.login, displayName: member.displayName, bio: member.bio ?? '' };
-    editLogin = baseline.login;
-    editDisplayName = baseline.displayName;
-    editBio = baseline.bio;
+  function discardIdentity(): void {
+    draft.reset();
     identityError = null;
   }
 
@@ -168,19 +100,15 @@
   async function setMemberPassword(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (!member || !canSetMemberPassword) {
-      passwordError =
-        adminPasswordValidationError ||
-        adminConfirmPasswordError ||
-        m('common.validation.fix_errors');
+      passwordError = newPassword.error || m('common.validation.fix_errors');
       return;
     }
 
     settingPassword = true;
     passwordError = null;
     try {
-      if (await changePassword(adminPassword)) {
-        adminPassword = '';
-        adminConfirmPassword = '';
+      if (await changePassword(newPassword.value)) {
+        newPassword.clear();
         toast.success(m('admin.members.password_set'));
       }
     } catch (error) {
@@ -193,78 +121,70 @@
 
 {#if member}
   <Panel title={m('admin.members.identity')} icon="iconify icon-[uil--edit]">
-    <Form onsubmit={saveIdentity} error={identityError}>
-      <TextInput
-        id="member-login"
-        testid="admin-identity-login"
-        label={m('common.username')}
-        bind:value={editLogin}
-        disabled={savingIdentity}
-        description={m('admin.members.admin_rename_description')}
-      />
-      <TextInput
-        id="member-display-name"
-        testid="admin-identity-display-name"
-        label={m('settings.profile.display_name.label')}
-        bind:value={editDisplayName}
-        disabled={savingIdentity}
-      />
-      <UserBioEditor
-        bind:value={editBio}
-        editorKind={userPreferences.composerEditor}
-        maxlength={MAX_BIO_LENGTH}
-        placeholder={m('admin.members.bio_placeholder')}
-        description={m('admin.members.bio_description', { max: MAX_BIO_LENGTH })}
-        disabled={savingIdentity}
-      />
-      {#snippet footer()}
-        <Button
-          type="submit"
-          disabled={!identityModified || savingIdentity}
-          loading={savingIdentity}
-          loadingText={m('rbac.role_form.saving')}
-        >
-          {m('rbac.role_form.save')}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          onclick={resetIdentity}
-          disabled={!identityModified || savingIdentity}
-        >
-          {m('admin.members.reset')}
-        </Button>
-      {/snippet}
-      <div class="flex items-center gap-3 surface-box p-3">
-        <div class="flex-1 text-sm text-muted">
-          {#if cooldownActive}
-            {m('admin.members.cooldown_active', {
-              remaining: formatCooldownRemaining(cooldownRemaining)
-            })}
-          {:else if lastLoginChange}
-            {m('admin.members.last_self_rename', {
-              time: formatDateTime(lastLoginChange, userSettings, activeLocale)
-            })}
-          {:else}
-            {m('admin.members.never_renamed')}
-          {/if}
+    <SettingsForm
+      bind:this={identityForm}
+      changed={draft.changed}
+      onSave={saveIdentity}
+      onDiscard={discardIdentity}
+    >
+      {#snippet children(saving: boolean)}
+        <TextInput
+          id="member-login"
+          testid="admin-identity-login"
+          label={m('common.username')}
+          bind:value={draft.login.value}
+          disabled={saving}
+          description={m('admin.members.admin_rename_description')}
+        />
+        <TextInput
+          id="member-display-name"
+          testid="admin-identity-display-name"
+          label={m('settings.profile.display_name.label')}
+          bind:value={draft.displayName.value}
+          disabled={saving}
+        />
+        <UserBioEditor
+          bind:value={draft.bio.value}
+          editorKind={userPreferences.composerEditor}
+          maxlength={MAX_BIO_LENGTH}
+          placeholder={m('admin.members.bio_placeholder')}
+          description={m('admin.members.bio_description', { max: MAX_BIO_LENGTH })}
+          disabled={saving}
+        />
+        <div class="flex items-center gap-3 surface-box p-3">
+          <div class="flex-1 text-sm text-muted">
+            {#if cooldownActive}
+              {m('admin.members.cooldown_active', {
+                remaining: formatCooldownRemaining(cooldownRemaining)
+              })}
+            {:else if lastLoginChange}
+              {m('admin.members.last_self_rename', {
+                time: formatDateTime(lastLoginChange, userSettings, activeLocale)
+              })}
+            {:else}
+              {m('admin.members.never_renamed')}
+            {/if}
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            onclick={clearCooldown}
+            disabled={!cooldownActive}
+            loading={clearingCooldown}
+            loadingText={m('admin.members.clearing')}
+          >
+            {m('admin.members.reset_cooldown')}
+          </Button>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          onclick={clearCooldown}
-          disabled={!cooldownActive}
-          loading={clearingCooldown}
-          loadingText={m('admin.members.clearing')}
-        >
-          {m('admin.members.reset_cooldown')}
-        </Button>
-      </div>
-    </Form>
+        {#if identityError}
+          <FormError error={identityError} />
+        {/if}
+      {/snippet}
+    </SettingsForm>
 
     {#if !isSelf}
       <form
-        class="mt-6 flex flex-col gap-4 border-t border-border pt-6"
+        class="mt-6 flex max-w-2xl flex-col gap-4 border-t border-border pt-6"
         onsubmit={setMemberPassword}
       >
         <div>
@@ -273,30 +193,11 @@
             {m('admin.members.set_password_description')}
           </p>
         </div>
-        <TextInput
-          id="admin-member-password"
-          label={m('common.new_password')}
-          type="password"
-          bind:value={adminPassword}
-          placeholder={m('common.password_bytes_placeholder')}
-          disabled={settingPassword}
-          autocomplete="new-password"
-          error={adminPasswordValidationError}
-        />
-        <TextInput
-          id="admin-member-password-confirm"
-          label={m('common.confirm_password')}
-          type="password"
-          bind:value={adminConfirmPassword}
-          placeholder={m('common.password_confirm_placeholder')}
-          disabled={settingPassword}
-          autocomplete="new-password"
-          error={adminConfirmPasswordError}
-        />
+        <NewPasswordFields id="admin-member-password" {newPassword} disabled={settingPassword} />
         {#if passwordError}
           <FormError error={passwordError} />
         {/if}
-        <div>
+        <div class="flex justify-end">
           <Button
             type="submit"
             loading={settingPassword}

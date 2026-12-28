@@ -16,6 +16,16 @@
       "prompt": "اكتب بعد ؟ للبحث في الرسائل عبر خوادمك",
       "no_results": "لم يتم العثور على رسائل"
     },
-    "start_dm_failed": "فشل في بدء رسالة مباشرة"
+    "start_dm_failed": "فشل في بدء رسالة مباشرة",
+    "show_all_in_rooms": "عرض كل النتائج في الغرف",
+    "show_all_in_rooms_server": "عرض كل النتائج في الغرف · {server}",
+    "results_count": {
+      "zero": "{count} نتيجة",
+      "one": "عدد النتائج: {count}",
+      "two": "عدد النتائج: {count}",
+      "few": "{count} نتائج",
+      "many": "{count} نتيجة",
+      "other": "{count} نتيجة"
+    }
   }
 }

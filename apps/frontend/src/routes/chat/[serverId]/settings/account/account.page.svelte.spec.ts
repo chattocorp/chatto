@@ -107,7 +107,7 @@ describe('Account settings page', () => {
       };
       const { getByLabelText, getByText } = render(AccountPage);
       await settle();
-      await expect.element(getByLabelText('Current Password', { exact: true })).toBeDisabled();
+      await expect.element(getByLabelText('Current password', { exact: true })).toBeDisabled();
       await expect.element(getByText('This action is currently unavailable.')).toBeVisible();
     }
   );
@@ -118,8 +118,8 @@ describe('Account settings page', () => {
     await settle();
 
     await expect.element(getByText(/You cannot add or change a password/)).toBeVisible();
-    await expect.element(getByLabelText('Current Password', { exact: true })).toBeDisabled();
-    await expect.element(getByLabelText('New Password', { exact: true })).toBeDisabled();
+    await expect.element(getByLabelText('Current password', { exact: true })).toBeDisabled();
+    await expect.element(getByLabelText('New password', { exact: true })).toBeDisabled();
     await expect
       .element(getByRole('button', { name: 'Change password', exact: true }))
       .toBeDisabled();
@@ -158,7 +158,7 @@ describe('Account settings page', () => {
     const { getByLabelText, getByText } = render(AccountPage);
     await settle();
 
-    await expect.element(getByLabelText('Current Password', { exact: true })).toBeEnabled();
+    await expect.element(getByLabelText('Current password', { exact: true })).toBeEnabled();
     await expect.element(getByText(/You cannot add or change a password/)).not.toBeInTheDocument();
   });
 
@@ -169,7 +169,7 @@ describe('Account settings page', () => {
     await settle();
 
     await expect.element(getByText(/You cannot add or change a password/)).toBeVisible();
-    await expect.element(getByLabelText('New Password', { exact: true })).toBeDisabled();
+    await expect.element(getByLabelText('New password', { exact: true })).toBeDisabled();
     await expect.element(getByRole('button', { name: 'Add password', exact: true })).toBeDisabled();
   });
 

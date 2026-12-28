@@ -6,6 +6,7 @@
   import { createAdminJobsAPI, JobStatus, type AdminJob } from '$lib/api/adminJobs';
   import FeatureCompatibilityNotice from '$lib/components/chat/FeatureCompatibilityNotice.svelte';
   import { m } from '$lib/i18n/messages';
+  import DeleteJobDialog from './DeleteJobDialog.svelte';
   import { getLocale } from '$lib/i18n/runtime';
   import { serverIdToSegment } from '$lib/navigation';
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -13,18 +14,18 @@
   import { createInfiniteQuery } from '$lib/query/client';
   import { flattenUniquePages } from '$lib/query/pagination';
   import {
-    ConfirmDialog,
     DataTable,
+    DataTableDateTime,
     Hint,
+    IconButton,
     PageTitle,
     PaneContent,
     PaneHeader,
     Panel,
-    SegmentedControl,
-    ToggleChip
+    SegmentedControl
   } from '$lib/ui';
   import { errorMessage } from '$lib/utils/errorMessage';
-  import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
+  import { timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { JOBS_POLL_INTERVAL_MS, jobAttemptsLabel, jobTypeLabel } from './jobPresentation';
   import { canDeleteJob, canRetryJob, createJobActions } from './jobActions.svelte';
   import JobStatusPill from './JobStatusPill.svelte';
@@ -110,16 +111,17 @@
     if (jobToDelete) jobActions.delete(jobToDelete);
     jobToDelete = null;
   }
-
-  function timestamp(value: Date | null): string {
-    return value ? formatDateTime(value.toISOString(), timeSettings, locale) : '—';
-  }
 </script>
 
-<PageTitle title={m('admin.common.page_title', { title: m('admin.jobs.title') })} />
+<PageTitle
+  title={m('admin.common.server_admin_page_title', { title: m('chat.management_nav.jobs') })}
+/>
 
 <div class="pane-page">
-  <PaneHeader title={m('admin.jobs.title')} subtitle={m('admin.jobs.subtitle')} />
+  <PaneHeader
+    title={m('chat.management_nav.jobs')}
+    subtitle={m('settings.overview.descriptions.jobs')}
+  />
 
   <PaneContent bind:scrollContainer>
     <div class="flex flex-col gap-6">
@@ -131,7 +133,7 @@
           <Hint tone="danger">{loadError}</Hint>
         {/if}
 
-        <Panel title={m('admin.jobs.title')} noPadding>
+        <Panel title={m('chat.management_nav.jobs')} layout="flush">
           {#snippet actions()}
             <SegmentedControl
               label={m('admin.common.status')}
@@ -141,6 +143,7 @@
             />
           {/snippet}
           <DataTable
+            label={m('chat.management_nav.jobs')}
             items={jobs}
             columns={6}
             loading={jobsQuery.isPending}
@@ -165,6 +168,7 @@
               >
             {/snippet}
             {#snippet row(job)}
+              {@const updatedAt = job.updatedAt ?? job.createdAt}
               <td class="px-4 py-3 text-sm font-medium">
                 <a class="data-table-row-link" href={jobHref(job)}>{jobTypeLabel(job)}</a>
               </td>
@@ -174,37 +178,32 @@
               <td class="px-4 py-3 text-sm tabular-nums">
                 {jobAttemptsLabel(job, locale)}
               </td>
-              <td class="px-4 py-3 text-sm">{timestamp(job.updatedAt ?? job.createdAt)}</td>
+              <td class="px-4 py-2 text-sm">
+                {#if updatedAt}
+                  <DataTableDateTime value={updatedAt} settings={timeSettings} />
+                {:else}
+                  —
+                {/if}
+              </td>
               <td class="px-4 py-3 font-mono text-xs text-muted">{job.failure || '—'}</td>
               <td class="px-3 py-2">
                 {#if job.status === JobStatus.FAILED}
                   <div class="flex items-center justify-end gap-1">
-                    <ToggleChip
-                      tone="neutral"
-                      square
+                    <IconButton
+                      icon="icon-[uil--redo]"
+                      mirrorInRtl
+                      label={m('common.retry')}
                       title={canRetryJob(job) ? m('common.retry') : m('common.action_unavailable')}
                       disabled={jobActions.pending || !canRetryJob(job)}
                       onclick={() => jobActions.retry(job)}
-                    >
-                      <span
-                        class="iconify icon-[uil--redo] text-base rtl:-scale-x-100"
-                        role="img"
-                        aria-label={m('common.retry')}
-                      ></span>
-                    </ToggleChip>
-                    <ToggleChip
-                      tone="neutral"
-                      square
-                      title={m('common.delete')}
+                    />
+                    <IconButton
+                      icon="icon-[uil--trash-alt]"
+                      tone="danger"
+                      label={m('common.delete')}
                       disabled={jobActions.pending || !canDeleteJob(job)}
                       onclick={() => (jobToDelete = job)}
-                    >
-                      <span
-                        class="iconify icon-[uil--trash-alt] text-base"
-                        role="img"
-                        aria-label={m('common.delete')}
-                      ></span>
-                    </ToggleChip>
+                    />
                   </div>
                 {/if}
               </td>
@@ -217,13 +216,5 @@
 </div>
 
 {#if jobToDelete}
-  <ConfirmDialog
-    title={m('admin.jobs.delete_title')}
-    actionLabel={m('common.delete')}
-    actionIcon="iconify icon-[uil--trash-alt]"
-    onconfirm={confirmDelete}
-    onclose={() => (jobToDelete = null)}
-  >
-    {m('admin.jobs.delete_message')}
-  </ConfirmDialog>
+  <DeleteJobDialog onconfirm={confirmDelete} onclose={() => (jobToDelete = null)} />
 {/if}

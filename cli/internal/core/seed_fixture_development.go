@@ -85,6 +85,8 @@ type SeedFixtureRoom struct {
 	Description   string                    `yaml:"description"`
 	Members       []string                  `yaml:"members"`
 	Conversations []SeedFixtureConversation `yaml:"conversations"`
+	// CommunityGroup places the room in a fixture group where everyone can create rooms.
+	CommunityGroup string `yaml:"community_group"`
 }
 
 // SeedFixtureConversation is a run of messages. Ago is the time of the first
@@ -156,7 +158,7 @@ func (f *SeedFixture) Validate() error {
 	}
 	rooms := map[string]bool{}
 	if r := f.CallRoom; r != nil {
-		if err := validateRoomNameAndDescription(r.Name, r.Description); err != nil {
+		if err := validateRoomNameAndDescription(r.Name, r.Description, false); err != nil {
 			return fmt.Errorf("call_room: %w", err)
 		}
 	}
@@ -166,6 +168,11 @@ func (f *SeedFixture) Validate() error {
 		}
 		if f.CallRoom != nil && canonicalRoomName(r.Name) == canonicalRoomName(f.CallRoom.Name) {
 			return fmt.Errorf("room %q shares the call_room name", r.Name)
+		}
+		if r.CommunityGroup != "" {
+			if err := validateRoomGroupMetadata(strings.TrimSpace(r.CommunityGroup), ""); err != nil {
+				return fmt.Errorf("room %q community_group: %w", r.Name, err)
+			}
 		}
 		rooms[r.Name] = true
 		for ci, conv := range r.Conversations {
@@ -262,8 +269,22 @@ func (c *ChattoCore) ApplySeedFixture(ctx context.Context, f *SeedFixture, image
 		ids[login] = user.Id
 		return user.Id, nil
 	}
+	// Only grant access to groups created by this fixture, never to an
+	// existing group that happens to have the same display name.
+	communityGroups := map[string]string{}
 	for _, r := range f.Rooms {
-		if err := c.applySeedFixtureRoom(ctx, r, resolve, now); err != nil {
+		name := strings.TrimSpace(r.CommunityGroup)
+		if name != "" && communityGroups[name] == "" {
+			group, err := c.roomLayout.CreateRoomGroup(ctx, SystemActorID, name, "")
+			if err != nil {
+				return true, fmt.Errorf("seed community group %q: %w", name, err)
+			}
+			if err := c.GrantGroupPermission(ctx, SystemActorID, group.Id, RoleEveryone, PermRoomCreate); err != nil {
+				return true, fmt.Errorf("grant room creation in %q: %w", name, err)
+			}
+			communityGroups[name] = group.Id
+		}
+		if err := c.applySeedFixtureRoom(ctx, communityGroups[name], r, resolve, now); err != nil {
 			return true, fmt.Errorf("seed room %q: %w", r.Name, err)
 		}
 	}
@@ -351,8 +372,8 @@ func (c *ChattoCore) applySeedFixtureProfile(ctx context.Context, userID string,
 	return nil
 }
 
-func (c *ChattoCore) applySeedFixtureRoom(ctx context.Context, r SeedFixtureRoom, resolve func(string) (string, error), now time.Time) error {
-	room, err := c.createSeedRoom(ctx, r.Name, r.Description)
+func (c *ChattoCore) applySeedFixtureRoom(ctx context.Context, groupID string, r SeedFixtureRoom, resolve func(string) (string, error), now time.Time) error {
+	room, err := c.createSeedRoom(ctx, groupID, r.Name, r.Description)
 	if err != nil {
 		return err
 	}

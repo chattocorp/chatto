@@ -96,7 +96,7 @@ message ImportRoomEventRequest {
     string joined_user_id = 10;
     // Mapped member to remove.
     string left_user_id = 11;
-    // Historical channel name; normal name uniqueness applies.
+    // Historical channel name. Normal name rules apply. Conversations cannot have a name.
     string name = 12;
     // Historical displayed description.
     string topic = 13;

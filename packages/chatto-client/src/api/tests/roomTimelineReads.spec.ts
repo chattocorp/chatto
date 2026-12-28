@@ -8,9 +8,12 @@ import {
   RoomMessagePosted,
   RoomTimelineCallEvent,
   RoomTimelineEvent,
+  RoomTimelineInvitationCreatedEvent,
   RoomTimelinePage,
   RoomTimelineRoomEvent,
-  RoomTimelineThreadingModeChangedEvent
+  RoomTimelineThreadingModeChangedEvent,
+  RoomTimelineUserJoinedEvent,
+  RoomTimelineUserLeftEvent
 } from '@chatto/api-types/api/v1/room_timeline_pb';
 import { RoomService } from '@chatto/api-types/api/v1/rooms_connect';
 import { ThreadService } from '@chatto/api-types/api/v1/threads_connect';
@@ -151,11 +154,41 @@ describe('room timeline reads', () => {
 });
 
 describe('room timeline mapping', () => {
+  it('skips an unknown timeline variant without losing the paging cursor', () => {
+    // An older schema sees an unknown length-delimited oneof field.
+    const event = RoomTimelineEvent.fromBinary(new Uint8Array([0xfa, 0x07, 0]));
+    const page = roomTimelinePageToEventConnectionPage(
+      new RoomTimelinePage({ events: [event], endCursor: 'next' })
+    );
+    expect(page.events).toEqual([]);
+    expect(page.endCursor).toBe('next');
+  });
+
+  it('distinguishes anonymous membership changes from missing participant profiles', () => {
+    const page = roomTimelinePageToEventConnectionPage(
+      new RoomTimelinePage({
+        events: [
+          { event: { case: 'userJoinedRoom', value: { roomId: 'R1' } } },
+          { event: { case: 'userLeftRoom', value: { roomId: 'R1' } } },
+          { event: { case: 'userJoinedRoom', value: { roomId: 'R1', addedByUserId: 'U2' } } },
+          { event: { case: 'userLeftRoom', value: { roomId: 'R1', removedByUserId: 'U2' } } }
+        ]
+      })
+    );
+    expect(page.events.map(({ event }) => event)).toMatchObject([
+      { kind: TimelineEventKind.UserJoinedRoom, addedBy: undefined },
+      { kind: TimelineEventKind.UserLeftRoom, removedBy: undefined },
+      { kind: TimelineEventKind.UserJoinedRoom, addedBy: null },
+      { kind: TimelineEventKind.UserLeftRoom, removedBy: null }
+    ]);
+  });
+
   it('maps every room and call event kind and drops unknown events', () => {
     const roomEvent = (id: string, event: RoomTimelineEvent['event']): RoomTimelineEvent =>
       new RoomTimelineEvent({ id, actorId: 'U1', event });
     const page = roomTimelinePageToEventConnectionPage(
       new RoomTimelinePage({
+        includes: { users: { U2: { id: 'U2', displayName: 'Bob' } } },
         events: [
           roomEvent('1', {
             case: 'callStarted',
@@ -194,14 +227,18 @@ describe('room timeline mapping', () => {
           }),
           roomEvent('9', {
             case: 'userJoinedRoom',
-            value: new RoomTimelineRoomEvent({ roomId: 'R1' })
+            value: new RoomTimelineUserJoinedEvent({ roomId: 'R1', addedByUserId: 'U2' })
           }),
           roomEvent('10', {
             case: 'userLeftRoom',
-            value: new RoomTimelineRoomEvent({ roomId: 'R1' })
+            value: new RoomTimelineUserLeftEvent({ roomId: 'R1', removedByUserId: 'U2' })
           }),
           roomEvent('11', { case: 'messagePosted', value: new RoomMessagePosted() }),
-          roomEvent('12', { case: undefined })
+          roomEvent('12', { case: undefined }),
+          roomEvent('13', {
+            case: 'roomInvitationCreated',
+            value: new RoomTimelineInvitationCreatedEvent({ roomId: 'R1', recipientId: 'U2' })
+          })
         ]
       })
     );
@@ -216,14 +253,27 @@ describe('room timeline mapping', () => {
       TimelineEventKind.RoomUnarchived,
       TimelineEventKind.RoomThreadingModeChanged,
       TimelineEventKind.UserJoinedRoom,
-      TimelineEventKind.UserLeftRoom
+      TimelineEventKind.UserLeftRoom,
+      TimelineEventKind.RoomInvitationCreated
     ]);
+    expect(page.events[10]).toMatchObject({
+      actorId: 'U1',
+      event: { recipient: { id: 'U2', displayName: 'Bob' } }
+    });
     expect(page.events[1]?.event).toEqual({
       kind: TimelineEventKind.CallEnded,
       roomId: 'R1',
       callId: 'C1'
     });
     expect(page.events[7]?.event).toMatchObject({ threadingMode: RoomThreadingMode.REQUIRED });
+    expect(page.events[8]).toMatchObject({
+      actorId: 'U1',
+      event: { addedBy: { id: 'U2', displayName: 'Bob' } }
+    });
+    expect(page.events[9]).toMatchObject({
+      actorId: 'U1',
+      event: { removedBy: { id: 'U2', displayName: 'Bob' } }
+    });
     expect(page.events[0]?.actor).toBeNull();
   });
 

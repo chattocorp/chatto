@@ -94,7 +94,6 @@ block in the DOM until it finishes.
     {#each formattingGroups as formattingControls (formattingControls[0].command)}
       <PillButtonGroup
         compact
-        gaps={false}
         label={m('composer.formatting_options')}
         class="pill-button-group-touch w-max shrink-0 rounded-xl"
       >

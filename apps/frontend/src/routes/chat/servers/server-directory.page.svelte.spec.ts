@@ -263,8 +263,8 @@ describe('Server Directory page', () => {
     });
 
     const { container } = render(Page);
-    await vi.waitFor(() => expect(button(container, 'Try Again')).toBeDefined());
-    button(container, 'Try Again')?.click();
+    await vi.waitFor(() => expect(button(container, 'Try again')).toBeDefined());
+    button(container, 'Try again')?.click();
 
     await vi.waitFor(() => expect(container.textContent).toContain('Remote description'));
     expect(mocks.loadServerDirectory).toHaveBeenCalledTimes(2);

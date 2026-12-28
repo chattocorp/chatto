@@ -1,6 +1,7 @@
 package core
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -94,15 +95,15 @@ func TestNotificationRowsReproduceOccurrences(t *testing.T) {
 			}
 			_, scoped := notificationOccurrenceReadScope(want)
 			scope := notificationReadBoundaryScope{userID: "U1", roomID: "R1", threadRootEventID: notificationSignalMessage(want.GetSignal()).GetThreadRootEventId()}
-			if got := len(rows.scopeRows(scope)) == 1; got != scoped {
+			if got := len(slices.Collect(rows.scopeRows(scope))) == 1; got != scoped {
 				t.Fatalf("row in scope index = %v, want %v", got, scoped)
 			}
 			// Only a message ID can enter the append-only event ID table.
 			if _, interned := rows.eventIDs.Lookup(want.GetSourceEventId()); interned != (want.GetSourceEventId() == "M1") {
 				t.Fatalf("source event ID %q interned = %v", want.GetSourceEventId(), interned)
 			}
-			rows.remove(row)
-			if len(rows.byID)+len(rows.byUser)+len(rows.byScope) != 0 {
+			rows.byID.Delete(row.id)
+			if rows.byID.Len()+rows.byUser.Len()+rows.byScope.Len()+rows.byCall.Len() != 0 {
 				t.Fatalf("remove left index entries: %+v", rows)
 			}
 		})
@@ -150,9 +151,9 @@ func TestNotificationProjectionPrunesAfterSkippedScans(t *testing.T) {
 			check := func(after time.Duration, wantUsers, wantOccurrences, wantTombstones int) {
 				t.Helper()
 				users := projection.pruneExpired(now.Add(after))
-				if len(users) != wantUsers || len(projection.rows.byID) != wantOccurrences || len(projection.tombstones) != wantTombstones {
+				if len(users) != wantUsers || projection.rows.byID.Len() != wantOccurrences || len(projection.tombstones) != wantTombstones {
 					t.Fatalf("after %v: users=%v occurrences=%d tombstones=%d, want %d, %d, %d",
-						after, users, len(projection.rows.byID), len(projection.tombstones), wantUsers, wantOccurrences, wantTombstones)
+						after, users, projection.rows.byID.Len(), len(projection.tombstones), wantUsers, wantOccurrences, wantTombstones)
 				}
 			}
 			check(time.Hour-time.Nanosecond, 0, 2, 1)

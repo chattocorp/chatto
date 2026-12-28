@@ -1088,7 +1088,7 @@ func (c *ChattoCore) setBotUserPermissionState(ctx context.Context, actorID, bot
 		return nil
 	}
 	check := func() error {
-		// applyUserPermissionState invokes this again inside its mutation path so
+		// applyPermissionState invokes this again inside its mutation path so
 		// neither manager authority nor the referenced scope is trusted from the
 		// earlier request-level check alone.
 		if err := validateScope(); err != nil {
@@ -1125,7 +1125,7 @@ func (c *ChattoCore) setBotUserPermissionState(ctx context.Context, actorID, bot
 		coreScope = ScopeServer
 		normalized.ID = ""
 	}
-	if err := c.applyUserPermissionState(ctx, actorID, coreScope, normalized.ID, botID, perm, state, check); err != nil {
+	if err := c.applyPermissionState(ctx, actorID, coreScope, normalized.ID, rbacUserSubject, botID, perm, state, check); err != nil {
 		return err
 	}
 	return nil

@@ -1,6 +1,6 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
-  import { expect, userEvent } from 'storybook/test';
+  import { expect, userEvent, waitFor } from 'storybook/test';
   import { motionPreference } from '$lib/dom/motionPreference';
   import { resolve } from '$app/paths';
   import ContextMenu from './ContextMenu.svelte';
@@ -8,14 +8,14 @@
   import MenuSection from './MenuSection.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/ContextMenu',
+    title: 'UI/Overlays/ContextMenu',
     component: ContextMenu,
     tags: ['autodocs'],
     parameters: {
       docs: {
         description: {
           component:
-            'Responsive menu primitive: a top-layer floating menu on hover-capable devices and a bottom sheet on touch devices. Floating menus use a subtly lit outer frame around solid content sections with soft inset shadows.'
+            'Responsive menu primitive: a top-layer floating menu on hover-capable devices and a bottom sheet on touch devices. Floating menus use a filled outer frame around solid content sections.'
         }
       }
     }
@@ -23,17 +23,9 @@
 </script>
 
 <script lang="ts">
-  let trigger: HTMLButtonElement;
-  let open = $state(false);
+  let trigger = $state<HTMLButtonElement>();
   let sheetOpen = $state(false);
   let proseOpen = $state(true);
-  let anchor = $state<{ top: number; bottom: number; left: number } | null>(null);
-
-  function openMenu() {
-    const rect = trigger.getBoundingClientRect();
-    anchor = { top: rect.top, bottom: rect.bottom, left: rect.left };
-    open = true;
-  }
 </script>
 
 <Story
@@ -52,21 +44,24 @@
     ).toBe('0s');
     await userEvent.click(canvas.getByRole('menuitem', { name: 'Copy' }));
     await expect(canvas.queryByRole('menu', { name: 'Example actions' })).not.toBeInTheDocument();
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Open menu' })).toHaveFocus());
   }}
 >
-  <button bind:this={trigger} type="button" class="btn-action" onclick={openMenu}>Open menu</button>
+  <button type="button" class="btn-action" onclick={(event) => (trigger = event.currentTarget)}
+    >Open menu</button
+  >
 
-  {#if open}
+  {#if trigger}
     <ContextMenu
-      {anchor}
+      anchor={trigger}
       presentation="floating"
       ariaLabel="Example actions"
-      onclose={() => (open = false)}
+      onclose={() => (trigger = undefined)}
     >
       <MenuSection>
-        <MenuItem icon="icon-[uil--edit]" onclick={() => (open = false)}>Edit</MenuItem>
-        <MenuItem icon="icon-[uil--copy]" onclick={() => (open = false)}>Copy</MenuItem>
-        <MenuItem icon="icon-[uil--trash]" tone="danger" onclick={() => (open = false)}>
+        <MenuItem icon="icon-[uil--edit]" onclick={() => (trigger = undefined)}>Edit</MenuItem>
+        <MenuItem icon="icon-[uil--copy]" onclick={() => (trigger = undefined)}>Copy</MenuItem>
+        <MenuItem icon="icon-[uil--trash]" tone="danger" onclick={() => (trigger = undefined)}>
           Delete
         </MenuItem>
       </MenuSection>

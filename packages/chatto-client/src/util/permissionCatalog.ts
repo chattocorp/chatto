@@ -15,6 +15,7 @@ export type PermissionScope = 'server' | 'group' | 'room' | 'dm';
 /** Categories that hosts use to group permissions. */
 export const PERMISSION_CATEGORIES = [
   'admin',
+  'emoji',
   'bot',
   'call',
   'message',
@@ -192,6 +193,16 @@ export const PERMISSION_DEFINITIONS: Readonly<Record<string, PermissionDefinitio
   },
   'user.manage-permissions': {
     category: 'user',
+    scopes: ['server']
+  },
+
+  // Server emoji
+  'emoji.create': {
+    category: 'emoji',
+    scopes: ['server']
+  },
+  'emoji.manage': {
+    category: 'emoji',
     scopes: ['server']
   },
 

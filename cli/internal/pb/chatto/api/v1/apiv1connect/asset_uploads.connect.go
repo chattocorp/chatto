@@ -39,6 +39,9 @@ const (
 	// AssetUploadServiceUploadChunkProcedure is the fully-qualified name of the AssetUploadService's
 	// UploadChunk RPC.
 	AssetUploadServiceUploadChunkProcedure = "/chatto.api.v1.AssetUploadService/UploadChunk"
+	// AssetUploadServiceCreateUploadPartUrlsProcedure is the fully-qualified name of the
+	// AssetUploadService's CreateUploadPartUrls RPC.
+	AssetUploadServiceCreateUploadPartUrlsProcedure = "/chatto.api.v1.AssetUploadService/CreateUploadPartUrls"
 	// AssetUploadServiceGetUploadProcedure is the fully-qualified name of the AssetUploadService's
 	// GetUpload RPC.
 	AssetUploadServiceGetUploadProcedure = "/chatto.api.v1.AssetUploadService/GetUpload"
@@ -54,11 +57,28 @@ const (
 type AssetUploadServiceClient interface {
 	// Starts a room-scoped attachment upload for the authenticated user.
 	CreateUpload(context.Context, *connect.Request[v1.CreateUploadRequest]) (*connect.Response[v1.CreateUploadResponse], error)
-	// Appends one chunk at the upload's current committed offset.
+	// Appends one chunk at the upload's current committed offset. Returns
+	// FAILED_PRECONDITION for a direct upload.
 	UploadChunk(context.Context, *connect.Request[v1.UploadChunkRequest]) (*connect.Response[v1.UploadChunkResponse], error)
-	// Reads current upload state for retry or resume.
+	// Creates signed URLs for parts of a direct upload. Each URL is valid for 15
+	// minutes. Request a new URL to send a part again after a failure or expiry.
+	// Requires permission to attach files in the room. Returns
+	// FAILED_PRECONDITION for a chunked upload, and INVALID_ARGUMENT for a part
+	// number above the part count or an upload that is not open. Also returns
+	// INVALID_ARGUMENT if the storage configuration of the server changed during
+	// the upload. Create a new upload in this case.
+	CreateUploadPartUrls(context.Context, *connect.Request[v1.CreateUploadPartUrlsRequest]) (*connect.Response[v1.CreateUploadPartUrlsResponse], error)
+	// Reads current upload state for retry or resume. It does not report the
+	// stored parts of a direct upload. Clients track their completed parts and can
+	// send a part again if its result is unknown.
 	GetUpload(context.Context, *connect.Request[v1.GetUploadRequest]) (*connect.Response[v1.GetUploadResponse], error)
-	// Verifies the completed upload and creates the attachment asset.
+	// Verifies the upload and creates the attachment asset. The server verifies
+	// the SHA-256 digest of a chunked upload. For a direct upload, it verifies
+	// that all parts are present and that their total size is correct. Returns
+	// INVALID_ARGUMENT if chunks or parts are missing, and the same asset if the
+	// upload is already complete. A direct upload also returns INVALID_ARGUMENT if
+	// the storage configuration of the server changed during the upload. Create a
+	// new upload in this case.
 	CompleteUpload(context.Context, *connect.Request[v1.CompleteUploadRequest]) (*connect.Response[v1.CompleteUploadResponse], error)
 	// Cancels an incomplete upload and releases temporary storage.
 	CancelUpload(context.Context, *connect.Request[v1.CancelUploadRequest]) (*connect.Response[v1.CancelUploadResponse], error)
@@ -87,6 +107,12 @@ func NewAssetUploadServiceClient(httpClient connect.HTTPClient, baseURL string, 
 			connect.WithSchema(assetUploadServiceMethods.ByName("UploadChunk")),
 			connect.WithClientOptions(opts...),
 		),
+		createUploadPartUrls: connect.NewClient[v1.CreateUploadPartUrlsRequest, v1.CreateUploadPartUrlsResponse](
+			httpClient,
+			baseURL+AssetUploadServiceCreateUploadPartUrlsProcedure,
+			connect.WithSchema(assetUploadServiceMethods.ByName("CreateUploadPartUrls")),
+			connect.WithClientOptions(opts...),
+		),
 		getUpload: connect.NewClient[v1.GetUploadRequest, v1.GetUploadResponse](
 			httpClient,
 			baseURL+AssetUploadServiceGetUploadProcedure,
@@ -110,11 +136,12 @@ func NewAssetUploadServiceClient(httpClient connect.HTTPClient, baseURL string, 
 
 // assetUploadServiceClient implements AssetUploadServiceClient.
 type assetUploadServiceClient struct {
-	createUpload   *connect.Client[v1.CreateUploadRequest, v1.CreateUploadResponse]
-	uploadChunk    *connect.Client[v1.UploadChunkRequest, v1.UploadChunkResponse]
-	getUpload      *connect.Client[v1.GetUploadRequest, v1.GetUploadResponse]
-	completeUpload *connect.Client[v1.CompleteUploadRequest, v1.CompleteUploadResponse]
-	cancelUpload   *connect.Client[v1.CancelUploadRequest, v1.CancelUploadResponse]
+	createUpload         *connect.Client[v1.CreateUploadRequest, v1.CreateUploadResponse]
+	uploadChunk          *connect.Client[v1.UploadChunkRequest, v1.UploadChunkResponse]
+	createUploadPartUrls *connect.Client[v1.CreateUploadPartUrlsRequest, v1.CreateUploadPartUrlsResponse]
+	getUpload            *connect.Client[v1.GetUploadRequest, v1.GetUploadResponse]
+	completeUpload       *connect.Client[v1.CompleteUploadRequest, v1.CompleteUploadResponse]
+	cancelUpload         *connect.Client[v1.CancelUploadRequest, v1.CancelUploadResponse]
 }
 
 // CreateUpload calls chatto.api.v1.AssetUploadService.CreateUpload.
@@ -125,6 +152,11 @@ func (c *assetUploadServiceClient) CreateUpload(ctx context.Context, req *connec
 // UploadChunk calls chatto.api.v1.AssetUploadService.UploadChunk.
 func (c *assetUploadServiceClient) UploadChunk(ctx context.Context, req *connect.Request[v1.UploadChunkRequest]) (*connect.Response[v1.UploadChunkResponse], error) {
 	return c.uploadChunk.CallUnary(ctx, req)
+}
+
+// CreateUploadPartUrls calls chatto.api.v1.AssetUploadService.CreateUploadPartUrls.
+func (c *assetUploadServiceClient) CreateUploadPartUrls(ctx context.Context, req *connect.Request[v1.CreateUploadPartUrlsRequest]) (*connect.Response[v1.CreateUploadPartUrlsResponse], error) {
+	return c.createUploadPartUrls.CallUnary(ctx, req)
 }
 
 // GetUpload calls chatto.api.v1.AssetUploadService.GetUpload.
@@ -146,11 +178,28 @@ func (c *assetUploadServiceClient) CancelUpload(ctx context.Context, req *connec
 type AssetUploadServiceHandler interface {
 	// Starts a room-scoped attachment upload for the authenticated user.
 	CreateUpload(context.Context, *connect.Request[v1.CreateUploadRequest]) (*connect.Response[v1.CreateUploadResponse], error)
-	// Appends one chunk at the upload's current committed offset.
+	// Appends one chunk at the upload's current committed offset. Returns
+	// FAILED_PRECONDITION for a direct upload.
 	UploadChunk(context.Context, *connect.Request[v1.UploadChunkRequest]) (*connect.Response[v1.UploadChunkResponse], error)
-	// Reads current upload state for retry or resume.
+	// Creates signed URLs for parts of a direct upload. Each URL is valid for 15
+	// minutes. Request a new URL to send a part again after a failure or expiry.
+	// Requires permission to attach files in the room. Returns
+	// FAILED_PRECONDITION for a chunked upload, and INVALID_ARGUMENT for a part
+	// number above the part count or an upload that is not open. Also returns
+	// INVALID_ARGUMENT if the storage configuration of the server changed during
+	// the upload. Create a new upload in this case.
+	CreateUploadPartUrls(context.Context, *connect.Request[v1.CreateUploadPartUrlsRequest]) (*connect.Response[v1.CreateUploadPartUrlsResponse], error)
+	// Reads current upload state for retry or resume. It does not report the
+	// stored parts of a direct upload. Clients track their completed parts and can
+	// send a part again if its result is unknown.
 	GetUpload(context.Context, *connect.Request[v1.GetUploadRequest]) (*connect.Response[v1.GetUploadResponse], error)
-	// Verifies the completed upload and creates the attachment asset.
+	// Verifies the upload and creates the attachment asset. The server verifies
+	// the SHA-256 digest of a chunked upload. For a direct upload, it verifies
+	// that all parts are present and that their total size is correct. Returns
+	// INVALID_ARGUMENT if chunks or parts are missing, and the same asset if the
+	// upload is already complete. A direct upload also returns INVALID_ARGUMENT if
+	// the storage configuration of the server changed during the upload. Create a
+	// new upload in this case.
 	CompleteUpload(context.Context, *connect.Request[v1.CompleteUploadRequest]) (*connect.Response[v1.CompleteUploadResponse], error)
 	// Cancels an incomplete upload and releases temporary storage.
 	CancelUpload(context.Context, *connect.Request[v1.CancelUploadRequest]) (*connect.Response[v1.CancelUploadResponse], error)
@@ -173,6 +222,12 @@ func NewAssetUploadServiceHandler(svc AssetUploadServiceHandler, opts ...connect
 		AssetUploadServiceUploadChunkProcedure,
 		svc.UploadChunk,
 		connect.WithSchema(assetUploadServiceMethods.ByName("UploadChunk")),
+		connect.WithHandlerOptions(opts...),
+	)
+	assetUploadServiceCreateUploadPartUrlsHandler := connect.NewUnaryHandler(
+		AssetUploadServiceCreateUploadPartUrlsProcedure,
+		svc.CreateUploadPartUrls,
+		connect.WithSchema(assetUploadServiceMethods.ByName("CreateUploadPartUrls")),
 		connect.WithHandlerOptions(opts...),
 	)
 	assetUploadServiceGetUploadHandler := connect.NewUnaryHandler(
@@ -199,6 +254,8 @@ func NewAssetUploadServiceHandler(svc AssetUploadServiceHandler, opts ...connect
 			assetUploadServiceCreateUploadHandler.ServeHTTP(w, r)
 		case AssetUploadServiceUploadChunkProcedure:
 			assetUploadServiceUploadChunkHandler.ServeHTTP(w, r)
+		case AssetUploadServiceCreateUploadPartUrlsProcedure:
+			assetUploadServiceCreateUploadPartUrlsHandler.ServeHTTP(w, r)
 		case AssetUploadServiceGetUploadProcedure:
 			assetUploadServiceGetUploadHandler.ServeHTTP(w, r)
 		case AssetUploadServiceCompleteUploadProcedure:
@@ -220,6 +277,10 @@ func (UnimplementedAssetUploadServiceHandler) CreateUpload(context.Context, *con
 
 func (UnimplementedAssetUploadServiceHandler) UploadChunk(context.Context, *connect.Request[v1.UploadChunkRequest]) (*connect.Response[v1.UploadChunkResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.AssetUploadService.UploadChunk is not implemented"))
+}
+
+func (UnimplementedAssetUploadServiceHandler) CreateUploadPartUrls(context.Context, *connect.Request[v1.CreateUploadPartUrlsRequest]) (*connect.Response[v1.CreateUploadPartUrlsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.AssetUploadService.CreateUploadPartUrls is not implemented"))
 }
 
 func (UnimplementedAssetUploadServiceHandler) GetUpload(context.Context, *connect.Request[v1.GetUploadRequest]) (*connect.Response[v1.GetUploadResponse], error) {

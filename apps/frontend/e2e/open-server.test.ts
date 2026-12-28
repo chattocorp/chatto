@@ -35,8 +35,8 @@ test('a web handoff waits for a click, retries discovery and remembers the serve
   await expect(page.getByRole('heading', { name: host })).toBeVisible();
   expect(requests).toEqual([]);
   expect(await registrations()).toBe(0);
-  await page.getByRole('button', { name: 'Add Server', exact: true }).click();
-  const retry = page.getByRole('button', { name: 'Try Again' });
+  await page.getByRole('button', { name: 'Add server', exact: true }).click();
+  const retry = page.getByRole('button', { name: 'Try again' });
   await expect(retry).toBeVisible();
   await expect(page.getByRole('heading', { name: host })).toBeVisible();
   expect(await registrations()).toBe(0);
@@ -64,10 +64,10 @@ test('an incompatible server offers its exact website and stays out of the switc
     })
   );
   await page.goto('/chat/old.example.com');
-  await page.getByRole('button', { name: 'Add Server', exact: true }).click();
+  await page.getByRole('button', { name: 'Add server', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Open in new tab' })).toHaveAttribute('href', origin);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Add Server', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add server', exact: true })).toBeVisible();
 });
 
 test('a saved server opens by hostname using its registered port', async ({ page }) => {
@@ -88,7 +88,7 @@ test('a saved server opens by hostname using its registered port', async ({ page
   await page.route('https://' + hostname + ':8443/**', (route) => route.abort());
   await page.goto('/chat/' + hostname);
   await expect(page).toHaveURL(/\/chat\/book-club\.example\.com\/overview$/);
-  await expect(page.getByRole('button', { name: 'Add Server', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add server', exact: true })).toHaveCount(0);
 });
 
 test('production links reject an explicit port before discovery', async ({ page }) => {

@@ -2,7 +2,8 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
 
   const { Story } = defineMeta({
-    title: 'Chat/Message rows',
+    title: 'Features/Messages/MessageEvent',
+    tags: ['autodocs'],
     parameters: {
       layout: 'fullscreen'
     }
@@ -24,7 +25,6 @@
     id: 'late-author-message',
     actorId: 'author',
     actor: null,
-    actorResolution: 'unavailable',
     createdAt: '2026-09-24T10:00:00Z',
     event: {
       kind: TimelineEventKind.MessagePosted,

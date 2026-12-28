@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-13
 
-**Updated:** 2026-09-02
+**Updated:** 2026-12-25
 
 ADR-088 and ADR-089 partially supersede the one-payload-per-projector and
 independent-frontier rules for `ServerContentView`. Its components use one
@@ -317,10 +317,9 @@ live events even when they begin waiting while restore is in flight.
 
 Most Chatto projections own an `EVT` frontier. The notification occurrence
 projection instead binds its snapshot to the independent `NOTIFICATIONS` stream
-name, incarnation, and sequence. The EVT-backed Notification Decisions
-projection remains capped at the notification materializer's confirmed EVT
-consumer floor, so restoring or publishing a snapshot can never skip source
-facts whose notification effects are still pending.
+name, incarnation, and sequence. Notification sources share the Server Content
+View snapshot and its EVT sequence (ADR-089). The durable materializer tracks
+its own acknowledgments. Restoring the view does not acknowledge pending work.
 
 Every registered projection must still become current before Chatto completes
 boot. A cold projection can therefore determine total startup wall time, but it
@@ -339,11 +338,20 @@ subjects, or OAuth consent.
 Every eligible codec uses an explicit protobuf and transactional restore.
 `RoomTimelineProjection` persists immutable event envelopes and encrypted
 `MessageBody` envelopes without decrypting content, then rebuilds indexes.
-`MentionablesProjection` persists wrapped DEK records and the latest encrypted
-login source event rather than its plaintext handle map. `UserProjection`
-persists encrypted profile fields and rebuilds its indexes transactionally.
-Shred markers and the
-existing durable representation of non-secret metadata are preserved.
+
+`MentionablesProjection` stores wrapped DEK records and the latest encrypted
+login for each user. The user ID, event ID, event type, purpose and key epoch
+authenticate the login. The snapshot omits the plaintext handle map and the
+EVT envelope so unrelated event schema changes do not invalidate the cohort.
+Each login source must have a matching key event in the snapshot. A shredding
+request after the snapshot cutoff can destroy the key before restart. If the
+key store reports that it cannot find the key, restore skips that login source,
+as cold replay does ([ADR-007](ADR-007-per-user-encryption-with-crypto-shredding.md)).
+Any other key failure causes restore to reject the snapshot.
+
+`UserProjection` persists encrypted profile fields and rebuilds its indexes
+transactionally. Shred markers and the existing durable representation of
+non-secret metadata are preserved.
 
 Snapshot persistence is disabled by default. Operators enable it with
 `[core].projection_snapshots = true` or

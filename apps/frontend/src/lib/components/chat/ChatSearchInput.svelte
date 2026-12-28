@@ -7,6 +7,7 @@ Use the bordered appearance for page searches, matching standard form inputs.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { IconButton } from '$lib/ui';
 
   const generatedId = $props.id();
   let {
@@ -87,15 +88,6 @@ Use the bordered appearance for page searches, matching standard form inputs.
     {oninput}
   />
   {#if clearLabel && value}
-    <button
-      type="button"
-      class="field-action"
-      aria-label={clearLabel}
-      title={clearLabel}
-      {disabled}
-      onclick={clear}
-    >
-      <span class="iconify icon-[uil--times] text-base" aria-hidden="true"></span>
-    </button>
+    <IconButton size="sm" icon="icon-[uil--times]" label={clearLabel} {disabled} onclick={clear} />
   {/if}
 </form>

@@ -6,7 +6,7 @@
   import MenuSection from './MenuSection.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/PaletteDialog',
+    title: 'UI/Overlays/PaletteDialog',
     component: PaletteDialog,
     tags: ['autodocs']
   });

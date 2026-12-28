@@ -13,8 +13,8 @@
       "confirmation": "Tas uz 15 minūtēm aktivizē tev šajā serverī piešķirtās papildu atļaujas."
     },
     "notifications": {
-      "all_notifications": "Visi paziņojumi",
-      "all_types": "Visi veidi",
+      "all_notifications": "Visi",
+      "all_types": "Visi",
       "filter_status": "Statuss",
       "filter_type": "Veids",
       "reactions": "Reakcijas",
@@ -23,7 +23,6 @@
       "next_unread_source": "Pāriet uz nākamo nelasīto avotu",
       "no_unread": "Nav nelasītu paziņojumu",
       "title": "Paziņojumi",
-      "subtitle": "Lūk, kas jauns",
       "clear_read": "Dzēst izlasītos",
       "empty_title": "Nav paziņojumu",
       "empty_body": "Jūs visi esat nokļuvuši!",
@@ -71,26 +70,47 @@
           "description": "apraksts",
           "welcome_message": "sveiciena ziņa"
         }
-      }
+      },
+      "rooms_to_join": "Telpas, kurām pievienoties",
+      "show_all_rooms": "Rādīt visas telpas"
     },
     "server_nav": {
-      "back_to_server": "Atpakaļ uz serveri",
-      "server_fallback": "Serveris",
-      "administration": "Servera administrēšana"
+      "back_to_server": "Atpakaļ uz serveri"
     },
     "user_menu": {
       "edit_profile": "Rediģēt profilu",
       "profile": "Lietotāja profils",
       "send_message": "Atveriet sarunu",
       "view_profile": "Skatīt profilu",
-      "profile_requires_direct_message": "Lai skatītu šo profilu, ir nepieciešams tiešais ziņojums.",
       "manage_bot": "Pārvaldīt robotu",
       "view_in_admin": "Skatīt servera administrēšanā",
       "copy_user_id": "Kopēt lietotāja ID"
     },
     "server_info": {
       "title": "Servera informācija",
-      "details": "Servera dati"
+      "details": "Servera dati",
+      "features": "Funkcijas",
+      "search_features": "Meklēt funkcijas",
+      "client_only": "Tikai klientā",
+      "maturity": "Brieduma pakāpe",
+      "all_maturities": "Visas brieduma pakāpes",
+      "hide_client_only": "Paslēpt tikai klientā pieejamās funkcijas",
+      "since_version": "Sākot ar versiju {version}",
+      "capabilities_count": {
+        "zero": "{count} apakšfunkcijas",
+        "one": "{count} apakšfunkcija",
+        "other": "{count} apakšfunkcijas"
+      },
+      "category": "Kategorija",
+      "all_categories": "Visas kategorijas",
+      "categories": {
+        "accounts": "Konti",
+        "administration": "Pārvaldība",
+        "apps": "Lietotnes",
+        "integrations": "Integrācijas",
+        "messaging": "Ziņapmaiņa",
+        "notifications": "Paziņojumi"
+      }
     },
     "compatibility": {
       "older_frontend": "Jūsu lietotne neatbalsta visas šī servera funkcijas",
@@ -109,6 +129,8 @@
       "upgrade": "Lai iegūtu pilnu atbalstu, lūdziet servera administratoram atjaunināt uz {version} vai jaunāku versiju.",
       "background_jobs_title": "Fona uzdevumi nav pieejami",
       "background_jobs_description": "Šis serveris servera iestatījumos nevar parādīt vai atkārtot fona uzdevumus.",
+      "custom_status_title": "Personiskais statuss",
+      "custom_status_description": "Šajā serverī lietotne nevar parādīt vai saglabāt personiskos statusus.",
       "shield_role_selection_title": "Lomu izvēle privileģētajā režīmā",
       "shield_role_selection_description": "Šis serveris aktivizē visas pieejamās privilēģijas vienlaikus."
     },
@@ -154,10 +176,6 @@
       "required_version_value": "{version} vai jaunāka",
       "check_again": "Pārbaudīt vēlreiz"
     },
-    "server_signed_out": {
-      "title": "Jūs esat izrakstījies no šī servera",
-      "body": "Piesakieties, lai šajā serverī lasītu un sūtītu ziņojumus."
-    },
     "threads": {
       "sort_label": "Kārtot pavedienus",
       "sort_activity": "Aktivitāte",
@@ -175,11 +193,8 @@
       "empty_title": "Nav sekoto pavedienu",
       "empty_body": "Šeit tiks parādīti pavedieni, kuriem sekojat. Jūs automātiski sekojat pavedieniem, kuros piedalāties.",
       "all_caught_up": "Visi panāca",
-      "load_more": "Ielādēt vairāk",
       "no_unread": "Pašlaik nav nelasītu pavedienu.",
       "message_missing": "Ziņa vairs nav pieejama",
-      "in_room": "iekšā",
-      "in_room_capitalized": "In",
       "load_failed": "Neizdevās ielādēt pavedienus",
       "notifications_count": {
         "zero": "{count} paziņojumu",
@@ -190,9 +205,7 @@
     "profile": {
       "verified_identities": "Apstiprinātās identitātes",
       "title": "Profils",
-      "fallback_title": "Profils",
       "not_found": "Lietotājs nav atrasts",
-      "bot": "Bots",
       "local_time": "{time} vietējais laiks",
       "permissions": {
         "title": "Ko tas var darīt",
@@ -247,8 +260,8 @@
     "owner_welcome": {
       "title": "Jūsu serveris ir gatavs",
       "intro": "Jūs esat šī servera īpašnieks. Lai aizsargātu jūsu kontu, īpašnieka atļaujas parastas lietošanas laikā ir izslēgtas.",
-      "shield_active": "Privileģētais režīms ir ieslēgts nākamās 15 minūtes, tāpēc varat iestatīt serveri jau tagad. Lai vēlāk to ieslēgtu vēlreiz, izmantojiet vairoga pogu blakus savam vārdam.",
-      "shield_inactive": "Lai iestatītu serveri, aktivizējiet privileģēto režīmu ar vairoga pogu blakus savam vārdam. Tas paliek ieslēgts 15 minūtes.",
+      "shield_active": "Privileģētais režīms ir ieslēgts nākamās 15 minūtes, tāpēc varat iestatīt serveri jau tagad. Lai vēlāk to ieslēgtu vēlreiz, izmantojiet slēdzenes pogu blakus savam vārdam.",
+      "shield_inactive": "Lai iestatītu serveri, aktivizējiet privileģēto režīmu ar slēdzenes pogu blakus savam vārdam. Tas paliek ieslēgts 15 minūtes.",
       "shield_failed": "Privileģēto režīmu neizdevās aktivizēt.",
       "next_steps": "Nākamās darbības",
       "continue_setup": "Turpināt iestatīšanu"

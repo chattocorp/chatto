@@ -49,6 +49,7 @@ const mocks = vi.hoisted(() => ({
     getThreadEventsAround: vi.fn()
   },
   roomFilesRetain: vi.fn(),
+  inviteesRetain: vi.fn(),
   livekitUrl: null as string | null,
   roomKind: 1,
   roomFormat: 0,
@@ -177,6 +178,7 @@ vi.mock('$lib/hooks', () => ({
       return mocks.unreadMarkerEventId;
     },
     markAsRead: mocks.markRoomAsRead,
+    markArrivalAsRead: mocks.markRoomAsRead,
     clearUnreadMarker: mocks.clearUnreadMarker,
     markArrivalWhileAway: mocks.markArrivalWhileAway
   }),
@@ -383,13 +385,10 @@ async function waitForElement<T extends Element>(
   selector: string
 ): Promise<T> {
   let element: T | null = null;
-  await vi.waitFor(
-    () => {
-      element = container.querySelector<T>(selector);
-      expect(element).not.toBeNull();
-    },
-    { timeout: 5_000 }
-  );
+  await vi.waitFor(() => {
+    element = container.querySelector<T>(selector);
+    expect(element).not.toBeNull();
+  });
   return element!;
 }
 
@@ -405,6 +404,7 @@ beforeEach(() => {
   mocks.timeline.getThreadEvents.mockResolvedValue(emptyTimelinePage());
   mocks.timeline.getThreadEventsAround.mockResolvedValue(emptyTimelinePage());
   mocks.projectionEventHandler = null;
+  mocks.inviteesRetain.mockReset().mockReturnValue(vi.fn());
   mocks.roomFilesRetain.mockReset();
   mocks.roomFilesRetain.mockReturnValue(vi.fn());
   // Like the server store, create one timeline per room.
@@ -448,6 +448,7 @@ beforeEach(() => {
         }
       },
       pendingHighlights: highlights,
+      navigation: { rooms: [], currentUserId: null },
       notifications: {
         markOccurrenceRead: mocks.markOccurrenceRead
       },
@@ -463,6 +464,7 @@ beforeEach(() => {
       rooms: {
         messages: mocks.roomMessages,
         members: mocks.roomMembers,
+        pendingInvitees: () => ({ retain: mocks.inviteesRetain, filtered: () => [] }),
         files: () => ({ retain: mocks.roomFilesRetain }),
         pins: () => ({ retain: () => () => {}, markSeen: () => {}, hasUnseen: false })
       },
@@ -998,6 +1000,7 @@ describe('Room local message echo', () => {
     await tick();
     expect(retain).toHaveBeenCalledOnce();
     expect(loadMembers).not.toHaveBeenCalled();
+    expect(mocks.inviteesRetain).not.toHaveBeenCalled();
     await view.unmount();
     expect(release).toHaveBeenCalledOnce();
   });

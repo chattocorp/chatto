@@ -3,7 +3,7 @@
   import LoadingFog from './LoadingFog.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/LoadingFog',
+    title: 'UI/Status/LoadingFog',
     component: LoadingFog,
     tags: ['autodocs']
   });

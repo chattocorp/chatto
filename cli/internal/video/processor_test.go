@@ -250,6 +250,26 @@ func TestVideoDisplayDimensions(t *testing.T) {
 	}
 }
 
+func TestThumbnailSeekMs(t *testing.T) {
+	for _, tc := range []struct {
+		codec            string
+		durationMs, want int64
+	}{
+		{"gif", 800, 80},
+		{"apng", 5000, 500},
+		{"gif", 20000, 1000},
+		{"gif", 0, 0},
+		{"apng", 0, 0},
+		{"h264", 0, 1000},
+		{"h264", 4000, 400},
+	} {
+		probe := ProbeResult{VideoCodec: tc.codec, DurationMs: tc.durationMs}
+		if got := probe.thumbnailSeekMs(); got != tc.want {
+			t.Errorf("%s duration %d ms: seek = %d ms, want %d ms", tc.codec, tc.durationMs, got, tc.want)
+		}
+	}
+}
+
 func TestThumbnailDimensions(t *testing.T) {
 	tests := []struct {
 		name       string

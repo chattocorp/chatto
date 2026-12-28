@@ -3,7 +3,8 @@
   import LinkHoverContent from './LinkHoverContent.svelte';
   import coast from '../../../../e2e/fixtures/brighton.jpg?url';
   const { Story } = defineMeta({
-    title: 'Messages/Link preview design',
+    title: 'Features/Messages/LinkHoverContent',
+    tags: ['autodocs'],
     component: LinkHoverContent
   });
   const href = 'https://journal.example.com/travel/a-weekend-by-the-sea';

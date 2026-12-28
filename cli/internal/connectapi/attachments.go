@@ -108,7 +108,20 @@ func apiAsset(ctx context.Context, api *API, attachment *evtv1.Attachment, viewe
 	if attachment == nil {
 		return nil
 	}
-	video := apiVideoProcessing(ctx, api, viewerID, attachment)
+	var state core.AssetState
+	animationType := core.AnimationContentType(attachment.ContentType)
+	if animationType || strings.HasPrefix(attachment.ContentType, "video/") {
+		state = api.core.GetAssetState(attachment.Id)
+	}
+	video := apiVideoProcessing(ctx, api, viewerID, attachment, state.VideoManifest)
+	// Before posting, only the upload hint exists. Historical conversions
+	// can have a manifest without the hint. Neither uses an image transform.
+	var preview *apiv1.MessageAssetUrl
+	if animationType && (video != nil || state.Creation.GetNeedsVideoProcessing()) {
+		preview = video.GetThumbnailAssetUrl()
+	} else {
+		preview = api.assetURLView(ctx, api.core.GetStableTransformedAttachmentAssetURL(attachment.Id, viewerID, thumbnail.width, thumbnail.height, thumbnail.fit))
+	}
 	return &apiv1.Asset{
 		Id:                attachment.Id,
 		Filename:          attachment.Filename,
@@ -117,33 +130,12 @@ func apiAsset(ctx context.Context, api *API, attachment *evtv1.Attachment, viewe
 		Width:             attachment.Width,
 		Height:            attachment.Height,
 		AssetUrl:          api.assetURLView(ctx, api.core.GetStableAttachmentAssetURL(attachment.Id, viewerID)),
-		ThumbnailAssetUrl: apiAttachmentThumbnail(ctx, api, attachment, viewerID, thumbnail, video),
+		ThumbnailAssetUrl: preview,
 		VideoProcessing:   video,
 	}
 }
 
-// apiAttachmentThumbnail never advertises an image transform for a GIF routed
-// to video processing: its frames can exceed image-decoder limits. Such GIFs
-// use the generated video thumbnail, or no thumbnail until one is available.
-// The creation hint covers completed uploads before their message is posted;
-// the manifest also covers historical GIFs without that hint.
-func apiAttachmentThumbnail(ctx context.Context, api *API, attachment *evtv1.Attachment, viewerID string, thumbnail attachmentThumbnailRequest, video *apiv1.MessageVideoProcessing) *apiv1.MessageAssetUrl {
-	if attachment.GetContentType() == "image/gif" {
-		created := api.core.GetAssetState(attachment.GetId()).Creation
-		if video != nil || created.GetNeedsVideoProcessing() {
-			return video.GetThumbnailAssetUrl()
-		}
-	}
-	return api.assetURLView(ctx, api.core.GetStableTransformedAttachmentAssetURL(attachment.Id, viewerID, thumbnail.width, thumbnail.height, thumbnail.fit))
-}
-
-func apiVideoProcessing(ctx context.Context, api *API, viewerID string, attachment *evtv1.Attachment) *apiv1.MessageVideoProcessing {
-	if attachment == nil || (!strings.HasPrefix(attachment.GetContentType(), "video/") && attachment.GetContentType() != "image/gif") {
-		return nil
-	}
-
-	state := api.core.GetAssetState(attachment.GetId())
-	manifest := state.VideoManifest
+func apiVideoProcessing(ctx context.Context, api *API, viewerID string, attachment *evtv1.Attachment, manifest *core.VideoAttachmentManifest) *apiv1.MessageVideoProcessing {
 	if manifest == nil {
 		return nil
 	}

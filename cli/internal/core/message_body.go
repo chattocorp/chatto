@@ -17,6 +17,7 @@ import (
 // plaintext content. The body's encryption envelope is unwrapped by
 // the resolver layer's decryptMessageBody helper.
 type DecryptedMessageBody struct {
+	ContentVersion string
 	// MessageEventID is the canonical owner used for encryption and assets.
 	MessageEventID         string
 	AuthorId               string
@@ -71,6 +72,7 @@ func (c *ChattoCore) GetFullMessageBody(ctx context.Context, eventID string) (*D
 	}
 
 	result := &DecryptedMessageBody{
+		ContentVersion:         body.BodyEventId,
 		MessageEventID:         contentID,
 		AuthorId:               body.GetAuthorId(),
 		Body:                   string(plaintext),
@@ -94,6 +96,10 @@ func (c *ChattoCore) GetFullMessageBody(ctx context.Context, eventID string) (*D
 // without retaining plaintext in a projection. Duplicate, unsupported, or
 // detached entries make the message body corrupt.
 func (c *ChattoCore) decryptAttachmentDescriptions(ctx context.Context, eventID, roomID string, msg *evtv1.MessageBody) (map[string]string, error) {
+	return c.decryptAttachmentDescriptionsWithKey(ctx, eventID, roomID, msg, c.messageKey)
+}
+
+func (c *ChattoCore) decryptAttachmentDescriptionsWithKey(ctx context.Context, eventID, roomID string, msg *evtv1.MessageBody, lookup messageKeyLookup) (map[string]string, error) {
 	if msg == nil || len(msg.GetAttachmentDescriptions()) == 0 {
 		return map[string]string{}, nil
 	}
@@ -125,14 +131,8 @@ func (c *ChattoCore) decryptAttachmentDescriptions(ctx context.Context, eventID,
 		}
 		contentKey := keys[epoch]
 		if contentKey == nil {
-			contentKeyEvent, ok, err := c.userModel.contentKeyAtEpoch(msg.GetAuthorId(), evtv1.UserDEKPurpose_USER_DEK_PURPOSE_MESSAGE_BODY, epoch)
-			if err != nil {
-				return nil, err
-			}
-			if !ok {
-				return nil, encryption.ErrKeyNotFound
-			}
-			contentKey, err = c.unwrapMessageContentKey(ctx, contentKeyEvent)
+			var err error
+			contentKey, err = lookup(ctx, msg.AuthorId, epoch)
 			if err != nil {
 				return nil, err
 			}
@@ -346,6 +346,10 @@ func (c *ChattoCore) GetMessageBody(ctx context.Context, eventID string) (string
 // Bodies carried by MessageBodyEvent additionally bind the body event envelope
 // ID into AAD so payloads cannot be replayed under a different body event.
 func (c *ChattoCore) decryptMessageBody(ctx context.Context, eventID, roomID string, msg *evtv1.MessageBody) ([]byte, error) {
+	return c.decryptMessageBodyWithKey(ctx, eventID, roomID, msg, c.messageKey)
+}
+
+func (c *ChattoCore) decryptMessageBodyWithKey(ctx context.Context, eventID, roomID string, msg *evtv1.MessageBody, lookup messageKeyLookup) ([]byte, error) {
 	if msg.GetEncryptionVersion() >= encryption.EnvelopeVersionV2 || msg.GetContentKeyEpoch() > 0 {
 		version := msg.GetEncryptionVersion()
 		if version != encryption.EnvelopeVersionV2 {
@@ -355,14 +359,7 @@ func (c *ChattoCore) decryptMessageBody(ctx context.Context, eventID, roomID str
 		if epoch <= 0 {
 			return nil, fmt.Errorf("%w: missing content key epoch for v%d message body", ErrMessageBodyCorrupt, version)
 		}
-		contentKeyEvent, ok, err := c.userModel.contentKeyAtEpoch(msg.GetAuthorId(), evtv1.UserDEKPurpose_USER_DEK_PURPOSE_MESSAGE_BODY, epoch)
-		if err != nil {
-			return nil, err
-		}
-		if !ok {
-			return nil, encryption.ErrKeyNotFound
-		}
-		contentKey, err := c.unwrapMessageContentKey(ctx, contentKeyEvent)
+		contentKey, err := lookup(ctx, msg.AuthorId, epoch)
 		if err != nil {
 			return nil, err
 		}
@@ -401,4 +398,17 @@ func messageBodyEnvelopeError(err error) error {
 		return fmt.Errorf("%w: %w", ErrMessageBodyCorrupt, err)
 	}
 	return err
+}
+
+type messageKeyLookup func(context.Context, string, int32) (*messageContentKey, error)
+
+func (c *ChattoCore) messageKey(ctx context.Context, author string, epoch int32) (*messageContentKey, error) {
+	event, ok, err := c.userModel.contentKeyAtEpoch(author, evtv1.UserDEKPurpose_USER_DEK_PURPOSE_MESSAGE_BODY, epoch)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, encryption.ErrKeyNotFound
+	}
+	return c.unwrapMessageContentKey(ctx, event)
 }

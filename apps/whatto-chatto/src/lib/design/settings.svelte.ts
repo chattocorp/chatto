@@ -37,16 +37,13 @@ export interface DesignSettings {
   theme: 'light' | 'dark';
   accent: (typeof ACCENTS)[number]['value'];
   tone: (typeof TONES)[number];
-  /** From 0 (flat) to 100 (very 3D). The web app starts at 50. */
-  depth: number;
 }
 
 /** The settings of a new web app, in the light theme. */
 export const DEFAULTS: DesignSettings = {
   theme: 'light',
   accent: 'cyan',
-  tone: 'neutral',
-  depth: 50
+  tone: 'neutral'
 };
 
 /** The settings that the controls of the tour change. Each frame follows them. */
@@ -59,5 +56,4 @@ export function applySettings(root: HTMLElement, value: DesignSettings = setting
   root.dataset.lightTone = value.tone;
   root.dataset.darkTone = value.tone;
   root.dataset.motion = 'full';
-  root.style.setProperty('--depth-level', String(value.depth));
 }

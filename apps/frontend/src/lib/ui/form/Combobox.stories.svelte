@@ -3,7 +3,7 @@
   import Combobox from './Combobox.svelte';
 
   const { Story } = defineMeta({
-    title: 'Form/Combobox',
+    title: 'UI/Forms/Combobox',
     component: Combobox,
     tags: ['autodocs'],
     parameters: {
@@ -47,7 +47,7 @@
   <div class="max-w-md">
     <Combobox
       id="timezone"
-      label="Timezone"
+      label="Time zone"
       description="Used for message timestamps and scheduled notifications."
       bind:value
       bind:text

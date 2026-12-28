@@ -109,8 +109,8 @@ export class Room extends Message<Room> {
   kind = RoomKind.UNSPECIFIED;
 
   /**
-   * Room name. Direct-message rooms may have an empty name because clients
-   * derive their display label from participants.
+   * Conversations have no name. DMs and grouped private rooms can also have no name.
+   * Clients then derive the display label from the members.
    *
    * @generated from field: string name = 3;
    */
@@ -131,7 +131,9 @@ export class Room extends Message<Room> {
   archived = false;
 
   /**
-   * Room group ID for channel rooms. Empty for direct-message rooms.
+   * Room group ID for channel rooms. Empty for direct-message rooms and for
+   * conversations, which are private rooms without a group. Use `kind` to
+   * identify a DM.
    *
    * @generated from field: string group_id = 6;
    */
@@ -176,7 +178,7 @@ export class Room extends Message<Room> {
   createdAt?: Timestamp;
 
   /**
-   * Whether clients show room join/leave activity. Absence on older servers
+   * Whether clients show room invitations, joins and departures. Absence on older servers
    * means true. Membership state and event delivery are not affected.
    *
    * @generated from field: optional bool show_membership_events = 12;
@@ -184,7 +186,7 @@ export class Room extends Message<Room> {
   showMembershipEvents?: boolean;
 
   /**
-   * True when a channel requires an invitation or a manager add for access.
+   * True when a channel does not permit self-service joins.
    * This value is fixed at creation.
    *
    * @generated from field: bool private = 13;
@@ -197,6 +199,14 @@ export class Room extends Message<Room> {
    * @generated from field: chatto.api.v1.RoomFormat format = 14;
    */
   format = RoomFormat.UNSPECIFIED;
+
+  /**
+   * Eligible new human members join this channel at account creation unless
+   * it is universal. Absent on servers without default room support.
+   *
+   * @generated from field: optional bool default_room = 15;
+   */
+  defaultRoom?: boolean;
 
   constructor(data?: PartialMessage<Room>) {
     super();
@@ -220,6 +230,7 @@ export class Room extends Message<Room> {
     { no: 12, name: "show_membership_events", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 13, name: "private", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 14, name: "format", kind: "enum", T: proto3.getEnumType(RoomFormat) },
+    { no: 15, name: "default_room", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Room {
@@ -583,8 +594,8 @@ export class RoomSummary extends Message<RoomSummary> {
   kind = RoomKind.UNSPECIFIED;
 
   /**
-   * Room name. Direct-message rooms may have an empty name because clients
-   * derive their display label from participants.
+   * Conversations have no name. DMs and grouped private rooms can also have no name.
+   * Clients then derive the display label from the members.
    *
    * @generated from field: string name = 3;
    */
@@ -627,9 +638,12 @@ export class RoomSummary extends Message<RoomSummary> {
  */
 export class CreateRoomRequest extends Message<CreateRoomRequest> {
   /**
-   * Required. Visible 1–30-code-point Unicode name of the new channel room.
-   * The server trims and stores it in NFC form. Control characters and Unicode
-   * line or paragraph separators are rejected.
+   * Visible 1–30-code-point Unicode name of the new channel room. The server
+   * trims and stores it in NFC form. Control characters and Unicode line or
+   * paragraph separators are rejected. A public room requires a name, and
+   * ALREADY_EXISTS reports a public room with an equivalent name. A private
+   * room in a group can have an empty or shared name. Leave the name empty
+   * for a conversation. Clients show the names of the members instead.
    *
    * @generated from field: string name = 1;
    */
@@ -643,7 +657,8 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
   description = "";
 
   /**
-   * Required. Room group that should contain the new channel.
+   * Room group that should contain the new channel. Required for a public
+   * room. Leave it empty with `private` set to create a conversation.
    *
    * @generated from field: string group_id = 3;
    */
@@ -651,7 +666,7 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
 
   /**
    * Whether the new channel should grant effective membership to eligible
-   * server members.
+   * server members. Requires a public room and server.manage.
    *
    * @generated from field: bool universal = 4;
    */
@@ -773,7 +788,10 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
   /**
    * New visible 1–30-code-point Unicode room name, when changing it. The server
    * trims and stores it in NFC form. Control characters and Unicode line or
-   * paragraph separators are rejected.
+   * paragraph separators are rejected. An empty value removes the name of a
+   * private room in a group. Conversations cannot have a name.
+   * A public room requires a name. CreateRoomRequest.name
+   * describes the uniqueness rule.
    *
    * @generated from field: optional string name = 2;
    */
@@ -787,8 +805,8 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
   description?: string;
 
   /**
-   * New universal membership state, when changing it. Direct-message rooms
-   * cannot be universal.
+   * Only public rooms can be Universal. Turning Universal on or off also
+   * requires server.manage.
    *
    * @generated from field: optional bool universal = 4;
    */
@@ -812,11 +830,11 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
   threadingMode?: RoomThreadingMode;
 
   /**
-   * Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format.
+   * Editable fields to apply or reset: name, description, universal, slow_mode_seconds, threading_mode, thread_slow_mode_seconds, show_membership_events, format, default_room.
    * Omit to infer populated fields; * selects all editable fields. An explicit
    * empty mask is invalid. Unselected values are ignored. Selected absent values
    * reset the field to its default, subject to field validation. A wildcard
-   * preserves format when the request omits its value.
+   * preserves format and default_room when the request omits their values.
    *
    * @generated from field: google.protobuf.FieldMask update_mask = 7;
    */
@@ -831,7 +849,7 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
   threadSlowModeSeconds?: number;
 
   /**
-   * Whether clients show join/leave activity in this channel's history and live
+   * Whether clients show invitations, joins and departures in this channel's history and live
    * timeline. Requires room.manage. Selecting an absent value resets to true.
    *
    * @generated from field: optional bool show_membership_events = 9;
@@ -844,6 +862,15 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
    * @generated from field: optional chatto.api.v1.RoomFormat format = 10;
    */
   format?: RoomFormat;
+
+  /**
+   * Changes automatic membership for future accounts. Requires server.manage
+   * and room.manage. Up to 50 public channels can be default rooms.
+   * Universal membership takes precedence while enabled.
+   *
+   * @generated from field: optional bool default_room = 11;
+   */
+  defaultRoom?: boolean;
 
   constructor(data?: PartialMessage<UpdateRoomRequest>) {
     super();
@@ -863,6 +890,7 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
     { no: 8, name: "thread_slow_mode_seconds", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 9, name: "show_membership_events", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 10, name: "format", kind: "enum", T: proto3.getEnumType(RoomFormat), opt: true },
+    { no: 11, name: "default_room", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UpdateRoomRequest {
@@ -1170,13 +1198,13 @@ export class JoinRoomResponse extends Message<JoinRoomResponse> {
 }
 
 /**
- * Request to join all joinable rooms in one room group.
+ * Request to join rooms in one group through the room directory.
  *
  * @generated from message chatto.api.v1.JoinRoomGroupRequest
  */
 export class JoinRoomGroupRequest extends Message<JoinRoomGroupRequest> {
   /**
-   * Required. Room group whose rooms should be joined.
+   * Required. ID of the room group.
    *
    * @generated from field: string group_id = 1;
    */
@@ -1211,13 +1239,13 @@ export class JoinRoomGroupRequest extends Message<JoinRoomGroupRequest> {
 }
 
 /**
- * Result of joining all joinable rooms in one room group.
+ * Result of joining rooms in one group.
  *
  * @generated from message chatto.api.v1.JoinRoomGroupResponse
  */
 export class JoinRoomGroupResponse extends Message<JoinRoomGroupResponse> {
   /**
-   * Room IDs that transitioned from not joined to joined.
+   * IDs of the rooms the current user joined through this request.
    *
    * @generated from field: repeated string joined_room_ids = 1;
    */

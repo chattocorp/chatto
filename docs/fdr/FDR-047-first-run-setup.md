@@ -1,7 +1,7 @@
 # FDR-047: First-Run Setup
 
 **Status:** Active
-**Last reviewed:** 2026-11-13
+**Last reviewed:** 2026-12-22
 
 ## Summary
 
@@ -136,10 +136,10 @@ dialog and privileged mode. The installer is the person who just completed
 setup in that tab.
 
 The origin server's chat shell then shows a welcome dialog once. When it
-opens, the client activates privileged mode (Shield Mode) without the usual
+opens, the client activates privileged mode without the usual
 confirmation, because the owner has just created the server and must
-configure it. The dialog shows the Shield Mode notice after activation
-succeeds, or the shield-button guidance if activation fails. It explains
+configure it. The dialog shows the privileged mode notice after activation
+succeeds, or the padlock-button guidance if activation fails. It explains
 that owner permissions stay off during ordinary use and how to activate them
 again. Its links to General, Rooms, Registration, and Invites use the same
 entries as Settings Overview.
@@ -163,7 +163,7 @@ because it must have full server control.
 
 ### Configured owners without password login
 
-`owners.dids` grants the owner role to a matching DID from a configured AT Protocol provider. The stored issuer is the provider ID and the subject is the DID. Handles do not match. Like `owners.emails`, this policy grants roles at creation, linking, and startup; removal never revokes a role. Link grants use the durable notification-effects lane and wait for both its acknowledgement and the local RBAC projection.
+`owners.dids` grants the owner role to a matching DID from a configured AT Protocol provider. The stored issuer is the provider ID and the subject is the DID. Handles do not match. Like `owners.emails`, this policy grants roles at creation, linking, sign-in, and startup; removal never revokes a role. FDR-001, decision 5, gives the assignment and its recovery.
 
 When `auth.direct_login` is false and either owner list is non-empty, setup discovery returns false without changing durable setup state. Normal provider admission still applies, including `auto_provision` and invitation rules.
 

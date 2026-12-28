@@ -1,7 +1,7 @@
 # FDR-040: Backup and Restore
 
 **Status:** Active
-**Last reviewed:** 2026-10-26
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -19,6 +19,16 @@ separate backup policy.
 - Regeneratable caches, user presence, and S3-backed objects are not included.
 - Encryption keys are not included by default. `--include-keys` makes a backup
   self-contained for the built-in KMS.
+- `chatto keys status` reports the backend, root key protection and counts
+  by record type. `chatto keys verify` checks record formats and fails for
+  malformed, unsupported or unknown records. Both read the existing key
+  store without changing it. An empty store is valid. A missing store or
+  incomplete scan fails without partial counts. Neither command can prove
+  that all required keys exist or that a backup can be restored.
+- `chatto keys export` includes key encryption keys and legacy user keys.
+  It skips valid call keys and writes no file if no eligible keys remain.
+  An unknown or malformed record stops the export. `chatto keys import`
+  rejects call keys before it writes any records.
 - `--encrypt` protects the complete archive with an age passphrase. Automated
   commands can read the passphrase from a restricted file or from explicitly
   selected standard input. Chatto does not accept a passphrase argument.
@@ -60,6 +70,8 @@ restore procedure.
 
 **Decision:** Normal data backups exclude built-in KMS key-encryption records.
 Operators can include them explicitly and should encrypt that archive.
+Only the full backup with keys includes short-lived call keys. A separate
+key export supports recovery of durable data without retaining call secrets.
 **Why:** A data archive without the key-encryption keys cannot decrypt its own
 protected message bodies and user data. Explicit inclusion makes the security
 tradeoff visible.
@@ -90,7 +102,7 @@ product limits rather than an unbounded override.
 
 - **ADRs:** ADR-007 (per-user encryption and crypto-shredding), ADR-021 (dual
   asset storage), ADR-036 (runtime state), ADR-050 (projection snapshots),
-  [ADR-119](../adr/ADR-119-portable-history-interchange.md) (CHIEF)
+  [ADR-119](../adr/ADR-119-portable-history-interchange.md) (CHIEF), ADR-141
 - **FDRs:** FDR-008 (File Attachments & Video Processing), FDR-016 (Voice
   Calls), FDR-018 (Account Lifecycle), FDR-033 (Message Search),
   [FDR-053](FDR-053-history-import-export.md) (History Import and Export)

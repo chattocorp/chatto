@@ -6,7 +6,16 @@
   import { createInvitationCodeAPI, type InvitationCode } from '$lib/api/invitations';
   import { createUserAPI } from '@chatto/client/api/users';
   import UserIdentity from '$lib/components/users/UserIdentity.svelte';
-  import { Panel, DataTable, ConfirmDialog, FormDialog, Hint, Pill, CopyButton } from '$lib/ui';
+  import {
+    Panel,
+    DataTable,
+    DataTableDateTime,
+    ConfirmDialog,
+    FormDialog,
+    Hint,
+    Pill,
+    CopyButton
+  } from '$lib/ui';
   import { adminQueryKeys } from '$lib/query/admin';
   import { createInfiniteQuery, createMutation, queryClient } from '$lib/query/client';
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -14,12 +23,7 @@
   import { getLocale } from '$lib/i18n/runtime';
   import { Button, TextInput } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
-  import {
-    formatDate,
-    formatDateTime,
-    formatMessageTime,
-    timeFormatSettingsFor
-  } from '$lib/utils/formatTime';
+  import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
 
   const PAGE_SIZE = 20;
   const NOTE_MAX_LENGTH = 250;
@@ -137,7 +141,7 @@
 <Panel
   title={m('admin.invitations.list_title')}
   icon="iconify icon-[uil--envelope-share]"
-  noPadding
+  layout="flush"
 >
   {#snippet actions()}
     <Button size="sm" disabled={createInvitationMutation.isPending} onclick={openCreateDialog}>
@@ -146,9 +150,12 @@
     </Button>
   {/snippet}
   {#if invitationsQuery.error}
-    <div class="p-5"><Hint tone="danger">{errorMessage(invitationsQuery.error)}</Hint></div>
+    <div class="panel-section">
+      <Hint tone="danger">{errorMessage(invitationsQuery.error)}</Hint>
+    </div>
   {/if}
   <DataTable
+    label={m('admin.invitations.list_title')}
     items={invitations}
     columns={5}
     getKey={(invitation) => invitation.id}
@@ -201,13 +208,7 @@
       </td>
       <td class="px-4 py-2 text-base whitespace-nowrap">
         {#if invitation.expiresAt}
-          <time datetime={invitation.expiresAt} title={formatTimestamp(invitation.expiresAt)}>
-            <span class="block">{formatDate(invitation.expiresAt, userSettings, activeLocale)}</span
-            >
-            <span class="block text-sm text-muted"
-              >{formatMessageTime(invitation.expiresAt, userSettings, activeLocale)}</span
-            >
-          </time>
+          <DataTableDateTime value={invitation.expiresAt} settings={userSettings} />
         {:else}
           <span class="text-muted">{m('admin.invitations.never')}</span>
         {/if}
@@ -265,7 +266,7 @@
   <ConfirmDialog
     visible={canAccess(revokeTarget)}
     title={m('admin.invitations.revoke_title')}
-    actionLabel={m('admin.invitations.revoke')}
+    actionLabel={m('admin.invitations.revoke_title')}
     loading={revokeMutation.isPending}
     onconfirm={() => revokeTarget && revokeMutation.mutate(revokeTarget)}
     onclose={() => (revokeTarget = null)}

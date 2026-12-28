@@ -62,7 +62,7 @@ describe('createMemberDirectoryAPI', () => {
             avatarUrl: 'https://cdn/avatar.webp',
             presenceStatus: APIPresenceStatus.AWAY,
             customStatus: {
-              emoji: ':seedling:',
+              emojiRef: { value: { case: 'unicode', value: '🌱' } },
               text: 'Focus',
               expiresAt: Timestamp.fromDate(new Date('2026-06-01T12:00:00Z'))
             }
@@ -90,7 +90,7 @@ describe('createMemberDirectoryAPI', () => {
           timezone: null,
           presenceStatus: PresenceStatus.AWAY,
           customStatus: {
-            emoji: ':seedling:',
+            emoji: '🌱',
             text: 'Focus',
             expiresAt: '2026-06-01T12:00:00.000Z'
           },

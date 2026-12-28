@@ -4,7 +4,7 @@ import { TIMEOUTS, POLLING_INTERVALS } from './constants';
 import { createAndLoginTestUser } from './fixtures/testUser';
 import { connectPost, getRoomIdByNameViaConnect } from './fixtures/connectHelpers';
 import {
-  joinRoomFromOverview,
+  joinRoomFromDirectory,
   withBootstrapAdminRequest,
   withLoggedInServerWindow,
   withServerUser
@@ -60,17 +60,7 @@ test.describe('Real-time synchronization', () => {
       browser!,
       serverURL,
       async ({ page: page2, user: user2, chatPage: chatPage2 }) => {
-        // Join the room (via the Overview directory). Playwright leaves the
-        // cursor over the Join button after click, which keeps the row in
-        // :hover and swaps the button label to "Leave" — move the mouse
-        // away first so the visible state is the stable "Joined" pill.
-        await page2.getByRole('link', { name: 'Overview' }).click();
-        const leaveTestItem = page2.locator('li', { hasText: '# leave-test' });
-        await leaveTestItem.getByRole('button', { name: 'Join' }).click();
-        await page2.mouse.move(0, 0);
-        await expect(
-          leaveTestItem.getByRole('button', { name: /^Joined$|Joined #leave-test/i })
-        ).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
+        await joinRoomFromDirectory(page2, 'leave-test');
 
         // Navigate to the room via sidebar
         await chatPage2.enterRoom('leave-test');
@@ -115,16 +105,7 @@ test.describe('Real-time synchronization', () => {
     // After leaving, room should NOT be in the room list
     await expect(chatPage.roomList.getByText(`# ${testRoomName}`)).not.toBeVisible();
 
-    // Open room directory and join the room
-    await page.getByRole('link', { name: 'Overview' }).click();
-
-    // Click the Join button for the test room
-    const testRoomItem = page.locator('li', { hasText: `# ${testRoomName}` });
-    await testRoomItem.getByRole('button', { name: 'Join' }).click();
-    // Hover-stable: the button swaps visible text to "Leave" on hover.
-    await expect(testRoomItem.locator('button[title^="Joined "]')).toBeVisible({
-      timeout: TIMEOUTS.UI_STANDARD
-    });
+    await joinRoomFromDirectory(page, testRoomName);
 
     // The room should now appear in the room list (real-time update)
     await expect(chatPage.roomList.getByText(`# ${testRoomName}`)).toBeVisible();
@@ -202,7 +183,7 @@ test.describe('Real-time synchronization', () => {
     // User 2: Open the server and room first (so they can see messages)
     await withServerUser(browser!, serverURL, async ({ page: page2, chatPage: chatPage2 }) => {
       // Join the room via Browse Rooms, then navigate to it
-      await joinRoomFromOverview(page2, 'test-room');
+      await joinRoomFromDirectory(page2, 'test-room');
       await chatPage2.enterRoom('test-room');
       const roomPage2 = new RoomPage(page2);
       await roomPage2.openMembersPanel();
@@ -274,7 +255,7 @@ test.describe('Real-time synchronization', () => {
       });
 
       // Join the room via Browse Rooms, then navigate to it
-      await joinRoomFromOverview(page2, 'error-test');
+      await joinRoomFromDirectory(page2, 'error-test');
       await chatPage2.enterRoom('error-test');
       const roomPage2 = new RoomPage(page2);
       await roomPage2.openMembersPanel();

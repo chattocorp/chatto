@@ -65,12 +65,24 @@ export function mapOptionalUserSummary(user: APIUser | undefined): UserSummary |
   return user ? mapUserSummary(user) : null;
 }
 
-/** A user's custom status. `expiresAt` is an ISO timestamp; absent or `null` means no expiry. */
-export type CustomUserStatus = {
-  emoji: string;
+export type StatusEmoji =
+  { emoji: string; customEmojiId?: never } | { customEmojiId: string; emoji?: never };
+
+/** A user status with exactly one selection. Expiry is an optional ISO timestamp. */
+export type CustomUserStatus = StatusEmoji & {
   text: string;
   expiresAt?: string | null;
 };
+
+/** Resolve the same wire selection for account, directory and presence reads. */
+export function mapCustomStatus(status: APIUser['customStatus']): CustomUserStatus | null {
+  const choice = status?.emojiRef?.value;
+  if (!status || !choice?.case) return null;
+  const fields = { text: status.text, expiresAt: status.expiresAt?.toDate().toISOString() ?? null };
+  return choice.case === 'customEmojiId'
+    ? { ...fields, customEmojiId: choice.value }
+    : { ...fields, emoji: choice.value };
+}
 
 /** Live-presence view of one user: normalized presence plus custom status. */
 export type UserPresenceView = {
@@ -86,12 +98,6 @@ export type UserPresenceView = {
 export function mapUserPresenceView(user: APIUser | undefined): UserPresenceView {
   return {
     presenceStatus: presenceStatusOrOffline(user?.presenceStatus ?? PresenceStatus.UNSPECIFIED),
-    customStatus: user?.customStatus
-      ? {
-          emoji: user.customStatus.emoji,
-          text: user.customStatus.text,
-          expiresAt: user.customStatus.expiresAt?.toDate().toISOString() ?? null
-        }
-      : null
+    customStatus: mapCustomStatus(user?.customStatus)
   };
 }

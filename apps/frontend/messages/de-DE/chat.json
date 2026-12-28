@@ -13,8 +13,8 @@
       "confirmation": "Damit aktivierst du für 15 Minuten die zusätzlichen Berechtigungen, die dir auf diesem Server zugewiesen sind."
     },
     "notifications": {
-      "all_notifications": "Alle Benachrichtigungen",
-      "all_types": "Alle Typen",
+      "all_notifications": "Alle",
+      "all_types": "Alle",
       "filter_status": "Status",
       "filter_type": "Typ",
       "reactions": "Reaktionen",
@@ -23,7 +23,6 @@
       "next_unread_source": "Zur nächsten ungelesenen Quelle",
       "no_unread": "Keine ungelesenen Benachrichtigungen",
       "title": "Benachrichtigungen",
-      "subtitle": "Das ist neu",
       "clear_read": "Gelesene löschen",
       "empty_title": "Keine Benachrichtigungen",
       "empty_body": "Du bist auf dem neuesten Stand!",
@@ -70,26 +69,46 @@
           "description": "Beschreibung",
           "welcome_message": "Willkommensnachricht"
         }
-      }
+      },
+      "rooms_to_join": "Räume entdecken",
+      "show_all_rooms": "Alle Räume anzeigen"
     },
     "server_nav": {
-      "back_to_server": "Zurück zum Server",
-      "server_fallback": "Server",
-      "administration": "Serveradministration"
+      "back_to_server": "Zurück zum Server"
     },
     "user_menu": {
       "edit_profile": "Profil bearbeiten",
       "profile": "Benutzerprofil",
       "send_message": "Unterhaltung öffnen",
       "view_profile": "Profil anzeigen",
-      "profile_requires_direct_message": "Eine Direktnachricht ist erforderlich, um dieses Profil anzusehen.",
       "manage_bot": "Bot verwalten",
       "view_in_admin": "In der Serveradministration anzeigen",
       "copy_user_id": "Benutzer-ID kopieren"
     },
     "server_info": {
       "title": "Serverinformationen",
-      "details": "Serverdetails"
+      "details": "Serverdetails",
+      "features": "Funktionen",
+      "search_features": "Funktionen durchsuchen",
+      "client_only": "Nur im Client",
+      "maturity": "Reifegrad",
+      "all_maturities": "Alle Reifegrade",
+      "hide_client_only": "Rein clientseitige Funktionen ausblenden",
+      "since_version": "Seit Version {version}",
+      "capabilities_count": {
+        "one": "{count} Unterfunktion",
+        "other": "{count} Unterfunktionen"
+      },
+      "category": "Kategorie",
+      "all_categories": "Alle Kategorien",
+      "categories": {
+        "accounts": "Konten",
+        "administration": "Verwaltung",
+        "apps": "Apps",
+        "integrations": "Integrationen",
+        "messaging": "Nachrichten",
+        "notifications": "Benachrichtigungen"
+      }
     },
     "compatibility": {
       "older_frontend": "Deine App unterstützt nicht alle Funktionen dieses Servers",
@@ -108,6 +127,8 @@
       "upgrade": "Bitte den Serveradministrator, für volle Unterstützung auf {version} oder neuer zu aktualisieren.",
       "background_jobs_title": "Hintergrundaufträge sind nicht verfügbar",
       "background_jobs_description": "Dieser Server kann Hintergrundaufträge in den Servereinstellungen weder anzeigen noch wiederholen.",
+      "custom_status_title": "Persönlicher Status",
+      "custom_status_description": "Auf diesem Server kann die App persönliche Statusmeldungen weder anzeigen noch speichern.",
       "shield_role_selection_title": "Rollenauswahl im privilegierten Modus",
       "shield_role_selection_description": "Dieser Server aktiviert alle verfügbaren Berechtigungen gemeinsam."
     },
@@ -151,10 +172,6 @@
       "required_version_value": "{version} oder neuer",
       "check_again": "Erneut prüfen"
     },
-    "server_signed_out": {
-      "title": "Du bist von diesem Server abgemeldet",
-      "body": "Melde dich an, um auf diesem Server Nachrichten zu lesen und zu senden."
-    },
     "threads": {
       "sort_label": "Threads sortieren",
       "sort_activity": "Aktivität",
@@ -172,11 +189,8 @@
       "empty_title": "Keine gefolgten Threads",
       "empty_body": "Threads, denen du folgst, erscheinen hier. Du folgst automatisch Threads, an denen du teilnimmst.",
       "all_caught_up": "Alles erledigt",
-      "load_more": "Mehr laden",
       "no_unread": "Derzeit keine ungelesenen Threads.",
       "message_missing": "Nachricht nicht mehr verfügbar",
-      "in_room": "in",
-      "in_room_capitalized": "In",
       "load_failed": "Threads konnten nicht geladen werden",
       "notifications_count": {
         "one": "{count} Benachrichtigung",
@@ -186,9 +200,7 @@
     "profile": {
       "verified_identities": "Verifizierte Identitäten",
       "title": "Profil",
-      "fallback_title": "Profil",
       "not_found": "Benutzer nicht gefunden",
-      "bot": "Bot",
       "local_time": "{time} Ortszeit",
       "permissions": {
         "title": "Was er tun kann",
@@ -243,8 +255,8 @@
     "owner_welcome": {
       "title": "Dein Server ist bereit",
       "intro": "Du bist der Eigentümer dieses Servers. Zum Schutz deines Kontos bleiben deine Eigentümerberechtigungen im normalen Gebrauch deaktiviert.",
-      "shield_active": "Der privilegierte Modus ist für die nächsten 15 Minuten aktiv. Du kannst deinen Server jetzt einrichten. Später aktivierst du ihn wieder mit der Schild-Schaltfläche neben deinem Namen.",
-      "shield_inactive": "Aktiviere den privilegierten Modus mit der Schild-Schaltfläche neben deinem Namen, um deinen Server einzurichten. Er bleibt 15 Minuten aktiv.",
+      "shield_active": "Der privilegierte Modus ist für die nächsten 15 Minuten aktiv. Du kannst deinen Server jetzt einrichten. Später aktivierst du ihn wieder mit der Schloss-Schaltfläche neben deinem Namen.",
+      "shield_inactive": "Aktiviere den privilegierten Modus mit der Schloss-Schaltfläche neben deinem Namen, um deinen Server einzurichten. Er bleibt 15 Minuten aktiv.",
       "shield_failed": "Der privilegierte Modus konnte nicht aktiviert werden.",
       "next_steps": "Nächste Schritte",
       "continue_setup": "Einrichtung fortsetzen"

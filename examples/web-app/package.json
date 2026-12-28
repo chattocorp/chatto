@@ -1,0 +1,22 @@
+{
+  "name": "@chatto/example-web-app",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "preview": "vite preview",
+    "build": "vite build",
+    "check": "tsc --noEmit",
+    "test": "node --test config.test.ts"
+  },
+  "dependencies": {
+    "@chatto/client": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.5"
+  }
+}

@@ -6,6 +6,7 @@ beforeAll(() => loadLocaleMessages('en-GB'));
 
 import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import '../../../app.css';
 import RoleForm from './RoleForm.svelte';
 
 // Type helper - vitest-browser-svelte handles target internally but types don't reflect this
@@ -15,12 +16,11 @@ function renderRoleForm(
     displayName: string;
     description: string;
     pingable: boolean;
-    nameEditable: boolean;
     saving: boolean;
     submitLabel: string;
     savingLabel: string;
+    hint: string;
     onSubmit: () => void;
-    onCancel: () => void;
   }>
 ) {
   const defaultProps = {
@@ -28,7 +28,6 @@ function renderRoleForm(
     displayName: '',
     description: '',
     pingable: false,
-    nameEditable: true,
     saving: false,
     submitLabel: 'Save',
     savingLabel: 'Saving...',
@@ -42,15 +41,9 @@ import { q } from '$lib/test-utils';
 
 describe('RoleForm', () => {
   describe('form rendering', () => {
-    it('renders name input when nameEditable is true', async () => {
-      const { container } = renderRoleForm({ nameEditable: true });
+    it('renders name input', async () => {
+      const { container } = renderRoleForm({});
       await expect.element(q(container, '#name')).toBeInTheDocument();
-    });
-
-    it('renders name as code when nameEditable is false', async () => {
-      const { container } = renderRoleForm({ nameEditable: false, name: 'testrole' });
-      await expect.element(q(container, '#name')).not.toBeInTheDocument();
-      await expect.element(q(container, 'code')).toHaveTextContent('testrole');
     });
 
     it('renders display name input', async () => {
@@ -69,22 +62,20 @@ describe('RoleForm', () => {
     });
 
     it('renders submit button with custom label', async () => {
-      const { container } = renderRoleForm({ submitLabel: 'Create Role' });
+      const { container } = renderRoleForm({ submitLabel: 'Create role' });
       const button = q(container, 'button[type="submit"]');
-      await expect.element(button).toHaveTextContent('Create Role');
+      await expect.element(button).toHaveTextContent('Create role');
       await expect.element(button).toHaveClass('btn-action');
     });
 
-    it('renders cancel button when onCancel is provided', async () => {
-      const { container } = renderRoleForm({ onCancel: vi.fn() });
-      const cancelButton = container.querySelector('button:not([type="submit"])');
-      await expect.element(cancelButton as HTMLElement).toHaveTextContent('Cancel');
-    });
-
-    it('does not render cancel button when onCancel is not provided', async () => {
-      const { container } = renderRoleForm({});
-      const buttons = container.querySelectorAll('button');
-      expect(buttons.length).toBe(1); // Only submit button
+    it('puts the hint above the submit button at the end edge', async () => {
+      const { container, getByText } = renderRoleForm({ hint: 'Assign permissions later' });
+      const button = q(container, 'button[type="submit"]')!.getBoundingClientRect();
+      const form = q(container, 'form')!.getBoundingClientRect();
+      expect(
+        getByText('Assign permissions later').element().getBoundingClientRect().bottom
+      ).toBeLessThanOrEqual(button.top);
+      expect(button.right).toBeCloseTo(form.right, 0);
     });
   });
 

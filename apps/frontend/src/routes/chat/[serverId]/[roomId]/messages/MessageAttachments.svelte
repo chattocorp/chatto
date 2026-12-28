@@ -246,9 +246,12 @@
   }
 
   function isGalleryImageAttachment(attachment: Attachment): boolean {
+    if (!attachment.contentType.startsWith('image/')) return false;
+    const processing = attachment.videoProcessing;
+    // The browser can still display the original PNG when FFmpeg rejects its animation.
     return (
-      attachment.contentType.startsWith('image/') &&
-      !(attachment.contentType === 'image/gif' && attachment.videoProcessing)
+      !processing ||
+      (processing.status === 'FAILED' && processing.sourceAvailable && !!attachment.url)
     );
   }
 
@@ -368,10 +371,9 @@
 
   function openAttachmentModal(attachment: Attachment) {
     // Capture file identities and URLs; media state stays local to the viewer.
-    const items =
-      attachment.contentType.startsWith('image/') && !attachment.videoProcessing
-        ? attachments.filter((a) => a.contentType.startsWith('image/') && !a.videoProcessing)
-        : attachments.filter((a) => a.id === attachment.id);
+    const items = isGalleryImageAttachment(attachment)
+      ? attachments.filter(isGalleryImageAttachment)
+      : attachments.filter((a) => a.id === attachment.id);
     pushState('', {
       modal: {
         type: 'attachmentViewer',
@@ -524,8 +526,10 @@
 
   {#snippet attachmentItem(attachment: Attachment)}
     <div class="flex max-w-full min-w-0 flex-col items-start">
-      {#if attachment.videoProcessing && (attachment.contentType === 'image/gif' || attachment.contentType.startsWith('video/'))}
-        {@const autoLoop = attachment.contentType === 'image/gif'}
+      {#if isGalleryImageAttachment(attachment)}
+        {@render imageAttachmentButton(attachment, 'single')}
+      {:else if attachment.videoProcessing && (attachment.contentType.startsWith('image/') || attachment.contentType.startsWith('video/'))}
+        {@const autoLoop = attachment.contentType.startsWith('image/')}
         {@const manifest = attachment.videoProcessing}
         {@const variant = manifest.variants.reduce<(typeof manifest.variants)[number] | undefined>(
           (best, candidate) => (!best || candidate.height > best.height ? candidate : best),
@@ -576,7 +580,7 @@
               onMediaError={() =>
                 refreshAfterAssetError(
                   attachment,
-                  !autoLoop && attachment.videoProcessing?.hlsUrl ? 'hls' : 'video'
+                  (!autoLoop || !variant) && manifest.hlsUrl ? 'hls' : 'video'
                 )}
               onOpen={autoLoop ? () => openAttachmentModal(attachment) : undefined}
               actions={canDeleteAttachment || canEditAttachmentDescription
@@ -593,8 +597,6 @@
             </div>
           {/await}
         </div>
-      {:else if attachment.contentType.startsWith('image/')}
-        {@render imageAttachmentButton(attachment, 'single')}
       {:else if attachment.contentType.startsWith('video/') && attachment.url}
         <!--
           A video attachment that hasn't been projected as a processing manifest

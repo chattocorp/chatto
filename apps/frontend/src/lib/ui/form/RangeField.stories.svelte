@@ -4,7 +4,7 @@
   import RangeField from './RangeField.svelte';
 
   const { Story } = defineMeta({
-    title: 'Form/RangeField',
+    title: 'UI/Forms/RangeField',
     component: RangeField,
     tags: ['autodocs'],
     parameters: {
@@ -67,6 +67,28 @@
         />
       </div>
     </Panel>
+  </div>
+</Story>
+
+<Story name="Stacked controls" asChild>
+  <div class="flex max-w-xs flex-col gap-2">
+    <RangeField
+      id="stacked-threshold"
+      label="Minimum microphone level for voice activation"
+      icon="icon-[uil--microphone]"
+      min={-60}
+      max={0}
+      bind:value={threshold}
+      displayValue={`${threshold} dB`}
+    />
+    <RangeField
+      id="stacked-volume"
+      label="Notification volume"
+      min={0}
+      max={100}
+      bind:value={volume}
+      displayValue={`${volume}%`}
+    />
   </div>
 </Story>
 

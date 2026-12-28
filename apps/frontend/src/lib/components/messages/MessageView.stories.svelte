@@ -4,7 +4,7 @@
   import MessageView from './MessageView.svelte';
 
   const { Story } = defineMeta({
-    title: 'Components/Messages/MessageView',
+    title: 'Features/Messages/MessageView',
     component: MessageView,
     tags: ['autodocs'],
     args: {

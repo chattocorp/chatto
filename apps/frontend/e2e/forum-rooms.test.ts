@@ -286,4 +286,47 @@ test.describe('Forum rooms', () => {
     await expect(pane.getByTestId('forum-topic-title')).toHaveText(first);
     await expect(titleInput).toHaveCount(0);
   });
+
+  test('a manager creates a forum in the New room dialog', async ({ page }) => {
+    await loginAsAdminAndUsePrimaryServer(page);
+    await page.goto(routes.serverAdminRooms);
+    await page.getByRole('link', { name: 'Lobby', exact: true }).click();
+    await page.getByRole('button', { name: 'New room', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'New room' });
+    await dialog.getByLabel('Room name').fill(`forum-new-${Date.now()}`);
+    await dialog.getByRole('radio', { name: 'Forum' }).check();
+    await expect(dialog.getByText('Titled topics, each with its own replies.')).toBeVisible();
+    await screenshot(page, 'create-room-forum');
+    await dialog.getByRole('button', { name: 'Create room' }).click();
+    await page.getByRole('button', { name: 'Open room', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'New topic' }).first()).toBeVisible();
+  });
+
+  test('a change to Forum in the room settings needs a confirmation', async ({ page }) => {
+    await loginAsAdminAndUsePrimaryServer(page);
+    const roomId = await createRoom(page, `forum-convert-${Date.now()}`, 'ROOM_FORMAT_CHAT');
+    await page.goto(`${routes.serverAdminRooms}/${roomId}`);
+    const format = page.locator('#room-format');
+    const save = page.locator('form').filter({ has: format }).getByRole('button', { name: 'Save' });
+    await format.selectOption('forum');
+    await save.click();
+
+    // Cancel keeps the draft and does not change the room.
+    const dialog = page.getByRole('dialog', { name: 'Change this room to a forum?' });
+    await screenshot(page, 'convert-to-forum');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(format).toHaveValue('forum');
+    await expect(save).toBeEnabled();
+
+    await save.click();
+    await dialog.getByRole('button', { name: 'Change to forum' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(save).toBeDisabled();
+    await expect(
+      page.getByText('A forum room always uses Required threading.', { exact: false })
+    ).toBeVisible();
+    await page.reload();
+    await expect(format).toHaveValue('forum');
+  });
 });

@@ -47,6 +47,19 @@ export function deletedDirectMessageParticipant(id: string): UserAvatarUserView 
   };
 }
 
+/** Format one participant's name for a DM or a private room label. */
+export function participantName(
+  participant: DirectMessageParticipant,
+  labels: DirectMessageLabels,
+  getDisplayName: (userId: string, fallback: string) => string = (_userId, fallback) => fallback
+): string {
+  if (participant.deleted) return labels.deletedUser;
+  return formatAccountName(
+    getDisplayName(participant.id, participant.displayName || participant.login),
+    participant
+  );
+}
+
 /**
  * Builds the shared label and avatar participants for a direct message.
  *
@@ -64,16 +77,7 @@ export function buildDirectMessagePresentation<T extends DirectMessageParticipan
   return {
     label:
       others.length > 0
-        ? others
-            .map((participant) =>
-              participant.deleted
-                ? labels.deletedUser
-                : formatAccountName(
-                    getDisplayName(participant.id, participant.displayName || participant.login),
-                    participant
-                  )
-            )
-            .join(', ')
+        ? others.map((person) => participantName(person, labels, getDisplayName)).join(', ')
         : self
           ? `${formatAccountName(getDisplayName(self.id, self.displayName || self.login) || self.login, self)} (${labels.currentUser})`
           : labels.currentUser,

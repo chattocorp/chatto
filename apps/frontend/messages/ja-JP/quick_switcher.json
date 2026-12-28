@@ -16,6 +16,11 @@
       "prompt": "? の後に入力して、すべてのサーバーのメッセージを検索",
       "no_results": "メッセージが見つかりません"
     },
-    "start_dm_failed": "DM の開始に失敗しました"
+    "start_dm_failed": "DM の開始に失敗しました",
+    "show_all_in_rooms": "部屋ですべての結果を表示",
+    "show_all_in_rooms_server": "部屋ですべての結果を表示 · {server}",
+    "results_count": {
+      "other": "{count} 件の結果"
+    }
   }
 }

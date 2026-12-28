@@ -1,5 +1,6 @@
 import { listAllDirectoryRooms } from './roomPages.js';
 import { createChattoClient, type ConnectAPIConfig, minimumCursorHeaders } from './connect.js';
+import { CustomEmojiService } from '@chatto/api-types/api/v1/custom_emojis_connect';
 import { NotificationService } from '@chatto/api-types/api/v1/notifications_connect';
 import { RoomDirectoryService } from '@chatto/api-types/api/v1/room_directory_connect';
 import { ServerService } from '@chatto/api-types/api/v1/server_state_connect';
@@ -25,7 +26,14 @@ const REALTIME_RESOURCE_TIMEOUT_MS = 10_000;
 const USER_BATCH_SIZE = 100;
 
 export type RealtimeResourceFamily =
-  'server' | 'serverState' | 'viewer' | 'rooms' | 'roomGroups' | 'notifications' | 'activeCalls';
+  | 'server'
+  | 'motd'
+  | 'runtimeConfig'
+  | 'viewer'
+  | 'rooms'
+  | 'roomGroups'
+  | 'notifications'
+  | 'activeCalls';
 
 export type RealtimeResource =
   | { case: 'server'; value: ServerPublicProfile }
@@ -59,6 +67,7 @@ export class RealtimeResourceUpdate {
 
 /** Reads canonical public resources used by the retained server projection. */
 export function createRealtimeResourceAPI(config: ConnectAPIConfig) {
+  const emoji = createChattoClient(CustomEmojiService, config);
   const server = createChattoClient(ServerService, config);
   const viewer = createChattoClient(ViewerService, config);
   const users = createChattoClient(UserService, config);
@@ -82,15 +91,13 @@ export function createRealtimeResourceAPI(config: ConnectAPIConfig) {
           ? [new RealtimeResourceUpdate({ resource: { case: 'server', value: response.profile } })]
           : [];
       }
-      case 'serverState': {
-        const [motd, runtime] = await Promise.all([
-          server.getMotd({}, options(minimumCursor)),
-          server.getRuntimeConfig({}, options(minimumCursor))
-        ]);
-        return [
-          new RealtimeResourceUpdate({ resource: { case: 'motd', value: motd } }),
-          new RealtimeResourceUpdate({ resource: { case: 'runtimeConfig', value: runtime } })
-        ];
+      case 'motd': {
+        const value = await server.getMotd({}, options(minimumCursor));
+        return [new RealtimeResourceUpdate({ resource: { case: 'motd', value } })];
+      }
+      case 'runtimeConfig': {
+        const value = await server.getRuntimeConfig({}, options(minimumCursor));
+        return [new RealtimeResourceUpdate({ resource: { case: 'runtimeConfig', value } })];
       }
       case 'viewer': {
         const response = await viewer.getViewer({}, options(minimumCursor));
@@ -249,7 +256,23 @@ export function createRealtimeResourceAPI(config: ConnectAPIConfig) {
     );
   };
 
-  return { read, readUsers, readRooms, readUserDirectoryPage, readUserSyncPage, readPresences };
+  const readEmojiPage = (afterId: string, { minimumCursor, signal }: EmojiReadOptions) =>
+    emoji.listCustomEmojis({ afterId }, { ...options(minimumCursor), signal });
+  const readEmojis = (customEmojiIds: string[], { minimumCursor, signal }: EmojiReadOptions) =>
+    emoji.batchGetCustomEmojis({ customEmojiIds }, { ...options(minimumCursor), signal });
+
+  return {
+    readEmojiPage,
+    readEmojis,
+    read,
+    readUsers,
+    readRooms,
+    readUserDirectoryPage,
+    readUserSyncPage,
+    readPresences
+  };
 }
+
+type EmojiReadOptions = { minimumCursor: string; signal: AbortSignal };
 
 export type RealtimeResourceAPI = ReturnType<typeof createRealtimeResourceAPI>;

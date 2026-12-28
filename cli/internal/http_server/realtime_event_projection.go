@@ -20,6 +20,17 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		return nil
 	}
 	target := &realtimev1.RealtimeEvent{Id: source.GetId(), CreatedAt: source.GetCreatedAt()}
+	if roomID, ok := core.PendingInviteesChangedRoom(source, viewerID); ok {
+		target.Event = &realtimev1.RealtimeEvent_PendingInviteesChanged{PendingInviteesChanged: &realtimev1.PendingInviteesChangedEvent{RoomId: roomID}}
+		return target
+	}
+	// A public leave always names the departing member. Only the timeline
+	// can additionally name a conversation participant who removed them.
+	if left, ok := core.RoomDepartureOf(source); ok {
+		target.ActorId = new(left.UserID)
+		target.Event = &realtimev1.RealtimeEvent_UserLeftRoom{UserLeftRoom: &realtimev1.UserLeftRoomEvent{RoomId: left.RoomID}}
+		return target
+	}
 	if source.GetActorId() != "" {
 		target.ActorId = new(source.GetActorId())
 	}
@@ -61,7 +72,7 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		target.Event = &realtimev1.RealtimeEvent_RoomInvitationDeclined{RoomInvitationDeclined: &realtimev1.RoomInvitationDeclinedEvent{RoomId: v.GetRoomId(), InvitationId: v.GetInvitationId()}}
 	case *evtv1.Event_RoomCreated:
 		v := e.RoomCreated
-		target.Event = &realtimev1.RealtimeEvent_RoomCreated{RoomCreated: &realtimev1.RoomCreatedEvent{RoomId: v.GetRoomId(), Name: v.GetName(), Description: v.GetDescription(), Kind: connectapi.APIRoomKind(v.GetKind()), Universal: v.GetUniversal(), ThreadingMode: connectapi.APIRoomThreadingModeValue(v.GetThreadingMode()), Private: v.GetPrivate(), Format: connectapi.APIRoomFormat(v.GetFormat())}}
+		target.Event = &realtimev1.RealtimeEvent_RoomCreated{RoomCreated: &realtimev1.RoomCreatedEvent{RoomId: v.GetRoomId(), Name: v.GetName(), Description: v.GetDescription(), Kind: connectapi.APIRoomKind(v.GetKind()), Universal: v.GetUniversal(), DefaultRoom: v.GetDefaultRoom(), ThreadingMode: connectapi.APIRoomThreadingModeValue(v.GetThreadingMode()), Private: v.GetPrivate(), Format: connectapi.APIRoomFormat(v.GetFormat())}}
 	case *evtv1.Event_RoomUpdated:
 		v := e.RoomUpdated
 		target.Event = &realtimev1.RealtimeEvent_RoomUpdated{RoomUpdated: &realtimev1.RoomUpdatedEvent{RoomId: v.GetRoomId(), Name: v.GetName(), Description: v.GetDescription()}}
@@ -89,13 +100,14 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 	case *evtv1.Event_RoomFormatChanged:
 		v := e.RoomFormatChanged
 		target.Event = &realtimev1.RealtimeEvent_RoomFormatChanged{RoomFormatChanged: &realtimev1.RoomFormatChangedEvent{RoomId: v.GetRoomId(), Format: connectapi.APIRoomFormat(v.GetFormat())}}
+	case *evtv1.Event_RoomDefaultChanged:
+		v := e.RoomDefaultChanged
+		target.Event = &realtimev1.RealtimeEvent_RoomDefaultChanged{RoomDefaultChanged: &realtimev1.RoomDefaultChangedEvent{RoomId: v.GetRoomId(), DefaultRoom: v.GetDefaultRoom()}}
 	case *evtv1.Event_RoomMembershipEventsVisibilityChanged:
 		v := e.RoomMembershipEventsVisibilityChanged
 		target.Event = &realtimev1.RealtimeEvent_RoomMembershipEventsVisibilityChanged{RoomMembershipEventsVisibilityChanged: &realtimev1.RoomMembershipEventsVisibilityChangedEvent{RoomId: v.GetRoomId(), ShowMembershipEvents: v.GetShowMembershipEvents()}}
 	case *evtv1.Event_UserJoinedRoom:
 		target.Event = &realtimev1.RealtimeEvent_UserJoinedRoom{UserJoinedRoom: &realtimev1.UserJoinedRoomEvent{RoomId: e.UserJoinedRoom.GetRoomId()}}
-	case *evtv1.Event_UserLeftRoom:
-		target.Event = &realtimev1.RealtimeEvent_UserLeftRoom{UserLeftRoom: &realtimev1.UserLeftRoomEvent{RoomId: e.UserLeftRoom.GetRoomId()}}
 	case *evtv1.Event_RoomGroupCreated,
 		*evtv1.Event_RoomGroupUpdated,
 		*evtv1.Event_RoomGroupDeleted,
@@ -159,6 +171,12 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		target.Event = &realtimev1.RealtimeEvent_AssetProcessingFailed{AssetProcessingFailed: &realtimev1.AssetProcessingFailedEvent{AssetId: v.GetAssetId(), FailureCode: realtimeAssetProcessingFailureCode(v.GetFailureCode()), MessageEventId: v.GetMessageEventId()}}
 	case *evtv1.Event_AssetDeleted:
 		target.Event = &realtimev1.RealtimeEvent_AssetDeleted{AssetDeleted: &realtimev1.AssetDeletedEvent{AssetId: e.AssetDeleted.GetAssetId()}}
+	case *evtv1.Event_CustomEmojiCreated:
+		target.Event = &realtimev1.RealtimeEvent_CustomEmojiCreated{CustomEmojiCreated: &realtimev1.CustomEmojiCreatedEvent{CustomEmojiId: e.CustomEmojiCreated.GetEmojiId()}}
+	case *evtv1.Event_CustomEmojiImageReplaced:
+		target.Event = &realtimev1.RealtimeEvent_CustomEmojiImageReplaced{CustomEmojiImageReplaced: &realtimev1.CustomEmojiImageReplacedEvent{CustomEmojiId: e.CustomEmojiImageReplaced.GetEmojiId()}}
+	case *evtv1.Event_CustomEmojiDeleted:
+		target.Event = &realtimev1.RealtimeEvent_CustomEmojiDeleted{CustomEmojiDeleted: &realtimev1.CustomEmojiDeletedEvent{CustomEmojiId: e.CustomEmojiDeleted.GetEmojiId(), Name: e.CustomEmojiDeleted.GetName()}}
 	case *evtv1.Event_ServerMotdChanged:
 		target.Event = &realtimev1.RealtimeEvent_ServerMotdChanged{ServerMotdChanged: &realtimev1.ServerMotdChangedEvent{Motd: e.ServerMotdChanged.GetMotd()}}
 	case *evtv1.Event_ServerNameChanged,

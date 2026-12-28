@@ -1,29 +1,31 @@
 name: Promote Chatto stable images
 
+run-name: Promote Chatto ${{ inputs.version }} to stable
+
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Exact published Chatto version (for example 0.6.1)
-        type: string
+        description: Published final Chatto version without the v prefix (for example, 0.6.2)
         required: true
+        type: string
 
 permissions:
   contents: read
   packages: write
 
-concurrency:
-  group: chatto-stable-image-promotion
-  cancel-in-progress: false
-
 jobs:
   promote:
     if: github.repository == 'chattocorp/chatto' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: chatto-stable-image-promotion
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: main
           persist-credentials: false
 
       - name: Log in to GitHub Container Registry
@@ -33,10 +35,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Promote the selected version
+      - name: Promote the selected release
         env:
+          VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_VERSION: ${{ inputs.version }}
           PUBLISH: 'true'
-        run: bash tools/release/promote-stable-images.sh "$RELEASE_VERSION"
+        run: bash tools/release/promote-stable-images.sh "$VERSION"

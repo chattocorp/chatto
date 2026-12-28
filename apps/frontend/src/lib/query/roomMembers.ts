@@ -46,10 +46,10 @@ export function flattenRoomMembers(data: RoomMembersData | undefined): Directory
 /** Directory result with current membership for room-specific picker presentation. */
 export type RoomMemberCandidate = DirectoryMember & { alreadyMember: boolean };
 
-/** Page past excluded accounts and attach room membership before applying the result limit. */
+/** Page past excluded accounts. Only existing rooms need membership checks. */
 export async function listRoomMemberCandidates(
   api: Pick<MemberDirectoryAPI, 'listUsers' | 'batchGetRoomMembers'>,
-  roomId: string,
+  roomId: string | null,
   search: string,
   limit = ELIGIBLE_ROOM_MEMBER_LIMIT,
   signal?: AbortSignal,
@@ -68,13 +68,14 @@ export async function listRoomMemberCandidates(
     );
     for (const candidate of candidates) seenIds.add(candidate.id);
 
-    const existing = candidates.length
-      ? await api.batchGetRoomMembers(
-          roomId,
-          candidates.map((member) => member.id),
-          { signal }
-        )
-      : [];
+    const existing =
+      roomId && candidates.length
+        ? await api.batchGetRoomMembers(
+            roomId,
+            candidates.map((member) => member.id),
+            { signal }
+          )
+        : [];
     const existingIds = new Set(existing.map((member) => member.id));
     eligible.push(
       ...candidates
@@ -82,8 +83,9 @@ export async function listRoomMemberCandidates(
         .map((member) => ({ ...member, alreadyMember: existingIds.has(member.id) }))
     );
 
-    hasMore = page.hasMore && page.members.length > 0;
-    offset += page.members.length;
+    const consumed = page.consumedCount ?? page.members.length;
+    hasMore = page.hasMore && consumed > 0;
+    offset += consumed;
   }
 
   return eligible.slice(0, limit);

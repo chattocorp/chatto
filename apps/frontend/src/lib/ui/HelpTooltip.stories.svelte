@@ -13,7 +13,7 @@
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/HelpTooltip',
+    title: 'UI/Overlays/HelpTooltip',
     component: HelpTooltip,
     tags: ['autodocs'],
     parameters: {

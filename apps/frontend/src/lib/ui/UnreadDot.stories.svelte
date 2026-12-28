@@ -3,7 +3,7 @@
   import UnreadDot from './UnreadDot.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/UnreadDot',
+    title: 'UI/Status/UnreadDot',
     component: UnreadDot,
     tags: ['autodocs']
   });

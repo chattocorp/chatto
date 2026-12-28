@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"iter"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
@@ -126,6 +127,20 @@ func (m *RoomModel) room(roomID string) (*readmodel.Room, bool) {
 	return m.directory.Projection().Catalog.Get(roomID)
 }
 
+func (m *RoomModel) roomExists(roomID string) bool {
+	return m.directory.Projection().Catalog.Exists(roomID)
+}
+
+// The room catalog and group layout share the server content projector.
+func (m *RoomModel) waitForContentCurrent(ctx context.Context) error {
+	// A nested read uses the captured generation. Waiting for newer facts here
+	// would block their application behind the read barrier.
+	if active, ok := ctx.Value(serverContentViewReadContextKey{}).(serverContentViewReadContext); ok && active.view != nil && active.view.projector == m.directory.Projector() {
+		return nil
+	}
+	return m.directory.Projector().WaitForCurrent(ctx)
+}
+
 func (m *RoomModel) roomsByKind(kind evtv1.RoomKind) []*readmodel.Room {
 	return m.directory.Projection().Catalog.AllByKind(kind)
 }
@@ -142,6 +157,22 @@ func (m *RoomModel) hasExplicitRoomMembership(roomID, userID string) bool {
 	return m.directory.Projection().Membership.IsMember(roomID, userID)
 }
 
+// conversationEmptiedByLeave returns the group position to guard if this
+// leave must archive the room. The caller guards membership and archive
+// state with the room aggregate position used for the leave.
+func (m *RoomModel) conversationEmptiedByLeave(roomID, userID string) (groupSeq uint64, archive bool) {
+	if !m.directory.Projection().Membership.isSoleMember(roomID, userID) {
+		return 0, false
+	}
+	room, ok := m.room(roomID)
+	if !ok || room.GetArchived() {
+		return 0, false
+	}
+	layout := m.roomGroupMoveSnapshot(roomID, "")
+	room.GroupId = layout.SourceGroupID
+	return layout.Seq, isConversation(room)
+}
+
 func (m *RoomModel) roomHistoryCutoff(roomID, userID string) uint64 {
 	return m.directory.Projection().Membership.historyCutoff(roomID, userID)
 }
@@ -152,6 +183,10 @@ func (m *RoomModel) explicitRoomIDsForUser(userID string) []string {
 
 func (m *RoomModel) explicitRoomMemberIDs(roomID string) []string {
 	return m.directory.Projection().Membership.Members(roomID)
+}
+
+func (m *RoomModel) countExplicitRoomMembers(roomID, viewerID string, count func(iter.Seq[string]) int) (int, bool) {
+	return m.directory.Projection().Membership.countMembers(roomID, viewerID, count)
 }
 
 func (m *RoomModel) roomGroup(groupID string) (*readmodel.RoomGroup, bool) {
@@ -388,8 +423,8 @@ func (m *RoomModel) reactionsBatch(eventIDs []string) map[string][]ReactionSumma
 	return m.reactions.Projection().ReactionsBatch(eventIDs)
 }
 
-func (m *RoomModel) reactionMutationSnapshot(roomID, messageEventID, emoji, userID string) ReactionMutationSnapshot {
-	return m.reactions.Projection().ReactionMutationSnapshot(roomID, messageEventID, emoji, userID)
+func (m *RoomModel) reactionMutationSnapshot(messageEventID, emoji, userID string) ReactionMutationSnapshot {
+	return m.reactions.Projection().ReactionMutationSnapshot(messageEventID, emoji, userID)
 }
 
 func (m *RoomModel) appendDirectoryEventually(ctx context.Context, pub *evtstream.Publisher, agg evtstream.Aggregate, event *evtv1.Event) (events.StreamPosition, error) {

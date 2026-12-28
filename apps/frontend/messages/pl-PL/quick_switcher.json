@@ -16,6 +16,14 @@
       "prompt": "Wpisz tekst po ?, aby przeszukać wiadomości na wszystkich serwerach",
       "no_results": "Nie znaleziono wiadomości"
     },
-    "start_dm_failed": "Nie udało się rozpocząć czatu DM"
+    "start_dm_failed": "Nie udało się rozpocząć czatu DM",
+    "show_all_in_rooms": "Pokaż wszystkie wyniki w sekcji Pokoje",
+    "show_all_in_rooms_server": "Pokaż wszystkie wyniki w sekcji Pokoje · {server}",
+    "results_count": {
+      "one": "{count} wynik",
+      "few": "{count} wyniki",
+      "many": "{count} wyników",
+      "other": "{count} wyniku"
+    }
   }
 }

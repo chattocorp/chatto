@@ -147,7 +147,16 @@ func TestOIDCLocalhostClientCompletesCodeFlowWithoutDurableGrant(t *testing.T) {
 	if allow.Code != http.StatusSeeOther {
 		t.Fatalf("approval status/body = %d %s", allow.Code, allow.Body.String())
 	}
-	callback := request(http.MethodGet, allow.Header().Get("Location"), nil)
+	approvedCallback, _ := url.Parse(allow.Header().Get("Location"))
+	approvedID := approvedCallback.Query().Get("id")
+	if approvedID == consentID || !strings.HasPrefix(approvedID, "ar-localhost_") {
+		t.Fatal("approval did not issue a new localhost request ID")
+	}
+	early := request(http.MethodGet, "/oauth/authorize/callback?id="+url.QueryEscape(consentID), nil)
+	if strings.Contains(early.Header().Get("Location"), "code=") {
+		t.Fatal("the request ID from before approval received a code")
+	}
+	callback := request(http.MethodGet, approvedCallback.String(), nil)
 	target, err := url.Parse(callback.Header().Get("Location"))
 	if err != nil || !strings.HasPrefix(target.String(), runtimeRedirect+"?") || target.Query().Get("state") != "dev-state" || target.Query().Get("code") == "" {
 		t.Fatalf("callback status/location = %d %q", callback.Code, callback.Header().Get("Location"))

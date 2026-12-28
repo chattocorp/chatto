@@ -16,7 +16,7 @@ import (
 )
 
 // testPNGHeader returns a PNG signature and IHDR chunk for the dimensions.
-// InspectImage reads only these bytes.
+// A header is sufficient for the tests that simulate decoding.
 func testPNGHeader(width, height uint32) []byte {
 	var out bytes.Buffer
 	out.Write([]byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'})
@@ -31,25 +31,6 @@ func testPNGHeader(width, height uint32) []byte {
 	return out.Bytes()
 }
 
-func TestTransformPixelWeight(t *testing.T) {
-	tests := []struct {
-		name string
-		data []byte
-		want int64
-	}{
-		{"static image", testPNGHeader(20, 10), 200},
-		{"largest image", testPNGHeader(8000, 5000), assets.MaxDecodedImagePixels},
-		{"rejected image", []byte("not an image"), 1},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := transformPixelWeight(tt.data); got != tt.want {
-				t.Fatalf("transformPixelWeight() = %d, want %d", got, tt.want)
-			}
-		})
-	}
-}
-
 func TestImageTransformsShareConcurrentWork(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var transforms imageTransforms
@@ -57,17 +38,17 @@ func TestImageTransformsShareConcurrentWork(t *testing.T) {
 		var reads, runs atomic.Int32
 
 		const callers = 5
-		results := make(chan *transformedImage, callers)
+		results := make(chan *assets.TransformResult, callers)
 		call := func() {
-			result, err := transforms.do(t.Context(), "key",
+			result, err := transforms.do(t.Context(), "key", nil,
 				func() ([]byte, error) {
 					reads.Add(1)
 					return testPNGHeader(1, 1), nil
 				},
-				func([]byte) (*transformedImage, error) {
+				func(*assets.ImageTransform) (*assets.TransformResult, error) {
 					runs.Add(1)
 					<-release
-					return &transformedImage{Data: []byte("out"), ContentType: "image/jpeg"}, nil
+					return &assets.TransformResult{Data: []byte("out"), ContentType: "image/jpeg"}, nil
 				})
 			if err != nil {
 				result = nil
@@ -114,7 +95,7 @@ func TestImageTransformsFailures(t *testing.T) {
 				failRead := make(chan struct{})
 				firstErr := make(chan error, 1)
 				go func() {
-					_, err := transforms.do(firstCtx, "key",
+					_, err := transforms.do(firstCtx, "key", nil,
 						func() ([]byte, error) {
 							select {
 							case <-firstCtx.Done():
@@ -123,23 +104,25 @@ func TestImageTransformsFailures(t *testing.T) {
 								return nil, errors.New("broken source")
 							}
 						},
-						func([]byte) (*transformedImage, error) { panic("first request must not transform") })
+						func(*assets.ImageTransform) (*assets.TransformResult, error) {
+							panic("first request must not transform")
+						})
 					firstErr <- err
 				}()
 				synctest.Wait()
 
 				var secondReads atomic.Int32
 				secondErr := make(chan error, 1)
-				var secondResult *transformedImage
+				var secondResult *assets.TransformResult
 				go func() {
 					var err error
-					secondResult, err = transforms.do(t.Context(), "key",
+					secondResult, err = transforms.do(t.Context(), "key", nil,
 						func() ([]byte, error) {
 							secondReads.Add(1)
 							return testPNGHeader(1, 1), nil
 						},
-						func([]byte) (*transformedImage, error) {
-							return &transformedImage{Data: []byte("second")}, nil
+						func(*assets.ImageTransform) (*assets.TransformResult, error) {
+							return &assets.TransformResult{Data: []byte("second")}, nil
 						})
 					secondErr <- err
 				}()
@@ -169,6 +152,29 @@ func TestImageTransformsFailures(t *testing.T) {
 	}
 }
 
+func TestImageTransformsAPNGSkipsDecoderBudget(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var transforms imageTransforms
+		data := testAPNG(t)
+		options := &assets.TransformOptions{JPEGQuality: AttachmentDerivativeJPEGQuality, PreserveAPNG: true}
+		// Hold all decoder capacity in the first source slot.
+		result, err := transforms.do(t.Context(), "large", nil, func() ([]byte, error) { return testPNGHeader(8000, 5000), nil },
+			func(*assets.ImageTransform) (*assets.TransformResult, error) {
+				ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+				defer cancel()
+				return transforms.do(ctx, "preview", options, func() ([]byte, error) { return data, nil }, func(src *assets.ImageTransform) (*assets.TransformResult, error) {
+					return src.Transform(960, 400, assets.FitContain)
+				})
+			})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !result.Original || len(result.Data) != len(data) || &result.Data[0] != &data[0] {
+			t.Fatal("APNG preview did not reuse the original bytes")
+		}
+	})
+}
+
 func TestImageTransformsLimitDecodedPixels(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var transforms imageTransforms
@@ -178,13 +184,13 @@ func TestImageTransformsLimitDecodedPixels(t *testing.T) {
 		done := make(chan error, 2)
 		for _, key := range []string{"a", "b"} {
 			go func() {
-				_, err := transforms.do(t.Context(), key,
+				_, err := transforms.do(t.Context(), key, nil,
 					func() ([]byte, error) { return large, nil },
-					func([]byte) (*transformedImage, error) {
+					func(*assets.ImageTransform) (*assets.TransformResult, error) {
 						running.Add(1)
 						<-release
 						running.Add(-1)
-						return &transformedImage{}, nil
+						return &assets.TransformResult{}, nil
 					})
 				done <- err
 			}()
@@ -197,9 +203,9 @@ func TestImageTransformsLimitDecodedPixels(t *testing.T) {
 		// A wait for pixels ends with the context of its request.
 		waitCtx, cancel := context.WithTimeout(t.Context(), time.Second)
 		defer cancel()
-		_, err := transforms.do(waitCtx, "waiter",
+		_, err := transforms.do(waitCtx, "waiter", nil,
 			func() ([]byte, error) { return testPNGHeader(1, 1), nil },
-			func([]byte) (*transformedImage, error) { return &transformedImage{}, nil })
+			func(*assets.ImageTransform) (*assets.TransformResult, error) { return &assets.TransformResult{}, nil })
 		if !errors.Is(err, context.DeadlineExceeded) {
 			t.Fatalf("waiting transform error = %v, want context.DeadlineExceeded", err)
 		}
@@ -227,15 +233,15 @@ func TestImageTransformsBoundSourcesBeforeReading(t *testing.T) {
 		done := make(chan error, requests)
 		for i := range requests {
 			go func() {
-				_, err := transforms.do(ctx, fmt.Sprintf("source-%d", i),
+				_, err := transforms.do(ctx, fmt.Sprintf("source-%d", i), nil,
 					func() ([]byte, error) {
 						reads.Add(1)
 						return testPNGHeader(8000, 5000), nil
 					},
-					func([]byte) (*transformedImage, error) {
+					func(*assets.ImageTransform) (*assets.TransformResult, error) {
 						runs.Add(1)
 						<-release
-						return &transformedImage{}, nil
+						return &assets.TransformResult{}, nil
 					})
 				done <- err
 			}()
@@ -261,9 +267,9 @@ func TestImageTransformsBoundSourcesBeforeReading(t *testing.T) {
 		// The canceled pixel waiter released its source slot even though the
 		// running transform still holds the entire pixel budget.
 		probeErr := errors.New("probe read")
-		_, err := transforms.do(t.Context(), "probe", func() ([]byte, error) {
+		_, err := transforms.do(t.Context(), "probe", nil, func() ([]byte, error) {
 			return nil, probeErr
-		}, func([]byte) (*transformedImage, error) { panic("probe must not transform") })
+		}, func(*assets.ImageTransform) (*assets.TransformResult, error) { panic("probe must not transform") })
 		if !errors.Is(err, probeErr) {
 			t.Fatalf("probe error = %v, want released source slot", err)
 		}
@@ -281,20 +287,20 @@ func TestImageTransformsReleaseSourceSlotsOnFailure(t *testing.T) {
 				ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 				defer cancel()
 				for range maxConcurrentImageSources + 1 {
-					_, err := transforms.do(ctx, "key", func() ([]byte, error) {
+					_, err := transforms.do(ctx, "key", nil, func() ([]byte, error) {
 						if stage == "read" {
 							return nil, failure
 						}
 						return testPNGHeader(1, 1), nil
-					}, func([]byte) (*transformedImage, error) { return nil, failure })
+					}, func(*assets.ImageTransform) (*assets.TransformResult, error) { return nil, failure })
 					if !errors.Is(err, failure) {
 						t.Fatalf("operation error = %v, want %v", err, failure)
 					}
 				}
 				for range maxConcurrentImageSources + 1 {
-					_, err := transforms.do(ctx, "success", func() ([]byte, error) {
+					_, err := transforms.do(ctx, "success", nil, func() ([]byte, error) {
 						return testPNGHeader(1, 1), nil
-					}, func([]byte) (*transformedImage, error) { return &transformedImage{}, nil })
+					}, func(*assets.ImageTransform) (*assets.TransformResult, error) { return &assets.TransformResult{}, nil })
 					if err != nil {
 						t.Fatalf("transform after failures: %v", err)
 					}
@@ -312,12 +318,12 @@ func TestImageTransformsSharedFollowersDoNotHoldSourceSlots(t *testing.T) {
 		defer close(release)
 		call := func(key string) {
 			go func() {
-				_, err := transforms.do(t.Context(), key, func() ([]byte, error) {
+				_, err := transforms.do(t.Context(), key, nil, func() ([]byte, error) {
 					reads.Add(1)
 					return testPNGHeader(1, 1), nil
-				}, func([]byte) (*transformedImage, error) {
+				}, func(*assets.ImageTransform) (*assets.TransformResult, error) {
 					<-release
-					return &transformedImage{}, nil
+					return &assets.TransformResult{}, nil
 				})
 				if err != nil {
 					t.Errorf("transform %s: %v", key, err)

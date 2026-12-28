@@ -27,6 +27,37 @@ This order is a decision aid, not a ban on native elements. Specialized chat,
 media, menu, and toolbar controls often need native buttons combined with a
 semantic utility because their behavior is not a committed form action.
 
+## Styling and accessibility
+
+- Use Tailwind 4 utilities and established components; avoid one-off CSS.
+- Keep `src/app.css` scoped to Tailwind's `source('./')` detection root. Production
+  CSS must not scan frontend E2E tests, scripts, or build configuration outside
+  `src`; co-located unit tests and stories remain inside the application boundary.
+- Use Iconify's dynamic utilities, for example `icon-[uil--check]`. Keep its Tailwind
+  plugin in dynamic mode; configuring `prefixes` eagerly expands complete icon
+  collections and materially increases production-build memory.
+- Follow [Inset Frame](#inset-frame) and
+  [Preview surfaces](#preview-surfaces) for menus and media.
+  Keep the matching Storybook comparisons current.
+- Use base text for content and smaller text for metadata. Use existing
+  color tokens. Tailwind silently drops unknown utilities such as `bg-elevated`.
+  Avoid decorative edge stripes. Give controls a pointer cursor.
+- Hide decorative Iconify spans with `aria-hidden="true"`. An icon that alone
+  carries meaning needs `role="img"` and an `aria-label`; a `title` alone is not
+  an accessible name.
+- Give toggle buttons a stable accessible name and express their state with
+  `aria-pressed`, rather than switching the label between two actions.
+- Every `svelte-ignore a11y_*` comment needs a separate comment directly above
+  it that states why the element stays accessible.
+- Render loading, empty, and error states inside the panel or list area that
+  they replace, with `LoadingDots`, `EmptyState`, and `Hint`. Do not leave a
+  blank area while the first page loads. Use `LoadingFog` only for pending
+  images, video, and other media.
+- Do not use `{@html}` directly in feature components. Render trusted markdown
+  HTML through `$lib/ui/MarkdownHtml.svelte`, which is the reviewed exception.
+- Use `<SkeletonImg>` instead of `<img class="skeleton">`.
+- Use `link` for inline links, not a hand-built `text-action` treatment.
+
 ## Selectable Record Collections
 
 Selectable or directly actionable records use the same inset-box treatment as
@@ -47,7 +78,8 @@ message search results:
   Put `@container/activity` on the row; this column hides below 36rem, matching
   the notification room column. Location and time use `text-subdued`.
   Notification summaries always stay on one line and truncate when needed.
-  Notifications use `hideTimeOnNarrow` to hide the timestamp below 36rem.
+  Below 36rem, the row shows only the title. The timestamp stays available to
+  screen readers.
   The time remains available to screen readers.
   Cross-server notifications show the server logo with its name in a tooltip
   and visually hidden text, without a repeated server-name line.
@@ -91,9 +123,10 @@ Icon actions in the `actions` snippet use `CompactActionButton`, the same format
 as the three-dot button. A persistent mode toggle, such as privileged mode, uses
 `user-card-toggle` instead: a 36 px square with a large, muted icon and no fill
 at rest. Add `user-card-toggle-active` while the mode is on. It gives the toggle
-a warning-tinted raised fill and a warning icon, so the elevated mode stays
-visible at a glance. Change the icon with the state, for example from a shield
-to a shield with a check mark.
+a warning-tinted fill and a warning icon, so the elevated mode stays
+visible at a glance. Change the icon with the state, for example from a closed
+to an open padlock. `privilegedModeIcon` supplies both icons for privileged mode.
+Use shields for roles, permissions and moderation, not for this mode.
 The identity row cannot shrink below the shared control height. For the current-user card, omit
 the identity button and supply the presence button in `avatar`. Callers own
 profile menus, presence lookup, permissions, audio-level sources, and media
@@ -120,7 +153,7 @@ Below the `md` breakpoint, the drawer leaves a 3rem strip of the client visible
 at the inline end. The existing dark backdrop covers this strip; tap it to
 close the drawer. The server gutter keeps its width and the navigation pane
 fills the remaining space. Both panes inherit one animation state through `sidebar-drawer`.
-Mouse drawers use the thread overlay's 300 px slide and fade. Touch drawers
+Mouse drawers use a 300 px slide and fade. Touch drawers
 move the full frame width to follow a finger. Select a destination, use the app-header toggle, or swipe towards
 the inline start to close the drawer. Desktop sidebar sizing is unchanged.
 
@@ -129,8 +162,7 @@ route. Rows keep compact spacing for both mouse and touch input.
 Text and icon sizes do not change. Keep long
 navigation lists in a scrollable region so all rows remain reachable.
 The shared primitive uses a quiet action-coloured fill and an
-action-coloured icon. Current links and selected menu rows use flat fills,
-without gradients, bevels, or shadows. A selected pane-header icon button
+action-coloured icon. Current links and selected menu rows use flat fills. A selected pane-header icon button
 uses the same flat action fill and action-coloured icon. It marks the panel
 that the button shows. On/off settings change the icon and label; they do not
 use a fill. Apply `sidebar-item-attention`
@@ -148,46 +180,90 @@ a side stripe or cast shadow for navigation selection.
 The 48 px server frame has a corner radius 2 px larger than the 44 px logo's
 `rounded-xl` radius. This keeps the frame and artwork corners concentric.
 
+### Sortable rows
+
+Use `SortableRow` when users change the order of a list, for example the rooms
+and links of a room group or the groups of a server. Put it in
+`Panel layout="flush"`. The component renders the complete list. Do not use it for a
+list with a fixed order that only navigates. Without `move`, it shows the same
+rows without handles, for example for archived rooms.
+
+- The drag handle has its own column and is always visible. A drag starts only
+  on the handle, so a swipe elsewhere scrolls the page.
+- Each row menu has **Move up** and **Move down**. Add other commands with the
+  `commands` snippet. Rows do not move between lists by drag. Use a menu
+  command and a dialog.
+- On the handle, Space or Enter picks up the row and the up and down arrows move
+  it. Space or Enter drops the row and Escape cancels.
+- Only an explicit drop saves. For the keyboard, this is Space or Enter. Arrow
+  steps change the local order only. Escape, a pointer press during a keyboard
+  drag, the removal of the row, or the removal of the list during a drag must
+  not save.
+- Accepted drops continue to save after the list is removed, for example after
+  navigation in the same server. Supply `canSave` to check the original server
+  scope and permission before each request. When it returns `false`, for example
+  after a change to a different server, the component drops the moves that wait.
+  Bind `move` and `canSave` to the original list, not to the current route.
+- If the user can open the same list again while drops still save, supply
+  `onqueue`. It receives one promise for each queue. The promise also covers
+  drops that the user adds before the queue is empty. Keep it outside the page
+  and show `LoadingDots` in place of the reopened list until it resolves. Do not
+  block the list that started the queue.
+- `move` receives the item and the next visible row, or no row at the end. Save
+  a relative move, so rows that the viewer cannot see keep their place. Resolve
+  it after the server order is current. Reject it after a failure: the
+  component then drops the moves that wait.
+- The component announces each move and keeps focus on the moved row. Supply
+  `fallback` to focus a control outside the list when no row remains. Call
+  `focusHandle(id)` to focus a row that returns to the list, for example after
+  **Unarchive**.
+
 ## Choosing A Primitive
 
-| Need                                        | Use                                                                                    | Avoid                                                         |
-| ------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Committed text action or button-like link   | `Button` from `$lib/ui/form`                                                           | Rebuilding `btn-*` recipes in feature code                    |
-| Form field                                  | `TextInput`, `TextArea`, `Select`, `Combobox`, `Checkbox`, or `RangeField`             | Raw controls unless the interaction is genuinely specialized  |
-| Short, visible settings choice list         | `ChoiceRow` inside a `radiogroup`                                                      | Repeating indicator and selected-state markup                 |
-| Compact choice from a long or variable list | `Select`                                                                               | Expanding every device or option into a separate row          |
-| Compact one-of-many mode                    | `SegmentedControl`                                                                     | Separate buttons or independently styled chips                |
-| Sections of one resource page               | `TabNav` in the `tabs` snippet of `PaneHeader`, with one route for each section        | `SegmentedControl` or buttons that switch content in place    |
-| Selectable non-table collection             | `selectable-list` and `selectable-list-item`                                           | Feature-local hover recipes                                   |
-| Newest-first activity record                | `ActivityListRow` inside `selectable-list`                                             | Repeating row, unread, pending, and action-shell recipes      |
-| Modal form                                  | `FormDialog`                                                                           | A dialog containing an unrelated hand-rolled form footer      |
-| Confirmation                                | `ConfirmDialog`                                                                        | A custom destructive modal                                    |
-| General dialog                              | `Dialog`; `BottomSheet` for touch-specific presentation                                | Fixed-position modal shells                                   |
-| Floating menu or tooltip                    | `ContextMenu`, `HelpTooltip`, or `FloatingPopover`                                     | Hand-written fixed positioning and z-index                    |
-| Context-menu command                        | `MenuItem` inside `MenuSection`                                                        | `sidebar-item` or repeated icon and state markup              |
-| Static fact with an icon, beside commands   | `InfoRow` inside `info-row-list`                                                       | Hand-built icon rows or local spacing beside menu entries     |
-| Standard pane page                          | `PageTitle`, `PaneHeader`, `PaneContent`, and titled `Panel` sections                  | Hand-rolled page widths, scrolling, and section cards         |
-| Pane title and toolbar                      | `PaneHeader` with `HeaderIconButton` actions                                           | Textual primary actions in the pane header                    |
-| Named panel toggles in a pane header        | `pane-header-label-button`; show the label with a `pane-header` query                  | Labels that push the title out of a narrow header             |
-| Inline icon action with standard hit area   | `icon-action`                                                                          | Repeating hit-area, hover, and pressed classes                |
-| Destructive inline icon action              | `icon-action icon-action-danger`                                                       | A local `hover:text-danger`, which the shared hover overrides |
-| Icon-only committed action                  | `Button size="icon"` with `label`                                                      | `btn-*` recipes on a raw square button                        |
-| Mini icon action directly beside a value    | `mini-icon-action`                                                                     | Adding padding, a background fill, or press scaling           |
-| Icon action inside a text field             | `TextInput` `leading` or `trailing` snippet with a `field-action` button               | A borderless input inside a hand-built frame                  |
-| Global app-header icon                      | `app-header-icon`                                                                      | `icon-action` with compensating margins                       |
-| Durable content container                   | `Panel` or `panel-shell`                                                               | Ad hoc card borders, radius, and elevation                    |
-| Compact nested row                          | `surface-box`                                                                          | A panel nested inside another panel                           |
-| Grid of small item cards                    | `tile`; add `tile-interactive` when the tile opens something                           | A `Panel` for each item; ad hoc borderless cards              |
-| Name for a group of items                   | `section-label` with a text colour                                                     | Repeating `text-xs` uppercase recipes                         |
-| Status or scope label                       | `Pill`; `ToggleChip` when independently interactive                                    | One-off colored badges                                        |
-| Inline contextual notice                    | `Hint`                                                                                 | A panel used as an alert                                      |
-| Short note below a form or action           | `Hint` with `plain`                                                                    | A boxed `Hint` or hand-styled muted paragraph                 |
-| Transient feedback                          | `toast`                                                                                | Persistent inline copy that disappears automatically          |
-| Empty collection or search result           | `EmptyState`                                                                           | Bespoke centered placeholder markup                           |
-| Loading content                             | `LoadingDots` sized to the content area                                                | Rows shaped like future content; `LoadingFog` on non-media    |
-| Loading conversation timeline               | `LoadingDots` at the bottom of the timeline                                            | A fixed-height placeholder block                              |
-| Loading image                               | A stable image frame with `LoadingFog` until load, then the existing fallback on error | An image with no reserved size                                |
-| Part or its data failed to load             | `LoadRetry` in place of the part                                                       | A hand-built message and Retry button                         |
+| Need                                        | Use                                                                             | Avoid                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Committed text action or button-like link   | `Button` from `$lib/ui/form`                                                    | Rebuilding `btn-*` recipes in feature code                   |
+| Form field                                  | `TextInput`, `TextArea`, `Select`, `Combobox`, `Checkbox`, or `RangeField`      | Raw controls unless the interaction is genuinely specialized |
+| Short, visible settings choice list         | `ChoiceGroup`                                                                   | Repeating radiogroup, indicator and selected-state markup    |
+| Settings choice shown as visual samples     | `SwatchPicker`                                                                  | Repeating the radio, ring and check of a swatch              |
+| Compact choice from a long or variable list | `Select`                                                                        | Expanding every device or option into a separate row         |
+| Compact one-of-many mode                    | `SegmentedControl`                                                              | Separate buttons or independently styled chips               |
+| Sections of one resource page               | `TabNav` in the `tabs` snippet of `PaneHeader`, with one route for each section | `SegmentedControl` or buttons that switch content in place   |
+| Search and filters above a list or table    | `list-toolbar`                                                                  | A separate search panel                                      |
+| Selectable non-table collection             | `selectable-list` and `selectable-list-item`                                    | Feature-local hover recipes                                  |
+| List whose order users change               | `SortableRow`                                                                   | A second drag, keyboard or move-menu implementation          |
+| Newest-first activity record                | `ActivityListRow` inside `selectable-list`                                      | Repeating row, unread, pending, and action-shell recipes     |
+| Modal form                                  | `FormDialog`                                                                    | A dialog containing an unrelated hand-rolled form footer     |
+| Confirmation                                | `ConfirmDialog`                                                                 | A custom destructive modal                                   |
+| General dialog                              | `Dialog`; `BottomSheet` for touch-specific presentation                         | Fixed-position modal shells                                  |
+| Floating menu or tooltip                    | `ContextMenu`, `HelpTooltip`, or `FloatingPopover`                              | Hand-written fixed positioning and z-index                   |
+| Context-menu command                        | `MenuItem` inside `MenuSection`                                                 | `sidebar-item` or repeated icon and state markup             |
+| Read-only labels and values                 | `DetailList` with `DetailItem`                                                  | A hand-built `dl` grid with local gaps and text sizes        |
+| Static fact with an icon, beside commands   | `InfoRow` inside `info-row-list`                                                | Hand-built icon rows or local spacing beside menu entries    |
+| Standard pane page                          | `PageTitle`, `PaneHeader`, `PaneContent`, and titled `Panel` sections           | Hand-rolled page widths, scrolling, and section cards        |
+| Pane title and toolbar                      | `PaneHeader` with `IconButton size="header"` actions                            | Textual primary actions in the pane header                   |
+| Named panel toggles in a pane header        | `pane-header-label-button`; show the label with a `pane-header` query           | Labels that push the title out of a narrow header            |
+| Quiet icon-only action                      | `IconButton`; `tone="danger"` for a destructive action                          | A raw button with `icon-action` or local hover colours       |
+| Icon-only committed action                  | `Button size="icon"` with `label`                                               | `btn-*` recipes on a raw square button                       |
+| Mini icon action directly beside a value    | `mini-icon-action`                                                              | Adding padding, a background fill, or press scaling          |
+| Icon action inside a text field             | `TextInput` `leading` or `trailing` snippet with `IconButton size="sm"`         | A borderless input inside a hand-built frame                 |
+| Global app-header icon                      | `app-header-icon`                                                               | `IconButton` with compensating margins                       |
+| Durable content container                   | `Panel` or `panel-shell`                                                        | Ad hoc card borders, radius, and elevation                   |
+| Compact nested row                          | `surface-box`                                                                   | A panel nested inside another panel                          |
+
+| Title outside a pane header or `Panel` | `title-hero`, `title-page`, or `title-section` | Repeating text size and weight recipes |
+| Name for a group of items | `section-label` with a text colour | Repeating `text-xs` uppercase recipes |
+| Toggle a filter on a card | `FilterPill` | Wrapping a static `Pill` in a button |
+| Status or scope label | `Pill` | One-off colored badges |
+| Inline contextual notice | `Hint` | A panel used as an alert |
+| Short note below a form or action | `Hint` with `plain` | A boxed `Hint` or hand-styled muted paragraph |
+| Transient feedback | `toast` | Persistent inline copy that disappears automatically |
+| Empty collection or search result | `EmptyState` | Bespoke centered placeholder markup |
+| Text that matches a search | `search-match` through `SearchMatch` | A coloured background, bold text or a changed text colour |
+| Loading content | `LoadingDots` sized to the content area | Rows shaped like future content; `LoadingFog` on non-media |
+| Loading conversation timeline | `LoadingDots` at the bottom of the timeline | A fixed-height placeholder block |
+| Loading image | A stable image frame with `LoadingFog` until load, then the existing fallback on error | An image with no reserved size |
+| Part or its data failed to load | `LoadRetry` in place of the part | A hand-built message and Retry button |
 
 `LoadRetry` also retries without the user while the tab is visible. Set
 `autoRetry` to false when another attempt cannot repair the failure, such as
@@ -201,19 +277,18 @@ label stays available to assistive technology. `TextInput` also supports the
 `Select` uses a native control and plain-text options. The shared
 `select-control` utility styles the picker where `appearance: base-select`
 is supported. Other browsers keep their platform picker. Long menus scroll
-and long option labels wrap within the viewport. The closed control uses
-`control-raised`; the picker uses `floating-frame`. Both follow the depth
-preference. Option rows keep flat selection and hover fills. Use `bind:value` for local
+and long option labels wrap within the viewport. The closed control and
+the picker use a flat `surface` fill. Option rows keep flat selection and hover fills. Use `bind:value` for local
 form values. Use `value` with `onValueChange` when the caller must apply a
 change before it becomes the committed selection. The callback owns error
 feedback; the control blocks further changes while pending and restores the
 caller's value after completion or failure.
 
-`Checkbox` and `ChoiceRow` use the same option-row shape and selected fill.
+`Checkbox` and `ChoiceGroup` use the same option-row shape and selected fill.
+A `ChoiceGroup` is one Tab stop, and its arrow keys select an option.
 Use the square check indicator for an independent boolean setting. Use the
-circular radio indicator for one choice in a group. Rows use a faint raised
-edge. Empty indicators look inset; selected indicators use a reduced lighting
-strength with no outer shadow. Disabled controls have no raised finish. Row and indicator colour transitions
+circular radio indicator for one choice in a group. Rows have a thin
+border. Empty indicators show an outline; selected indicators have a solid fill. Row and indicator colour transitions
 use the shared `feedback-quick` utility: instant feedback in both
 directions. Sidebar links and menu rows use the same timing. Keep transition
 properties on the control; use the motion tokens below to tune feedback speed.
@@ -227,7 +302,7 @@ Quick switcher and keyboard-shortcut help share `PaletteFrame`. Below 768 px,
 `PaneHeader` back arrow. Search stays available while the results scroll.
 Use the flat `bg-background` pane surface and normal text size on narrow
 screens, with header and search dividers. Do not retain the floating menu's
-raised surround or recessed section boxes in this layout.
+frame or section boxes in this layout.
 Keep the app header visible and undimmed, including while palette search
 opens the software keyboard.
 Narrow palettes are nonmodal. A header click dismisses the palette and runs
@@ -236,18 +311,43 @@ Wider windows keep the compact floating frame. Layout changes retain the
 same input, query, and focus. `modalViewport` keeps top-layer content above
 the software keyboard; it is shared with task dialogs and bottom sheets.
 
-### Tiles And Section Labels
+Palette results that the user selects from the search field form a listbox:
 
-Use `tile` for a grid of small, similar items, such as the rooms of a room
-group on the server Overview. A tile has the panel frame's `surface` fill
-and corners, but no border, no title band, and no depth lighting. Bevels
-repeated on many small cards read as texture, so tiles stay flat at every
-depth setting. It sits directly on the `background` plane, one
-surface level up. Do not put tiles inside a `Panel`; group them under a
-`section-label` instead. Add `tile-interactive` when the whole tile opens
-something: it takes the hover fill of selectable rows. Keep actions inside a
-tile compact (`Button size="compact"`), and make a stretched link the tile's
-main target when it has one.
+- Set `listboxId` and `activeOptionId` on `PaletteSearch`. The input is then a
+  combobox and names the active option.
+- Give the results `role="listbox"` and a name. Keep the listbox in the DOM
+  while the input is mounted, also without results.
+- Let the listbox scroll, not the section around it. Set `tabindex="-1"` on
+  the listbox, so that a scrollable list is not a Tab stop.
+- Give each result `role="option"`, a stable ID, `aria-selected` and
+  `tabindex="-1"`.
+- Prevent the default action of `mousedown` on the listbox. Focus then stays in
+  the input, also after a press on a heading or between results.
+- Put the results below a `command-palette-heading` in a `role="group"` that
+  the heading names.
+- Keep the loading and empty content outside the listbox. Announce the number
+  of results or the empty text in a `role="status"` after typing stops.
+
+A palette without selectable results, such as shortcut help, does not set
+these properties.
+
+### Titles
+
+`PaneHeader` and `Panel` style their own titles. For a title in other content,
+use one of these utilities. Each sets the size, weight, colour and line wrapping:
+
+- `title-hero`: the opening title of a welcome page, such as first run, server
+  setup and the help overview.
+- `title-page`: the name of the thing that a page or panel shows, such as a
+  role, a member or a room invitation. Help articles use it for main sections.
+- `title-section`: the title of a dialog or an authentication form, or of a
+  group of cards on an overview page.
+
+Keep the heading level correct for the document structure. The utility sets only
+the appearance. Server names keep their own bold style because they are part of
+the server's identity.
+
+### Section Labels
 
 `section-label` is the small uppercase label for a group of items. The room
 groups in the sidebar and the sections of the server Overview use it, so the
@@ -270,16 +370,12 @@ camera or a screen share, a green glyph without a fill. A destructive action, su
 uses `pill-button` with a `text-danger` glyph. Unlike `SegmentedControl`, this group does not represent
 one choice. Buttons retain independent labels, disabled states, and keyboard focus.
 
-The group owns the rounded corners. Each segment uses the same `shell-lighting`
-as the composer and user card, without a second lighting layer on the group. Flat mode
-uses separators; 3D adds narrow gaps, softly rounded segment corners, and faint
-individual highlights. These changes follow the animated depth preference.
-Do not add `btn` or local bevels to its segments. The default height is
+The group owns the rounded corners. Segments are flat, with a separator
+between them. Do not add `btn` to its segments. The default height is
 48 px, aligned with the composer and user card. Use `compact` for a 28 px
 secondary row with 15 px icons and a smaller corner radius, such as the
-composer formatting bar. Use `gaps={false}` for a continuous surface with separators and square inner
-corners in every depth mode. The composer and user-card control rows use a 4 px gap above their main surface.
-The composer uses this variant for three groups: inline text styles, block
+composer formatting bar. The composer and user-card control rows use a 4 px gap above their main surface.
+The composer uses compact groups for three sets of controls: inline text styles, block
 formats, and lists with indentation. Only the groups have gaps between them. Formatting buttons use `aria-pressed` for the
 shared active fill. Keep an intrinsic-width group inside a horizontal scroller
 when the controls must stay on one row in a narrow pane.
@@ -317,6 +413,12 @@ Use the standard dialog family for focused tasks:
 - Use `FormDialog` when a dialog collects input and submits one form.
 - Use `Dialog` for information, custom content, or two or more action paths.
 
+Name the action in the title, without a question mark, such as "Delete bot".
+Use the same words on the button that commits the action. A different label is
+correct when it adds information, such as "Send anyway". Edit dialogs end with
+"Save". When the button that opens the dialog says "New", the title repeats it
+and the commit button says "Create", such as "New group" and "Create group".
+
 All three components own responsive presentation. Below 768 px, task
 dialogs become full-width bottom sheets only when a coarse pointer is available.
 Mouse windows retain centred dialogs that fit the viewport. Sheets have a drag handle, `rounded-lg` top
@@ -334,18 +436,10 @@ when a keyboard opens. Only the handle captures drag gestures. The body keeps
 native scrolling. Resizing keeps the dialog, body, and action controls mounted.
 Do not add a `Panel`, another work plane, or a footer divider inside this structure.
 
-Dialog trays and floating menu shells use `floating-frame` for a faint top
-highlight and lower shading across their padded frame. Content surfaces keep
-their solid `background` fill and use `floating-inset` for a soft inner shadow
-that makes them look recessed. Menu sections receive this shadow inside their
-shared frame, including bottom sheets. The finish adds no backdrop blur or animation and retains
-the existing outer shadow. Full-screen mobile media dialogs have no exposed
-frame and do not use this finish. Standard panels share the frame highlight
-and recessed content treatment. Panel title bands stay transparent so the
-frame gradient continues around the content without a seam. The shared
-`--frame-*` tokens reduce lower-edge shading and inset shadows in light mode;
-dark mode retains the stronger depth treatment. Form input fields
-keep their existing finish.
+Dialog trays, floating menu shells, and standard panels use a flat `surface`
+frame around solid `background` content. Panel title bands are part of this frame.
+Floating shells keep their outer shadow. Full-screen mobile media dialogs have
+no exposed frame.
 
 Declare task buttons in `Dialog` snippets: `primaryAction` for the main action,
 `secondaryActions` for alternatives, and `dismissAction` for Cancel or Close.
@@ -363,14 +457,16 @@ their intended order.
 
 Use `secondary` for Cancel, `action` for the recommended path, and a semantic
 tone such as `danger` only when the action has that meaning. Use an
-action-specific icon on the committing action. Do not add an icon to Cancel
-by default. The primary slot does not enable Enter activation: use a native
+action-specific icon on the committing action: a trash can to delete, a plus
+sign to create or add, and an archive box to archive. Do not add an icon to
+Cancel by default. The primary slot does not enable Enter activation: use a native
 submit button or `Button`'s `defaultAction` where appropriate. Reserve `footer`
 and `footerDetails` for specialized viewer controls. The prop types prevent
 combining a custom footer with semantic actions. `footerDetails` requires `footer`.
 
-Use the `sm` baseline size for short confirmations, `md` for ordinary custom
-dialogs, and `lg` for dense content such as screen selection. Footer actions
+Use the `sm` baseline size for short confirmations and for forms with a few
+plain fields. Use `md` for forms with previews, uploads or longer content and
+for ordinary custom dialogs, and `lg` for dense content such as screen selection. Footer actions
 can make each size wider on desktop. Keep the desktop viewport gutter. Do not add a
 feature-specific width to a task dialog. Use `xl` only for a media viewer or a
 browsing grid that grows with its content, such as the server directory in the
@@ -382,6 +478,8 @@ colour for its canvas and edge fades. It keeps its zoom controls outside
 the pan surface and its details panel closed until the user opens it. Media
 viewers keep their full-screen mobile presentation. Context
 menus retain input-capability selection between floating menus and sheets.
+A form in a `ContextMenu` uses `title-section` and `dialog-actions-sheet` when its
+`children` snippet receives `sheet`, so that it matches the other task sheets.
 `Dialog` and `BottomSheet` share the internal `ModalSurface` for native modal
 lifecycle, focus restoration, backdrop handling, animation, and handle gestures.
 
@@ -389,7 +487,9 @@ lifecycle, focus restoration, backdrop handling, animation, and handle gestures.
 
 Use `PaneSection` for groups within a pane, such as profile details, a room notice, or the active call row. Set `label` to show a heading that expands and collapses the section. Put the date and controls such as Edit and Dismiss in `headerActions` so they stay available when the content is collapsed. Supply a stable `persistKey` to remember the choice on this device. Omit the label for an always-expanded row and put its actions in the content.
 
-Use `items` and the `item` snippet for a list. For free-form content, pass `items={[]}` and a `content` snippet. Set `separated` for a divider above the section or `backgroundClass` for a themed background. For an example, see **Chat/Pane section** in Storybook.
+For sections without `persistKey`, set `autoExpand` to a boolean condition such as a warning. The section opens when the condition becomes true. Users can still fold it. When the condition clears, the section returns to `defaultCollapsed`.
+
+Use `items` and the `item` snippet for a list. For free-form content, pass `items={[]}` and a `content` snippet. Set `separated` for a divider above the section or `backgroundClass` for a themed background. For an example, see **UI/Layout/PaneSection** in Storybook.
 
 Set `maxHeight` to keep long content in a keyboard-focusable scroll area beneath the heading. Short content uses its natural height. The scroll area of a titled section supplies its named region. A surrounding region with the same label would announce the section twice.
 
@@ -401,7 +501,7 @@ pane, with the standard `max-w-pane` width and page padding. Its optional
 `header` snippet stays above the scroll viewport. Content taller than the
 viewport starts at the top and scrolls normally. Text alignment remains the
 caller's choice. Do not add a `pane-page` or `PaneContent` wrapper around it.
-See **UI/CenteredPage** in Storybook for introductions, forms, and tall content.
+See **UI/Layout/CenteredPage** in Storybook for introductions, forms, and tall content.
 
 Use the pane-page composition for primary application pages such as search,
 settings, and Server Admin. It gives these pages the same header, scrolling
@@ -415,11 +515,9 @@ behaviour, content width, spacing, and panel hierarchy.
 
   <PaneContent>
     <div class="flex flex-col gap-6">
-      <Panel title={formTitle}>
-        <form><!-- padded form content --></form>
-      </Panel>
+      <div class="list-toolbar"><!-- search field, filters, and actions --></div>
 
-      <Panel title={resultsTitle} noPadding>
+      <Panel title={resultsTitle} layout="flush">
         <!-- child-owned collection, table, or result state -->
       </Panel>
     </div>
@@ -429,6 +527,9 @@ behaviour, content width, spacing, and panel hierarchy.
 
 Follow these defaults:
 
+- A page that the settings navigation lists uses the message keys of its
+  navigation entry for its title and, if the text is the same, for its subtitle.
+  Do not add a second key with the same text.
 - `PageTitle` owns the browser title. `PaneHeader` owns the visible page title,
   optional subtitle, back affordance, and icon actions.
 - Keep the outer `pane-page` wrapper. This semantic utility lets the pane shrink
@@ -437,16 +538,36 @@ Follow these defaults:
   tabs and actions stay next to the content on wide screens.
 - Let `PaneContent` own scrolling, the `max-w-pane` content width, and page
   padding. Do not reproduce those constraints in each route. Set `wide` for a
-  browsing grid, such as the room directory masonry, to use `max-w-pane-wide`.
+  browsing page, such as the room directory, to use `max-w-pane-wide`.
   Set `fluid` for server-card grids that fill the available pane width.
+  Set `edgeToEdge` for a column of `PaneSection` rows that supply their own gutters.
+- Use `StatCard` for dashboard metrics. Set `compact` for dense grids with
+  long labels. On phones the value moves beside the label when space permits.
 - Stack peer sections with `flex flex-col gap-6`. Use a tighter gap only for a
   deliberately dense surface, not as a page-by-page styling choice.
+- When a list or table has a search field, put it with the filters and page
+  actions in a `list-toolbar` above the panel, not in a panel of their own. The
+  search field comes first and takes the free width. The other controls wrap
+  below it when they do not fit.
+- Keep one compact filter or action in the panel header, where it needs no row
+  of its own. The filter field of a matrix also stays there because the matrix
+  needs the height. Give that field `w-80 max-w-full`.
 - Give peer panels short, descriptive titles. A form panel names the task or
   input group; a list panel names the collection. If a panel title repeats a
   single form field's visible label, keep the field label available to
   assistive technology with the field component's `labelHidden` option.
-- Use the default padded `Panel` for forms, prose, summaries, and grouped
-  controls. Use `noPadding` when the child owns its work-plane treatment.
+- Use `layout="form"` (the default) for forms, prose, summaries, swatch
+  pickers and mixed controls. Framed forms have 20 px of padding on all
+  sides. The panel does not need to know which controls it contains.
+  Form fields and section headings use `trim-label-start` to trim the space above
+  the first line. Swatch names use `trim-label-end` to trim the space below the
+  last line. Leave 20 px between swatch rows for wrapped names and focus rings.
+  Both keep normal line spacing when the text wraps.
+- Use `layout="options"` for a `ChoiceGroup` or `Checkbox` rows alone.
+  The smaller inset aligns the indicators with the panel icon and the labels
+  with the panel title.
+- Use `layout="flush"` when the child controls its own spacing. Use
+  `panel-section` for a padded block such as a form above a table.
   `DataTable` rows are flush and use dividers. A `selectable-list` keeps its
   standard `p-1` inset and `gap-1` so separately rounded rows have clear boundaries.
 - Render loading, error, and empty states inside the panel whose content they
@@ -469,6 +590,8 @@ Follow these defaults:
   forms and document-like pages should remain content-sized.
 - Do not nest `Panel` components. Use `surface-box` for compact structure
   inside a panel, and place page-level `Hint` notices above the affected panel.
+- A boxed `Hint` shows its tone with the background, border and icon. The text
+  keeps the normal text colour. Use the `title` property for a heading.
 
 Panel titles are structural navigation, not decorative headings. Do not omit
 them merely because the page header already names the overall feature: the
@@ -478,10 +601,14 @@ whole feature, such as the notification list or My Threads, renders the list
 directly in `PaneContent` without a `Panel`. Put its controls in a toolbar
 above the list or in `PaneHeader` actions.
 
-Panel subtitles follow the title on the same line by default. They use muted
-text and align with the title's baseline. When the available width is too
-small, the subtitle wraps below the title. This depends on the panel's actual
-width, not a viewport breakpoint, and applies to both text and rich subtitles.
+Panel subtitles always go below the title, at every panel width. They use muted
+text. This keeps the headers of stacked panels consistent and applies to both
+text and rich subtitles.
+
+By default, `Panel` reserves 18rem for the title before header actions wrap.
+Use `compactActions` for a short title and small actions. The title then uses
+its natural width, and the horizontal gap narrows below 768 px. Actions wrap
+below the title when they no longer fit and stay aligned to the end edge.
 
 Use `Button size="compact"` for actions that must fit a panel's 24 px title
 line without increasing the header height. This is a header-specific size;
@@ -501,8 +628,12 @@ state ownership, not the visual treatment of their forms.
 - Let the panel span the content column. Apply `max-w-*` to the fields or form
   inside it when a shorter line length improves usability, not to the panel
   shell itself.
+- Put the submit button of a panel form at the end edge, below all fields and
+  hints that apply to it. Put the discard or cancel button before it.
 - Use `FormSection` only to subdivide a single panel whose controls submit or
   operate as one group. It is not a substitute for the page-level panel frame.
+- Give each settings page a `PaneHeader` subtitle. Use the description of its
+  Overview card, and write it without a full stop.
 - Stack independent settings panels with the standard `gap-6`, and never nest
   one `Panel` inside another.
 - Use `SettingsColumns` from `$lib/components/settings` for a page with two or
@@ -537,8 +668,10 @@ independent of the active theme.
 
 The token name describes intent, not visual intensity. Use `action` for the
 recommended path and `neutral-action` for an emphasized control that should not
-compete with it. Retired `accent` and `primary` color utilities are rejected by
-the design-system guardrail.
+compete with it. `neutral-action` is a fill: do not use it for text or icons,
+because it is too dark on dark surfaces. Use `text` or `muted` instead. The
+design-system guardrail rejects `text-neutral-action` and the retired `accent`
+and `primary` color utilities.
 
 Focused form fields use the action colour for their border without an additional
 glow. Invalid fields follow the same treatment with the error-coloured border.
@@ -559,27 +692,19 @@ Each palette supplies a deeper shade and a brighter shade. `action` uses the
 deeper shade in light mode and the brighter shade in dark mode for links,
 focus borders, selection indicators, and compact status UI. Pair these filled
 indicators with `on-action`. `button-action` uses the deeper shade in both
-themes and pairs with `on-button-action` for white labels. Keep the lighting in
-contrast checks. Warning, danger, presence, and server identity colours do not
+themes and pairs with `on-button-action` for white labels. Warning, danger, presence, and server identity colours do not
 change with the accent. Do not use the selected accent as the only way to
 communicate status.
 
-Filled buttons use the same quiet finish as the composer: a faint top highlight
-and soft rim over the semantic fill, without a cast shadow. Pressed buttons
-change fill. Ghost buttons stay flat. Disabled buttons have no lighting or raised edge.
-`ToggleChip` uses the same `btn` foundation through `toggle-chip`, including
-compact admin actions. It uses quiet `shell-lighting` without an outer shadow
-so dense action rows stay subtle. Neutral chips use `input-border` to keep
-a visible boundary on grey surfaces. Its labelled form uses the standard button radius;
-its square form uses the compact icon radius.
-Coloured fills retain a matched tonal border. Secondary buttons use a quiet
-`surface-emphasized` fill and transparent border space. Filled buttons and Select fields
-share the `control-raised` finish. Header icons stay flat. Do not add
-local gloss, blur, transparency, or extra shadows.
+Buttons are flat. The semantic fill sets the emphasis, and pressed buttons
+change fill. Ghost buttons have no fill at rest.
+Icon-only actions in table rows use `IconButton`, so dense action rows stay
+quiet. Secondary buttons use a quiet `surface-emphasized` fill and transparent
+border space. Do not add local gradients, gloss, blur, or shadows.
 
 Compact standalone composer actions and user-card and participant-card actions, except mode toggles, use
 `CompactActionButton`. Their backgrounds are transparent at rest and show
-the shared bevel on hover or keyboard focus. Disabled controls remain flat.
+a fill on hover or keyboard focus. Disabled controls show no fill.
 The button ignores caller fill classes; mark a pressed toggle with `aria-pressed`,
 which colours the icon with the action colour.
 
@@ -594,35 +719,32 @@ intersections do not become brighter from overlapping borders. Both stay
 visible when a message is hovered or highlighted without separate state classes.
 
 Prose uses these tokens by default, including outside message rows. Keep framed
-previews on the preview primitives below. See **UI/MarkdownHtml → Message
+previews on the preview primitives below. See **UI/Lists and data/MarkdownHtml → Message
 details** for normal and highlighted rows, including a narrow layout.
 
 ### Inset Frame
 
 **Inset Frame** is the canonical name in the [glossary](../../docs/GLOSSARY.md#ui).
-It is a raised rim around recessed content, shared by context menus, palettes,
+It is a filled rim around inset content, shared by context menus, palettes,
 dialog trays, and preview cards. Its two primitives in `src/styles/content.css` are the source of truth:
 
-- `inset-frame` owns the depth-aware 1px `text/10` border, 8px outer corners, `surface` fill,
-  depth-aware lighting, text color, and default 4px rim.
-- `inset-content` owns the 6px inner corners, `background` fill, and inset depth.
+- `inset-frame` owns a transparent 1px border, 8px outer corners, `surface` fill,
+  text color, and default 4px rim.
+- `inset-content` owns the 6px inner corners, and `background` fill. Its edge gains an
+  outline as the Contrast setting rises.
   It does not set padding or clip content.
 
-The rim fill stays visible at every depth. At Flat, the outer border, bevel
-lighting, inset shadows, and inline preview shadows disappear. Border space, padding,
-and corners stay the same, so a depth change does not resize content.
-Floating menus and hover cards keep their floating elevation at Flat.
+The frame is flat. Only floating menus and hover cards add an outer shadow.
 
 The primitives set no width, margin, outer shadow, positioning, or animation.
-Consumers retain native semantics and own those choices. `floating-frame` and
-`floating-inset` are lower-level lighting finishes, not alternative frame
-recipes. Panels and sheets also use these finishes but keep their own geometry.
+Consumers retain native semantics and own those choices. Panels and
+sheets use the same fills but keep their own geometry.
 
 | Consumer         | Composition                                                                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `ContextMenu`    | `menu` uses `inset-frame` with small text and a floating shadow. `MenuSection` uses `menu-section`, which adds padding to `inset-content`. |
 | Desktop palettes | `command-palette` composes `menu`; results use the same menu sections. Narrow palettes retain their full-pane layout.                      |
-| Preview cards    | `preview-frame` adds clipping and a small shadow to `inset-frame`. `preview-content` adds clipping to `inset-content`.                     |
+| Preview cards    | `preview-frame` adds clipping to `inset-frame`. `preview-content` adds clipping to `inset-content`.                                        |
 | Hover cards      | `preview-surface` adds width, type size, and floating elevation to the preview frame.                                                      |
 | Code previews    | `preview-code` composes the preview frame and scrollable preview content.                                                                  |
 | Thumbnails       | `preview-thumbnail` uses the inset content and a thin border, without an outer rim.                                                        |
@@ -637,9 +759,9 @@ keep their viewport-edge geometry.
 
 Change the primitives to change the shared treatment. Do not repeat border,
 radius, or fill recipes in consumer utilities. The design-system check enforces
-the core frame and section composition boundaries. **UI/Inset Frame** compares real menu, palette,
+the core frame and section composition boundaries. **Foundations/Inset frame** compares real menu, palette,
 and preview components and checks their computed frame styles. Check it in
-both themes and at each depth setting. **UI/Preview frames** covers media,
+both themes. **UI/Media/Preview frames** covers media,
 composer rows, code, loading states, and narrow layouts.
 
 ### Preview surfaces
@@ -655,8 +777,13 @@ or touch sheet. Composer preview requests keep their existing flow.
 ### Inline pills
 
 Use the `inline-pill` utilities for compact actions inside text, including
-entity links, message links, and timestamp buttons. Use `Pill` for status labels
-and `ToggleChip` for selection controls. Ordinary URLs remain text links.
+entity links, message links, and timestamp buttons. Use `Pill` for status
+labels. Ordinary URLs remain text links.
+
+Keep the small text in a static `Pill` at a contrast ratio of at least 4.5:1 at
+all Contrast settings. Use opaque fills so the parent surface cannot change
+the contrast. The neutral variants use the standard text contrast as their
+minimum. The tinted variants mix their text colour with the theme background.
 
 The utilities work with native links and buttons, including generated Markdown
 DOM. Keep navigation, menus, and timestamp dialogs with their existing owners.
@@ -665,7 +792,7 @@ Do not add a Svelte wrapper solely to apply these styles.
 | Utility                   | Contract                                                                                       |
 | ------------------------- | ---------------------------------------------------------------------------------------------- |
 | `inline-pill`             | Shell, baseline alignment, regular text weight, shared radius, theme fill, and hover feedback. |
-| `inline-pill-main`        | Raised label with 1px vertical padding. Required inside the shell.                             |
+| `inline-pill-main`        | Label section with 1px vertical padding. Required inside the shell.                            |
 | `inline-pill-icon`        | Muted icon beside the label, at 85% of the text size.                                          |
 | `inline-pill-meta`        | Optional secondary segment, limited to 40% of the pill width.                                  |
 | `inline-pill-icon-image`  | Image-sized icon slot. Combine with `inline-pill-icon`.                                        |
@@ -675,8 +802,8 @@ Do not add a Svelte wrapper solely to apply these styles.
 The shell uses a borderless surface.
 It uses a `surface-emphasized` fill, regular `text` foreground, and a brighter
 surface on hover. Do not add decorative borders, rings, or Inset Frame outlines.
-Keep keyboard focus visible. The lighter label has a shadow against the dark
-backing. The main section has 1px of vertical padding and uses the surrounding
+Keep keyboard focus visible. The lighter label contrasts with the darker
+backing, without a shadow. The main section has 1px of vertical padding and uses the surrounding
 text size. Icons and metadata use 85% of that size.
 
 Entity pills use `inline-pill-icon`, `inline-pill-main`, and optional
@@ -695,10 +822,10 @@ pill widgets are limited to recognised Chatto entity and message links. Other
 URLs stay directly editable as text.
 Keep timestamp labels on one line. Their owner can use `max-w-none` to preserve
 the full date and time. Other labels use `min-w-0 truncate` inside the main
-section. See **UI/Inline pills** for the shared treatment, real consumers,
+section. See **UI/Status/Inline pills** for the shared treatment, real consumers,
 metadata, images, narrow widths, and larger text. Use Storybook's theme and
 direction controls to check light, dark, LTR, and RTL variants.
-See **Messages/Entity links** and **Messages/Web links** for feature examples.
+See **Features/Messages/EntityLinkPill** and **Features/Messages/UrlLink** for feature examples.
 
 ### Preview frames
 
@@ -710,19 +837,15 @@ its interaction or content lifecycle.
 
 | Utility             | Contract                                                                                                                                   |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `preview-frame`     | Outer frame: the context-menu border (`border-text/10`), raised surface, 8px corners, 4px rim, and small shadow. No width or outer margin. |
-| `preview-content`   | Recessed content canvas with 6px corners. No padding or dimensions. Use inside a frame for media or a card body.                           |
+| `preview-frame`     | Outer frame: `surface` fill, 8px corners, and 4px rim. No width or outer margin.                                                           |
+| `preview-content`   | Inset content canvas with 6px corners. No padding or dimensions. Use inside a frame for media or a card body.                              |
 | `preview-thumbnail` | Compact media or fallback tile inside a row or gallery. Includes the shared border and inset surface. Owners set dimensions and image fit. |
 | `preview-surface`   | Hover-card layout: `preview-frame`, 288px width, small text, and floating shadow. Position and motion belong to `FloatingPopover`.         |
 
-Use a 4px rim around media and card bodies. The rim fill stays visible at
-every depth, including Flat. The outer border fades with depth and is
-transparent at Flat.
+Use a 4px rim around media and card bodies.
 Compact file and composer rows can use 8–12px padding for their controls.
 Put captions or destination rows on the
-outer frame. Do not add the old outline around a preview. Depth settings must
-control the same lighting and inset effects as context menus. Preview shadows
-also follow depth; floating-menu elevation stays independent.
+outer frame. Do not add the old outline around a preview.
 
 Preserve image aspect ratios, stable loading dimensions, overflow limits,
 keyboard focus, accessible names, and action hit areas. Image thumbnails use
@@ -738,7 +861,7 @@ social posts, YouTube and Vimeo players, message previews, animated SVG
 images, and message code blocks. It applies to viewing actions, such as Pause animation or View, and to
 management actions, such as Edit description, Delete, and Remove preview.
 `PreviewToolbar` renders the pill. Storybook shows every preview type in
-**UI/PreviewToolbar → Preview family**.
+**UI/Media/PreviewToolbar → Preview family**.
 
 - The pill floats over the content and reserves no space. There is no footer
   or action row below a preview.
@@ -807,8 +930,8 @@ Full-size attachment viewers, live call tiles, avatars, and server icons keep
 their dedicated primitives. Plain Markdown images use the preview frame through
 `src/styles/prose.css`; images already inside preview frames are excluded from that rule.
 
-Use **UI/Preview frames** in Storybook to check the family, aspect ratios,
-composer rows, loading/failure states, depth settings, and narrow RTL layouts.
+Use **UI/Media/Preview frames** in Storybook to check the family, aspect ratios,
+composer rows, loading/failure states, and narrow RTL layouts.
 Use the Storybook theme control to check light and dark themes. The existing
 attachment-action and link-hover stories cover controls and floating behavior.
 `embed-frame` is retired and rejected by the design-system check.
@@ -826,9 +949,8 @@ changing the image dimensions.
 `attachment-media-frame` puts vertical spacing on the outer wrapper, so child
 frame margins do not change the action insets. Video frames use it too.
 Image and video action groups appear on desktop hover or keyboard focus. The standard button
-tone supplies the fill, border, focus, pressed state, and shared depth finish.
-These controls follow the Flat, Kinda 3D, and Very 3D preference.
-See `UI/Attachment actions` in Storybook.
+tone supplies the fill, border, focus, and pressed state.
+See `UI/Media/AttachmentActions` in Storybook.
 GIF loops use their source proportions and `attachment-media-frame`, with a
 24 px minimum on each dimension so the inset stays visible inside the rim.
 They do not reserve space for playback controls. Inline videos fit within 480 × 320 px,
@@ -839,71 +961,33 @@ Use `preview-media-frame` with `preview-frame` for these players and their
 loading placeholders. It applies `--preview-media-ratio` to the inset canvas,
 so the rim does not change the media proportions.
 
-### Shared Depth Utilities
+### Flat Surfaces
 
-`surface-raised` owns the gradient and lit-edge recipe. `surface-lowered` owns
-inset shadows. Both live in `src/styles/controls.css` and set depth only: they do not set
-colour, radius, layout, outer elevation, or interaction states. Use one depth
-primitive per surface. Semantic utilities set the strength and add the rest of
-the component treatment. Feature components should use those semantic utilities
-instead of adding local gradients or arbitrary inset shadows.
+Chatto uses a flat look. Fills and borders separate surfaces. Do not add
+decorative gradients, bevels, inset shadows, or glossy highlights. Do not blur
+the content behind preview actions; use a solid fill. Reserve outer
+shadows for surfaces that float above other content, such as menus, hover cards,
+and dialogs. Gradients that carry a function
+stay: scroll fades, loading states, generated server artwork,
+and the hover shimmer on server and accent artwork.
 
-| Utility               | Use                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `surface-raised`      | Base raised finish. Semantic utilities set `--lighting-*` strength.                                                                                                                                                                                                                                                                                                                                                                                            |
-| `surface-lowered`     | Base recessed finish. Semantic utilities set `--lowered-shadow` and `--lowered-edge`.                                                                                                                                                                                                                                                                                                                                                                          |
-| `control-raised`      | Buttons and Select fields; shared shell lighting with disabled-state handling and no cast shadow. Semantic utilities supply fill changes for press feedback.                                                                                                                                                                                                                                                                                                   |
-| `option-depth`        | Quiet checkbox and radio rows; removes depth when disabled. Empty indicators in these rows use `surface-lowered`.                                                                                                                                                                                                                                                                                                                                              |
-| `selection-indicator` | Soft lighting on selected checkbox and radio indicators, without a drop shadow.                                                                                                                                                                                                                                                                                                                                                                                |
-| `shell-surface`       | User card and call participant cards; soft rim with no button elevation or pressed finish.                                                                                                                                                                                                                                                                                                                                                                     |
-| `shell-action`        | Standalone native buttons in the bottom row, such as Start call. Uses the same surface and 48 px minimum height as the composer and user card, with hover, focus, pressed, and disabled states.                                                                                                                                                                                                                                                                |
-| `chat-input-surface`  | Composer and sidebar search fields; the same quiet raised `shell-surface` finish as the user card.                                                                                                                                                                                                                                                                                                                                                             |
-| `shell-lighting`      | Shared quiet finish for shell surfaces and raised controls. Also lights server gutter artwork without changing the image or intercepting clicks.                                                                                                                                                                                                                                                                                                               |
-| `floating-frame`      | Lit panel, dialog, and menu frames.                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `floating-inset`      | Recessed content inside those frames.                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `sheet-frame`         | Touch dialog and menu frames; uses shared depth, shell radius, and safe-area spacing.                                                                                                                                                                                                                                                                                                                                                                          |
-| `app-frame-inset`     | Desktop app frame. The outer frame uses a flat `bg-surface` fill with no depth highlight on its edge. Light mode raises the content area with a light upper/left edge, dark lower/right edge, and soft outer shadow. Dark mode keeps the recessed content edge and inset shadow. Higher contrast settings strengthen the edge in both themes. No full-window gradient. The inset overlay passes pointer input through to the panes. Mobile stays edge-to-edge. |
-| `accent-swatch`       | Palette samples with their own colour gradient and shared lit edges.                                                                                                                                                                                                                                                                                                                                                                                           |
-
-The shared `--shell-*` theme tokens soften shell bevels in light mode with a
-cleaner top highlight, less lower shading, and a small edge blur. Dark mode
-keeps its sharper, low-light finish. Composer, user card, pill segments, buttons,
-and Select fields all use the same recipe. Buttons
-have no cast shadow or inset pressed effect. Secondary buttons keep transparent
-border space; Select fields retain their field boundary. Ghost buttons stay flat.
-Disabled and loading controls, including button-like links, have no decorative
-lighting. See `Form/Button` → `Shared quiet depth` for a comparison in all three
-depth modes.
-
-Keep the `--lighting-*` and `--lowered-*` parameters inside semantic utilities.
-Each depth primitive resets its parameters so a nested control does not inherit the
-surrounding frame's strength. Colour, radius, and outer elevation remain the
-responsibility of the semantic utility. Existing components apply their own
-finish; callers must not stack a second finish on them.
-
-Appearance sets `--depth-level` from 0 to 100 on the document root. CSS
-derives the registered `--depth-strength` and `--depth-width` numbers from it;
-they scale decorative lighting, inset shadows, and bevel width. Level 0 (Flat)
-uses zero strength, level 50 (Kinda 3D) uses 0.75 strength and 1 width, and
-level 100 (Very 3D) uses 1.75 strength and 1.5 width. Steps between these
-interpolate. Changes interpolate over
-220 ms, with no transition under reduced motion. The preference is restored
-before the first paint. Keep functional boundaries, focus rings, status colours, and
-floating-menu elevation independent of this setting.
-Decorative preview borders and rim fills follow depth. Compute frame lighting
-from the local depth strength and unscaled theme parameters, so local depth
-comparisons do not inherit shading from a different depth level.
-
-Accent swatches become solid in Flat, retain their gradient in 3D, and add sheen
-in Very 3D. New depth recipes must use these shared parameters instead of fixed
-decorative shadow opacity.
+| Utility              | Use                                                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `control-frame`      | Border and corners of inputs, option rows, segmented tracks and progress rails.                                                                                |
+| `field-frame`        | Shared frame, minimum height and default padding for inputs, selects and option rows.                                                                          |
+| `option-row`         | Checkbox and radio rows. `option-indicator` supplies the box or circle. `option-description` supplies the help or error text below the label.                  |
+| `shell-surface`      | User card and call participant cards.                                                                                                                          |
+| `shell-action`       | Standalone native buttons in the bottom row, such as Start call. Uses the shell surface and the 48 px minimum height of the composer and user card.            |
+| `chat-input-surface` | Composer and sidebar search fields; the same `shell-surface` as the user card.                                                                                 |
+| `sheet-frame`        | Touch dialog and menu frames, with shell radius and safe-area spacing.                                                                                         |
+| `app-frame-inset`    | Desktop app frame. The content area has a boundary only at higher contrast settings. The overlay passes pointer input to the panes. Mobile stays edge-to-edge. |
 
 ### Hover Lift
 
 **Hover Lift** is the shared motion cue for an interactive card or visual choice.
 The `hover-lift` utility moves the surface up 2 px over 150 ms on pointer hover
 and returns it when the pointer leaves. Server cards, Appearance swatches, and
-Settings Overview cards use the same utility. See **Foundations / Hover Lift**
+Settings Overview cards use the same utility. See **Foundations/Hover Lift**
 in Storybook and [the glossary](../../docs/GLOSSARY.md#ui).
 
 Apply `hover-lift` to the surface that moves. For a labelled choice, put
@@ -928,7 +1012,7 @@ animations inside a card remain separate from the movement of the card itself.
 logos defer to the outer shimmer so the effect does not stack.
 
 Global header controls use `app-header-icon`. Hover highlights only the icon
-or text, with no background, border, or lighting effect. Keep the 44 px hit
+or text, with no background or border. Keep the 44 px hit
 area and the visible keyboard focus outline. The colour changes with
 `feedback-quick`. Text actions such as the version number use
 `app-header-text-action` for the same treatment at content width.
@@ -936,19 +1020,38 @@ area and the visible keyboard focus outline. The colour changes with
 For adjacent filter controls, put `SegmentedControl` components directly inside
 `segmented-control-group`. The group stays content-sized while the controls fit
 on one line. When they wrap, each control fills its line and its option pills
-expand with it. Wrapping follows the labels' actual widths, including translated
+expand with it. Each pill is as wide as its label and gets an equal share of the
+free space. Wrapping follows the labels' actual widths, including translated
 labels. Do not add wrappers between the group and its controls.
 
-Form inputs and `SegmentedControl` share the `control-frame` utility. It owns
-their rounded corners, one-pixel border, and subtle inset shadow. Inputs and
-segmented tracks read as recessed surfaces. `segmented-track` softens the track
-fill and border, with space around every option. `segmented-selection` uses quiet
-shared shell lighting to lift the selected pill above its track. Buttons do
+`SegmentedControl` does not truncate labels. When the options do not fit, the
+track scrolls sideways and keeps the selected option in view. Use short labels,
+so that people rarely need to scroll. The accessible name of the group gives the
+context, for example "All" in the notification type filter.
+
+Form inputs, option rows and `SegmentedControl` share the rounded corners and
+one-pixel border of `control-frame`. Inputs, selects, checkboxes and radio rows
+use `field-frame` for a 40 px minimum height. Unselected option rows use a
+quieter border. Rows with help or error text have 12 px of vertical padding
+on each side. The indicator stays beside the first line when text wraps.
+
+`segmented-track` softens the track
+fill and border, with space around every option. `segmented-selection` gives
+the selected pill a fill that contrasts with its track. Buttons do
 not use `control-frame`.
 
 Page searches use the standard bordered input treatment. Use `TextInput` or
 the `bordered` appearance of `ChatSearchInput` when a clear action is needed.
 The composer surface remains specific to chat rails.
+
+Use `SearchMatch` to mark the matching text in the rows of a list that the user
+filters with text. It wraps each match in a `mark` with the `search-match`
+utility: an accent underline without a background. The underline works in both
+themes, does not depend on colour alone and does not change the text width. Mark
+complete characters of the original text, and give a link that contains marks
+an `aria-label` with the plain name. The quick switcher marks matches only in
+rooms to join, because a fuzzy match has no clear range. Do not use `search-match` for selection,
+links or status.
 
 Surfaces form a small semantic ladder:
 
@@ -974,6 +1077,9 @@ Surfaces form a small semantic ladder:
 - `surface-emphasized` separates hover states and nested rows from their
   surrounding surface.
 - `surface-strong` provides firmer contrast for compact framed UI.
+- `surface-hover` fills hovered, focused and keyboard-selected rows. It is equal
+  to `surface` up to 50% contrast and becomes firmer above. Do not use `surface`
+  for these states, because it is equal to `background` at 100%.
 - `surface-selected` is reserved for persistent selection. Pair it with an
   action-colored indicator when selection must be obvious at a glance.
 - In light mode, reserve white for form fields or an explicitly reviewed
@@ -990,10 +1096,10 @@ level.
 clipped `panel-inset` work plane with `px-1 pb-1`; omitting top padding prevents
 the frame gap from visually adding to the title band's bottom padding. Untitled
 edge-to-edge panels use the same rule so the gap does not add to a table header's
-top padding. Untitled padded panels retain `p-1`. Custom shells such as draggable
-room groups must compose the same structure instead of approximating it.
+top padding. Untitled padded panels retain `p-1`. Custom shells
+must compose the same structure instead of approximating it.
 `DataTable` owns only its scrollable table viewport and keeps a radius when used
-standalone or inside padded content. Inside `Panel noPadding`, the panel owns the
+standalone or inside padded content. Inside `Panel layout="flush"`, the panel owns the
 single outer radius and clipping boundary: the table viewport becomes square so
 preceding controls or notices meet its header without an inset corner. Do not
 add feature-local radius overrides for this composition. Dense matrices may keep
@@ -1009,6 +1115,14 @@ table rows or cells, and do not use an overlay pseudo-element: Safari does not
 position it within a table row.
 Standard record-table headings use `table-header-cell`; matrix headings remain
 bespoke because their vertical labels have different spatial needs.
+Use `DataTableDateTime` for a date with a time in a cell. It keeps each on its
+own line, so a narrow table does not break them.
+
+`MatrixTable` uses `columnHeaderHeight` for the height of the vertical headings
+and the start of the scroll fade. The default is 12rem, including padding.
+Supply each heading as one element with `dir="auto"`, the full label and a
+`title`. Long labels end in an ellipsis. Keep the full text in the accessible
+name.
 
 When a matrix container is narrower than 640px, each row label occupies a
 separate line above its cells. Labels wrap and stay visible during horizontal
@@ -1017,7 +1131,7 @@ scroll container so columns stay aligned. Wider matrices keep the sticky label
 column. Cells retain explicit associations with their row and column headings
 in both layouts.
 
-`noPadding` does not require every child to be flush. `DataTable` uses a
+`layout="flush"` does not require every child to be flush. `DataTable` uses a
 continuous grid, so its header and rows meet the work-plane edge. A
 `selectable-list` uses independent rounded rows, so it keeps the shared `p-1`
 inset and `gap-1` inside that same work plane. Do not add local padding utilities to
@@ -1025,7 +1139,8 @@ either primitive to make it resemble the other.
 
 Panel title bands use `px-6 py-3`. The horizontal inset aligns titles with
 `p-5` panel content after accounting for the frame, while keeping the band
-compact. Panels in scrolling flex columns must not shrink below their content.
+compact. Below 768px, `PaneContent` reduces the top padding of titled panel
+content to 4 px, because the flat title band already gives the space. Panels in scrolling flex columns must not shrink below their content.
 Room-directory group cards use `Panel` as well; reusable product surfaces must
 not assemble `panel-shell` directly when the shared component can express them.
 Hoverable rows inside panel insets use the quiet `surface/70` treatment and a
@@ -1053,35 +1168,37 @@ It affects text color rather than the whole element's opacity. Do not nest
 the utility, because each level reduces the inherited color again. Reserve
 it for supporting metadata, not primary content, actions, or disabled states.
 
-The **Contrast** slider in the UI Style section of Appearance's Theme
-customisation panel runs from 0% to 100%.
+The **Contrast** slider in Appearance's Theme customisation panel runs from 0% to 100%.
 At 50%, the semantic palette keeps its original colours. Lower values soften
 text and surface separation; higher values strengthen them. Keep text,
 backgrounds, surfaces, and borders on semantic tokens so they respond together.
-Accent, status, focus, and depth treatments stay independent of this control.
+Accent, status, and focus treatments stay independent of this control.
 At 0%, headings, body text, and muted text become deliberately softer in both
 themes. Action colours keep their separate contrast.
 At 100%, light uses black text on a white background with dark boundaries.
 Dark uses white text on a black background with light boundaries. The app frame
-and recessed panel edges use the same clear boundary. Range rails use the
-shared input boundary.
-The Depth and Contrast controls sit side by side in the UI Style section when
-it is wide enough and stack when it is narrow.
+and inset panel edges use the same clear boundary. Range rails use the
+shared input boundary. Fills are then almost equal, so a control must not
+depend on its fill alone. Secondary buttons, the selected segment, and
+`shell-surface` gain an edge from `--color-contrast-border`, which is
+transparent up to 50%.
 
 `RangeField` draws its slider from control primitives instead of native
-browser chrome: a slim recessed rail, a lit fill in the primary action colour,
-a round raised grip, and optional stop marks from `ticks`. The label and value
+browser chrome: a slim rail, a fill in the primary action colour,
+a round grip, and optional stop marks from `ticks`. The label and value
 sit above the rail, with no field background or padding. The parent owns the
-surrounding spacing. The rail sits inside a 44px-high pointer target. Pointer
+surrounding spacing. The 44 px pointer target stays inside the field.
+The rail leaves 8 px below the grip for its focus ring and separation from the
+next label. Keep at least 8 px between stacked fields. Pointer
 hover and dragging darken the fill and give the grip an accent halo. A
 transparent native range input covers the travel and keeps keyboard, pointer,
 and assistive-technology behaviour native. Keyboard focus outlines the grip. Do not restyle a raw
 `input[type=range]`; use `RangeField`, and extend it when a variant is missing.
 
-`ProgressBar` shows read-only completion with a recessed control frame, a
-continuous lit fill, and a percentage readout. It shares the range control's
-fill colour and lighting, without a draggable grip. Values are clamped to
-0–100. Reduced motion disables fill transitions. Preview it in **UI/Progress bar**.
+`ProgressBar` shows read-only completion with a control frame, a
+continuous fill, and a percentage readout. It shares the range control's
+fill colour, without a draggable grip. Values are clamped to
+0–100. Reduced motion disables fill transitions. Preview it in **UI/Status/ProgressBar**.
 
 ## Components, Utilities, And Tailwind
 
@@ -1109,7 +1226,7 @@ override an earlier one, so do not change the order.
 | `themes.css`           | Light and dark themes, accent colours, surface tones                    |
 | `tokens.css`           | Tailwind `@theme` tokens                                                |
 | `layout.css`           | Pane pages, panels, data tables, selectable lists                       |
-| `controls.css`         | Surface depth, buttons, pill buttons, sliders, inputs, choices          |
+| `controls.css`         | Buttons, pill buttons, sliders, inputs, choices                         |
 | `content.css`          | Links, inline pills, Inset Frame, previews, attachments, code frames    |
 | `actions.css`          | Message rows, icon actions, sidebar items, feedback, loading indicators |
 | `shell.css`            | App shell, composer surface, server gutter, floating frames, menus      |
@@ -1142,11 +1259,23 @@ in the component explaining why Tailwind or a semantic utility is insufficient.
   actions. Disable Save until the form has valid changes; disable Discard when
   it has no edits. Disable that form during a save, keep drafts after a failed
   save, and warn before leaving with unsaved changes.
-- Room General settings use this pattern. Migrate other administrative settings
-  as separate changes; existing immediate-save forms are not the target pattern.
+- Exception: list order and structure save immediately. This includes the order,
+  moves, creation, archiving and deletion of items in a list, such as the rooms
+  and links of a room group. Say on the page that changes save immediately.
+  Show the new order at once, and restore the server's order after a failure.
+  Do not put these actions in one panel with unsaved form fields.
+- Room, room-group, role, server profile, account creation, blocked-username,
+  member identity, bot profile, own profile and time settings use this pattern
+  through `SettingsForm`. Use `DraftField` for a single value. Put Save and
+  Discard below all controls that they apply to. Migrate other settings as
+  separate changes;
+  existing immediate-save forms are not the target pattern.
 - Treat each settings panel as one action scope. Its recommended committing
   action uses `action`, whether it submits a form or starts an immediate upload.
   A page can contain one recommended action in each independent panel.
+- Use `ImageUpload` for the upload and removal of an image, such as an avatar,
+  logo or banner. It checks the file and shows the actions. The owner renders the
+  preview and sends the requests.
 - Use `danger-secondary` for a quiet destructive action beside a recommended
   action. Do not apply a local danger text colour to `secondary` or `ghost`.
 
@@ -1157,14 +1286,92 @@ context-specific primitive.
 Context-menu commands use `MenuItem` inside sibling `MenuSection` components.
 `ContextMenu` supplies the compact or touch-safe density. `MenuItem` supplies
 button and link semantics, optional leading and trailing content, disabled and
-selected states, and danger tone. It also aligns an icon with the first line of
-a wrapped label. Leading icons are muted, so the label carries the emphasis; a
+selected states, and danger tone. Use `ariaDisabled` for a command that can
+become unavailable while the menu is open (focus stays on it) and `disabled`
+otherwise.
+`MenuItem` also aligns an icon with the first line of a wrapped label.
+Leading icons are muted, so the label carries the emphasis; a
 danger command keeps its icon in the danger colour. Use `sidebar-item` only for
 sidebar navigation.
 
 Let the `ContextMenu` gap separate sibling sections. Do not draw a hairline
 divider inside a section because it conflicts with the standard surface-gap
 separator.
+
+### Floating placement and dismissal
+
+A timeline can scroll without user input, for example when a message arrives or
+an image loads. This movement must not close a menu that the user is using.
+Select the placement of a floating surface first. The placement decides the
+`scrollDismissal` mode:
+
+| Placement                         | Use                                                                       | Mode     |
+| --------------------------------- | ------------------------------------------------------------------------- | -------- |
+| `anchor` with the trigger element | Default for a surface that a button or other visible element opens.       | `"user"` |
+| `position` with a point           | Right-click. The surface stays at that point when the content moves.      | `"user"` |
+| `anchor` with a saved rectangle   | Static layouts and hover surfaces. The surface cannot follow its trigger. | `"all"`  |
+
+`ContextMenu` uses `"user"` by default. Set `"all"` when you pass a saved
+rectangle. `FloatingPopover` uses `"all"` by default, for hover surfaces and
+other temporary hints. Set `"user"` when the user opens the surface by click or
+types in its trigger, as `Combobox` and a pinned `HelpTooltip` do.
+
+The input selects the placement when one element opens the same menu in more than
+one way. User menus follow this rule, also while the menu loads or shows an
+error:
+
+- A click, the context-menu key and Shift+F10 use the trigger element.
+- A right-click uses the pointer position.
+
+`userMenuTrigger` handles the menu keys and the native `contextmenu` event. Handle
+the click on the element. By default, it has no long-press timer, so on touch it
+opens a menu only when the browser sends `contextmenu`. Names and avatars in the
+timeline use this default. `UserMenuState` has methods for the click and for the
+other inputs. Its `trigger` method sets `longPress`, so a long press on touch
+opens a sheet. The action menu of an entity link has the same placement rule, but
+a click opens the entity.
+
+These rules apply to a floating surface that has an `onclose` callback:
+
+- A pointer press outside closes it in each mode. This includes the scrollbar.
+- `"all"` also closes it on each scroll outside, with or without user input.
+- `"user"` ignores automatic scrolling. It closes the surface on a wheel or a
+  scroll key outside, on navigation, and when a dialog opens over it. Keys in
+  the surface, or in the input that is its trigger, do not close it. Space on
+  another trigger element is not a scroll key: it activates the trigger, which
+  can close the surface itself.
+- A surface with a trigger element follows that element. It keeps the side,
+  above or below, that it had when it opened. When that side has no more room,
+  the surface stops at the viewport edge and can cover the element. It does not
+  change sides. Only a surface on a text input can change sides, so that the
+  typed text stays visible.
+- A surface with a trigger element closes at once when the element is removed or
+  becomes inert.
+- The trigger element can be out of view when its surface opens, for example
+  after keyboard activation. The surface then opens inside the viewport and stays
+  open. After the element has been visible once, the surface closes when the
+  element moves out of view.
+- A surface at a point does not know its target. The owner must close it when the
+  target disappears, for example when a message is deleted.
+- `ContextMenu` closes on Escape. A caller of `FloatingPopover` must handle
+  Escape itself.
+
+If focus entered a floating `ContextMenu` and falls to the document body on
+close, the menu returns focus to the control that had it at open, without
+scrolling. Navigation cancels the return. The menu skips it if the control is
+gone or another control or dialog took focus. Add focus handling in a caller
+only for a different target or to keep a virtualized row mounted.
+
+Sheets keep the dismissal and focus rules of `BottomSheet`.
+
+### Detail lists
+
+Show read-only labels and values with `DetailList` and one `DetailItem` for
+each detail. Use the `rows` layout for a record that the user reads from top to
+bottom, such as a job or an event. Use the `stacked` layout for an overview of
+short facts, such as a member or a server connection. Set `mono` for IDs and
+other technical values. Narrow side panels and popovers can keep a compact
+two-column `dl`, because their width does not follow the viewport.
 
 ### Information rows
 
@@ -1183,7 +1390,7 @@ padding; the list adds 4 px above the first row, so the first text sits about
 the space below the last row. When the list holds commands, add `gap-1`, as
 `MenuSection` spaces them, and `py-2`, so their hover fills keep 8 px from the
 dividers around them. Do not tune row spacing with local margins. See
-**UI/Info rows** in Storybook.
+**UI/Lists and data/InfoRow** in Storybook.
 
 Use `ResponsiveActions` from `$lib/ui/responsiveActions` when actions must move
 from an inline region to a menu at a container-width cutoff. Set `breakpointRem` and supply
@@ -1345,7 +1552,7 @@ CSS responds to primary-pointer changes automatically. There is no user setting.
 Message metadata uses `meta-badge` for shared size and shape. Badges are
 26 px high, with 0.5 px vertical padding. Text and reaction badges use 9 px
 horizontal padding; icon badges use 7 px. Icon and text sizes stay unchanged.
-See **Chat/Message meta bar** in Storybook.
+See **Features/Messages/MessageMetaBar** in Storybook.
 
 Keep capability checks separate from density. `touch-input` matches when
 `any-pointer: coarse` matches, including hybrid devices. `compact-input` applies
@@ -1432,8 +1639,8 @@ Call controls use `PillButtonGroup` in the app header. `app-call-bar` sets a
 30 px height, with 18 px glyphs and 32 px media buttons. Narrow windows use 28 px
 buttons. Touch input uses a 40 px height and 40 px buttons, so the frame makes a
 44 px row. `app-call-frame` is a flat, dark track that separates the group
-from global navigation. The header buttons have no depth lighting at any depth
-setting: controls show a fill only on hover.
+from global navigation. The header buttons
+show a fill only on hover.
 
 The first button names the call room and opens it. The room-type prefix, such as
 `#`, is muted. With more than one registered server, a compact `ServerLogo`
@@ -1453,9 +1660,9 @@ closes. `PaneHeader` opts in with `hideOnKeyboard`; thread and settings headers
 stay visible. The `keyboard-hide-mobile` utility removes the complete header
 from the layout without an animation. Input focus alone does not hide it.
 
-Controls use solid semantic fills, with quiet shell lighting on filled buttons;
-borders define structure, and shadows are reserved for genuinely floating or
-raised surfaces. Do not use decorative one-sided accent borders or inset edge
+Controls use solid semantic fills;
+borders define structure, and shadows are reserved for genuinely floating
+surfaces. Do not use decorative one-sided accent borders or inset edge
 stripes on cards, rows, panels, or selected states. When a boundary is needed,
 keep it uniform around the element; communicate selection with fill and the
 control's indicator.
@@ -1473,6 +1680,21 @@ Stories should:
 - use `asChild` for stories containing markup;
 - include narrow-layout examples for responsive primitives;
 - keep fixture copy literal and local to the story.
+
+Give each story a title in one of these groups:
+
+- `Screens` shows complete screens.
+- `Foundations` shows colours, typography, utilities, and shared behaviour.
+- `UI` contains generic building blocks in `Actions`, `Forms`, `Layout`,
+  `Lists and data`, `Media`, `Overlays`, and `Status`.
+- `Features` contains components with Chatto content in `Accounts`, `Admin`,
+  `Composer`, `Messages`, `Navigation`, `Rooms`, `Servers`, `Settings`, and
+  `Voice`.
+
+When the story file is next to a component with the same name, end the title with
+the component name, for example `UI/Actions/IconButton`. Use a short topic name
+for other stories. Add `tags: ['autodocs']` to get a documentation page. Omit the tag
+when a story opens a dialog immediately, because the dialog covers that page.
 
 Literal story fixture copy is exempt from application translation catalogs.
 Strings added to production components and routes are not exempt and require
@@ -1546,7 +1768,7 @@ to the standard primitives unless their purpose changes.
 | Area                                | Exception                                                                                                                                                                 |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Media overlays and viewers          | Literal black and white in `FullscreenVideoOverlay`, `VideoThumbnail`, `NativeScreenShareDialog`, and badges over real thumbnails.                                        |
-| Untrusted HTML previews             | `HtmlAttachmentModal` and `AttachmentPreview` keep a white canvas because untrusted HTML expects a white default page.                                                    |
+| Untrusted HTML previews             | `AttachmentPreview` keeps a white canvas because untrusted HTML expects a white default page.                                                                             |
 | Modal and drawer backdrops          | `backdrop:bg-black/50` and the mobile drawer scrim work in both themes.                                                                                                   |
 | Server identity and theme samples   | Generated server-logo gradients, accent swatches, and surface-tone samples show fixed colours on purpose.                                                                 |
 | Wordmark easter egg                 | `SimulatedChattoWordmark` is a canvas game with its own palette and physical coordinates.                                                                                 |
@@ -1557,7 +1779,6 @@ to the standard primitives unless their purpose changes.
 | Attachment actions                  | `attachment-action-button` pairs with a `btn-*` tone by design.                                                                                                           |
 | Physical coordinates                | `FloatingPopover`, `SegmentedControl`, `ZoomableImage`, `TopOverlayNotice`, centred overlays, media controls, and the app-header title-bar insets use physical positions. |
 | Custom native dialogs               | `QuickSwitcher` owns a native `<dialog>` for the command palette.                                                                                                         |
-| Draggable room groups               | `AdminRoomLayoutEditor` assembles `panel-shell` directly, as described in the panel rules above.                                                                          |
 | First-run setup                     | `setup/+page.svelte` uses a pane page instead of `AuthLayout` because it runs inside the client shell.                                                                    |
 
 ## Automated Guardrails
@@ -1566,8 +1787,9 @@ to the standard primitives unless their purpose changes.
 unknown colour tokens, raw palette colours, non-existent logical corner
 utilities, hand-built button recipes and inline links, raw selects and text
 areas in feature code, redundant or non-standard right-to-left utilities,
-accessibility icons for descriptions, unreviewed `<style>` blocks, and public
-design-system components without a story.
+accessibility icons for descriptions, unreviewed `<style>` blocks, public
+design-system components without a story, and story titles outside the known
+groups.
 
 Each reviewed exception is listed next to the check that it bypasses, with a
 reason. Do not add an exception only to make the check pass: fix the cause, or
@@ -1598,7 +1820,7 @@ animations and shows the complete page immediately. Automatic form focus does
 not stop the reveal. Reduced motion removes the shell without a transition.
 
 Server banners use an 8 px inset from the sidebar edges and header (`px-2 pt-2`),
-with `rounded-lg` corners on the image. They use no separator, bevel, gloss
-overlay, or outer shadow. Display the complete image at its original aspect
+with `rounded-lg` corners on the image. They use no separator, overlay,
+or outer shadow. Display the complete image at its original aspect
 ratio, with no height cap. Server operators control the banner proportions
 through the uploaded image.

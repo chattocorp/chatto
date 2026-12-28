@@ -7,7 +7,7 @@
   import ThreadRow from './ThreadRow.svelte';
 
   const { Story } = defineMeta({
-    title: 'Threads/Thread row',
+    title: 'Features/Messages/ThreadRow',
     component: ThreadRow,
     tags: ['autodocs'],
     parameters: {

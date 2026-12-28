@@ -341,6 +341,10 @@ freshness parameters in [OpenID Connect Core](https://openid.net/specs/openid-co
   recovery forms permit only the validated client redirect origin in addition
   to Authling in their Content Security Policy `form-action` directive, so
   automatic consent reuse can complete the browser redirect chain.
+- Approval replaces the pending request ID with a new ID, for explicit,
+  automatic and localhost approvals. Only the browser that approved receives
+  the new ID. The browser that started the request knows the first ID and can
+  belong to another person, so that ID cannot collect the authorization code.
 - A storage conflict during approval or code claim fails the operation instead
   of creating two grants.
 - Grant creation and revocation use account-subject OCC and wait for the grant

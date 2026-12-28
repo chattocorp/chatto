@@ -547,3 +547,35 @@ func appendAssetDeletionTestEventOnAggregate(t *testing.T, ctx context.Context, 
 		t.Fatalf("append asset deletion event: %v", err)
 	}
 }
+
+func TestAssetCleanupLegacyRoomCreation(t *testing.T) {
+	c := newManualAssetCleanupTestCore(t)
+	ctx := testContext(t)
+	store, err := c.mediaModel.GetAttachmentsStore(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const id = "A-historical"
+	const room = "room-history"
+	if _, err = store.PutBytes(ctx, id, []byte("historical")); err != nil {
+		t.Fatal(err)
+	}
+	for _, assetID := range []string{id, "A-unrelated"} {
+		asset := &evtv1.AssetRecord{Id: assetID, Storage: &evtv1.AssetRecord_Nats{Nats: &evtv1.NATSAsset{Key: assetID}}}
+		e := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_AssetCreated{AssetCreated: &evtv1.AssetCreatedEvent{RoomId: room, Asset: asset}}})
+		if _, err = c.EventPublisher.AppendEventually(ctx, evtstream.RoomAggregate(room).SubjectFor(e), e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err = c.assetModel.RecordAssetDeleted(ctx, SystemActorID, room, id); err != nil {
+		t.Fatal(err)
+	}
+	created, err := c.assetModel.historicalAssetCreation(ctx, id)
+	if err != nil || created.GetAsset().GetId() != id {
+		t.Fatalf("legacy creation: %v", err)
+	}
+	if err = consumeAssetCleanupForTest(ctx, c.assetModel); err != nil {
+		t.Fatal(err)
+	}
+	waitForAssetObjectDeleted(t, ctx, store, id)
+}

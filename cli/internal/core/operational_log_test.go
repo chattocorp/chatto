@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -125,14 +123,14 @@ func TestLogUnavailableDoesNotBreakWebhookCommandsOrRepeatHTTP(t *testing.T) {
 	ctx := testContext(t)
 	owner, bot, room := webhookTestBot(t, c)
 	var calls atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := newLocalhostServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
 		w.WriteHeader(503)
 	}))
 	defer server.Close()
 	require.NoError(t, c.js.DeleteStream(ctx, "LOG"))
 	// A successful command must not turn into an error due to missing diagnostics.
-	endpoint, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Unavailable log", strings.Replace(server.URL, "127.0.0.1", "localhost", 1), "", true)
+	endpoint, _, err := c.CreateBotOutboundWebhook(ctx, owner, bot, "Unavailable log", server.URL, "", true)
 	require.NoError(t, err)
 	require.NotNil(t, endpoint)
 	c.config.BotWebhooks.MaxAttempts = 1

@@ -59,12 +59,13 @@ describe('getCurrentUserViaConnect', () => {
           avatarUrl: 'https://cdn/avatar.webp',
           timezone: 'Europe/Berlin',
           customStatus: {
-            emoji: ':wave:',
+            emojiRef: { value: { case: 'unicode', value: '👋' } },
             text: 'here',
             expiresAt: Timestamp.fromDate(new Date('2026-06-01T12:00:00Z'))
           },
           presenceStatus: APIPresenceStatus.AWAY
         },
+        deletionGraceDays: 7,
         hasVerifiedEmail: true,
         hasPassword: true,
         viewerCanDeleteAccount: true,
@@ -81,6 +82,8 @@ describe('getCurrentUserViaConnect', () => {
 
     expect(receivedContext(mocks.getViewer)?.timeoutMs()).toBeGreaterThan(9_000);
     expect(user).toEqual({
+      deletionGraceDays: 7,
+      supportsMessageReports: false,
       id: 'U1',
       login: 'alice',
       displayName: 'Alice',
@@ -90,7 +93,7 @@ describe('getCurrentUserViaConnect', () => {
       bio: null,
       publicTimezone: 'Europe/Berlin',
       customStatus: {
-        emoji: ':wave:',
+        emoji: '👋',
         text: 'here',
         expiresAt: '2026-06-01T12:00:00.000Z'
       },

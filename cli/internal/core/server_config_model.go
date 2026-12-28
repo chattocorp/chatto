@@ -272,7 +272,7 @@ func (cm *ConfigModel) GetEffectiveDescription() string {
 
 // DefaultBlockedUsernames is the default list of blocked usernames for
 // new servers (used when no config has been written yet).
-const DefaultBlockedUsernames = "root\nadmin\nsuperuser\nop\noperator\nsupport"
+const DefaultBlockedUsernames = "root\nadmin\nsuperuser\nop\noperator\nsupport\npostmaster\nhostmaster\nwebmaster\nabuse\nsecurity\nnoreply"
 
 // GetEffectiveBlockedUsernames returns the blocked usernames string
 // from the projection. Returns DefaultBlockedUsernames if no config has

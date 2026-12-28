@@ -7,7 +7,7 @@ import { MessageComponent } from './MessageComponent';
 export async function roomHeaderAction(page: Page, name: string): Promise<Locator> {
   const header = page.getByTestId('room-main-pane').locator('[data-page-reveal]').first();
   const action = header.getByRole('button', { name, exact: true });
-  const disclosure = header.getByRole('button', { name: /^Actions for #/ });
+  const disclosure = header.getByRole('button', { name: /^Actions for / });
   await expect(action.or(disclosure).first()).toBeVisible();
   if (!(await action.isVisible()) && (await disclosure.getAttribute('aria-expanded')) === 'false') {
     await disclosure.click();
@@ -125,7 +125,9 @@ export class RoomPage {
 
   /** The member list inside the room extras pane */
   get memberList(): Locator {
-    return this.page.locator('aside[aria-label="Room extras"]:visible nav[aria-label="Members"]');
+    return this.page
+      .getByRole('complementary', { name: /^(Room|Conversation) extras$/ })
+      .getByRole('navigation', { name: 'Members', exact: true });
   }
 
   /** Open the room's Members panel when it is currently closed. */

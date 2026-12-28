@@ -9,7 +9,7 @@
 import { isIosBrowserContext, isStandaloneDisplayMode } from '$lib/utils/browserDisplayMode';
 import { createPushNotificationAPI } from '$lib/api/pushNotifications';
 import type { PushNotificationAPI } from '$lib/api/pushNotifications';
-import { isBackendCapableOrigin } from '@chatto/client/util/runtimeOrigin';
+import { originCanHostServer } from '$lib/runtimeOrigin';
 import { serverConnectionManager, serverRegistry } from '$lib/client';
 import { SvelteMap } from 'svelte/reactivity';
 import {
@@ -135,7 +135,7 @@ export function isSupported(): boolean {
 
 /** Browser Web Push belongs to HTTP(S) PWA origins, never native app origins. */
 export function isBrowserWebPushRuntime(): boolean {
-  return typeof window !== 'undefined' && isBackendCapableOrigin(window.location);
+  return typeof window !== 'undefined' && originCanHostServer(window.location);
 }
 
 /**

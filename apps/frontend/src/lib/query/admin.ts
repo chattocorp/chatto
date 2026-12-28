@@ -21,6 +21,12 @@ export const adminQueryKeys = {
   members(scope: QueryKeyScope, search: string) {
     return [...adminQueryKeys.membersRoot(scope), { search }] as const;
   },
+  reportsRoot(scope: QueryKeyScope) {
+    return [...adminRoot(scope), 'reports'] as const;
+  },
+  reports(scope: QueryKeyScope, offset: number) {
+    return [...adminQueryKeys.reportsRoot(scope), offset] as const;
+  },
   suspensions(scope: QueryKeyScope) {
     return [...adminRoot(scope), 'suspensions'] as const;
   },
@@ -92,6 +98,13 @@ export const adminQueryKeys = {
   },
   room(scope: QueryKeyScope, roomId: string) {
     return [...adminRoot(scope), 'room', roomId] as const;
+  },
+  /** Complete server-wide management list, including private and archived rooms. */
+  roomGroups(scope: QueryKeyScope) {
+    return [...adminRoot(scope), 'room-groups'] as const;
+  },
+  roomGroupLayout(scope: QueryKeyScope, groupId: string) {
+    return [...adminRoot(scope), 'room-group-layout', groupId] as const;
   },
   roomGroup(scope: QueryKeyScope, groupId: string) {
     return [...adminRoot(scope), 'room-group', groupId] as const;

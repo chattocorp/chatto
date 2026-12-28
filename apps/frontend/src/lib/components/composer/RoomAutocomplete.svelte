@@ -7,6 +7,7 @@ and forwards keys; selecting a result inserts its owning server's share URL.
   import type { RoomLinkSource } from './roomLinkSources';
   import { fuzzyMatch } from '$lib/fuzzyMatch';
   import { roomIcon } from '$lib/render/roomIcon';
+  import { roomListName } from '$lib/render/roomName';
   import ServerLogo from '$lib/components/ServerLogo.svelte';
   import AutocompletePopup from './AutocompletePopup.svelte';
 
@@ -31,7 +32,7 @@ and forwards keys; selecting a result inserts its owning server's share URL.
           .map((room) => ({
             source,
             room,
-            name: room.name,
+            name: roomListName(room, source.viewerId),
             url: new URL(`/chat/-/${encodeURIComponent(room.id)}`, source.origin).href
           }))
       ])
@@ -59,6 +60,7 @@ and forwards keys; selecting a result inserts its owning server's share URL.
 
 <AutocompletePopup
   bind:this={popup}
+  {query}
   items={results}
   getKey={({ url }) => url}
   onSelect={({ url }, key) => onSelect(url, key)}

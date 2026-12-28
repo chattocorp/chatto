@@ -459,7 +459,7 @@ describe('root layout mobile sidebar animation', () => {
       const view = renderLayout();
       await expect.element(view.getByRole('button', { name: 'Toggle sidebar' })).toBeVisible();
       await view.getByRole('button', { name: 'Toggle sidebar' }).click();
-      await expect.element(view.getByRole('link', { name: 'Add Server' })).toBeVisible();
+      await expect.element(view.getByRole('link', { name: 'Add server' })).toBeVisible();
     } finally {
       page.route.id = '/';
     }

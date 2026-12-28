@@ -1,3 +1,8 @@
+<!--
+@component
+
+Collects the required reason and optional suspension for a moderated removal.
+-->
 <script lang="ts">
   import { accountNameToken } from '@chatto/client/timeline/accountName';
   import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
@@ -5,7 +10,7 @@
 
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import { getLiveDisplayName, getLiveLogin } from '$lib/state/userProfiles.svelte';
-  import { FormDialog, UserCard } from '$lib/ui';
+  import { FormDialog, Hint, UserCard } from '$lib/ui';
   import { Select, TextArea, TextInput } from '$lib/ui/form';
   import { m } from '$lib/i18n/messages';
   import type { RoomSuspensionChoice } from '@chatto/client/api/rooms';
@@ -23,6 +28,7 @@
   let {
     user,
     isUniversal = false,
+    isConversation = false,
     submitting = false,
     error = null,
     onconfirm,
@@ -30,6 +36,7 @@
   }: {
     user: User;
     isUniversal?: boolean;
+    isConversation?: boolean;
     submitting?: boolean;
     error?: string | null;
     onconfirm?: (reason: string, suspension: RoomSuspensionChoice) => void;
@@ -55,6 +62,12 @@
     { value: 'indefinite', label: m('room.moderation.indefinite') },
     { value: 'custom', label: m('ui.expiry.custom') }
   ]);
+
+  function removalTitle(user: string) {
+    return isConversation
+      ? m('room.moderation.remove_conversation_title', { user })
+      : m('room.moderation.remove_title', { user });
+  }
 
   function customExpiryError(value: string): string | null {
     if (!value) return m('ui.expiry.error_required');
@@ -97,16 +110,18 @@
 </script>
 
 {#snippet removeTitle()}<AccountNameTokens
-    text={m('room.moderation.remove_title', { user: accountNameToken(0) })}
+    text={removalTitle(accountNameToken(0))}
     accounts={[{ name: displayName, identity: user }]}
   />{/snippet}
 
 <FormDialog
   bind:visible
-  title={m('room.moderation.remove_title', { user: displayName })}
+  title={removalTitle(displayName)}
   titleContent={removeTitle}
   size="sm"
-  submitLabel={m('room.moderation.remove_action')}
+  submitLabel={isConversation
+    ? m('room.moderation.remove_from_conversation')
+    : m('room.moderation.remove_action')}
   submitTone="danger"
   submitIcon="iconify icon-[uil--user-minus]"
   submitLoadingText={m('room.moderation.removing')}
@@ -125,6 +140,10 @@
   >
     {#snippet avatar()}<UserAvatar {user} size="sm" />{/snippet}
   </UserCard>
+
+  {#if isConversation}
+    <Hint>{m('room.moderation.conversation_privacy')}</Hint>
+  {/if}
 
   <TextArea
     id="remove-room-user-reason"

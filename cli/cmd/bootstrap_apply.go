@@ -267,6 +267,7 @@ func serverDataEmptyForBootstrap(ctx context.Context, c *core.ChattoCore) (bool,
 	if err != nil {
 		return false, err
 	}
+	// The boot seed creates this group on a fresh server (FDR-017).
 	for _, group := range groups {
 		if group.Name != core.SeedDefaultRoomGroupName {
 			return false, nil

@@ -179,6 +179,9 @@ func TestDMWithDeletedParticipantKeepsTheParticipant(t *testing.T) {
 		if len(got) != 2 || !got[env.viewer.GetId()] || !got[peer.GetId()] {
 			t.Fatalf("%s: DM member IDs = %v, want the viewer and the deleted participant", source, room.GetMemberUserIds())
 		}
+		if count := room.GetMemberCount(); count != 1 {
+			t.Fatalf("%s: DM member count = %d, want only the active participant", source, count)
+		}
 	}
 
 	resp, err := env.directory.ListRooms(withCaller(env.ctx, env.viewer), connect.NewRequest(&apiv1.ListRoomsRequest{

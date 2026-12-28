@@ -1,7 +1,7 @@
 <!--
 @component
 
-Plays a short MP4 as a muted, autoplaying loop without controls, like a GIF. Converted GIF
+Plays a short MP4 as a muted, autoplaying loop without controls, like a GIF. Converted image
 attachments, link-preview media, composer thumbnails, and the link-media viewer use it, so
 they share one set of playback attributes. `data-autoloop` marks these videos for playback
 retention and tests. Other attributes go to the `<video>` element.

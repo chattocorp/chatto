@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} no {users}",
+    "skin_tone": "Emocijzīmju ādas tonis",
     "tone_default": "Noklusējuma dzeltenais",
     "tone_light": "Gaišs",
     "tone_medium_light": "Vidēji gaišs",
@@ -9,6 +10,19 @@
     "tone_dark": "Tumšs",
     "search_placeholder": "Meklēt emocijzīmes...",
     "no_results": "Emocijas netika atrastas",
-    "recently_used": "Nesen izmantotās"
+    "custom": "Pielāgotas emocijzīmes",
+    "recently_used": "Nesen izmantotās",
+    "add": "Pievienot emocijzīmi",
+    "manage": "Pārvaldīt servera emocijzīmes",
+    "replace": "Aizstāt attēlu",
+    "name": "Nosaukums",
+    "taken": "Nosaukums jau tiek lietots",
+    "choose": "Izvēlies, ievelc vai ielīmē attēlu",
+    "crop": "Apgriezt",
+    "zoom": "Tālummaiņa",
+    "sample": "Sveiki!",
+    "remove": "Dzēst :{name}:?",
+    "delete": "Dzēst emocijzīmi",
+    "wait": "Mēģini vēlreiz pēc {seconds} s"
   }
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import { untrack, type Snippet } from 'svelte';
   import { serverUi } from '$lib/state/server/serverUi';
   import { sidebarNav } from '$lib/state/globals.svelte';
@@ -7,12 +8,13 @@
   import { createPanelReveal } from '$lib/dom/panelReveal';
   import { fromInlineEndOffset } from '$lib/i18n/direction';
   import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { isDeniedOrMissing } from '@chatto/client/api/connect';
   import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
   import { m } from '$lib/i18n/messages';
   import type { ThreadPanePresentation } from '$lib/state/userPreferences.svelte';
   import { threadPaneWidth } from '$lib/state/threadPaneWidth.svelte';
   import { THREAD_PANE_MAX_WIDTH, THREAD_PANE_MIN_WIDTH } from '$lib/storage/threadPaneWidth';
-  import { PaneHeader, HeaderIconButton, FloatingPopover } from '$lib/ui';
+  import { PaneHeader, IconButton, FloatingPopover } from '$lib/ui';
   import { expoOutTransition } from '$lib/ui/motion';
   import ResizeHandle from '$lib/components/ResizeHandle.svelte';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
@@ -57,7 +59,7 @@
     roomFormat?: RoomFormat;
     isDirectMessage?: boolean;
     threadRootEventId: string;
-    onClose: () => void;
+    onClose: () => void | Promise<void>;
     canPostInThread?: boolean;
     canAttach?: boolean;
     canEchoMessage?: boolean;
@@ -80,6 +82,8 @@
     onComposerInputConsumed?: (input: PendingComposerInput) => void;
   } = $props();
 
+  const wording = useRoomWording();
+
   const swipeToClose = $derived(sidebarNav.isMobile && presentation === 'overlay');
 
   const serverScope = useServerScope();
@@ -88,11 +92,6 @@
     scope: roomId,
     panel: threadRootEventId
   }));
-
-  $effect(() => {
-    if (!stores.currentUser.user) return;
-    return serverUi(stores).readViews.register({ roomId, threadRootId: threadRootEventId });
-  });
 
   const store = $derived(stores.rooms.thread(roomId, threadRootEventId));
 
@@ -104,14 +103,18 @@
     return () => mountedStore.cancelPendingHistoricalJump();
   });
 
-  const threadMessage = $derived(
-    store.threadEvents.find((entry) => isMessagePostedEvent(entry.event))?.event
-  );
   const rootEntry = $derived(store.threadEvents.find((entry) => entry.id === threadRootEventId));
-  const rootMessage = $derived(rootEntry?.event);
-  const replyAuthors = $derived(
-    isMessagePostedEvent(rootMessage) ? rootMessage.threadParticipants : []
-  );
+  const rootMessage = $derived(isMessagePostedEvent(rootEntry?.event) ? rootEntry.event : null);
+  // A root tombstone still identifies the thread. A reply alone does not.
+  // A jump can be loading while the current root and draft are still usable.
+  const threadAvailable = $derived(!!rootMessage && !isDeniedOrMissing(store.loadError));
+
+  $effect(() => {
+    if (!threadAvailable || !stores.currentUser.user) return;
+    return serverUi(stores).readViews.register({ roomId, threadRootId: threadRootEventId });
+  });
+
+  const replyAuthors = $derived(rootMessage?.threadParticipants ?? []);
   const rootAuthor = $derived(rootEntry?.actor?.deleted ? undefined : rootEntry?.actor);
   // The server puts the root author first in the reply preview if they replied.
   // Thus absence from this bounded preview means they are not in its count.
@@ -124,7 +127,7 @@
       : replyAuthors
   );
   const participantCount = $derived(
-    isMessagePostedEvent(rootMessage)
+    rootMessage
       ? Math.max(rootMessage.threadParticipantCount ?? 0, replyAuthors.length) +
           Number(addRootAuthor)
       : 0
@@ -180,16 +183,15 @@
       ? participants.find((user) => user.id === participantMenu.target?.userId && !user.deleted)
       : undefined
   );
-  let canPost = $derived(
-    threadingMode !== RoomThreadingMode.DISABLED &&
-      (isMessagePostedEvent(threadMessage)
-        ? (threadMessage.canReplyInThread ?? canPostInThread)
-        : canPostInThread)
+  const canPost = $derived(
+    threadAvailable &&
+      threadingMode !== RoomThreadingMode.DISABLED &&
+      (rootMessage?.canReplyInThread ?? canPostInThread)
   );
 
   // Keep the room in its translated position and let RoomName supply the icon.
   const roomPlaceholder = '\uFFFC';
-  const callRoomTitle = $derived(
+  const unprefixedTitle = $derived(
     m('room.thread.title', { room: roomPlaceholder })
       .replace(`#${roomPlaceholder}`, roomPlaceholder)
       .split(roomPlaceholder)
@@ -198,8 +200,8 @@
   const threadTitle = $derived(
     isDirectMessage
       ? roomName
-      : isCallRoom
-        ? callRoomTitle.join(roomName)
+      : isCallRoom || wording.isConversation
+        ? unprefixedTitle.join(roomName)
         : m('room.thread.title', { room: roomName })
   );
 
@@ -208,10 +210,9 @@
   const threadFollow = new ThreadFollowState({
     getConnection: () => serverScope.connection,
     getSnapshot: () => {
-      const rootEvent = store.threadEvents.find((event) => event.id === threadRootEventId);
       const following =
-        !store.isInitialLoading && isMessagePostedEvent(rootEvent?.event)
-          ? (rootEvent.event.viewerIsFollowingThread ?? false)
+        !store.isInitialLoading && rootMessage
+          ? (rootMessage.viewerIsFollowingThread ?? false)
           : null;
       return { roomId, threadRootEventId, following };
     }
@@ -221,7 +222,8 @@
 <div
   id={paneId}
   class={[
-    'flex min-h-0 min-w-0 flex-col overflow-hidden border-s border-border bg-background motion-safe:data-swipe-dismissed:transition-[translate] motion-safe:data-swipe-dismissed:duration-150 motion-safe:data-swipe-dismissed:ease-out',
+    'flex min-h-0 min-w-0 flex-col overflow-hidden border-s border-border bg-background',
+    swipeToClose && 'mobile-thread-overlay',
     presentation === 'split'
       ? 'relative w-[var(--thread-pane-width)] shrink-0'
       : 'absolute inset-y-0 end-0 z-10 w-full inline-end-overlay-shadow lg:w-[90%]'
@@ -232,8 +234,8 @@
   {@attach revealThread}
   style:--thread-pane-width={`${threadPaneWidth.value}px`}
   transition:fly|global={{
-    x: fromInlineEndOffset(presentation === 'overlay' ? 48 : 24),
-    ...expoOutTransition(180)
+    x: swipeToClose ? 0 : fromInlineEndOffset(presentation === 'overlay' ? 48 : 24),
+    ...expoOutTransition(swipeToClose ? undefined : 180)
   }}
 >
   {#if presentation === 'split'}
@@ -252,6 +254,7 @@
     data-testid="thread-conversation-pane"
     {roomId}
     {threadRootEventId}
+    {threadAvailable}
     messageStore={store}
     {threadingMode}
     {canPost}
@@ -275,11 +278,11 @@
   >
     {#snippet header()}
       {#snippet callRoomThreadTitle()}
-        {callRoomTitle[0]}<RoomName
+        {unprefixedTitle[0]}<RoomName
           name={roomName}
           format={roomFormat}
           truncate
-        />{callRoomTitle[1]}
+        />{unprefixedTitle[1]}
       {/snippet}
       <PaneHeader
         title={headerText}
@@ -290,7 +293,7 @@
             : undefined}
         afterTitle={headerTitle?.afterTitle}
         onBack={onClose}
-        backLabel={m('room.thread.back_to_room')}
+        backLabel={wording.back}
       >
         {#snippet actions()}
           {#if participantCount > 0}
@@ -335,14 +338,16 @@
               {/if}
             </div>
           {/if}
-          <HeaderIconButton
+          <IconButton
+            size="header"
             icon={threadFollow.following ? 'icon-[uil--bell]' : 'icon-[uil--bell-slash]'}
             label={threadFollow.following ? m('room.thread.unfollow') : m('room.thread.follow')}
             onclick={() => void threadFollow.toggle()}
             disabled={threadFollow.pending}
           />
           <div class="hidden lg:contents">
-            <HeaderIconButton
+            <IconButton
+              size="header"
               icon="icon-[uil--times]"
               label={m('room.thread.close')}
               onclick={onClose}

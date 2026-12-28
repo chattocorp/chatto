@@ -1,11 +1,14 @@
 /** Save language guesses only for code blocks changed during this editing session. */
 import type { Node } from '@tiptap/pm/model';
 import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
-import type { EditorView } from '@tiptap/pm/view';
-import { detectCodeLanguage } from '$lib/codeHighlighting';
+import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
+import { detectCodeLanguage, highlightCodeSpans } from '$lib/codeHighlighting';
+import type { HighlightSpan } from '$lib/highlightTreeSpans';
 
-type ChangedBlock = { node: Node; pasted: boolean };
-const detectionKey = new PluginKey<Map<number, ChangedBlock>>('codeLanguageDetection');
+type Preview = { language: string; spans: HighlightSpan[] };
+type ChangedBlock = { node: Node; trigger: 'edit' | 'paste' | 'load'; preview?: Preview };
+/** Metadata for display-only changes to restored code blocks. */
+export const detectionKey = new PluginKey<Map<number, ChangedBlock>>('codeLanguageDetection');
 
 function selectedCodeBlock(state: EditorState): number | null {
   const { $from } = state.selection;
@@ -15,27 +18,45 @@ function selectedCodeBlock(state: EditorState): number | null {
   return null;
 }
 
+/** Return the preview label without adding it to the saved document. */
+export function selectedPreviewLanguage(state: EditorState): string | undefined {
+  const pos = selectedCodeBlock(state);
+  return pos === null ? undefined : detectionKey.getState(state)?.get(pos)?.preview?.language;
+}
+
 /** Own detection requests with the editor view; stale results never change its document. */
 export function createCodeLanguageDetectionPlugin(
   detect: (code: string) => Promise<string | null> = detectCodeLanguage
 ): Plugin<Map<number, ChangedBlock>> {
   const attempted = new WeakSet<ChangedBlock>();
-  let disposed = false;
 
   function detectChangedBlocks(view: EditorView, blurred = false) {
     const selected = selectedCodeBlock(view.state);
     for (const [position, entry] of detectionKey.getState(view.state) ?? []) {
-      const { node, pasted } = entry;
-      if ((!blurred && !pasted && selected === position) || attempted.has(entry)) continue;
+      const { node, trigger } = entry;
+      if (
+        entry.preview ||
+        (!blurred && trigger === 'edit' && selected === position) ||
+        attempted.has(entry)
+      )
+        continue;
       attempted.add(entry);
       void detect(node.textContent).then(
         (language) => {
-          if (disposed || view.isDestroyed || !language) return;
+          if (view.isDestroyed || !language) return;
           // The state retains this entry only while the same code and attributes survive.
           const current = [...(detectionKey.getState(view.state) ?? [])].find(
             ([, candidate]) => candidate === entry
           );
           if (!current) return;
+          if (trigger === 'load') {
+            const spans = highlightCodeSpans(language, node.textContent);
+            if (!spans) return;
+            view.dispatch(
+              view.state.tr.setMeta(detectionKey, { position: current[0], language, spans })
+            );
+            return;
+          }
           view.dispatch(
             view.state.tr.setNodeMarkup(current[0], undefined, { ...node.attrs, language })
           );
@@ -50,40 +71,53 @@ export function createCodeLanguageDetectionPlugin(
     key: detectionKey,
     state: {
       init: () => new Map(),
-      apply(transaction, previous, oldState, newState) {
-        // Loading a draft or existing message is not an authoring action.
-        if (transaction.getMeta('preventUpdate')) return new Map();
-        if (!transaction.docChanged) return previous;
+      apply(transaction, previous, _oldState, newState) {
+        const preview: (Preview & { position: number }) | undefined =
+          transaction.getMeta(detectionKey);
+        if (preview) {
+          const entry = previous.get(preview.position);
+          if (entry) return new Map(previous).set(preview.position, { ...entry, preview });
+        }
+        const loading = transaction.getMeta('preventUpdate');
+        if (!transaction.docChanged) return loading ? new Map() : previous;
         const changed = new Map<number, ChangedBlock>();
-        for (const [position, entry] of previous) {
-          // Map inside the node: decoration refreshes replace its opening token.
-          const mapped = transaction.mapping.mapResult(position + 1);
-          if (mapped.deleted) continue;
-          const $mapped = newState.doc.resolve(mapped.pos);
-          if (!$mapped.depth) continue;
-          const mappedPosition = $mapped.before();
-          const node = $mapped.parent;
-          if (node?.type.name === 'codeBlock' && !node.attrs.language && node.textContent.trim()) {
-            changed.set(mappedPosition, node.eq(entry.node) ? entry : { node, pasted: false });
+        const inverse = transaction.mapping.invert();
+        // A completed fence can put the selection in the next paragraph.
+        // Map inside each block so a decoration refresh keeps pending work.
+        newState.doc.descendants((node, position) => {
+          if (node.type.name !== 'codeBlock') return;
+          if (node.attrs.language || !node.textContent.trim()) return;
+          const old = inverse.mapResult(position + 1);
+          const entry = previous.get(old.pos - 1);
+          if (!loading && !old.deleted && entry?.node.eq(node)) {
+            changed.set(position, entry);
+            return;
           }
-        }
-        const position = selectedCodeBlock(newState);
-        const oldPosition = selectedCodeBlock(oldState);
-        const node = position === null ? null : newState.doc.nodeAt(position);
-        const oldNode = oldPosition === null ? null : oldState.doc.nodeAt(oldPosition);
-        if (
-          position !== null &&
-          node &&
-          !node.attrs.language &&
-          node.textContent.trim() &&
-          node.textContent !== oldNode?.textContent
-        ) {
-          changed.set(position, { node, pasted: transaction.getMeta('uiEvent') === 'paste' });
-        }
+          const trigger = loading
+            ? 'load'
+            : transaction.getMeta('uiEvent') === 'paste'
+              ? 'paste'
+              : 'edit';
+          changed.set(position, { node, trigger });
+        });
         return changed;
       }
     },
     props: {
+      decorations(state) {
+        const decorations: Decoration[] = [];
+        for (const [pos, { node, preview }] of detectionKey.getState(state) ?? []) {
+          if (!preview) continue;
+          decorations.push(
+            Decoration.node(pos, pos + node.nodeSize, { 'data-preview-language': preview.language })
+          );
+          for (const span of preview.spans)
+            decorations.push(
+              Decoration.inline(pos + 1 + span.from, pos + 1 + span.to, { class: span.classes })
+            );
+        }
+        return DecorationSet.create(state.doc, decorations);
+      },
       handleDOMEvents: {
         blur(view) {
           detectChangedBlocks(view, true);
@@ -92,10 +126,9 @@ export function createCodeLanguageDetectionPlugin(
       }
     },
     view: () => ({
-      update: (view) => detectChangedBlocks(view),
-      destroy: () => {
-        disposed = true;
-      }
+      // Tiptap recreates plugin views when it registers the read-only filter.
+      // The editor view and pending detections survive that reconfiguration.
+      update: (view) => detectChangedBlocks(view)
     })
   });
 }

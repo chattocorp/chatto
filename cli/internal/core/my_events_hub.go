@@ -773,7 +773,6 @@ func isKnownPrivateLiveEVTRoomEventType(eventType string) bool {
 	switch eventType {
 	case evtstream.EventMessageBody,
 		evtstream.EventRoomMemberAdded,
-		evtstream.EventRoomMemberRemoved,
 		evtstream.EventRoomMemberBanned,
 		evtstream.EventAssetCreated,
 		evtstream.EventAssetAttached:
@@ -1289,6 +1288,7 @@ func isRoomDirectoryProjectionEvent(event *evtv1.Event) bool {
 		*evtv1.Event_RoomSlowModeChanged,
 		*evtv1.Event_RoomThreadingModeChanged,
 		*evtv1.Event_RoomFormatChanged,
+		*evtv1.Event_RoomDefaultChanged,
 		*evtv1.Event_RoomMembershipEventsVisibilityChanged:
 		return true
 	default:

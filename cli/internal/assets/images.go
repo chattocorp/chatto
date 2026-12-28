@@ -4,7 +4,9 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"fmt"
+	"hash/crc32"
 	"image"
 	"image/draw"
 	"image/gif"
@@ -14,6 +16,7 @@ import (
 	"io"
 
 	"github.com/HugoSmits86/nativewebp"
+	"github.com/disintegration/gift"
 	"github.com/disintegration/imageorient"
 	xdraw "golang.org/x/image/draw"
 )
@@ -38,7 +41,7 @@ const (
 	// by image decoders before images are resized for display.
 	MaxDecodedImageDimension = 16_384
 	MaxDecodedImagePixels    = 40_000_000
-	// Animated images retain full-canvas frame snapshots during conversion.
+	// Bound the full canvas work across all animation frames.
 	MaxAnimatedImageFrames           = 256
 	MaxAnimatedImageCumulativePixels = 100_000_000
 )
@@ -75,6 +78,11 @@ func validateDecodedImageSize(data []byte) error {
 	return err
 }
 
+var (
+	errImageDimensions = errors.New("image exceeds supported dimensions")
+	errAnimationLimit  = errors.New("animated image exceeds supported frame limits")
+)
+
 // ImageInfo describes an image from its headers, without its pixel data.
 type ImageInfo struct {
 	// Width and Height are the display dimensions after EXIF orientation.
@@ -82,7 +90,7 @@ type ImageInfo struct {
 	Height int
 	// Format is the name of the decoder, for example "jpeg", "png", or "gif".
 	Format string
-	// Frames is the number of GIF frames. It is 0 for other formats.
+	// Frames is the GIF frame count or the declared APNG count. Other formats report 0.
 	Frames int
 }
 
@@ -120,13 +128,16 @@ func inspectImage(r io.ReadSeeker, enforceAnimationLimits bool) (ImageInfo, erro
 		}
 	}
 	if config.Width <= 0 || config.Height <= 0 || config.Width > MaxDecodedImageDimension || config.Height > MaxDecodedImageDimension {
-		return ImageInfo{}, fmt.Errorf("image dimensions %dx%d exceed the supported limit", config.Width, config.Height)
+		return ImageInfo{}, fmt.Errorf("%w: %dx%d", errImageDimensions, config.Width, config.Height)
 	}
 	pixels := int64(config.Width) * int64(config.Height)
 	if pixels > MaxDecodedImagePixels {
-		return ImageInfo{}, fmt.Errorf("image contains %d pixels, exceeding the supported limit of %d", pixels, MaxDecodedImagePixels)
+		return ImageInfo{}, fmt.Errorf("%w: %d pixels, maximum %d", errImageDimensions, pixels, MaxDecodedImagePixels)
 	}
 	info := ImageInfo{Width: config.Width, Height: config.Height, Format: format}
+	if format == "png" {
+		info.Frames = pngAnimationFrames(r)
+	}
 	if format == "gif" {
 		if _, err := r.Seek(0, io.SeekStart); err != nil {
 			return ImageInfo{}, fmt.Errorf("rewind image: %w", err)
@@ -136,6 +147,45 @@ func inspectImage(r io.ReadSeeker, enforceAnimationLimits bool) (ImageInfo, erro
 		}
 	}
 	return info, nil
+}
+
+// pngAnimationFrames reads the declared frame count before the first IDAT.
+// The PNG decoder only reads the default image. Neither passthrough nor
+// conversion by ffmpeg retains the frames in the Go image decoder.
+// Missing or invalid animation metadata leaves the default PNG image usable.
+func pngAnimationFrames(input io.ReadSeeker) int {
+	const afterIHDR = 8 + 12 + 13 // signature, chunk framing, IHDR payload
+	if _, err := input.Seek(afterIHDR, io.SeekStart); err != nil {
+		return 0
+	}
+	r := bufio.NewReader(input)
+	var header [8]byte
+	for {
+		if _, err := io.ReadFull(r, header[:]); err != nil {
+			return 0
+		}
+		size := binary.BigEndian.Uint32(header[:4])
+		switch string(header[4:]) {
+		case "IDAT", "IEND":
+			return 0
+		case "acTL":
+			var control [12]byte // frame count, play count, CRC
+			if size != 8 {
+				return 0
+			}
+			if _, err := io.ReadFull(r, control[:]); err != nil {
+				return 0
+			}
+			crc := crc32.Update(crc32.ChecksumIEEE(header[4:]), crc32.IEEETable, control[:8])
+			if crc != binary.BigEndian.Uint32(control[8:]) {
+				return 0
+			}
+			return int(binary.BigEndian.Uint32(control[:4]))
+		}
+		if _, err := io.CopyN(io.Discard, r, int64(size)+4); err != nil {
+			return 0
+		}
+	}
 }
 
 // IsAnimatedWebP reports whether data is an extended WebP file with the
@@ -194,7 +244,7 @@ func inspectGIFFrames(input io.Reader, enforceAnimationLimits bool) (int, error)
 			frames++
 			cumulativePixels += framePixels
 			if enforceAnimationLimits && (frames > MaxAnimatedImageFrames || cumulativePixels > MaxAnimatedImageCumulativePixels) {
-				return 0, fmt.Errorf("animated image exceeds supported frame limits")
+				return 0, errAnimationLimit
 			}
 			if err := skipGIFColorTable(r, descriptor[8]); err != nil {
 				return 0, io.ErrUnexpectedEOF
@@ -265,18 +315,26 @@ const (
 	FitExact FitMode = "exact"
 )
 
-// TransformResult holds the result of an image transformation.
+// TransformResult is shared by concurrent requests. Callers must not modify Data.
 type TransformResult struct {
-	// Reader provides the transformed image data
-	Reader io.Reader
-	// ContentType is the MIME type of the output ("image/webp" or "image/jpeg")
+	// StillPNG is the first displayed frame of an animated custom emoji.
+	StillPNG    []byte
+	Data        []byte
 	ContentType string
+	// Original means Data aliases the source. Apply the original file's response
+	// policy and do not cache it as a derivative.
+	Original bool
 }
 
 // TransformOptions controls image derivative encoding.
 type TransformOptions struct {
-	// JPEGQuality is used for opaque static images. It must be between 1 and 100.
+	// Emoji selects the server emoji upload limits and PNG/GIF encoding.
+	// Use FitContain with a square target up to MaxEmojiDim.
+	Emoji *EmojiOptions
+	// JPEGQuality is used for opaque static images outside the emoji profile. It must be between 1 and 100.
 	JPEGQuality int
+	// PreserveAPNG lets attachment previews return the original animation.
+	PreserveAPNG bool
 }
 
 // DetectImageContentType returns the MIME type of image data based on magic bytes.
@@ -295,12 +353,6 @@ func DetectImageContentType(data []byte) string {
 	default:
 		return "application/octet-stream"
 	}
-}
-
-// IsAnimatedGIF checks if the given bytes represent an animated GIF (more than 1 frame).
-func IsAnimatedGIF(data []byte) bool {
-	frames, err := inspectGIFFrames(bytes.NewReader(data), true)
-	return err == nil && frames > 1
 }
 
 // ProcessAvatarImageWithConfig reads an image from the input reader, resizes it to fit
@@ -447,34 +499,71 @@ func hasTransparency(img image.Image) bool {
 	return false
 }
 
-// TransformImage transforms an image according to the specified dimensions and fit mode.
-// For animated GIFs, converts to animated WebP with proper frame compositing.
-// For images with transparency, returns WebP to preserve alpha.
-// For opaque images, returns JPEG for smaller file sizes.
-func TransformImage(data []byte, width, height int, fit FitMode) (*TransformResult, error) {
-	return TransformImageWithOptions(data, width, height, fit, TransformOptions{
-		JPEGQuality: DefaultTransformJPEGQuality,
-	})
+// ImageTransform binds the validated headers to the source used for decoding.
+type ImageTransform struct {
+	emoji            *EmojiOptions
+	emojiOrientation gift.Filter
+	data             []byte
+	info             ImageInfo
+	quality          int
+	originalType     string
 }
 
-// TransformImageWithOptions transforms an image with explicit encoding options.
-func TransformImageWithOptions(data []byte, width, height int, fit FitMode, options TransformOptions) (*TransformResult, error) {
+// PrepareTransform checks image limits before the caller reserves decoder
+// capacity. The caller must keep data unchanged. Nil options use default encoding.
+func PrepareTransform(data []byte, options *TransformOptions) (*ImageTransform, error) {
+	if options == nil {
+		options = &TransformOptions{JPEGQuality: DefaultTransformJPEGQuality}
+	}
+	if options.Emoji != nil {
+		return prepareEmoji(data, *options.Emoji)
+	}
 	if options.JPEGQuality < 1 || options.JPEGQuality > 100 {
 		return nil, fmt.Errorf("invalid JPEG quality: %d", options.JPEGQuality)
 	}
-	// Stored assets already passed their upload byte limit. Decoder work is
-	// bounded by dimensions, pixels, and frames, not by the encoded file size.
-	if err := validateDecodedImageSize(data); err != nil {
+	info, err := InspectImage(bytes.NewReader(data))
+	if err != nil {
 		return nil, err
 	}
+	src := &ImageTransform{data: data, info: info, quality: options.JPEGQuality}
+	if options.PreserveAPNG && info.Format == "png" && info.Frames > 1 {
+		src.originalType = "image/apng"
+	}
+	return src, nil
+}
 
-	// Check if this is an animated GIF - handle specially to preserve animation
-	if IsAnimatedGIF(data) {
-		return transformAnimatedGIF(data, width, height, fit)
+// PixelWeight counts the canvas of each decoded GIF frame, capped at the
+// per-process budget. Returning the original needs no decoder capacity.
+func (src *ImageTransform) PixelWeight() int64 {
+	if src.originalType != "" {
+		return 0
+	}
+	frames := 1
+	if src.info.Format == "gif" && src.info.Frames > 1 {
+		frames = src.info.Frames
+	}
+	return min(int64(src.info.Width)*int64(src.info.Height)*int64(frames), MaxDecodedImagePixels)
+}
+
+// Transform encodes custom emoji as PNG or animated GIF. For other images
+// it returns the original animation when requested, lossless WebP
+// for animated GIFs and transparent images, or JPEG for opaque stills.
+func (src *ImageTransform) Transform(width, height int, fit FitMode) (*TransformResult, error) {
+	if src.emoji != nil {
+		if fit != FitContain || width != height || width < 1 || width > MaxEmojiDim {
+			return nil, fmt.Errorf("invalid emoji output dimensions or fit")
+		}
+		return src.renderEmoji(width)
+	}
+	if src.originalType != "" {
+		return &TransformResult{Data: src.data, ContentType: src.originalType, Original: true}, nil
+	}
+	if src.info.Format == "gif" && src.info.Frames > 1 {
+		return transformAnimatedGIF(src.data, width, height, fit)
 	}
 
 	// Decode the input image (applies EXIF orientation)
-	img, _, err := imageorient.Decode(bytes.NewReader(data))
+	img, _, err := imageorient.Decode(bytes.NewReader(src.data))
 	if err != nil {
 		return nil, fmt.Errorf("failed to decode image: %w", err)
 	}
@@ -506,17 +595,17 @@ func TransformImageWithOptions(data []byte, width, height int, fit FitMode, opti
 			return nil, fmt.Errorf("failed to encode to webp: %w", err)
 		}
 		return &TransformResult{
-			Reader:      bytes.NewReader(buf.Bytes()),
+			Data:        buf.Bytes(),
 			ContentType: "image/webp",
 		}, nil
 	}
 
-	if err := jpeg.Encode(&buf, transformed, &jpeg.Options{Quality: options.JPEGQuality}); err != nil {
+	if err := jpeg.Encode(&buf, transformed, &jpeg.Options{Quality: src.quality}); err != nil {
 		return nil, fmt.Errorf("failed to encode to jpeg: %w", err)
 	}
 
 	return &TransformResult{
-		Reader:      bytes.NewReader(buf.Bytes()),
+		Data:        buf.Bytes(),
 		ContentType: "image/jpeg",
 	}, nil
 }
@@ -574,22 +663,17 @@ func transformAnimatedGIF(data []byte, width, height int, fit FitMode) (*Transfo
 		return nil, fmt.Errorf("invalid fit mode: %s", fit)
 	}
 
-	// Composite GIF frames onto a running canvas, handling disposal methods
-	composited := compositeGIFFrames(g)
-
-	// Resize each composited frame and build WebP animation
-	needsResize := newWidth != canvasWidth || newHeight != canvasHeight
-	webpFrames := make([]image.Image, len(composited))
-
-	for i, frame := range composited {
-		if needsResize {
-			resized := image.NewNRGBA(image.Rect(0, 0, newWidth, newHeight))
-			xdraw.CatmullRom.Scale(resized, resized.Bounds(), frame, frame.Bounds(), xdraw.Over, nil)
-			webpFrames[i] = resized
+	// Scale each frame before the compositor reuses its canvas.
+	webpFrames := make([]image.Image, len(g.Image))
+	walkGIFFrames(g, func(i int, canvas *image.NRGBA) {
+		dst := image.NewNRGBA(image.Rect(0, 0, newWidth, newHeight))
+		if dst.Bounds() == canvas.Bounds() {
+			copy(dst.Pix, canvas.Pix)
 		} else {
-			webpFrames[i] = frame
+			xdraw.CatmullRom.Scale(dst, dst.Bounds(), canvas, canvas.Bounds(), xdraw.Src, nil)
 		}
-	}
+		webpFrames[i] = dst
+	})
 
 	// Convert GIF timing and loop semantics to WebP
 	durations := make([]uint, len(g.Image))
@@ -617,15 +701,14 @@ func transformAnimatedGIF(data []byte, width, height int, fit FitMode) (*Transfo
 	}
 
 	return &TransformResult{
-		Reader:      bytes.NewReader(buf.Bytes()),
+		Data:        buf.Bytes(),
 		ContentType: "image/webp",
 	}, nil
 }
 
-// compositeGIFFrames composites GIF frames onto a running canvas, correctly
-// handling disposal methods and sub-rectangle frames. Returns full-canvas
-// NRGBA snapshots for each frame, ready for resizing and WebP encoding.
-func compositeGIFFrames(g *gif.GIF) []*image.NRGBA {
+// walkGIFFrames calls visit after drawing each frame and before its disposal.
+// The canvas is borrowed. The visitor must not modify or retain it.
+func walkGIFFrames(g *gif.GIF, visit func(int, *image.NRGBA)) {
 	canvasWidth := g.Config.Width
 	canvasHeight := g.Config.Height
 	if canvasWidth == 0 || canvasHeight == 0 {
@@ -635,7 +718,6 @@ func compositeGIFFrames(g *gif.GIF) []*image.NRGBA {
 
 	canvas := image.NewNRGBA(image.Rect(0, 0, canvasWidth, canvasHeight))
 	var previous *image.NRGBA
-	result := make([]*image.NRGBA, len(g.Image))
 
 	for i, frame := range g.Image {
 		disposal := byte(0)
@@ -645,16 +727,16 @@ func compositeGIFFrames(g *gif.GIF) []*image.NRGBA {
 
 		// For DisposalPrevious, snapshot canvas BEFORE drawing this frame
 		if disposal == gif.DisposalPrevious {
-			previous = image.NewNRGBA(canvas.Bounds())
+			if previous == nil {
+				previous = image.NewNRGBA(canvas.Bounds())
+			}
 			copy(previous.Pix, canvas.Pix)
 		}
 
 		// Draw frame onto canvas (Over respects GIF transparent index)
 		draw.Draw(canvas, frame.Bounds(), frame, frame.Bounds().Min, draw.Over)
 
-		// Snapshot the composited canvas for this frame
-		result[i] = image.NewNRGBA(canvas.Bounds())
-		copy(result[i].Pix, canvas.Pix)
+		visit(i, canvas)
 
 		// Apply disposal for the next frame
 		switch disposal {
@@ -663,14 +745,10 @@ func compositeGIFFrames(g *gif.GIF) []*image.NRGBA {
 			draw.Draw(canvas, frame.Bounds(), image.Transparent, image.Point{}, draw.Src)
 		case gif.DisposalPrevious:
 			// Restore canvas from snapshot taken before this frame
-			if previous != nil {
-				copy(canvas.Pix, previous.Pix)
-			}
+			copy(canvas.Pix, previous.Pix)
 			// DisposalNone (0x01) and unspecified (0x00): leave canvas as-is
 		}
 	}
-
-	return result
 }
 
 // convertGIFLoopCount converts a GIF loop count to a WebP loop count.

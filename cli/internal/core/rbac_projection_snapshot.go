@@ -2,7 +2,9 @@ package core
 
 import (
 	"fmt"
+	"slices"
 	"sort"
+	"strings"
 
 	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
@@ -23,11 +25,12 @@ func (p *RBACProjection) Snapshot() ([]byte, error) {
 	for _, roleName := range sortedMapKeys(p.roles) {
 		snapshot.Roles = append(snapshot.Roles, snapshotRole(p.roles[roleName]))
 	}
-	for _, userID := range sortedMapKeys(p.assignments) {
-		row := &projectionv1.RBACAssignmentSnapshot{UserId: userID, RoleNames: sortedMapKeys(p.assignments[userID])}
-		for _, roleName := range row.RoleNames {
-			if issuer := p.assignments[userID][roleName]; issuer != "" {
-				row.ProviderAssignments = append(row.ProviderAssignments, &projectionv1.RBACProviderAssignmentSnapshot{RoleName: roleName, Issuer: issuer})
+	for _, userID := range slices.Sorted(p.assignments.byUser.Keys()) {
+		row := &projectionv1.RBACAssignmentSnapshot{UserId: userID}
+		for _, assignment := range slices.SortedFunc(p.assignments.byUser.Find(userID), func(a, b rbacAssignment) int { return strings.Compare(a.roleName, b.roleName) }) {
+			row.RoleNames = append(row.RoleNames, assignment.roleName)
+			if assignment.ownerIssuer != "" {
+				row.ProviderAssignments = append(row.ProviderAssignments, &projectionv1.RBACProviderAssignmentSnapshot{RoleName: assignment.roleName, Issuer: assignment.ownerIssuer})
 			}
 		}
 		snapshot.Assignments = append(snapshot.Assignments, row)
@@ -74,37 +77,34 @@ func (p *RBACProjection) Restore(data []byte) error {
 		if role.GetName() == "" {
 			return fmt.Errorf("RBAC snapshot has empty role name")
 		}
-		if _, duplicate := roles[role.GetName()]; duplicate {
+		if !insertUnique(roles, role.GetName(), restoreRole(role)) {
 			return fmt.Errorf("RBAC snapshot repeats role %q", role.GetName())
 		}
-		roles[role.GetName()] = restoreRole(role)
 	}
-	assignments := make(map[string]map[string]string, len(snapshot.GetAssignments()))
+	assignments := newRBACAssignments()
 	for _, assignment := range snapshot.GetAssignments() {
 		if assignment.GetUserId() == "" {
 			return fmt.Errorf("RBAC snapshot has empty assignment user ID")
 		}
-		if _, duplicate := assignments[assignment.GetUserId()]; duplicate {
+		if assignments.byUser.Count(assignment.GetUserId()) != 0 {
 			return fmt.Errorf("RBAC snapshot repeats assignments for user %q", assignment.GetUserId())
 		}
-		set := make(map[string]string, len(assignment.GetRoleNames()))
 		for _, roleName := range assignment.GetRoleNames() {
 			if roleName == "" {
 				return fmt.Errorf("RBAC snapshot has empty assigned role")
 			}
-			if _, duplicate := set[roleName]; duplicate {
+			if !assignments.Insert(rbacAssignment{rbacAssignmentKey: rbacAssignmentKey{assignment.GetUserId(), roleName}}) {
 				return fmt.Errorf("RBAC snapshot repeats assigned role %q", roleName)
 			}
-			set[roleName] = ""
 		}
 		for _, owned := range assignment.GetProviderAssignments() {
-			owner, assigned := set[owned.GetRoleName()]
-			if !assigned || owned.GetIssuer() == "" || owner != "" {
+			row, assigned := assignments.Get(rbacAssignmentKey{assignment.GetUserId(), owned.GetRoleName()})
+			if !assigned || owned.GetIssuer() == "" || row.ownerIssuer != "" {
 				return fmt.Errorf("RBAC snapshot has invalid provider assignment for role %q", owned.GetRoleName())
 			}
-			set[owned.GetRoleName()] = owned.GetIssuer()
+			row.ownerIssuer = owned.GetIssuer()
+			assignments.Put(row)
 		}
-		assignments[assignment.GetUserId()] = set
 	}
 	decisions := make(map[rbacDecisionKey]DecisionKind, len(snapshot.GetDecisions()))
 	for _, row := range snapshot.GetDecisions() {
@@ -126,10 +126,9 @@ func (p *RBACProjection) Restore(data []byte) error {
 			return fmt.Errorf("RBAC snapshot has invalid decision %q", decision)
 		}
 		key := rbacDecisionKey{scope: scope, scopeID: row.GetScopeId(), subjectKind: row.GetSubjectKind(), subject: row.GetSubject(), permission: Permission(row.GetPermission())}
-		if _, duplicate := decisions[key]; duplicate {
+		if !insertUnique(decisions, key, decision) {
 			return fmt.Errorf("RBAC snapshot repeats decision")
 		}
-		decisions[key] = decision
 	}
 	p.Lock()
 	p.roles, p.assignments, p.decisions, p.replayGuard = roles, assignments, decisions, guard

@@ -1,5 +1,8 @@
 import type { MessageResource } from '../api/messageResources.js';
 
+/** Maximum number of IDs in a BatchGetMessages request. */
+export const MESSAGE_BATCH_SIZE = 100;
+
 type Change = { insert: boolean };
 type RoomQueue = {
   pending: Map<string, Change>;
@@ -65,7 +68,7 @@ export class MessageReconciler {
     const current = () => this.rooms.get(roomId) === queue;
     const visited = new Set<string>();
     while (current() && queue.pending.size > 0) {
-      queue.active = new Map([...queue.pending].slice(0, 100));
+      queue.active = new Map([...queue.pending].slice(0, MESSAGE_BATCH_SIZE));
       for (const id of queue.active.keys()) queue.pending.delete(id);
       const apply = this.capture(roomId, new Set(queue.active.keys()), queue.cursor);
       let resources: MessageResource[];

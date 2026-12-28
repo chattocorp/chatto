@@ -237,6 +237,35 @@ describe('AutocompletePopup', () => {
     });
   });
 
+  describe('late results', () => {
+    it('keeps the chosen item when the results of the same query change', async () => {
+      const onSelect = vi.fn();
+      const { container, rerender } = render(AutocompletePopupTestHarness, {
+        props: { query: 'a', labels: ['alice', 'bob'], onSelect }
+      });
+      await page.getByTestId('editor').click();
+      await userEvent.keyboard('{ArrowDown}');
+      await rerender({ query: 'a', labels: ['aaron', 'alice', 'bob'], onSelect });
+      expect(activeLabel(container)).toBe('bob');
+      await userEvent.keyboard('{Enter}');
+      expect(onSelect).toHaveBeenCalledWith('bob');
+    });
+
+    it('returns to the first match when the query changes or the chosen item disappears', async () => {
+      const onSelect = vi.fn();
+      const { container, rerender } = render(AutocompletePopupTestHarness, {
+        props: { query: 'a', labels: ['alice', 'bob'], onSelect }
+      });
+      await page.getByTestId('editor').click();
+      await userEvent.keyboard('{ArrowDown}');
+      await rerender({ query: 'ab', labels: ['alice', 'bob'], onSelect });
+      expect(activeLabel(container)).toBe('alice');
+      await userEvent.keyboard('{ArrowDown}');
+      await rerender({ query: 'ab', labels: ['alice', 'carol'], onSelect });
+      expect(activeLabel(container)).toBe('alice');
+    });
+  });
+
   describe('placement and focus', () => {
     it('opens in the top layer above the composer surface at its width', async () => {
       render(AutocompletePopupTestHarness, {

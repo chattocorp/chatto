@@ -13,8 +13,8 @@
       "confirmation": "Dum 15 minutoj tio ŝaltas la aldonajn permesojn asignitajn al vi en ĉi tiu servilo."
     },
     "notifications": {
-      "all_notifications": "Ĉiuj sciigoj",
-      "all_types": "Ĉiuj tipoj",
+      "all_notifications": "Ĉiuj",
+      "all_types": "Ĉiuj",
       "filter_status": "Stato",
       "filter_type": "Tipo",
       "reactions": "Reagoj",
@@ -23,7 +23,6 @@
       "next_unread_source": "Iri al la sekva nelegita fonto",
       "no_unread": "Neniuj nelegitaj sciigoj",
       "title": "Sciigoj",
-      "subtitle": "Jen kio estas nova",
       "clear_read": "Forigi legitajn",
       "empty_title": "Neniuj sciigoj",
       "empty_body": "Vi ĉiuj estas kaptitaj!",
@@ -70,26 +69,46 @@
           "description": "priskribo",
           "welcome_message": "bonvena mesaĝo"
         }
-      }
+      },
+      "rooms_to_join": "Ĉambroj por aliĝi",
+      "show_all_rooms": "Montru ĉiujn ĉambrojn"
     },
     "server_nav": {
-      "back_to_server": "Reen al Servilo",
-      "server_fallback": "Servilo",
-      "administration": "Servila administrado"
+      "back_to_server": "Reen al Servilo"
     },
     "user_menu": {
       "edit_profile": "Redakti profilon",
       "profile": "Profilo de uzanto",
       "send_message": "Malfermi konversacion",
       "view_profile": "Vidi profilon",
-      "profile_requires_direct_message": "Necesas rekta mesaĝo por vidi ĉi tiun profilon.",
       "manage_bot": "Administri bot",
       "view_in_admin": "Vidi en servila administrado",
       "copy_user_id": "Kopii identigilon de uzanto"
     },
     "server_info": {
       "title": "Servilaj informoj",
-      "details": "Servilaj detaloj"
+      "details": "Servilaj detaloj",
+      "features": "Funkcioj",
+      "search_features": "Serĉi funkciojn",
+      "client_only": "Nur en la kliento",
+      "maturity": "Matureco",
+      "all_maturities": "Ĉiuj maturecniveloj",
+      "hide_client_only": "Kaŝi nurklientajn funkciojn",
+      "since_version": "Ekde versio {version}",
+      "capabilities_count": {
+        "one": "{count} subfunkcio",
+        "other": "{count} subfunkcioj"
+      },
+      "category": "Kategorio",
+      "all_categories": "Ĉiuj kategorioj",
+      "categories": {
+        "accounts": "Kontoj",
+        "administration": "Administrado",
+        "apps": "Aplikaĵoj",
+        "integrations": "Integriĝoj",
+        "messaging": "Mesaĝado",
+        "notifications": "Sciigoj"
+      }
     },
     "compatibility": {
       "older_frontend": "Via aplikaĵo ne subtenas ĉiujn funkciojn de ĉi tiu servilo",
@@ -108,6 +127,8 @@
       "upgrade": "Por plena subteno, petu la servilan administranton ĝisdatigi al {version} aŭ pli nova versio.",
       "background_jobs_title": "Fonaj taskoj ne disponeblas",
       "background_jobs_description": "Ĉi tiu servilo ne povas montri aŭ reprovi fonajn taskojn en la servilaj agordoj.",
+      "custom_status_title": "Persona stato",
+      "custom_status_description": "Ĉi tiu aplikaĵo ne povas montri aŭ konservi personajn statojn en ĉi tiu servilo.",
       "shield_role_selection_title": "Elekto de roloj en privilegia reĝimo",
       "shield_role_selection_description": "Ĉi tiu servilo aktivigas ĉiujn disponeblajn privilegiojn samtempe."
     },
@@ -151,10 +172,6 @@
       "required_version_value": "{version} aŭ pli nova",
       "check_again": "Kontroli denove"
     },
-    "server_signed_out": {
-      "title": "Vi estas elsalutinta el ĉi tiu servilo",
-      "body": "Ensalutu por legi kaj sendi mesaĝojn en ĉi tiu servilo."
-    },
     "threads": {
       "sort_label": "Ordigi fadenojn",
       "sort_activity": "Aktiveco",
@@ -172,11 +189,8 @@
       "empty_title": "Neniuj sekvataj fadenoj",
       "empty_body": "Fadenoj kiujn vi sekvas aperos ĉi tie. Vi aŭtomate sekvas fadenojn, kiujn vi partoprenas.",
       "all_caught_up": "Ĉiuj kaptitaj",
-      "load_more": "Ŝarĝu pli",
       "no_unread": "Neniuj nelegitaj fadenoj nun.",
       "message_missing": "Mesaĝo ne plu havebla",
-      "in_room": "en",
-      "in_room_capitalized": "En",
       "load_failed": "Malsukcesis ŝargi fadenojn",
       "notifications_count": {
         "one": "{count} sciigo",
@@ -186,9 +200,7 @@
     "profile": {
       "verified_identities": "Konfirmitaj identecoj",
       "title": "Profilo",
-      "fallback_title": "Profilo",
       "not_found": "Uzanto ne trovita",
-      "bot": "Roboto",
       "local_time": "Loka tempo {time}",
       "permissions": {
         "title": "Kion ĝi povas fari",
@@ -243,8 +255,8 @@
     "owner_welcome": {
       "title": "Via servilo estas preta",
       "intro": "Vi estas la posedanto de ĉi tiu servilo. Por protekti vian konton, viaj posedantaj permesoj restas malŝaltitaj dum ordinara uzo.",
-      "shield_active": "La privilegia reĝimo estas ŝaltita dum la venontaj 15 minutoj, do vi povas agordi vian servilon nun. Por denove ŝalti ĝin poste, uzu la ŝildan butonon apud via nomo.",
-      "shield_inactive": "Por agordi vian servilon, aktivigu la privilegian reĝimon per la ŝilda butono apud via nomo. Ĝi restas ŝaltita dum 15 minutoj.",
+      "shield_active": "La privilegia reĝimo estas ŝaltita dum la venontaj 15 minutoj, do vi povas agordi vian servilon nun. Por denove ŝalti ĝin poste, uzu la serurbutonon apud via nomo.",
+      "shield_inactive": "Por agordi vian servilon, aktivigu la privilegian reĝimon per la serurbutono apud via nomo. Ĝi restas ŝaltita dum 15 minutoj.",
       "shield_failed": "Ne eblis aktivigi la privilegian reĝimon.",
       "next_steps": "Sekvaj paŝoj",
       "continue_setup": "Daŭrigi agordadon"

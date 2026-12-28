@@ -356,45 +356,6 @@ export function fileDateGroup(
   };
 }
 
-/**
- * Group newest-first activity records under stable, localized date headings.
- * Records without an activity timestamp are omitted.
- */
-export function groupByActivityDate<T>(
-  items: readonly T[],
-  activityAt: (item: T) => Date | string | null | undefined,
-  settingsFor: (item: T) => TimeFormatSettings,
-  now: Date = new Date(),
-  locale: string = activeLocale()
-): ActivityDateSection<T>[] {
-  const sections: ActivityDateSection<T>[] = [];
-
-  for (const item of items) {
-    const timestamp = activityAt(item);
-    if (!timestamp) continue;
-
-    const settings = settingsFor(item);
-    const dateGroup = fileDateGroup(timestamp, settings, now, locale);
-    const label =
-      dateGroup.key === 'this-month'
-        ? formatMonthYear(timestamp, settings, locale)
-        : dateGroup.label;
-    const itemParts = dateParts(toDate(timestamp), settings);
-    const key =
-      dateGroup.key === 'this-month'
-        ? `this-month:${itemParts.year}-${String(itemParts.month).padStart(2, '0')}`
-        : dateGroup.key;
-    let section = sections.find((candidate) => candidate.key === key);
-    if (!section) {
-      section = { key, label, items: [] };
-      sections.push(section);
-    }
-    section.items.push(item);
-  }
-
-  return sections;
-}
-
 /** Group dated activity by calendar day in each item's viewer timezone, retaining input order. */
 export function groupByActivityDay<T>(
   items: readonly T[],
@@ -451,6 +412,26 @@ export function formatRelativeTime(
   if (diffHours < 24) return m('chat.notifications.time_hours', { count: diffHours });
   if (diffDays < 7) return m('chat.notifications.time_days', { count: diffDays });
   return formatDate(date, settings, locale);
+}
+
+/** Format a short elapsed age for sidebar metadata. Missing dates have no label. */
+export function formatCompactElapsedTime(
+  timestamp: Date | string | null | undefined,
+  now: number = Date.now(),
+  locale: string = activeLocale()
+): string | null {
+  if (!timestamp) return null;
+  const time = toDate(timestamp).getTime();
+  if (!Number.isFinite(time)) return null;
+
+  const minutes = Math.floor(Math.max(0, now - time) / 60000);
+  if (minutes === 0) return m('room_list.activity_now');
+
+  const unit = minutes < 60 ? 'minute' : minutes < 1440 ? 'hour' : 'day';
+  const elapsed = Math.floor(minutes / (unit === 'minute' ? 1 : unit === 'hour' ? 60 : 1440));
+  return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'narrow' }).format(
+    elapsed
+  );
 }
 
 /** UTC offset of a time zone at one instant, in minutes. Undefined is the browser zone. */

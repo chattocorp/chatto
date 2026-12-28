@@ -141,44 +141,54 @@ describe('Verify email page', () => {
     });
   });
 
-  it('reconciles a confirmation without navigating after another navigation starts', async () => {
-    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
-    let resolveConfirmation = (_emails: Array<{ email: string; primary: boolean }>) => {};
-    mocks.confirmEmailVerification.mockImplementation(
-      () =>
-        new Promise<Array<{ email: string; primary: boolean }>>(
-          (resolve) => (resolveConfirmation = resolve)
+  it.each(['navigation', 'unmount'])(
+    'reconciles a confirmation without stale feedback after %s',
+    async (boundary) => {
+      const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+      let resolveConfirmation = (_emails: Array<{ email: string; primary: boolean }>) => {};
+      mocks.confirmEmailVerification.mockImplementation(
+        () =>
+          new Promise<Array<{ email: string; primary: boolean }>>(
+            (resolve) => (resolveConfirmation = resolve)
+          )
+      );
+
+      const { getByRole, getByText, unmount } = render(VerifyEmailPage);
+      await getByRole('textbox', { name: 'Digit 1' }).fill('123456');
+      await getByRole('button', { name: 'Verify email' }).click();
+
+      expect(mocks.confirmEmailVerification).toHaveBeenCalledOnce();
+      if (boundary === 'unmount') {
+        await unmount();
+      } else {
+        const navigationGuard = mocks.beforeNavigate.mock.calls.at(-1)?.[0] as
+          (() => void) | undefined;
+        expect(navigationGuard).toBeTypeOf('function');
+        navigationGuard?.();
+      }
+      resolveConfirmation([{ email: 'alice.new@example.com', primary: true }]);
+      await settle();
+
+      expect(mocks.goto).not.toHaveBeenCalled();
+      expect(mocks.toastSuccess).not.toHaveBeenCalled();
+      expect(
+        queryClient.getQueryData(
+          settingsQueryKeys.verifiedEmails({ serverId: 'origin', connection }, 'U123abcetc.')
         )
-    );
-
-    const { getByRole, getByText } = render(VerifyEmailPage);
-    await getByRole('textbox', { name: 'Digit 1' }).fill('123456');
-    await getByRole('button', { name: 'Verify email' }).click();
-
-    expect(mocks.confirmEmailVerification).toHaveBeenCalledOnce();
-    const navigationGuard = mocks.beforeNavigate.mock.calls.at(-1)?.[0] as (() => void) | undefined;
-    expect(navigationGuard).toBeTypeOf('function');
-    navigationGuard?.();
-    resolveConfirmation([{ email: 'alice.new@example.com', primary: true }]);
-    await settle();
-
-    expect(mocks.goto).not.toHaveBeenCalled();
-    expect(mocks.toastSuccess).not.toHaveBeenCalled();
-    expect(
-      queryClient.getQueryData(
-        settingsQueryKeys.verifiedEmails({ serverId: 'origin', connection }, 'U123abcetc.')
-      )
-    ).toEqual([{ email: 'alice.new@example.com', primary: true }]);
-    expect(invalidateQueries).toHaveBeenCalledWith({
-      queryKey: adminQueryKeys.membersRoot({ serverId: 'origin', connection })
-    });
-    expect(invalidateQueries).toHaveBeenCalledWith({
-      queryKey: adminQueryKeys.member({ serverId: 'origin', connection }, 'U123abcetc.'),
-      exact: true
-    });
-    expect(readPendingEmailVerification('origin', 'U123abcetc.')).toBe('');
-    await expect.element(getByText('No email verification is in progress.')).toBeVisible();
-  });
+      ).toEqual([{ email: 'alice.new@example.com', primary: true }]);
+      expect(invalidateQueries).toHaveBeenCalledWith({
+        queryKey: adminQueryKeys.membersRoot({ serverId: 'origin', connection })
+      });
+      expect(invalidateQueries).toHaveBeenCalledWith({
+        queryKey: adminQueryKeys.member({ serverId: 'origin', connection }, 'U123abcetc.'),
+        exact: true
+      });
+      expect(readPendingEmailVerification('origin', 'U123abcetc.')).toBe('');
+      if (boundary === 'navigation') {
+        await expect.element(getByText('No email verification is in progress.')).toBeVisible();
+      }
+    }
+  );
 
   it('keeps a retryable challenge when confirmation fails after navigation starts', async () => {
     let rejectConfirmation = (_reason: Error) => {};

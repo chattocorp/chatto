@@ -12,11 +12,8 @@ import { toast } from '$lib/ui/toast';
 import { toastError } from '$lib/utils/errorMessage';
 
 /** Open the existing leave-room confirmation through shallow routing. */
-export function openLeaveRoomDialog(
-  serverId: string,
-  room: Pick<RoomListItem, 'id' | 'name'>
-): void {
-  pushState('', { modal: { type: 'leaveRoom', serverId, roomId: room.id, roomName: room.name } });
+export function openLeaveRoomDialog(serverId: string, roomId: string, roomName: string): void {
+  pushState('', { modal: { type: 'leaveRoom', serverId, roomId, roomName } });
 }
 
 /** Navigate to the room's management page. */
@@ -46,17 +43,27 @@ export async function joinRoomFromMenu(
 }
 
 /** Archive after host confirmation. Leave the dialog open on failure; suppress stale feedback. */
-export async function archiveRoomFromMenu(scope: ServerScope, roomId: string): Promise<boolean> {
+export async function archiveRoomFromMenu(
+  scope: ServerScope,
+  { id: roomId, isConversation }: Pick<RoomListItem, 'id' | 'isConversation'>
+): Promise<boolean> {
   try {
     await scope.connection.getAPI(createRoomCommandAPI).archiveRoom(roomId);
     if (!scope.isCurrent()) return false;
-    toast.success(m('room.management.room_archived'));
+    toast.success(
+      m(isConversation ? 'room.conversation.archived_toast' : 'room.management.room_archived')
+    );
     return true;
   } catch (error) {
     if (scope.isCurrent()) {
       toastError(
         error,
-        m('room.management.archive_room_failed', { error: m('common.error.generic') })
+        m(
+          isConversation
+            ? 'room.conversation.archive_failed'
+            : 'room.management.archive_room_failed',
+          { error: m('common.error.generic') }
+        )
       );
     }
     return false;

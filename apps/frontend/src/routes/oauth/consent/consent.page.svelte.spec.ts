@@ -13,6 +13,7 @@ vi.mock('@chatto/client/auth/csrf', () => ({ csrfFetch: mocks.csrfFetch }));
 
 function consentResponse(overrides: Record<string, unknown> = {}) {
   return {
+    requestId: 'shown-request',
     redirectUri: 'https://callback.example/oauth/callback',
     redirectOrigin: 'https://callback.example',
     clientId: 'https://client.example/oauth/metadata.json',
@@ -203,10 +204,13 @@ describe('OAuth consent client identity', () => {
     const { getByText, getByRole } = render(ConsentPage);
     await expect.element(getByText('Chatto Mobile')).toBeVisible();
     await expect.element(getByText('eu.chattocorp.chatto.mobile', { exact: true })).toBeVisible();
-    await getByRole('button', { name: 'Allow Access', exact: true }).click();
+    await getByRole('button', { name: 'Allow access', exact: true }).click();
     expect(mocks.csrfFetch).toHaveBeenCalledWith(
       '/oauth/consent/approve',
-      expect.objectContaining({ method: 'POST' })
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ requestId: 'shown-request' })
+      })
     );
   });
 
@@ -230,10 +234,10 @@ describe('OAuth consent client identity', () => {
     );
     const { getByText, getByRole } = render(ConsentPage);
     await expect
-      .element(getByText('This authorization request could not be verified.'))
+      .element(getByText('This authorisation request could not be verified.'))
       .toBeVisible();
     await expect
-      .element(getByRole('button', { name: 'Allow Access', exact: true }))
+      .element(getByRole('button', { name: 'Allow access', exact: true }))
       .not.toBeInTheDocument();
   });
 
@@ -267,9 +271,42 @@ describe('OAuth consent client identity', () => {
     await deny.click();
     expect(mocks.csrfFetch).toHaveBeenCalledWith(
       '/oauth/consent/deny',
-      expect.objectContaining({ method: 'POST' })
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ requestId: 'shown-request' })
+      })
     );
   });
+
+  it.each(['Allow access', 'Cancel'])(
+    'removes the actions when another request replaced the shown one (%s)',
+    async (action) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response(JSON.stringify(consentResponse()), { status: 200 }))
+      );
+      mocks.csrfFetch.mockResolvedValue(
+        new Response(JSON.stringify({ error: 'server text' }), { status: 409 })
+      );
+
+      const { getByText, getByRole } = render(ConsentPage);
+      await getByRole('button', { name: action, exact: true }).click();
+
+      await expect
+        .element(
+          getByText(
+            'A newer authorisation request replaced this one. Go back to the app and start again.'
+          )
+        )
+        .toBeVisible();
+      await expect
+        .element(getByRole('button', { name: 'Allow access', exact: true }))
+        .not.toBeInTheDocument();
+      await expect
+        .element(getByRole('button', { name: 'Cancel', exact: true }))
+        .not.toBeInTheDocument();
+    }
+  );
 
   it('warns about a local callback and does not promise remembered consent', async () => {
     vi.stubGlobal(

@@ -94,10 +94,10 @@ message MessageAttachment {
   // Signed URL for the original asset, when available.
   MessageAssetUrl asset_url = 6;
   // Signed URL for a thumbnail image, when available.
-  // GIFs routed to video processing use the generated video thumbnail. The URL
+  // Animated images routed to video processing use the generated video thumbnail. The URL
   // is absent when that thumbnail is unavailable.
   MessageAssetUrl thumbnail_asset_url = 7;
-  // Video processing metadata for videos and animated GIFs.
+  // Video processing metadata for videos, animated GIFs, and animated PNGs.
   MessageVideoProcessing video_processing = 8;
   // User-provided description for accessibility and attachment details.
   // Absent when the attachment has no description.
@@ -109,7 +109,7 @@ message MessageAttachment {
 // This state is scoped to the current message and includes whether the current
 // user has reacted with the same emoji.
 message MessageReaction {
-  // Emoji or reaction key.
+  // Registered spelling for a non-conflicting registered emoji, otherwise the exact reaction key.
   string emoji = 1;
   // Number of users who reacted with this emoji.
   int32 count = 2;
@@ -218,4 +218,6 @@ message Message {
   // State resolved for the current viewer. Available even before a durable
   // thread exists. Absent when viewer state has not been resolved.
   MessageViewerState viewer_state = 23;
+  // Opaque version of the visible content. Required to report this version.
+  string content_version = 24;
 }

@@ -12,7 +12,7 @@
   };
 
   const { Story } = defineMeta({
-    title: 'Composer/Markdown form field',
+    title: 'Features/Composer/MarkdownEditorField',
     component: MarkdownEditorField,
     tags: ['autodocs']
   });

@@ -1,5 +1,5 @@
 import type { ConnectAPIConfig } from '@chatto/client/api/connect';
-import { fakeServer, type FakeServerRoutes } from '@chatto/client/testing/fakeServer';
+import { fakeServer, type FakeServerRoutes } from '@chatto/client/testing/fakeServerConfig';
 import type { CurrentUser } from '@chatto/client/api/viewer';
 import { CurrentUserState } from '@chatto/client/auth/currentUser';
 import { NO_SERVER_PERMISSIONS, type ServerPermissions } from '@chatto/client/server/permissions';
@@ -165,6 +165,7 @@ function buildStore(
       presence: new Map(),
       mentionRoles: { roles: [], status: 'ready', load: async () => true },
       // A fake store reports no boundary events.
+      onReadStateChanged: subscribe,
       onUpdate: subscribe,
       onReset: subscribe,
       onRoomAccessLost: subscribe,
@@ -198,7 +199,10 @@ function buildStore(
       },
       // No known feature limitations unless a spec supplies `limitedFeatures`.
       serverInfo: withMembers(
-        withMembers({ directLoginEnabled: true, limitedFeatures: [] }, serverInfo),
+        withMembers(
+          { directLoginEnabled: true, limitedFeatures: [], featureMaturity: () => undefined },
+          serverInfo
+        ),
         {
           get canConnect() {
             return t.canConnect;

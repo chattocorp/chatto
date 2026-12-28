@@ -51,10 +51,6 @@
     "effect": 0,
     "untrack": 1
   },
-  "src/lib/components/bots/BotProfileSection.svelte": {
-    "effect": 0,
-    "untrack": 1
-  },
   "src/lib/components/chat/Chrome.svelte": {
     "effect": 1,
     "untrack": 0
@@ -232,20 +228,12 @@
     "untrack": 3
   },
   "src/routes/chat/[serverId]/[roomId]/timeline/EventList.svelte": {
-    "effect": 8,
-    "untrack": 6
+    "effect": 5,
+    "untrack": 5
   },
   "src/routes/chat/[serverId]/[roomId]/timeline/EventListTestHarness.svelte": {
-    "effect": 3,
+    "effect": 2,
     "untrack": 1
-  },
-  "src/routes/chat/[serverId]/manage/room-groups/[groupId]/+page.svelte": {
-    "effect": 1,
-    "untrack": 0
-  },
-  "src/routes/chat/[serverId]/manage/rooms/+page.svelte": {
-    "effect": 1,
-    "untrack": 0
   },
   "src/routes/chat/[serverId]/manage/rooms/[roomId]/+page.svelte": {
     "effect": 1,
@@ -255,14 +243,6 @@
     "effect": 1,
     "untrack": 0
   },
-  "src/routes/chat/[serverId]/manage/server/members/[userId]/MemberIdentitySettings.svelte": {
-    "effect": 0,
-    "untrack": 1
-  },
-  "src/routes/chat/[serverId]/manage/server/roles/[name]/RoleMetadataPanel.svelte": {
-    "effect": 0,
-    "untrack": 3
-  },
   "src/routes/chat/[serverId]/threads/+page.svelte": {
     "effect": 1,
     "untrack": 0
@@ -270,14 +250,6 @@
   "src/routes/chat/modals/AttachmentViewerModal.svelte": {
     "effect": 0,
     "untrack": 2
-  },
-  "src/routes/chat/modals/EditAttachmentDescriptionModal.svelte": {
-    "effect": 0,
-    "untrack": 1
-  },
-  "src/routes/chat/modals/HtmlViewerModal.svelte": {
-    "effect": 0,
-    "untrack": 1
   },
   "src/routes/chat/notifications/NotificationsPage.svelte": {
     "effect": 2,

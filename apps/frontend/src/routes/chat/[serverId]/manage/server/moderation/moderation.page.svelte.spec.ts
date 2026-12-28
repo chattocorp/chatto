@@ -15,6 +15,12 @@ import type { RoomSuspensionSummary } from '@chatto/client/api/rooms';
 import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
 import ModerationPage from './+page.svelte';
 
+vi.mock('$lib/state/userProfiles.svelte', () => ({
+  getLiveCustomStatus: () => null,
+  getLiveDisplayName: (_id: string, fallback: string) => fallback,
+  getLiveLogin: (_id: string, fallback: string) => fallback
+}));
+
 const mocks = vi.hoisted(() => ({
   listSuspensions: vi.fn(),
   liftSuspension: vi.fn()
@@ -161,6 +167,121 @@ describe('server admin moderation bans', () => {
     globalThis.IntersectionObserver = originalIntersectionObserver;
   });
 
+  it.each([0, 7, undefined])(
+    'shows the retention notice only for zero days (received %s)',
+    async (days) => {
+      createTestServerScope({
+        serverId: 'origin',
+        viewer: { canReviewReports: true, deletionGraceDays: days },
+        api: { list: async () => ({ total: 0, entries: [] }) }
+      });
+      const { container } = render(ModerationPage);
+      await vi.waitFor(() => expect(container.textContent).toContain('No open reports'));
+      expect(container.textContent?.includes('No retention period is set.')).toBe(days === 0);
+    }
+  );
+
+  it('returns to the last available page when another reviewer closes a case', async () => {
+    const entries = Array.from({ length: 21 }, (_, id) => ({
+      id: String(id),
+      unreadable: true,
+      dismissible: true
+    }));
+    const list = vi.fn(async (offset: number) => ({
+      total: entries.length,
+      more: offset + 20 < entries.length,
+      entries: entries.slice(offset, offset + 20)
+    }));
+    createTestServerScope({
+      serverId: 'origin',
+      viewer: { canReviewReports: true },
+      api: { list }
+    });
+    const { container } = render(ModerationPage);
+    const button = (label: string) =>
+      Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.trim() === label);
+    await vi.waitFor(() => expect(button('21–21')).toBeDefined());
+    button('21–21')!.click();
+    await vi.waitFor(() => expect(button('Back')).toBeDefined());
+    entries.pop();
+    container.querySelector<HTMLButtonElement>('button[aria-label="Refresh"]')!.click();
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain('Reports (20)');
+      expect(button('Dismiss')).toBeDefined();
+      expect(button('Back')).toBeUndefined();
+    });
+    expect(list.mock.calls.map(([offset]) => offset)).toEqual([0, 20, 20, 0]);
+  });
+
+  it('groups reports, hides DM context and closes the entry after confirmation', async () => {
+    const resolve = vi.fn().mockResolvedValue(undefined);
+    const list = vi
+      .fn()
+      .mockResolvedValueOnce({
+        total: 1,
+        entries: [
+          {
+            id: 'one',
+            author: { id: 'U1', displayName: 'Alex' },
+            eventId: 'E1',
+            dm: true,
+            revision: 'r2',
+            evidence: [
+              {
+                id: 'first',
+                body: '**Reported text**',
+                unavailable: false,
+                files: [],
+                reports: [
+                  { reporter: { id: '1', displayName: 'Sam' }, category: 1 },
+                  { reporter: { id: '2', displayName: 'Taylor' }, category: 4 }
+                ]
+              },
+              {
+                id: 'second',
+                body: 'Edited version',
+                unavailable: true,
+                edited: '2026-03-20T12:00:00Z',
+                files: [],
+                reports: [
+                  { reporter: { id: '2', displayName: 'Taylor' }, category: 4, note: 'Second note' }
+                ]
+              }
+            ],
+            actions: { dismiss: 1, deleteMessage: 2, removeFromRoom: 0, deactivateAccount: 999 }
+          }
+        ]
+      })
+      .mockResolvedValue({ total: 0, entries: [] });
+    createTestServerScope({
+      serverId: 'origin',
+      viewer: { canReviewReports: true },
+      api: { list, resolve, listSuspensions: async () => result([]) }
+    });
+    const { container } = render(ModerationPage);
+    await vi.waitFor(() =>
+      expect(container.querySelector('[role=article] p strong')?.textContent).toBe('Reported text')
+    );
+    expect(container.textContent).not.toContain('Take action');
+    expect(container.textContent).toContain('Sam');
+    expect(container.textContent).not.toContain('Edited version');
+    expect(container.textContent).toContain('This version is no longer available.');
+    expect(container.textContent).toContain('Second note');
+    expect(container.textContent).toContain('Taylor');
+    expect(container.textContent).not.toContain('Go to message');
+    const dismiss = () =>
+      Array.from(document.querySelectorAll('button'))
+        .filter((b) => b.textContent?.trim() === 'Dismiss')
+        .at(-1)
+        ?.click();
+    dismiss();
+    await settle();
+    expect(resolve).not.toHaveBeenCalled();
+    dismiss();
+    await vi.waitFor(() => expect(resolve).toHaveBeenCalledWith('one', 'r2', 'dismiss', ''));
+    await vi.waitFor(() => expect(container.textContent).toContain('No open reports'));
+  });
+
   it('loads bans in cancellable offset pages as the table end intersects', async () => {
     mocks.listSuspensions
       .mockResolvedValueOnce(
@@ -191,6 +312,36 @@ describe('server admin moderation bans', () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
     expect(container.textContent).toContain('user-20');
+  });
+
+  it.each(['Weekend plans', ''])(
+    'omits the channel prefix for a conversation named "%s"',
+    async (name) => {
+      const suspension = ban('1');
+      suspension.room = { ...suspension.room!, name, isConversation: true };
+      mocks.listSuspensions.mockResolvedValueOnce(result([suspension]));
+      const { container } = render(ModerationPage);
+      await settle();
+      const label = name || 'Group conversation';
+      expect(container.textContent).toContain(label);
+      expect(container.textContent).not.toContain('#' + label);
+      container.querySelectorAll('button').forEach((button) => {
+        if (button.textContent?.trim() === 'Lift suspension') button.click();
+      });
+      await settle();
+      const dialog = document.querySelector('dialog');
+      expect(dialog?.textContent).toContain(label);
+      expect(dialog?.textContent).not.toContain('#' + label);
+    }
+  );
+
+  it('refreshes the suspensions from the page header', async () => {
+    mocks.listSuspensions.mockResolvedValueOnce(result([ban('1')])).mockResolvedValue(result([]));
+    const { container } = render(ModerationPage);
+    await vi.waitFor(() => expect(container.textContent).toContain('policy'));
+    container.querySelector<HTMLButtonElement>('button[aria-label="Refresh"]')!.click();
+    await vi.waitFor(() => expect(container.textContent).toContain('No active room suspensions'));
+    expect(mocks.listSuspensions).toHaveBeenCalledTimes(2);
   });
 
   it('invalidates and refreshes the scoped bans query after an unban', async () => {

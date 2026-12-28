@@ -178,7 +178,7 @@ test.describe('Server Roles Management', () => {
       expect(connections).toBe(before.connections);
 
       await denyServerPermission(page, 'everyone', 'role.manage');
-      await expect(member.getByText('Access Denied', { exact: true })).toBeVisible();
+      await expect(member.getByText('Access denied', { exact: true })).toBeVisible();
       expect(await shell!.evaluate((node) => node.isConnected)).toBe(true);
       expect(connections).toBe(before.connections);
       expect(errors).toEqual([]);
@@ -281,7 +281,7 @@ test.describe('Server Roles Management', () => {
       await usePrimaryServerViaAPI(page);
       const receiver = await page.context().newPage();
       const clients = [page, receiver];
-      const snapshots = [0, 0];
+      const catchUps = [0, 0];
       const connections = [0, 0];
       const refreshes = [0, 0];
       const errors: string[] = [];
@@ -298,9 +298,9 @@ test.describe('Server Roles Management', () => {
           socket.on('framereceived', ({ payload }) => {
             if (
               typeof payload !== 'string' &&
-              RealtimeServerFrame.fromBinary(payload).frame.case === 'snapshot'
+              RealtimeServerFrame.fromBinary(payload).frame.case === 'caughtUp'
             ) {
-              snapshots[index]++;
+              catchUps[index]++;
             }
           });
         });
@@ -310,7 +310,7 @@ test.describe('Server Roles Management', () => {
       const originalFilters = await Promise.all(
         clients.map((client) => client.getByTestId('permission-filter').elementHandle())
       );
-      const before = [...snapshots];
+      const before = [...catchUps];
       const connectionsBefore = [...connections];
       const readsBefore = [...refreshes];
       const selector = perRole
@@ -328,7 +328,7 @@ test.describe('Server Roles Management', () => {
             (node) => node === document.querySelector('[data-testid="permission-filter"]')
           )
         ).toBe(true);
-        expect(snapshots[index]).toBe(before[index]);
+        expect(catchUps[index]).toBe(before[index]);
         expect(connections[index]).toBe(connectionsBefore[index]);
       }
       expect(errors).toEqual([]);
@@ -360,7 +360,7 @@ test.describe('Server Roles Management', () => {
     });
     await page.setViewportSize({ width: 1000, height: 800 });
     await page.goto(`${routes.serverAdminRole('moderator')}/permissions`);
-    await expect(page.getByRole('heading', { name: 'Edit Role' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Edit role' })).toBeVisible();
     const viewport = page
       .locator('.data-table-viewport')
       .filter({ has: page.locator('th[data-scope]') });
@@ -378,7 +378,7 @@ test.describe('Server Roles Management', () => {
     expect(errors).toEqual([]);
   });
 
-  test('another user role assignment and a role rename update the UI without a snapshot', async ({
+  test('another user role assignment and a role rename update the UI without another catch-up', async ({
     serverRolesPage
   }) => {
     const { page } = serverRolesPage;
@@ -389,7 +389,7 @@ test.describe('Server Roles Management', () => {
       name: roleName,
       displayName: 'Before rename'
     });
-    let snapshots = 0;
+    let catchUps = 0;
     let assignments = 0;
     let updates = 0;
     const errors: string[] = [];
@@ -398,14 +398,14 @@ test.describe('Server Roles Management', () => {
       socket.on('framereceived', ({ payload }) => {
         if (typeof payload === 'string') return;
         const frame = RealtimeServerFrame.fromBinary(payload).frame;
-        if (frame.case === 'snapshot') snapshots++;
+        if (frame.case === 'caughtUp') catchUps++;
         if (frame.case === 'event' && frame.value.event.case === 'roleAssigned') assignments++;
         if (frame.case === 'event' && frame.value.event.case === 'roleUpdated') updates++;
       })
     );
     await serverRolesPage.gotoEditRole(server.id, roleName);
     await serverRolesPage.selectSection('Members');
-    const before = snapshots;
+    const before = catchUps;
     await connectPost(page, 'chatto.admin.v1.AdminUserService/AssignRole', {
       userId: other.id!,
       roleName
@@ -418,9 +418,9 @@ test.describe('Server Roles Management', () => {
       updateMask: 'displayName'
     });
     await expect.poll(() => updates).toBe(1);
-    // The Members header updates without replacing the server snapshot.
+    // The Members header updates in place.
     await expect(page.getByText('After rename', { exact: true })).toBeVisible();
-    expect(snapshots).toBe(before);
+    expect(catchUps).toBe(before);
     expect(errors).toEqual([]);
   });
 
@@ -444,7 +444,7 @@ test.describe('Server Roles Management', () => {
     await serverRolesPage.sectionLink('Members').click();
     await discard.getByRole('button', { name: 'Discard changes', exact: true }).click();
     await expect(serverRolesPage.sectionLink('Members')).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByRole('heading', { name: 'Users with this Role' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Users with this role' })).toBeVisible();
     await expect(serverRolesPage.displayNameInput).not.toBeVisible();
     await serverRolesPage.selectSection('Permissions');
     await expect(page.getByTestId('permission-filter')).toBeVisible();
@@ -501,7 +501,7 @@ test.describe('Server Roles Management', () => {
     });
     await serverRolesPage.gotoEditRole(server.id, roleName);
     await serverRolesPage.selectSection('Members');
-    const rosterHeading = page.getByRole('heading', { name: 'Users with this Role' });
+    const rosterHeading = page.getByRole('heading', { name: 'Users with this role' });
     await rosterHeading.scrollIntoViewIfNeeded();
     // Real wheel interaction reaches the trailing table sentinel.
     await rosterHeading.hover();
@@ -544,7 +544,7 @@ test.describe('Server Roles Management', () => {
     for (const suffix of ['', '/members', '/permissions']) {
       await page.goto(`${routes.serverAdminPermissions}/everyone${suffix}?source=legacy`);
       await expect(page).toHaveURL(`${routes.serverAdminRole('everyone')}${suffix}?source=legacy`);
-      await expect(page.getByRole('heading', { name: 'Edit Role' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Edit role' })).toBeVisible();
     }
     await page.goto(`${routes.serverAdminPermissions}/new?source=legacy`);
     await expect(page).toHaveURL(`${routes.serverAdminRoleNew}?source=legacy`);
@@ -676,7 +676,7 @@ test.describe('Server Roles Management', () => {
     });
   });
 
-  test.describe('Edit Role', () => {
+  test.describe('Edit role', () => {
     test('server admin can edit a custom role', async ({ serverRolesPage }) => {
       const { page } = serverRolesPage;
 
@@ -807,7 +807,7 @@ test.describe('Server Roles Management', () => {
         userId: viewer.user.profile.id,
         roleName
       });
-      let snapshots = 0;
+      let catchUps = 0;
       let viewerReads = 0;
       const errors: string[] = [];
       page.on('response', (response) => {
@@ -818,13 +818,13 @@ test.describe('Server Roles Management', () => {
         socket.on('framereceived', ({ payload }) => {
           if (
             typeof payload !== 'string' &&
-            RealtimeServerFrame.fromBinary(payload).frame.case === 'snapshot'
+            RealtimeServerFrame.fromBinary(payload).frame.case === 'caughtUp'
           )
-            snapshots++;
+            catchUps++;
         })
       );
       await serverRolesPage.gotoEditRole(server.id, roleName);
-      const before = snapshots;
+      const before = catchUps;
       const readsBefore = viewerReads;
       const shell = await page
         .getByRole('button', { name: 'Toggle sidebar', exact: true })
@@ -841,7 +841,7 @@ test.describe('Server Roles Management', () => {
       const deletion = serverRolesPage.deleteCurrentRole();
       try {
         await expect.poll(() => viewerReads).toBeGreaterThan(readsBefore);
-        expect(snapshots).toBe(before);
+        expect(catchUps).toBe(before);
         expect(await shell!.evaluate((node) => node.isConnected)).toBe(true);
       } finally {
         release();
@@ -1029,23 +1029,15 @@ test.describe('Roles Management', () => {
 });
 
 test.describe('Server Permission Enforcement', () => {
-  test.describe('rooms.manage permission (room creation)', () => {
-    test('server admin can create a room via admin page', async ({ page }) => {
-      // Create admin user and load the primary server
-      await createAndLoginTestUser(page);
-      const server = await usePrimaryServerViaAPI(page);
-
-      // Navigate to admin rooms page
-      await page.goto(routes.serverAdminRooms);
-
-      // Should see the "Create room" button
-      const newRoomButton = page.getByRole('button', { name: 'Create room' });
-      await expect(newRoomButton).toBeVisible();
-
-      // Click to create room - modal should appear
-      await newRoomButton.click();
-      await expect(page.getByRole('dialog')).toBeVisible();
-      await expect(page.getByLabel('Room Name')).toBeVisible();
+  test.describe('room creation from Server Admin', () => {
+    test('server admin can create a room via admin page', async ({
+      page,
+      serverAdminRoomsPage: editor
+    }) => {
+      await loginAsAdminAndUsePrimaryServer(page);
+      await editor.returnToOverview();
+      await editor.createRoom('Lobby', 'admin-created');
+      await editor.expectRoomVisible('admin-created');
     });
 
     test('non-admin user cannot access admin rooms page', async ({ page }) => {
@@ -1059,7 +1051,7 @@ test.describe('Server Permission Enforcement', () => {
       await loginUser(page, member.login, member.password);
       // Navigate to admin rooms page - should be denied
       await page.goto(routes.serverAdminRooms);
-      await expect(page.getByText('Access Denied', { exact: true })).toBeVisible();
+      await expect(page.getByText('Access denied', { exact: true })).toBeVisible();
     });
   });
 
@@ -1138,7 +1130,7 @@ test.describe('Server Permission Enforcement', () => {
       await loginUser(page, member.login, member.password);
       // Navigate to server
       await page.goto(routes.chat);
-      await expect(page.getByRole('heading', { name: server.name })).toBeVisible();
+      await expect(page.getByRole('heading', { name: server.name, level: 1 })).toBeVisible();
 
       // Bots stays available to every signed-in human for owned bots, while
       // General stays hidden without server.manage.

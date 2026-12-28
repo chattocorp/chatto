@@ -1,59 +1,59 @@
 <script lang="ts">
-  import { userPreferences } from '$lib/state/userPreferences.svelte';
+  import { afterNavigate } from '$app/navigation';
   import { timelineShiftsFromEnd } from '$lib/state/room/timelineShift';
   import { onDestroy, tick, untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import {
     clearTimelineViewport,
     isLoadingOlder,
-    loadOlder,
+    nextFrame,
     recoveryViewport,
     setTimelineViewport
   } from '$lib/state/room/timelineViewport';
   import { serverUi } from '$lib/state/server/serverUi';
   import { SvelteSet } from 'svelte/reactivity';
-  import { fade } from 'svelte/transition';
   import { Virtualizer, type VirtualizerHandle } from 'virtua/svelte';
   import { m } from '$lib/i18n/messages';
   import { getLocale } from '$lib/i18n/runtime';
   import {
     isMessagePostedEvent,
-    TimelineEventKind,
     type TimelineEventView
   } from '@chatto/client/timeline/timelineEvents';
-  import type { MessagesStore, RoomMember } from '$lib/state/room';
+  import type { MessagesStore } from '$lib/state/room';
   import { getComposerContext, getRoomMentionMembers, getRoomPermissions } from '$lib/state/room';
-  import type { UserAvatarUserView } from '@chatto/client/timeline/users';
-  import RoomEvent from './RoomEvent.svelte';
   import MessageUserOverlays from '../messages/MessageUserOverlays.svelte';
-  import { MessageUserInteractionState } from '../messages/messageUserInteractions.svelte';
+  import {
+    MessageUserInteractionState,
+    type OpenMessageUser
+  } from '../messages/messageUserInteractions.svelte';
   import MessageActionOverlays from '../messages/MessageActionOverlays.svelte';
   import { MessageActionOverlayState } from '../messages/messageActionOverlayState.svelte';
   import { isDeletedMessage } from '../messages/messageEventModel';
-  import SystemEventGroup from './SystemEventGroup.svelte';
-  import DaySeparator from '$lib/components/DaySeparator.svelte';
-  import UnreadSeparator from './UnreadSeparator.svelte';
   import { computeEventMetadata } from '../messages/messageGrouping';
   import { buildVirtualItems, type VirtualItem } from './virtualItems';
+  import JumpToPresentButton from './JumpToPresentButton.svelte';
+  import TimelineRow from './TimelineRow.svelte';
+  import { filterTimelineActivity } from './timelineEventFilters';
   import {
-    keptIndexes,
-    selectionEndpointKeys,
-    TIMELINE_ITEM_KEY_ATTRIBUTE,
-    type TimelineSelectionKeys
-  } from './timelineSelection';
+    findFirstVisibleDate,
+    findReadPosition,
+    findViewportAnchor
+  } from './virtualItemPositions';
+  import { TIMELINE_ITEM_KEY_ATTRIBUTE, timelineItemKey } from './timelineSelection';
+  import { TimelineRowRetention } from './TimelineRowRetention.svelte';
   import { findLastEditableMessage } from '../messages/lastEditableMessage';
   import { LoadingDots, LoadRetry, ScrollFader } from '$lib/ui';
   import { loadErrorMessage } from '$lib/utils/errorMessage';
-  import { Code, isConnectCode, isNetworkError } from '@chatto/client/api/connect';
+  import { isDeniedOrMissing, isNetworkError } from '@chatto/client/api/connect';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { INITIAL_ROOM_MESSAGE_BACKFILL_TARGET } from '@chatto/client/room/messages/MessagesStore';
   import { formatDayLabel, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { useTabResumeCallback } from '$lib/hooks/useTabResumeCallback.svelte';
   import type { OpenThreadHandler, ThreadOpenOptions } from '../thread/threadOpenOptions';
   import { convergeAtBottom } from './bottomScrollConvergence';
   import { anchorBottomOnResize } from '$lib/dom/anchorBottomOnResize';
   import { visibleTombstoneEvents, visibleUnreadMarkerEventId } from './tombstoneVisibility';
-  import { TimelineViewportController } from './TimelineViewportController.svelte';
+  import { TimelinePager } from './TimelinePager';
+  import { NEAR_BOTTOM_PX, TimelineViewportController } from './TimelineViewportController.svelte';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import { appState } from '$lib/state/globals.svelte';
   import type { TimelineReadPosition } from './readThroughTracker';
@@ -70,8 +70,6 @@
     onOpenThread,
     onOpenCall,
     onOpenProfile,
-    // Filtering - whether to filter out thread replies (false for thread pane)
-    filterThreadReplies = true,
     emptyMessage = m('room.message.empty'),
     // Event ID of the first unread message (for showing the unread separator)
     unreadAfterEventId = null,
@@ -79,11 +77,11 @@
     onReachedBottom,
     onJumpToPresent,
     onReadPosition,
-    pendingHighlightId = null,
     highlightRequest = null,
     threadingMode = RoomThreadingMode.ENABLED
   }: {
     roomId: string;
+    /** The thread that the timeline shows, or null for the room timeline. */
     permalinkThreadRootEventId?: string | null;
     /** Owns loading, pagination, and jump requests for this timeline. */
     messageStore: MessagesStore;
@@ -95,8 +93,6 @@
     onOpenThread?: OpenThreadHandler;
     onOpenCall?: () => void;
     onOpenProfile?: (userId: string) => void;
-    // Filtering
-    filterThreadReplies?: boolean;
     emptyMessage?: string;
     // Event ID of the first unread message (for showing the unread separator).
     // The timeline lands on it once per entry unless the user moves first.
@@ -116,9 +112,10 @@
      * message leaves newer activity unread until the viewer scrolls to it.
      */
     onReadPosition?: (position: TimelineReadPosition) => void;
-    // Suppress auto-scroll while a highlight is pending
-    pendingHighlightId?: string | null;
-    /** Stable identity, including repeated notification clicks on the same message. */
+    /**
+     * The message that this entry targets. It suppresses automatic scrolling while it
+     * is pending. Its identity separates repeated clicks on the same message.
+     */
     highlightRequest?: PendingHighlight | null;
     threadingMode?: RoomThreadingMode;
   } = $props();
@@ -155,16 +152,24 @@
   // Includes the settling frame so pagination cannot start another page too early.
   const isLoadingMore = $derived(isLoadingOlder(messageStore));
   const hasReachedStart = $derived(messageStore.hasReachedStart);
-  const isJumpedMode = $derived(jumpState.isJumpedMode);
-  const isLoadingNewer = $derived(jumpState.isLoadingNewer);
-  const hasReachedEnd = $derived(jumpState.hasReachedEnd);
+  // A reconnect can keep the latest rows visible while isCurrent is false.
+  const needsLatestWindow = $derived(messageStore.needsLatestWindow);
+  const isCurrent = $derived(messageStore.isCurrent);
   const scrollToEventId = $derived(jumpState.scrollToEventId);
   const serverScope = useServerScope();
   const stores = serverScope.store;
+  // The rows do not show what the viewer should see yet: a snapshot is pending,
+  // or the view did not return to its saved position.
+  const isRecovering = $derived(
+    stores.realtimeSync.isRecoveringSnapshot || !!recoveryViewport(messageStore)
+  );
+  const canScrollToBottom = $derived(isCurrent && !isRecovering);
   const currentUser = $derived(stores.currentUser);
   const serverInfo = $derived(stores.serverInfo);
   const roomMembers = $derived(getRoomMentionMembers());
-  const userInteractions = new MessageUserInteractionState(() => roomMembers);
+  const rowRetention = new TimelineRowRetention(() => scrollContainer);
+  const userInteractions = new MessageUserInteractionState(() => roomMembers, rowRetention.users);
+  const grouped = $derived(!!stores.projection?.rooms?.get(roomId)?.room?.groupId);
   const isUniversal = $derived(stores.projection?.rooms?.get(roomId)?.room?.universal ?? false);
   const showMembershipEvents = $derived(
     stores.projection?.rooms?.get(roomId)?.room?.showMembershipEvents ?? true
@@ -172,20 +177,20 @@
   const canStartDMs = $derived(stores.permissions?.canStartDMs ?? false);
   // Message action overlays live outside the virtualized rows, so they stay open when
   // the row of their message unmounts.
-  const actionOverlays = new MessageActionOverlayState();
-  let overlayScope = untrack(() => `${serverScope.serverId}:${roomId}`);
-  $effect(() => {
-    const nextScope = `${serverScope.serverId}:${roomId}`;
-    if (nextScope !== overlayScope) {
-      userInteractions.close();
-      actionOverlays.close();
-      overlayScope = nextScope;
+  const actionOverlays = new MessageActionOverlayState(rowRetention.actions);
+  const openUserMenu: OpenMessageUser = (user, trigger) => {
+    // On small screens the member list may never have opened. Check the
+    // author's current membership before offering a participant removal.
+    if (
+      roomPermissions.isConversationMember &&
+      !user.deleted &&
+      user.id !== stores.viewerId &&
+      !userInteractions.hasCurrentMember(user.id)
+    ) {
+      stores.loadRoomMembers(roomId);
     }
-  });
-
-  function openUserMenu(user: UserAvatarUserView | RoomMember, anchorRect: DOMRect | null) {
-    userInteractions.showUser(user, anchorRect);
-  }
+    userInteractions.showUser(user, trigger);
+  };
   const userSettings = $derived(timeFormatSettingsFor(currentUser.user?.settings));
   const activeLocale = $derived(getLocale());
   const firstVisibleDate = $derived(
@@ -194,41 +199,9 @@
       : null
   );
 
-  // First apply structural timeline filtering. Context-free tombstones are a
-  // separate stage so row removal cannot be mistaken for a newly arrived message.
-  let timelineEvents = $derived(
-    events.filter((e) => {
-      if (!isMessagePostedEvent(e.event)) return true;
-
-      const msg = e.event;
-
-      // Filter out thread replies when enabled (main room view)
-      // In thread pane, filterThreadReplies=false to show all messages
-      if (filterThreadReplies && msg?.threadRootEventId != null) return false;
-
-      return true;
-    })
-  );
-  // Apply display settings after structural filtering, retaining the original
-  // window for unread boundaries and pagination through entirely hidden pages.
-  const activityFilteredEvents = $derived(
-    timelineEvents.filter((event) => {
-      switch (event.event?.kind) {
-        case TimelineEventKind.UserJoinedRoom:
-        case TimelineEventKind.UserLeftRoom:
-          // SystemEventGroup omits membership activity without a visible actor.
-          return showMembershipEvents && !!event.actor && !event.actor.deleted;
-        case TimelineEventKind.RoomCreated:
-        case TimelineEventKind.RoomUpdated:
-        case TimelineEventKind.RoomDeleted:
-          // SystemEvent renders no row for these events. They must not own
-          // date headers or break message groups when a message is deleted.
-          return false;
-        default:
-          return true;
-      }
-    })
-  );
+  // `events` keeps hidden rows for unread boundaries and pagination through hidden pages.
+  // Filter tombstones in a separate stage so row removal cannot look like a new arrival.
+  const activityFilteredEvents = $derived(filterTimelineActivity(events, showMembershipEvents));
   let filteredEvents = $derived(
     showTombstones ? activityFilteredEvents : visibleTombstoneEvents(activityFilteredEvents)
   );
@@ -245,9 +218,6 @@
   $effect(() => {
     if (actionOverlays.current && !actionOverlayEvent) untrack(() => actionOverlays.close());
   });
-  let messageEventCount = $derived(
-    filteredEvents.filter((event) => isMessagePostedEvent(event.event)).length
-  );
 
   // Apply message grouping and day separators
   let eventsWithMeta = $derived(computeEventMetadata(filteredEvents, userSettings, activeLocale));
@@ -255,13 +225,29 @@
   // If the marker points at a hidden tombstone, move it to the next visible
   // event instead of silently dropping the unread boundary.
   let effectiveUnreadAfterEventId = $derived.by(() => {
-    return visibleUnreadMarkerEventId(timelineEvents, filteredEvents, unreadAfterEventId ?? null);
+    return visibleUnreadMarkerEventId(events, filteredEvents, unreadAfterEventId ?? null);
   });
 
   // Build flat array for the virtualizer (events + interleaved separators)
+  let renderedGroupKeys: ReadonlySet<string> | undefined;
   let virtualItems = $derived(
-    buildVirtualItems(eventsWithMeta, effectiveUnreadAfterEventId, hasReachedStart, showStartMarker)
+    buildVirtualItems(
+      eventsWithMeta,
+      effectiveUnreadAfterEventId,
+      hasReachedStart,
+      showStartMarker,
+      !!messageStore.olderPageError,
+      permalinkThreadRootEventId,
+      renderedGroupKeys
+    )
   );
+
+  // reactive-escape-hatch: Remember Virtua's committed keys for the next window only.
+  $effect(() => {
+    renderedGroupKeys = new Set(
+      virtualItems.filter((item) => item.type === 'system-group').map((item) => item.key)
+    );
+  });
 
   // `shift` describes a data change, not an in-flight request. A live append
   // during an older-page read must still be measured from the start.
@@ -270,27 +256,36 @@
 
   // A failed reconnect reload keeps its retained rows visible. A missing thread
   // root or lost read access shows the empty message: a retry cannot fix them.
-  const showLoadRetry = $derived(
-    !!loadError &&
-      virtualItems.length === 0 &&
-      !isConnectCode(loadError, Code.NotFound) &&
-      !isConnectCode(loadError, Code.PermissionDenied)
+  // A thread can keep only its root row, which then shows above the retry.
+  const hasLoadedRows = $derived(
+    virtualItems.length > 0 && events.some((event) => event.id !== permalinkThreadRootEventId)
+  );
+  const showLoadRetry = $derived(!!loadError && !hasLoadedRows && !isDeniedOrMissing(loadError));
+
+  // The end of a historical window. A failed latest read has its own retry.
+  const newerPageError = $derived(
+    needsLatestWindow && !loadError && !isLoading ? messageStore.newerPageError : null
   );
 
   // Register finder for up-arrow-to-edit (computed on-demand, not reactively)
   const lastEditableMessageCtx = composerContext.lastEditableMessage;
   const roomPermissions = $derived(getRoomPermissions());
 
-  $effect(() => {
-    lastEditableMessageCtx.setFinder(() => {
-      return findLastEditableMessage({
-        events: filteredEvents,
-        currentUserId: stores.viewerId,
-        roomPermissions,
-        messageEditWindowSeconds: serverInfo.messageEditWindowSeconds,
-        nowMs: Date.now()
-      });
-    });
+  lastEditableMessageCtx.setFinder(() =>
+    findLastEditableMessage({
+      events: filteredEvents,
+      currentUserId: stores.viewerId,
+      roomPermissions,
+      messageEditWindowSeconds: serverInfo.messageEditWindowSeconds,
+      nowMs: Date.now()
+    })
+  );
+
+  // The room timeline stays mounted behind a thread. Its overlays must not
+  // float over the new view after a shortcut or history navigation.
+  afterNavigate(() => {
+    rowRetention.clearOverlays();
+    actionOverlays.close();
   });
 
   // Feed projection/component inputs into the controller in one ordered
@@ -302,19 +297,25 @@
 
   $effect(() => {
     const currentTimelineKey = timelineKey;
-    const jumped = isJumpedMode;
+    const loading = isLoading;
     // Hidden membership activity does not announce new messages. Keep deleted
     // placeholders in this boundary, even when their rows have no visible context.
-    const newestId = activityFilteredEvents.at(-1)?.id ?? null;
+    // A newer page of history is not a new arrival.
+    const newestId = needsLatestWindow ? null : (activityFilteredEvents.at(-1)?.id ?? null);
     untrack(() => {
-      if (viewport.enterRoom(currentTimelineKey)) {
+      const entered = viewport.enterRoom(currentTimelineKey);
+      if (entered || loading) pager.reset();
+      if (entered) {
         expandedSystemEventIds.clear();
+        rowRetention.clearOverlays();
+        userInteractions.close();
+        actionOverlays.close();
         lastReadPosition = null;
       }
-      viewport.observeJumpedMode(jumped);
       // Comparing the newest ID rather than the count keeps prepended
       // pagination rows from looking like newly arrived messages.
-      viewport.observeNewestEvent(newestId);
+      // A reset can briefly clear the rows before it reloads the same window.
+      if (!loading || newestId) viewport.observeNewestEvent(newestId);
     });
   });
 
@@ -329,7 +330,7 @@
    */
   function currentReadPosition(): TimelineReadPosition | null {
     if (virtualItems.length === 0) return null;
-    const latest = !isJumpedMode && viewport.shouldScrollToBottom;
+    const latest = isCurrent && viewport.shouldScrollToBottom;
     let index = virtualItems.length - 1;
     if (!latest) {
       if (!virtualizerHandle) return null;
@@ -337,23 +338,13 @@
         virtualizerHandle.getScrollOffset() + virtualizerHandle.getViewportSize() - 1;
       index = Math.min(virtualizerHandle.findItemIndex(bottomEdge), index);
     }
-    for (let i = index; i >= 0; i--) {
-      const item = virtualItems[i];
-      if (item.type !== 'event') continue;
-      const payload = item.event.event;
-      if (!isMessagePostedEvent(payload) || payload.echoOfEventId != null) continue;
-      if (filterThreadReplies && payload.threadRootEventId !== null) continue;
-      return { eventId: item.event.id, createdAtMs: Date.parse(item.event.createdAt), latest };
-    }
-    return null;
+    return findReadPosition(virtualItems, index, latest);
   }
 
   function reportReadPosition() {
     if (!onReadPosition) return;
     // A loading or recovering window is not what the viewer sees yet.
-    if (isLoading || stores.realtimeSync.isRecoveringSnapshot || recoveryViewport(messageStore)) {
-      return;
-    }
+    if (isLoading || isRecovering) return;
     const position = currentReadPosition();
     if (!position) return;
     if (
@@ -370,30 +361,17 @@
   // position without a scroll event, for example in a short timeline.
   $effect(() => {
     void virtualItems;
-    void isJumpedMode;
+    void isCurrent;
     void viewport.shouldScrollToBottom;
     void isLoading;
-    void stores.realtimeSync.isRecoveringSnapshot;
-    void recoveryViewport(messageStore);
+    void isRecovering;
     untrack(reportReadPosition);
   });
 
-  // Watch for scroll-to-bottom requests from MessageComposer (after posting a message).
-  // Posting is explicit user intent to see the bottom, so it releases the
-  // controller's short virtualizer-correction lock.
-  // Uses scrollContainer.scrollTop instead of scrollToIndex because the user may have
-  // been scrolled up — unmeasured items at the bottom have only estimated heights,
-  // causing scrollToIndex to undershoot.
-  $effect(() => {
-    const counter = scrollState.scrollRequestCounter;
-    if (counter > 0) {
-      viewport.requestBottom();
-      tick().then(() => {
-        if (scrollContainer && viewport.shouldScrollToBottom) {
-          void requestBottomScroll();
-        }
-      });
-    }
+  // The composer requests this before it adds a posted message. Posting is
+  // explicit user intent to see the bottom.
+  scrollState.setScrollHandler(() => {
+    if (!destroyed) goToPresent();
   });
 
   // The DOM command exists only while the requested timeline is ready.
@@ -429,7 +407,7 @@
         // and mount its target. The initial attempt plus 60 retries preserves the
         // existing bounded wait without a separate callback state machine.
         for (let attempt = 0; attempt <= 60 && !cancelled; attempt++) {
-          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+          await nextFrame();
           if (cancelled) return;
 
           const targetIndex = virtualItems.findIndex(
@@ -463,7 +441,7 @@
           if (!eventIsVisible(target)) continue;
           const distance = distanceFromBottom();
           if (distance === null) return;
-          viewport.settleJump(distance);
+          if (isCurrent) viewport.settleJump(distance);
           reportReadPosition();
           onScrollToEventComplete?.(true, targetId, request);
           return;
@@ -493,7 +471,7 @@
       const index = virtualItems.findIndex((item) => item.type === 'unread-separator');
       if (index === -1) break;
       safeScrollToIndex(index, { align: 'start' });
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      await nextFrame();
       const offset = virtualizerHandle?.getScrollOffset() ?? null;
       if (offset === null || offset === previousOffset) break;
       previousOffset = offset;
@@ -509,40 +487,11 @@
   let scrollContainer = $state<HTMLDivElement>();
   let virtualizerHandle = $state<VirtualizerHandle>();
 
-  // The items at the ends of the document selection. The virtualizer keeps every item
-  // between them mounted, because a copy contains only mounted DOM.
-  let selectionKeys = $state<TimelineSelectionKeys | null>(null);
-  const playingMediaKeys = new SvelteSet<string>();
-
-  function messagePlaybackHandler(key: string) {
-    return (active: boolean) => {
-      if (active) playingMediaKeys.add(key);
-      else playingMediaKeys.delete(key);
-    };
-  }
-  // Resolve stable row keys after pagination and merge both reasons for retention.
-  const keepMounted = $derived.by(() => {
-    const selectionIndexes = selectionKeys ? keptIndexes(virtualItems, selectionKeys) : [];
-    const mediaIndexes = playingMediaKeys.size
-      ? virtualItems.flatMap((item, index) => (playingMediaKeys.has(item.key) ? [index] : []))
-      : [];
-    const indexes = [...new Set([...selectionIndexes, ...mediaIndexes])];
-    return indexes.length > 0 ? indexes.sort((a, b) => a - b) : undefined;
-  });
-
-  // Record the ends while the anchor item is still mounted. After this, a scroll during
-  // the selection cannot unmount the anchor and break the selection.
-  function trackSelection() {
-    const next = scrollContainer
-      ? selectionEndpointKeys(document.getSelection(), scrollContainer)
-      : null;
-    if (next?.anchor === selectionKeys?.anchor && next?.focus === selectionKeys?.focus) return;
-    selectionKeys = next;
-  }
+  const keepMounted = $derived(rowRetention.keepMounted(virtualItems));
 
   // Build a DOM command only after fresh authority and the virtualizer are ready.
   const recoveryTarget = $derived.by(() => {
-    if (scrollToEventId || pendingHighlightId) return null;
+    if (scrollToEventId || highlightRequest) return null;
     const position = recoveryViewport(messageStore);
     if (!position || isLoading || stores.realtimeSync.isRecoveringSnapshot) return null;
     const items = virtualItems;
@@ -563,11 +512,11 @@
   // while the viewer is away waits for the viewer to return, so the landing
   // shows the first message that arrived while away.
   const unreadEntryLanding = $derived.by(() => {
-    if (scrollToEventId || pendingHighlightId) return { timelineKey, skip: true };
-    if (!effectiveUnreadAfterEventId || isJumpedMode) return null;
+    if (scrollToEventId || highlightRequest) return { timelineKey, skip: true };
+    if (!effectiveUnreadAfterEventId || !isCurrent) return null;
     if (!appState.isPresent) return null;
     if (!virtualizerHandle || virtualItems.length === 0) return null;
-    if (recoveryViewport(messageStore) || stores.realtimeSync.isRecoveringSnapshot) return null;
+    if (isRecovering) return null;
     return { timelineKey, skip: false };
   });
 
@@ -596,10 +545,6 @@
         const { position, index, store } = target;
         if (index >= 0) {
           viewport.beginJump();
-          // Requests for the discarded window cannot release this flag.
-          jumpState.isLoadingNewer = false;
-          jumpState.isJumpedMode = position.hasNewer ?? false;
-          jumpState.hasReachedEnd = !position.hasNewer;
           safeScrollToIndex(index, { align: 'start', offset: position.offset });
           store.completeRecovery();
         } else {
@@ -614,8 +559,8 @@
   }
   let scrollFader = $state<{ refresh: () => void }>();
 
-  // Safely call scrollToIndex on the virtualizer. After a {#key roomId} transition,
-  // the new Virtualizer's bind:this fires immediately but its onMount → tick() →
+  // Safely call scrollToIndex on the virtualizer. When a loaded window replaces the
+  // loading or empty state, the new Virtualizer's bind:this fires immediately but its onMount → tick() →
   // assignRef hasn't run yet, so the scroller has no DOM reference. Calling
   // scrollToIndex in that window causes "Cannot read properties of null
   // (reading 'ownerDocument')". This wrapper catches that transient error.
@@ -627,23 +572,18 @@
     }
   }
 
-  function requestBottomScroll(): Promise<boolean> | undefined {
-    if (stores.realtimeSync.isRecoveringSnapshot || recoveryViewport(messageStore))
-      return undefined;
-    if (!scrollContainer || !virtualizerHandle || virtualItems.length === 0) return undefined;
+  async function requestBottomScroll(): Promise<void> {
+    if (!canScrollToBottom) return;
+    if (!scrollContainer || !virtualizerHandle || virtualItems.length === 0) return;
 
-    const token = viewport.beginBottomScroll(roomId);
-    return convergeAtBottom({
-      continueWhile: () =>
-        // Check lifetime before reading derived props from the old room.
-        !destroyed &&
-        !stores.realtimeSync.isRecoveringSnapshot &&
-        !recoveryViewport(messageStore) &&
-        viewport.canContinueBottomScroll(token, roomId, isJumpedMode) &&
-        Boolean(scrollContainer && virtualizerHandle),
+    const operation = viewport.beginBottomScroll();
+    await convergeAtBottom({
+      // Check the operation first. Unmounting cancels it, and an unmounted list
+      // must not read the props of its old room.
+      continueWhile: () => viewport.canContinueBottomScroll(operation) && canScrollToBottom,
       waitForFrame: async () => {
         await tick();
-        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await nextFrame();
       },
       scroll: () => {
         if (!scrollContainer) return;
@@ -654,27 +594,23 @@
         scrollFader?.refresh();
       },
       measure: () => {
-        if (!virtualizerHandle) return null;
+        const distance = distanceFromBottom();
+        if (distance === null || !virtualizerHandle) return null;
         return {
-          distanceFromBottom:
-            virtualizerHandle.getScrollSize() -
-            virtualizerHandle.getScrollOffset() -
-            virtualizerHandle.getViewportSize(),
+          distanceFromBottom: distance,
           scrollSize: virtualizerHandle.getScrollSize(),
           viewportSize: virtualizerHandle.getViewportSize()
         };
       }
-    }).then((converged) => {
-      viewport.completeBottomScroll(token);
-      return converged;
     });
+    viewport.completeBottomScroll(operation);
   }
 
   // The virtual keyboard and a growing composer shrink the timeline. Keep the
   // newest visible messages in view. Restores, jumps, and unread landings own
   // the position while they run.
   const anchorTimelineBottom = anchorBottomOnResize({
-    followsBottom: () => viewport.shouldScrollToBottom,
+    followsBottom: () => isCurrent && viewport.shouldScrollToBottom,
     isPaused: () =>
       Boolean(scrollToEventId) ||
       viewport.isUnreadEntryLandingRunning ||
@@ -686,10 +622,10 @@
     // the scroll container. Reuse the cancellable convergence loop for them.
     if (
       viewport.shouldScrollToBottom &&
-      !isJumpedMode &&
+      isCurrent &&
       !isLoadingMore &&
       !scrollToEventId &&
-      !pendingHighlightId &&
+      !highlightRequest &&
       !viewport.isUnreadEntryLandingRunning
     ) {
       void requestBottomScroll();
@@ -700,13 +636,14 @@
   // shouldScrollToBottom is read via untrack() so toggling it doesn't re-trigger
   // this effect — it only gates whether we scroll when new data arrives.
   // Suppressed in jumped mode — we don't want to auto-scroll when viewing history.
-  // Suppressed when pendingHighlightId is set — a highlight scroll is pending and
+  // Suppressed when highlightRequest is set — a highlight scroll is pending and
   // auto-scroll would race with it, scrolling to bottom before the highlight can fire.
   $effect(() => {
     void events.length;
 
-    if (isJumpedMode) return;
-    if (pendingHighlightId) return;
+    // Track recovery even while scrolled up. A click during recovery needs
+    // another attempt when the snapshot settles with unchanged rows.
+    if (!canScrollToBottom || highlightRequest) return;
 
     if (virtualItems.length > 0 && virtualizerHandle) {
       const shouldScroll = untrack(() => viewport.shouldScrollToBottom);
@@ -719,38 +656,35 @@
   /** Read the latest window again after a failed read left the timeline empty. */
   function retryLoad() {
     viewport.retryEntry();
-    void jumpState.returnToLatest(messageStore);
+    jumpState.reset();
+    void messageStore.jumpToLatest();
   }
 
-  async function handleJumpToPresentClick() {
+  /**
+   * Show the latest messages and follow them. When the store must read them
+   * first, the auto-scroll effect above waits for the window.
+   */
+  function goToPresent() {
     onJumpToPresent?.();
-    if (!isJumpedMode) {
-      // The target can already be in the latest window. Cancel its pending
-      // scroll retries before scrolling to the bottom of that same window.
-      jumpState.scrollToEventId = null;
-      viewport.requestBottom();
-      onReachedBottom?.();
-      void requestBottomScroll();
-      return;
-    }
-    // The replacement latest window must perform a fresh initial-style bottom
-    // scroll. Virtua otherwise preserves the historical window's offset when
-    // the keyed data is replaced and can leave the user stranded mid-window.
-    viewport.prepareJumpToPresent();
-    onReachedBottom?.();
-    const requestedRoomId = roomId;
-    const intentRevision = viewport.captureIntentRevision();
-    if (!(await jumpState.returnToLatest(messageStore))) return;
-    await tick();
-    if (roomId !== requestedRoomId || !viewport.hasIntentRevision(intentRevision)) return;
-    void requestBottomScroll();
+    jumpState.reset();
+    clearTimelineViewport(messageStore);
+    viewport.requestBottom();
+    messageStore.showLatest();
+    void tick().then(() => {
+      if (!destroyed) void requestBottomScroll();
+    });
   }
 
-  // Timestamp of the most recent user-driven scroll signal (wheel or touchmove).
-  // The scroll-up branch in handleVirtuaScroll only fires when this is recent,
-  // so virtua's internal scroll adjustments (re-measurement, $fixScrollJump),
-  // composer-resize-driven scrollTop writes, and browser scroll clamping during
-  // layout shifts never get misread as the user scrolling up.
+  function handleJumpToPresentClick() {
+    actionOverlays.close();
+    goToPresent();
+    onReachedBottom?.();
+  }
+
+  // Report user-driven scroll signals (wheel, touch, pointer, and keys). The
+  // controller detects a scroll up only shortly after one, so virtua's internal
+  // adjustments (re-measurement, $fixScrollJump), composer-resize-driven scrollTop
+  // writes, and browser clamping during layout shifts never look like one.
   function markUserScrollIntent() {
     viewport.markUserScrollIntent();
   }
@@ -796,205 +730,82 @@
   // while hidden, leaving shouldScrollToBottom=true even though the scroll has
   // drifted off the bottom (which would suppress the Jump to Present button).
   useTabResumeCallback(() => {
-    if (!virtualizerHandle) return;
-    const dist =
-      virtualizerHandle.getScrollSize() -
-      virtualizerHandle.getScrollOffset() -
-      virtualizerHandle.getViewportSize();
-    viewport.reconcileAfterTabResume(dist);
+    const distance = distanceFromBottom();
+    if (distance !== null) viewport.reconcileAfterTabResume(distance);
   });
 
-  let forwardLoadInFlight = false;
-  let underfilledBackfillInFlight = false;
+  const pager = new TimelinePager({
+    get store() {
+      return messageStore;
+    },
+    get list() {
+      return virtualizerHandle;
+    },
+    get ready() {
+      return !isLoading && !isRecovering;
+    },
+    get allRowsHidden() {
+      return events.length > 0 && filteredEvents.length === 0;
+    },
+    onNewerPage: followIfAtBottom
+  });
+  onDestroy(() => pager.dispose());
 
-  function exitJumpedModeAtPresent(bottomDistance: number): boolean {
-    if (scrollToEventId || pendingHighlightId) return false;
-    if (!isJumpedMode || !hasReachedEnd || bottomDistance >= 50) return false;
-
-    viewport.followBottom();
-    onReachedBottom?.();
-    console.debug('[room-refresh] reached present after forward pagination', {
-      roomId,
-      bottomDistance,
-      itemCount: virtualItems.length
-    });
-    jumpState.reset();
-    return true;
-  }
-
-  async function loadNewerAndMaybeExitAtPresent(): Promise<void> {
-    if (forwardLoadInFlight) return;
-
-    forwardLoadInFlight = true;
-    try {
-      await jumpState.loadNewer(messageStore);
-      await tick();
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-
-      const nextBottomDistance = distanceFromBottom();
-      if (nextBottomDistance !== null) {
-        exitJumpedModeAtPresent(nextBottomDistance);
-      }
-    } finally {
-      forwardLoadInFlight = false;
-    }
-  }
-
-  async function loadOlderIfTimelineNeedsBackfill(): Promise<void> {
-    if (destroyed) return;
-    if (stores.realtimeSync.isRecoveringSnapshot || recoveryViewport(messageStore)) return;
+  /** Only resume following if the last newer page left the reader at the bottom. */
+  function followIfAtBottom() {
+    const distance = distanceFromBottom();
     if (
-      isLoading ||
-      isLoadingMore ||
-      hasReachedStart ||
-      isJumpedMode ||
-      underfilledBackfillInFlight
+      isCurrent &&
+      !scrollToEventId &&
+      !highlightRequest &&
+      distance !== null &&
+      distance < NEAR_BOTTOM_PX &&
+      !viewport.shouldScrollToBottom
     ) {
-      return;
-    }
-
-    underfilledBackfillInFlight = true;
-    const previousEvents = events;
-    let loaded = false;
-    try {
-      // A fetched page can consist entirely of hidden activity or tombstones. There is no
-      // Virtualizer in that state, but pagination still needs to walk backward
-      // until it finds visible history or reaches the beginning.
-      if (timelineEvents.length > 0 && filteredEvents.length === 0) {
-        await loadOlder(messageStore);
-        loaded = true;
-        return;
-      }
-
-      await tick();
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      if (
-        destroyed ||
-        !virtualizerHandle ||
-        isLoading ||
-        isLoadingMore ||
-        hasReachedStart ||
-        isJumpedMode ||
-        virtualItems.length === 0
-      ) {
-        return;
-      }
-
-      const scrollSize = virtualizerHandle.getScrollSize();
-      const viewportSize = virtualizerHandle.getViewportSize();
-      const lacksInitialRoomMessages =
-        filterThreadReplies &&
-        timelineEvents.length > 0 &&
-        messageEventCount < INITIAL_ROOM_MESSAGE_BACKFILL_TARGET;
-      if (scrollSize <= viewportSize + 50 || lacksInitialRoomMessages) {
-        await loadOlder(messageStore);
-        loaded = true;
-      }
-    } finally {
-      underfilledBackfillInFlight = false;
-      // The reactive check can run before this guard clears. Continue after a
-      // changed window, but do not retry failed or declined loads without progress.
-      if (loaded && !destroyed && events !== previousEvents) {
-        void loadOlderIfTimelineNeedsBackfill();
-      }
+      viewport.followBottom();
+      onReachedBottom?.();
     }
   }
 
   $effect(() => {
+    void events.length;
     void virtualItems.length;
-    void timelineEvents.length;
-    void filteredEvents.length;
-    void messageEventCount;
-    void isLoading;
-    void isLoadingMore;
-    void hasReachedStart;
-    void isJumpedMode;
     void virtualizerHandle;
-
-    void loadOlderIfTimelineNeedsBackfill();
+    pager.fill();
   });
 
   // Handle scroll events from virtua to detect user intent and trigger pagination.
   // virtua's shift=true handles scroll restoration during pagination automatically,
   // eliminating the need for manual scrollHeight capture/restore and overflow-anchor toggling.
   function handleVirtuaScroll(offset: number) {
-    if (
-      !virtualizerHandle ||
-      isLoading ||
-      stores.realtimeSync.isRecoveringSnapshot ||
-      recoveryViewport(messageStore)
-    )
-      return;
+    if (!virtualizerHandle || isLoading || isRecovering) return;
 
     const scrollSize = virtualizerHandle.getScrollSize();
     const viewportSize = virtualizerHandle.getViewportSize();
-    let firstVisibleAt: string | null = null;
-    const idx = virtualizerHandle.findItemIndex(offset);
-    for (let i = idx; i < virtualItems.length; i++) {
-      const item = virtualItems[i];
-      if (item.type === 'event') {
-        firstVisibleAt = item.event.createdAt;
-        break;
-      }
-    }
-    const scrollResult = viewport.observeScroll({
-      offset,
-      scrollSize,
-      viewportSize,
-      firstVisibleAt,
-      now: Date.now()
-    });
-    const { distanceFromBottom } = scrollResult;
-    // A separator can be the first visible item. Anchor to the next event so
-    // dates and unread markers do not discard the reading position.
-    let anchorIndex = idx;
-    while (
-      anchorIndex < virtualItems.length &&
-      virtualItems[anchorIndex].type !== 'event' &&
-      virtualItems[anchorIndex].type !== 'system-group'
-    )
-      anchorIndex++;
-    const anchor = virtualItems[anchorIndex];
-    const anchorEvent =
-      anchor?.type === 'event'
-        ? anchor.event
-        : anchor?.type === 'system-group'
-          ? anchor.events[0]
-          : undefined;
+    const index = virtualizerHandle.findItemIndex(offset);
+    const scrollResult = viewport.observeScroll(
+      {
+        offset,
+        scrollSize,
+        viewportSize,
+        firstVisibleAt: findFirstVisibleDate(virtualItems, index),
+        now: Date.now()
+      },
+      isCurrent
+    );
+    const anchor = findViewportAnchor(virtualItems, index);
     setTimelineViewport(
       messageStore,
-      !viewport.shouldScrollToBottom && anchorEvent
-        ? { eventId: anchorEvent.id, offset: offset - virtualizerHandle.getItemOffset(anchorIndex) }
+      (needsLatestWindow || !viewport.shouldScrollToBottom) && anchor
+        ? {
+            eventId: anchor.event.id,
+            offset: offset - virtualizerHandle.getItemOffset(anchor.index)
+          }
         : null
     );
     if (scrollResult.reachedBottom) onReachedBottom?.();
 
-    // Trigger pagination when scrolled near the top.
-    // Guard: only when content actually overflows the viewport (avoids firing in short rooms).
-    if (
-      offset < viewportSize * 3 &&
-      scrollSize > viewportSize + 50 &&
-      !isLoadingMore &&
-      !hasReachedStart
-    ) {
-      // No manual scroll restoration needed — virtua's shift=true handles it
-      void loadOlder(messageStore);
-    }
-
-    // Forward pagination when near bottom in jumped mode
-    if (
-      isJumpedMode &&
-      distanceFromBottom < viewportSize * 3 &&
-      !isLoadingNewer &&
-      !forwardLoadInFlight &&
-      !hasReachedEnd
-    ) {
-      void loadNewerAndMaybeExitAtPresent();
-    }
-
-    // Exit jumped mode when user has scrolled to bottom and all content is loaded
-    if (hasReachedEnd) exitJumpedModeAtPresent(distanceFromBottom);
-
+    pager.handleScroll();
     reportReadPosition();
   }
 
@@ -1023,7 +834,7 @@
 </script>
 
 <svelte:window onkeydown={markKeyboardScrollIntent} />
-<svelte:document onselectionchange={trackSelection} />
+<svelte:document onselectionchange={() => rowRetention.trackSelection(scrollContainer)} />
 
 <div class="relative flex min-h-0 min-w-0 flex-1 flex-col pb-2" {@attach ownViewport(messageStore)}>
   <ScrollFader
@@ -1038,8 +849,16 @@
     onpointerdown={markUserScrollIntent}
     {@attach anchorTimelineBottom}
   >
+    <!-- Tab can flush updates before focusin. On window blur the active element can stay in the row. -->
     <div
       class="mt-auto mobile-presentation:px-1"
+      onfocusin={(event) =>
+        (rowRetention.focusedKey = timelineItemKey(event.target, event.currentTarget))}
+      onfocusout={(event) =>
+        (rowRetention.focusedKey = timelineItemKey(
+          event.relatedTarget ?? document.activeElement,
+          event.currentTarget
+        ))}
       {@attach restoreViewport(recoveryTarget)}
       {@attach landOnUnreadEntry(unreadEntryLanding)}
       {@attach scrollToMessage(scrollTarget)}
@@ -1047,18 +866,11 @@
       {#if isLoading}
         <!-- Sits at the bottom, where the newest messages will appear. -->
         <LoadingDots class="py-4" label={m('room.timeline.loading')} />
-      {:else if showLoadRetry}
-        <!-- A failed read left no window; see retryLoad. -->
-        <LoadRetry
-          onretry={retryLoad}
-          message={loadErrorMessage(loadError, m('room.timeline.load_failed'))}
-          autoRetry={isNetworkError(loadError)}
-        />
-      {:else if virtualItems.length === 0}
+      {:else if virtualItems.length === 0 && !showLoadRetry}
         <div class="flex flex-1 items-center justify-center">
           <div class="py-4 text-sm text-muted">{emptyMessage}</div>
         </div>
-      {:else}
+      {:else if virtualItems.length > 0}
         <Virtualizer
           bind:this={virtualizerHandle}
           data={virtualItems}
@@ -1072,108 +884,83 @@
           onresize={handleVirtualizerResize}
         >
           {#snippet children(item: VirtualItem)}
-            {#if !item}
-              <!-- Stale virtualizer index during data transition, skip -->
-            {:else if item.type === 'start-marker'}
-              <div class="pt-10 pb-2 text-center text-sm text-muted">
-                {m('room.timeline.beginning')}
-              </div>
-            {:else if item.type === 'day-separator'}
-              <DaySeparator label={item.label} />
-            {:else if item.type === 'unread-separator'}
-              <UnreadSeparator />
-            {:else if item.type === 'system-group'}
-              <!-- Same guard pattern as the event branch below — virtua may re-invoke
-                   the snippet with a stale item reference during data transitions
-                   (e.g. switching rooms or servers). -->
-              {@const groupEvents = item?.events}
-              {@const groupKind = item?.kind}
-              {#if groupEvents && groupKind && groupEvents.length > 0}
-                <SystemEventGroup
-                  events={groupEvents}
-                  kind={groupKind}
-                  expanded={isSystemGroupExpanded(groupEvents)}
-                  onExpandedChange={(expanded) => setSystemGroupExpanded(groupEvents, expanded)}
-                  onOpenUser={openUserMenu}
-                />
-              {/if}
-            {:else}
-              <!--
-                Use {@const} with optional chaining to snapshot the event and guard
-                against the virtualizer's item getter returning undefined during data
-                transitions. Svelte 5's reactive prop getters can re-evaluate before
-                the outer {#if !item} branch switches, so we need this inner guard.
-              -->
-              {@const eventData = item?.event}
-              {#if eventData}
-                <RoomEvent
-                  event={eventData}
-                  compact={!item.isFirstInGroup}
-                  {roomId}
-                  {permalinkThreadRootEventId}
-                  {messageStore}
-                  {actionOverlays}
-                  onOpenThread={getOpenThreadHandler(eventData)}
-                  activeCallId={serverUi(stores).activeCallRooms.getCallId(roomId)}
-                  {onOpenCall}
-                  onOpenUser={openUserMenu}
-                  onPlaybackChange={messagePlaybackHandler(eventData.id)}
-                  {threadingMode}
-                />
-              {/if}
-            {/if}
+            <TimelineRow
+              {grouped}
+              {item}
+              {roomId}
+              {permalinkThreadRootEventId}
+              {messageStore}
+              {actionOverlays}
+              {getOpenThreadHandler}
+              activeCallId={serverUi(stores).activeCallRooms.getCallId(roomId)}
+              {onOpenCall}
+              {openUserMenu}
+              messagePlaybackHandler={rowRetention.playbackHandler}
+              {threadingMode}
+              {isSystemGroupExpanded}
+              {setSystemGroupExpanded}
+              onRetryOlderPage={() => pager.retryOlder()}
+            />
           {/snippet}
         </Virtualizer>
+      {/if}
+      {#if showLoadRetry && !isLoading}
+        <!-- A failed read left no window, or only the thread root; see retryLoad. -->
+        <LoadRetry
+          onretry={retryLoad}
+          message={loadErrorMessage(loadError, m('room.timeline.load_failed'))}
+          autoRetry={isNetworkError(loadError)}
+        />
+      {:else if newerPageError}
+        <!-- The padding keeps the notice clear of the Jump to Present button. -->
+        <LoadRetry
+          class="pb-16"
+          onretry={() => pager.retryNewer()}
+          message={loadErrorMessage(newerPageError, m('room.timeline.load_failed'))}
+          autoRetry={isNetworkError(newerPageError)}
+          retrying={pager.isLoadingNewer}
+        />
       {/if}
     </div>
   </ScrollFader>
 
-  {#if !viewport.shouldScrollToBottom}
-    <button
-      transition:fade={{ duration: userPreferences.reducedMotion ? 0 : 150 }}
-      onclick={handleJumpToPresentClick}
-      data-testid="jump-to-present"
-      class="absolute bottom-4 left-1/2 z-40 -translate-x-1/2 cursor-pointer menu whitespace-nowrap"
-    >
-      <div class="flex items-center gap-2 menu-section px-3 py-1">
-        {#if firstVisibleDate}
-          <span class="text-muted">{firstVisibleDate}</span>
-          <span class="text-muted/40">|</span>
-        {/if}
-        <span>
-          {!isJumpedMode && viewport.hasNewMessages
-            ? m('room.unread_separator')
-            : m('room.jump_to_present')}
-        </span>
-        <span aria-hidden="true" class="iconify icon-[uil--arrow-down]"></span>
-      </div>
-    </button>
-  {/if}
+  <JumpToPresentButton
+    visible={!viewport.shouldScrollToBottom ||
+      (needsLatestWindow && !isLoading && events.length > 0)}
+    {firstVisibleDate}
+    hasNewMessages={!needsLatestWindow && viewport.hasNewMessages}
+    onclick={handleJumpToPresentClick}
+  />
 
-  {#if actionOverlayEvent}
-    {#key actionOverlayEvent.id}
-      <MessageActionOverlays
-        overlays={actionOverlays}
-        event={actionOverlayEvent}
+  <div class="contents" bind:this={rowRetention.actions.host}>
+    {#if actionOverlayEvent}
+      {#key actionOverlayEvent.id}
+        <MessageActionOverlays
+          overlays={actionOverlays}
+          event={actionOverlayEvent}
+          {roomId}
+          {permalinkThreadRootEventId}
+          {messageStore}
+          onOpenThread={getOpenThreadHandler(actionOverlayEvent)}
+          {threadingMode}
+        />
+      {/key}
+    {/if}
+  </div>
+  <div class="contents" bind:this={rowRetention.users.host}>
+    {#key roomId}
+      <MessageUserOverlays
+        interactions={userInteractions}
+        serverId={serverScope.serverId}
         {roomId}
-        {permalinkThreadRootEventId}
-        {messageStore}
-        onOpenThread={getOpenThreadHandler(actionOverlayEvent)}
-        {threadingMode}
+        currentUserId={stores.viewerId ?? undefined}
+        {canStartDMs}
+        canBanRoomMembers={roomPermissions.canBanRoomMembers}
+        isConversation={roomPermissions.isConversation}
+        isConversationMember={roomPermissions.isConversationMember}
+        {isUniversal}
+        {onOpenProfile}
       />
     {/key}
-  {/if}
-
-  {#key `${serverScope.serverId}:${roomId}`}
-    <MessageUserOverlays
-      interactions={userInteractions}
-      serverId={serverScope.serverId}
-      {roomId}
-      currentUserId={stores.viewerId ?? undefined}
-      {canStartDMs}
-      canBanRoomMembers={roomPermissions.canBanRoomMembers}
-      {isUniversal}
-      {onOpenProfile}
-    />
-  {/key}
+  </div>
 </div>

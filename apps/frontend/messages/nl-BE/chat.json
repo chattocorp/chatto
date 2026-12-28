@@ -13,8 +13,8 @@
       "confirmation": "Hiermee schakel je gedurende 15 minuten de extra machtigingen in die je op deze server hebt gekregen."
     },
     "notifications": {
-      "all_notifications": "Alle meldingen",
-      "all_types": "Alle typen",
+      "all_notifications": "Alle",
+      "all_types": "Alle",
       "filter_status": "Status",
       "filter_type": "Type",
       "reactions": "Reacties",
@@ -23,7 +23,6 @@
       "next_unread_source": "Ga naar de volgende ongelezen bron",
       "no_unread": "Geen ongelezen meldingen",
       "title": "Meldingen",
-      "subtitle": "Dit is wat er nieuw is",
       "clear_read": "Gelezen wissen",
       "empty_title": "Geen meldingen",
       "empty_body": "Jullie zijn helemaal in beslag genomen!",
@@ -70,26 +69,46 @@
           "description": "beschrijving",
           "welcome_message": "welkomstbericht"
         }
-      }
+      },
+      "rooms_to_join": "Kamers waarvan je lid kunt worden",
+      "show_all_rooms": "Alle kamers tonen"
     },
     "server_nav": {
-      "back_to_server": "Terug naar de server",
-      "server_fallback": "Server",
-      "administration": "Serverbeheer"
+      "back_to_server": "Terug naar de server"
     },
     "user_menu": {
       "edit_profile": "Profiel bewerken",
       "profile": "Gebruikersprofiel",
       "send_message": "Gesprek openen",
       "view_profile": "Profiel bekijken",
-      "profile_requires_direct_message": "Een rechtstreeks bericht is nodig om dit profiel te bekijken.",
       "manage_bot": "Bot beheren",
       "view_in_admin": "Bekijken in serverbeheer",
       "copy_user_id": "Gebruikers-ID kopiëren"
     },
     "server_info": {
       "title": "Serverinformatie",
-      "details": "Servergegevens"
+      "details": "Servergegevens",
+      "features": "Functies",
+      "search_features": "Functies zoeken",
+      "client_only": "Alleen in de client",
+      "maturity": "Volwassenheid",
+      "all_maturities": "Alle volwassenheidsniveaus",
+      "hide_client_only": "Functies die alleen in de client werken verbergen",
+      "since_version": "Sinds versie {version}",
+      "capabilities_count": {
+        "one": "{count} deelfunctie",
+        "other": "{count} deelfuncties"
+      },
+      "category": "Categorie",
+      "all_categories": "Alle categorieën",
+      "categories": {
+        "accounts": "Accounts",
+        "administration": "Beheer",
+        "apps": "Apps",
+        "integrations": "Integraties",
+        "messaging": "Berichten",
+        "notifications": "Meldingen"
+      }
     },
     "compatibility": {
       "older_frontend": "Je app ondersteunt niet alle functies op deze server",
@@ -108,6 +127,8 @@
       "upgrade": "Vraag de serverbeheerder om te upgraden naar {version} of nieuwer voor volledige ondersteuning.",
       "background_jobs_title": "Achtergrondtaken zijn niet beschikbaar",
       "background_jobs_description": "Deze server kan achtergrondtaken niet tonen of opnieuw proberen in de serverinstellingen.",
+      "custom_status_title": "Persoonlijke status",
+      "custom_status_description": "Deze app kan op deze server geen persoonlijke statussen weergeven of opslaan.",
       "shield_role_selection_title": "Rolselectie in de bevoorrechte modus",
       "shield_role_selection_description": "Deze server activeert alle beschikbare rechten tegelijk."
     },
@@ -151,10 +172,6 @@
       "required_version_value": "{version} of nieuwer",
       "check_again": "Opnieuw controleren"
     },
-    "server_signed_out": {
-      "title": "Je bent afgemeld bij deze server",
-      "body": "Meld je aan om berichten op deze server te lezen en te versturen."
-    },
     "threads": {
       "sort_label": "Threads sorteren",
       "sort_activity": "Activiteit",
@@ -172,11 +189,8 @@
       "empty_title": "Geen gevolgde discussies",
       "empty_body": "Discussies die je volgt, verschijnen hier. Je volgt automatisch de discussies waaraan je deelneemt.",
       "all_caught_up": "Allemaal ingehaald",
-      "load_more": "Laad meer",
       "no_unread": "Er zijn momenteel geen ongelezen discussies.",
       "message_missing": "Bericht niet langer beschikbaar",
-      "in_room": "binnen",
-      "in_room_capitalized": "Binnen",
       "load_failed": "Kan discussies niet laden",
       "notifications_count": {
         "one": "{count} melding",
@@ -186,9 +200,7 @@
     "profile": {
       "verified_identities": "Geverifieerde identiteiten",
       "title": "Profiel",
-      "fallback_title": "Profiel",
       "not_found": "Gebruiker niet gevonden",
-      "bot": "Bot",
       "local_time": "{time} lokale tijd",
       "permissions": {
         "title": "Wat hij kan doen",
@@ -243,8 +255,8 @@
     "owner_welcome": {
       "title": "Je server is klaar",
       "intro": "Je bent de eigenaar van deze server. Om je account te beschermen, blijven je eigenaarsrechten bij normaal gebruik uitgeschakeld.",
-      "shield_active": "De bevoorrechte modus is de komende 15 minuten actief, dus je kunt je server nu instellen. Schakel hem later opnieuw in met de schildknop naast je naam.",
-      "shield_inactive": "Activeer de bevoorrechte modus met de schildknop naast je naam om je server in te stellen. Hij blijft 15 minuten actief.",
+      "shield_active": "De bevoorrechte modus is de komende 15 minuten actief, dus je kunt je server nu instellen. Schakel hem later opnieuw in met de slotknop naast je naam.",
+      "shield_inactive": "Activeer de bevoorrechte modus met de slotknop naast je naam om je server in te stellen. Hij blijft 15 minuten actief.",
       "shield_failed": "De bevoorrechte modus kon niet worden geactiveerd.",
       "next_steps": "Volgende stappen",
       "continue_setup": "Doorgaan met instellen"

@@ -3,8 +3,11 @@
   import type { ServerFeature } from '@chatto/client/server/compatibility';
   import { resolve } from '$app/paths';
   import { m } from '$lib/i18n/messages';
-  let { features, serverSegment }: { features: readonly ServerFeature[]; serverSegment: string } =
-    $props();
+  let {
+    features,
+    serverSegment,
+    onclick
+  }: { features: readonly ServerFeature[]; serverSegment: string; onclick?: () => void } = $props();
 </script>
 
 {#if features.length > 0}
@@ -14,6 +17,7 @@
       {m('chat.compatibility.limited')}
       <a
         class="link"
+        {onclick}
         href={resolve(
           `/chat/${serverSegment}/info#${features.length === 1 ? features[0] : 'compatibility'}`
         )}

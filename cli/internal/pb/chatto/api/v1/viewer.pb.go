@@ -220,9 +220,13 @@ type ViewerUser struct {
 	// Whether this account currently has a password sign-in credential.
 	HasPassword bool `protobuf:"varint,12,opt,name=has_password,json=hasPassword,proto3" json:"has_password,omitempty"`
 	// Self-service account action snapshots. Absent on older servers.
-	Actions       *AccountActions `protobuf:"bytes,13,opt,name=actions,proto3" json:"actions,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Actions *AccountActions `protobuf:"bytes,13,opt,name=actions,proto3" json:"actions,omitempty"`
+	// Whether this server supports reporting readable messages.
+	SupportsMessageReports bool `protobuf:"varint,14,opt,name=supports_message_reports,json=supportsMessageReports,proto3" json:"supports_message_reports,omitempty"`
+	// Days before physical erasure of removed message content. Zero means immediate.
+	DeletionGraceDays uint32 `protobuf:"varint,15,opt,name=deletion_grace_days,json=deletionGraceDays,proto3" json:"deletion_grace_days,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *ViewerUser) Reset() {
@@ -303,6 +307,20 @@ func (x *ViewerUser) GetActions() *AccountActions {
 		return x.Actions
 	}
 	return nil
+}
+
+func (x *ViewerUser) GetSupportsMessageReports() bool {
+	if x != nil {
+		return x.SupportsMessageReports
+	}
+	return false
+}
+
+func (x *ViewerUser) GetDeletionGraceDays() uint32 {
+	if x != nil {
+		return x.DeletionGraceDays
+	}
+	return 0
 }
 
 // Permission-derived capabilities for the authenticated user.
@@ -1087,7 +1105,7 @@ const file_chatto_api_v1_viewer_proto_rawDesc = "" +
 	"timeFormat\x12*\n" +
 	"\x0eshare_timezone\x18\x03 \x01(\bH\x01R\rshareTimezone\x88\x01\x01B\v\n" +
 	"\t_timezoneB\x11\n" +
-	"\x0f_share_timezone\"\xd0\x03\n" +
+	"\x0f_share_timezone\"\xba\x04\n" +
 	"\n" +
 	"ViewerUser\x12,\n" +
 	"\x12has_verified_email\x18\a \x01(\bR\x10hasVerifiedEmail\x127\n" +
@@ -1097,7 +1115,9 @@ const file_chatto_api_v1_viewer_proto_rawDesc = "" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\x0flastLoginChange\x12-\n" +
 	"\aprofile\x18\v \x01(\v2\x13.chatto.api.v1.UserR\aprofile\x12!\n" +
 	"\fhas_password\x18\f \x01(\bR\vhasPassword\x127\n" +
-	"\aactions\x18\r \x01(\v2\x1d.chatto.api.v1.AccountActionsR\aactionsJ\x04\b\x01\x10\aR\x02idR\x05loginR\fdisplay_nameR\n" +
+	"\aactions\x18\r \x01(\v2\x1d.chatto.api.v1.AccountActionsR\aactions\x128\n" +
+	"\x18supports_message_reports\x18\x0e \x01(\bR\x16supportsMessageReports\x12.\n" +
+	"\x13deletion_grace_days\x18\x0f \x01(\rR\x11deletionGraceDaysJ\x04\b\x01\x10\aR\x02idR\x05loginR\fdisplay_nameR\n" +
 	"avatar_urlR\rcustom_statusR\x0fpresence_status\"\x8b\x01\n" +
 	"\x12ViewerCapabilities\x126\n" +
 	"\x06grants\x18\x01 \x03(\v2\x1e.chatto.api.v1.CapabilityGrantR\x06grants\x12=\n" +

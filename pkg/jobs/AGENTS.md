@@ -1,16 +1,12 @@
 # Instructions for Agents Working in `pkg/jobs/`
 
-Read the root [`AGENTS.md`](../../AGENTS.md),
-[`cli/AGENTS.md`](../../cli/AGENTS.md), and
-[`authling/AGENTS.md`](../../authling/AGENTS.md) before changing this shared
-module. Also follow
+Follow [the shared rules](../AGENTS.md) and
 [ADR-056](../../docs/adr/ADR-056-extractable-nats-event-sourcing-framework.md),
 [ADR-069](../../docs/adr/ADR-069-explicit-durable-consumer-lifecycle.md), and
 [ADR-123](../../docs/adr/ADR-123-durable-background-jobs.md).
 
 ## Boundary
 
-- Keep production code independent of applications.
 - This module owns durable job execution: job facts, the worker, backoff,
   manual retry, the job view, retention, and the effect adapter. Use the
   consumer semantics of JetStream for claims, heartbeats, attempt counts, and
@@ -41,20 +37,3 @@ module. Also follow
 - Do not import Chatto or Authling packages.
 - Constructors panic when a required argument is missing. They return an error
   for invalid options.
-- This module has an independent pre-1.0 version. It has no API stability
-  promise.
-- The complete module is licensed under Apache-2.0. Keep its source, tests,
-  documentation, and standalone license metadata inside that permissive
-  boundary.
-
-## Verification
-
-Run:
-
-```sh
-mise lint-jobs
-mise test-jobs
-(cd authling && mise test)
-mise test-cli
-mise license-check
-```

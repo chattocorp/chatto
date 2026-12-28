@@ -4,7 +4,7 @@
   import Panel from './Panel.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/PaneContent',
+    title: 'UI/Layout/PaneContent',
     component: PaneContent,
     tags: ['autodocs'],
     parameters: {
@@ -43,7 +43,7 @@
 <Story name="Edge to edge on narrow screens" asChild>
   <div class="h-80 w-full bg-background">
     <PaneContent fillHeight>
-      <Panel title="Recent activity" noPadding fillHeight>
+      <Panel title="Recent activity" layout="flush" fillHeight>
         <div class="px-4 py-3">Alex replied in a thread you follow.</div>
         <div class="px-4 py-3">Sam reacted to your message.</div>
       </Panel>
@@ -62,3 +62,11 @@
     </PaneContent>
   </div>
 </Story>
+
+<Story name="Edge to edge" asChild>
+  <div class="flex h-80 flex-col bg-background">
+    <PaneContent edgeToEdge>
+      <div class="border-y border-border bg-surface p-2">This row owns its spacing.</div>
+    </PaneContent>
+  </div></Story
+>

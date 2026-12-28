@@ -1,7 +1,7 @@
 # FDR-012: Automatic OIDC Signing-Key Rotation
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-13
+**Last reviewed:** 2026-12-23
 
 ## Overview
 
@@ -73,6 +73,10 @@ scheme are unchanged.
   material.
 - Events and logs contain no account identifiers, client identifiers, tokens,
   authorization codes, emails, IP addresses, or private key bytes.
+- When a reconciliation pass fails, for example because NATS does not answer,
+  Authling logs a warning and tries again after one minute. The process
+  continues to run. A due transition can thus occur later than planned, but
+  never earlier. Invalid issuer history stops the process.
 
 ## Compatibility
 

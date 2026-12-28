@@ -32,10 +32,13 @@
     isLoading = false,
     isLoadingMore = false,
     loadError = null,
-    isJumpedMode = false,
+    olderPageError = null,
+    newerPageError = null,
+    needsLatestWindow = false,
+    readPending = false,
     onJumpToPresent,
     onPresentRequested,
-    pendingHighlightId = null,
+    onCancelJump,
     highlightRequest = null,
     hasReachedStart = false,
     recoveryViewport = null,
@@ -44,8 +47,11 @@
     onStoreRead,
     onReadPosition,
     onReachedBottom,
+    onSetAnchor,
     onClearAnchor,
-    onLoadMore
+    onLoadNewer,
+    onLoadMore,
+    rowsInThread = false
   }: {
     eventIds: string[];
     roomId?: string;
@@ -72,30 +78,36 @@
     isLoading?: boolean;
     isLoadingMore?: boolean;
     loadError?: unknown;
-    isJumpedMode?: boolean;
+    olderPageError?: unknown;
+    newerPageError?: unknown;
+    needsLatestWindow?: boolean;
+    /** A window read that keeps the existing rows visible. */
+    readPending?: boolean;
     onJumpToPresent?: () => Promise<boolean>;
     onPresentRequested?: () => void;
-    pendingHighlightId?: string | null;
+    onCancelJump?: () => void;
     highlightRequest?: PendingHighlight | null;
     hasReachedStart?: boolean;
-    recoveryViewport?: { eventId: string; offset: number; hasNewer?: boolean } | null;
+    recoveryViewport?: { eventId: string; offset: number } | null;
     unreadAfterEventId?: string | null;
     onComposerReady?: (context: ComposerContext) => void;
     onStoreRead?: () => void;
     onReadPosition?: (position: TimelineReadPosition) => void;
     onReachedBottom?: () => void;
+    onSetAnchor?: (eventId: string | null) => void;
     /** Called when the timeline clears the store's anchor. */
     onClearAnchor?: () => void;
+    /** Supplies a newer page for pagination tests. */
+    onLoadNewer?: MessagesStore['loadNewer'];
     /** Supplies an older page for pagination tests. */
     onLoadMore?: () => Promise<void>;
+    /** Give each row after the first the first row as its thread root. */
+    rowsInThread?: boolean;
   } = $props();
 
   const composerContext = createComposerContext();
   onMount(() => onComposerReady?.(composerContext));
-  // Production panes drive these through the shared jump state.
-  $effect.pre(() => {
-    composerContext.jumpState.isJumpedMode = isJumpedMode;
-  });
+  // Production panes drive the target through the shared jump state.
   $effect.pre(() => {
     composerContext.jumpState.scrollToEventId = scrollToEventId;
   });
@@ -107,7 +119,7 @@
       const kind = eventKinds[id] ?? eventKind;
       const base = {
         id,
-        createdAt: eventDates[id] ?? `2026-06-17T10:47:${String(index).padStart(2, '0')}Z`,
+        createdAt: eventDates[id] ?? new Date(Date.UTC(2026, 5, 17, 10, 47, index)).toISOString(),
         actorId: `user-${id}`,
         actor: {
           id: `user-${id}`,
@@ -158,7 +170,7 @@
           reactions: [],
           updatedAt: null,
           inReplyTo: null,
-          threadRootEventId: null,
+          threadRootEventId: rowsInThread && index > 0 ? eventIds[0] : null,
           echoOfEventId: null,
           echoFromThreadRootEventId: null,
           channelEchoEventId: null,
@@ -173,19 +185,34 @@
 
   // Match Room's derived store selection so delayed work sees real owner disposal.
   const timelineRows = signal<TimelineEventView[]>([]);
+  const olderError = signal<unknown>(null);
   $effect.pre(() => {
     timelineRows.set(events);
+    olderError.set(olderPageError);
   });
   const messageStore = $derived({
     get events() {
       return timelineRows.get();
     },
     isDisposed: false,
+    get isCurrent() {
+      return !needsLatestWindow && !readPending && !isLoading && !loadError;
+    },
+    get needsLatestWindow() {
+      return needsLatestWindow || !!loadError;
+    },
+    jumpToMessage: async () => ({ status: 'missing' }),
     get isInitialLoading() {
       return isLoading;
     },
     get loadError() {
       return loadError;
+    },
+    get olderPageError() {
+      return olderError.get();
+    },
+    get newerPageError() {
+      return newerPageError;
     },
     get isLoadingMore() {
       return isLoadingMore;
@@ -194,16 +221,22 @@
       return hasReachedStart;
     },
     loadMore: async () => {
+      const before = timelineRows.peek();
       await onLoadMore?.();
+      return timelineRows.peek() !== before;
     },
-    canLoadNewer: false,
-    loadNewer: async () => ({ status: 'declined' }),
+    get canLoadNewer() {
+      return !!onLoadNewer;
+    },
+    loadNewer: (accept: () => boolean) => onLoadNewer?.(accept),
+    showLatest: () => {
+      if (needsLatestWindow || loadError) void onJumpToPresent?.();
+      else onCancelJump?.();
+    },
     jumpToLatest: async () => (await onJumpToPresent?.()) ?? false,
     get recoveryAnchor() {
       onStoreRead?.();
-      return recoveryViewport
-        ? { eventId: recoveryViewport.eventId, hasNewer: recoveryViewport.hasNewer }
-        : null;
+      return recoveryViewport ? { eventId: recoveryViewport.eventId } : null;
     },
     completeRecovery: () => {
       recoveryViewport = null;
@@ -212,7 +245,10 @@
       recoveryViewport = null;
       onClearAnchor?.();
     },
-    setAnchor: () => true,
+    setAnchor: (eventId: string | null) => {
+      onSetAnchor?.(eventId);
+      return true;
+    },
     refreshCurrentWindow: async () => ({
       hasOlder: false,
       hasNewer: false,
@@ -220,6 +256,11 @@
       changed: false
     })
   });
+  composerContext.jumpState.setJumpHandler(
+    async (id) =>
+      (await composerContext.jumpState.show(messageStore as unknown as MessagesStore, id)) !==
+      'missing'
+  );
   // Keep the recovery offset where the room view keeps it.
   untrack(() => {
     if (recoveryViewport) {
@@ -235,7 +276,6 @@
   {permalinkThreadRootEventId}
   messageStore={messageStore as never}
   {events}
-  {pendingHighlightId}
   {highlightRequest}
   {unreadAfterEventId}
   onScrollToEventComplete={onComplete}

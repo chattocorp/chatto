@@ -9,7 +9,7 @@
   import SelfVerificationItem from './SelfVerificationItem.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/SelfVerificationItem',
+    title: 'Features/Accounts/SelfVerificationItem',
     parameters: {
       docs: {
         description: {

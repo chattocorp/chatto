@@ -9,6 +9,7 @@ package evtv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -1107,6 +1108,78 @@ func (x *UserPrimaryEmailChangedEvent) GetVerifiedEmailEventId() string {
 	return ""
 }
 
+// Removes the named verification and records the account audit fact.
+type UserVerifiedEmailRemovedEvent struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	UserId string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// ID of the current non-primary UserVerifiedEmailAddedEvent. A later
+	// verification of the same address has a different ID.
+	VerifiedEmailEventId string `protobuf:"bytes,2,opt,name=verified_email_event_id,json=verifiedEmailEventId,proto3" json:"verified_email_event_id,omitempty"`
+	// Audit digest only. Projection identity comes from the verification ID.
+	EmailHash     string                `protobuf:"bytes,3,opt,name=email_hash,json=emailHash,proto3" json:"email_hash,omitempty"`
+	Request       *AuditRequestMetadata `protobuf:"bytes,4,opt,name=request,proto3" json:"request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UserVerifiedEmailRemovedEvent) Reset() {
+	*x = UserVerifiedEmailRemovedEvent{}
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserVerifiedEmailRemovedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserVerifiedEmailRemovedEvent) ProtoMessage() {}
+
+func (x *UserVerifiedEmailRemovedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserVerifiedEmailRemovedEvent.ProtoReflect.Descriptor instead.
+func (*UserVerifiedEmailRemovedEvent) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *UserVerifiedEmailRemovedEvent) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *UserVerifiedEmailRemovedEvent) GetVerifiedEmailEventId() string {
+	if x != nil {
+		return x.VerifiedEmailEventId
+	}
+	return ""
+}
+
+func (x *UserVerifiedEmailRemovedEvent) GetEmailHash() string {
+	if x != nil {
+		return x.EmailHash
+	}
+	return ""
+}
+
+func (x *UserVerifiedEmailRemovedEvent) GetRequest() *AuditRequestMetadata {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
 type UserPasswordHashChangedEvent struct {
 	state        protoimpl.MessageState `protogen:"open.v1"`
 	UserId       string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -1121,7 +1194,7 @@ type UserPasswordHashChangedEvent struct {
 
 func (x *UserPasswordHashChangedEvent) Reset() {
 	*x = UserPasswordHashChangedEvent{}
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[17]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1133,7 +1206,7 @@ func (x *UserPasswordHashChangedEvent) String() string {
 func (*UserPasswordHashChangedEvent) ProtoMessage() {}
 
 func (x *UserPasswordHashChangedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[17]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1146,7 +1219,7 @@ func (x *UserPasswordHashChangedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserPasswordHashChangedEvent.ProtoReflect.Descriptor instead.
 func (*UserPasswordHashChangedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{17}
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *UserPasswordHashChangedEvent) GetUserId() string {
@@ -1184,7 +1257,7 @@ type UserOIDCSubjectLinkedEvent struct {
 
 func (x *UserOIDCSubjectLinkedEvent) Reset() {
 	*x = UserOIDCSubjectLinkedEvent{}
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[18]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1196,7 +1269,7 @@ func (x *UserOIDCSubjectLinkedEvent) String() string {
 func (*UserOIDCSubjectLinkedEvent) ProtoMessage() {}
 
 func (x *UserOIDCSubjectLinkedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[18]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1209,7 +1282,7 @@ func (x *UserOIDCSubjectLinkedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserOIDCSubjectLinkedEvent.ProtoReflect.Descriptor instead.
 func (*UserOIDCSubjectLinkedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{18}
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *UserOIDCSubjectLinkedEvent) GetUserId() string {
@@ -1263,7 +1336,7 @@ type UserExternalIdentityLinkedEvent struct {
 
 func (x *UserExternalIdentityLinkedEvent) Reset() {
 	*x = UserExternalIdentityLinkedEvent{}
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[19]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1275,7 +1348,7 @@ func (x *UserExternalIdentityLinkedEvent) String() string {
 func (*UserExternalIdentityLinkedEvent) ProtoMessage() {}
 
 func (x *UserExternalIdentityLinkedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[19]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1288,7 +1361,7 @@ func (x *UserExternalIdentityLinkedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserExternalIdentityLinkedEvent.ProtoReflect.Descriptor instead.
 func (*UserExternalIdentityLinkedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{19}
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *UserExternalIdentityLinkedEvent) GetUserId() string {
@@ -1348,7 +1421,7 @@ type UserExternalIdentityUnlinkedEvent struct {
 
 func (x *UserExternalIdentityUnlinkedEvent) Reset() {
 	*x = UserExternalIdentityUnlinkedEvent{}
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[20]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1360,7 +1433,7 @@ func (x *UserExternalIdentityUnlinkedEvent) String() string {
 func (*UserExternalIdentityUnlinkedEvent) ProtoMessage() {}
 
 func (x *UserExternalIdentityUnlinkedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[20]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1373,7 +1446,7 @@ func (x *UserExternalIdentityUnlinkedEvent) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use UserExternalIdentityUnlinkedEvent.ProtoReflect.Descriptor instead.
 func (*UserExternalIdentityUnlinkedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{20}
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *UserExternalIdentityUnlinkedEvent) GetUserId() string {
@@ -1407,7 +1480,7 @@ type UserServerPreferencesChangedEvent struct {
 
 func (x *UserServerPreferencesChangedEvent) Reset() {
 	*x = UserServerPreferencesChangedEvent{}
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[21]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1419,7 +1492,7 @@ func (x *UserServerPreferencesChangedEvent) String() string {
 func (*UserServerPreferencesChangedEvent) ProtoMessage() {}
 
 func (x *UserServerPreferencesChangedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[21]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1432,7 +1505,7 @@ func (x *UserServerPreferencesChangedEvent) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use UserServerPreferencesChangedEvent.ProtoReflect.Descriptor instead.
 func (*UserServerPreferencesChangedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{21}
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *UserServerPreferencesChangedEvent) GetUserId() string {
@@ -1458,7 +1531,7 @@ type UserLoginCooldownStartedEvent struct {
 
 func (x *UserLoginCooldownStartedEvent) Reset() {
 	*x = UserLoginCooldownStartedEvent{}
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[22]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1470,7 +1543,7 @@ func (x *UserLoginCooldownStartedEvent) String() string {
 func (*UserLoginCooldownStartedEvent) ProtoMessage() {}
 
 func (x *UserLoginCooldownStartedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[22]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1483,7 +1556,7 @@ func (x *UserLoginCooldownStartedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserLoginCooldownStartedEvent.ProtoReflect.Descriptor instead.
 func (*UserLoginCooldownStartedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{22}
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *UserLoginCooldownStartedEvent) GetUserId() string {
@@ -1502,7 +1575,7 @@ type UserLoginCooldownClearedEvent struct {
 
 func (x *UserLoginCooldownClearedEvent) Reset() {
 	*x = UserLoginCooldownClearedEvent{}
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[23]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1514,7 +1587,7 @@ func (x *UserLoginCooldownClearedEvent) String() string {
 func (*UserLoginCooldownClearedEvent) ProtoMessage() {}
 
 func (x *UserLoginCooldownClearedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[23]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1527,7 +1600,7 @@ func (x *UserLoginCooldownClearedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserLoginCooldownClearedEvent.ProtoReflect.Descriptor instead.
 func (*UserLoginCooldownClearedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{23}
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *UserLoginCooldownClearedEvent) GetUserId() string {
@@ -1546,7 +1619,7 @@ type UserAccountDeletedEvent struct {
 
 func (x *UserAccountDeletedEvent) Reset() {
 	*x = UserAccountDeletedEvent{}
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[24]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1558,7 +1631,7 @@ func (x *UserAccountDeletedEvent) String() string {
 func (*UserAccountDeletedEvent) ProtoMessage() {}
 
 func (x *UserAccountDeletedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[24]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1571,7 +1644,7 @@ func (x *UserAccountDeletedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserAccountDeletedEvent.ProtoReflect.Descriptor instead.
 func (*UserAccountDeletedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{24}
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *UserAccountDeletedEvent) GetUserId() string {
@@ -1592,7 +1665,7 @@ type UserAccountDeactivationChangedEvent struct {
 
 func (x *UserAccountDeactivationChangedEvent) Reset() {
 	*x = UserAccountDeactivationChangedEvent{}
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[25]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1604,7 +1677,7 @@ func (x *UserAccountDeactivationChangedEvent) String() string {
 func (*UserAccountDeactivationChangedEvent) ProtoMessage() {}
 
 func (x *UserAccountDeactivationChangedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[25]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1617,7 +1690,7 @@ func (x *UserAccountDeactivationChangedEvent) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use UserAccountDeactivationChangedEvent.ProtoReflect.Descriptor instead.
 func (*UserAccountDeactivationChangedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{25}
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *UserAccountDeactivationChangedEvent) GetUserId() string {
@@ -1644,7 +1717,7 @@ type UserCustomStatusSetEvent struct {
 
 func (x *UserCustomStatusSetEvent) Reset() {
 	*x = UserCustomStatusSetEvent{}
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[26]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1656,7 +1729,7 @@ func (x *UserCustomStatusSetEvent) String() string {
 func (*UserCustomStatusSetEvent) ProtoMessage() {}
 
 func (x *UserCustomStatusSetEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[26]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1669,7 +1742,7 @@ func (x *UserCustomStatusSetEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserCustomStatusSetEvent.ProtoReflect.Descriptor instead.
 func (*UserCustomStatusSetEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{26}
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *UserCustomStatusSetEvent) GetUserId() string {
@@ -1695,7 +1768,7 @@ type UserCustomStatusClearedEvent struct {
 
 func (x *UserCustomStatusClearedEvent) Reset() {
 	*x = UserCustomStatusClearedEvent{}
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[27]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1707,7 +1780,7 @@ func (x *UserCustomStatusClearedEvent) String() string {
 func (*UserCustomStatusClearedEvent) ProtoMessage() {}
 
 func (x *UserCustomStatusClearedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[27]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1720,7 +1793,7 @@ func (x *UserCustomStatusClearedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserCustomStatusClearedEvent.ProtoReflect.Descriptor instead.
 func (*UserCustomStatusClearedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{27}
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *UserCustomStatusClearedEvent) GetUserId() string {
@@ -1743,7 +1816,7 @@ type UserKeyShreddedEvent struct {
 
 func (x *UserKeyShreddedEvent) Reset() {
 	*x = UserKeyShreddedEvent{}
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[28]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1755,7 +1828,7 @@ func (x *UserKeyShreddedEvent) String() string {
 func (*UserKeyShreddedEvent) ProtoMessage() {}
 
 func (x *UserKeyShreddedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[28]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1768,7 +1841,7 @@ func (x *UserKeyShreddedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserKeyShreddedEvent.ProtoReflect.Descriptor instead.
 func (*UserKeyShreddedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{28}
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *UserKeyShreddedEvent) GetUserId() string {
@@ -1783,15 +1856,17 @@ func (x *UserKeyShreddedEvent) GetUserId() string {
 // the user's immutable DEK-generation facts and surviving runtime DEK records
 // before destructive work starts.
 type UserKeyShreddingRequestedEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	UserId string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Earliest physical erasure. Logical revocation is immediate. Absent means now.
+	EraseAt       *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=erase_at,json=eraseAt,proto3" json:"erase_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UserKeyShreddingRequestedEvent) Reset() {
 	*x = UserKeyShreddingRequestedEvent{}
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[29]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1803,7 +1878,7 @@ func (x *UserKeyShreddingRequestedEvent) String() string {
 func (*UserKeyShreddingRequestedEvent) ProtoMessage() {}
 
 func (x *UserKeyShreddingRequestedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[29]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1816,7 +1891,7 @@ func (x *UserKeyShreddingRequestedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserKeyShreddingRequestedEvent.ProtoReflect.Descriptor instead.
 func (*UserKeyShreddingRequestedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{29}
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *UserKeyShreddingRequestedEvent) GetUserId() string {
@@ -1824,6 +1899,13 @@ func (x *UserKeyShreddingRequestedEvent) GetUserId() string {
 		return x.UserId
 	}
 	return ""
+}
+
+func (x *UserKeyShreddingRequestedEvent) GetEraseAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EraseAt
+	}
+	return nil
 }
 
 // UserDEKGeneratedEvent records the creation of one per-user data-encryption
@@ -1845,7 +1927,7 @@ type UserDEKGeneratedEvent struct {
 
 func (x *UserDEKGeneratedEvent) Reset() {
 	*x = UserDEKGeneratedEvent{}
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[30]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1857,7 +1939,7 @@ func (x *UserDEKGeneratedEvent) String() string {
 func (*UserDEKGeneratedEvent) ProtoMessage() {}
 
 func (x *UserDEKGeneratedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[30]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1870,7 +1952,7 @@ func (x *UserDEKGeneratedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserDEKGeneratedEvent.ProtoReflect.Descriptor instead.
 func (*UserDEKGeneratedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{30}
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *UserDEKGeneratedEvent) GetUserId() string {
@@ -1933,7 +2015,7 @@ type UserSessionsRevokedEvent struct {
 
 func (x *UserSessionsRevokedEvent) Reset() {
 	*x = UserSessionsRevokedEvent{}
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[31]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1945,7 +2027,7 @@ func (x *UserSessionsRevokedEvent) String() string {
 func (*UserSessionsRevokedEvent) ProtoMessage() {}
 
 func (x *UserSessionsRevokedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[31]
+	mi := &file_chatto_core_evt_v1_user_events_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1958,7 +2040,7 @@ func (x *UserSessionsRevokedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserSessionsRevokedEvent.ProtoReflect.Descriptor instead.
 func (*UserSessionsRevokedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{31}
+	return file_chatto_core_evt_v1_user_events_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *UserSessionsRevokedEvent) GetUserId() string {
@@ -1972,7 +2054,7 @@ var File_chatto_core_evt_v1_user_events_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_user_events_proto_rawDesc = "" +
 	"\n" +
-	"$chatto/core/evt/v1/user_events.proto\x12\x12chatto.core.evt.v1\x1a)chatto/core/evt/v1/user_preferences.proto\x1a%chatto/core/evt/v1/event_values.proto\"\x80\x01\n" +
+	"$chatto/core/evt/v1/user_events.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a)chatto/core/evt/v1/user_preferences.proto\x1a%chatto/core/evt/v1/event_values.proto\"\x80\x01\n" +
 	"\x13EncryptedUserString\x12'\n" +
 	"\x0fencrypted_value\x18\x01 \x01(\fR\x0eencryptedValue\x12\x14\n" +
 	"\x05nonce\x18\x02 \x01(\fR\x05nonce\x12*\n" +
@@ -2045,7 +2127,13 @@ const file_chatto_core_evt_v1_user_events_proto_rawDesc = "" +
 	" \x01(\v2'.chatto.core.evt.v1.EncryptedUserStringR\x0eencryptedEmail\"n\n" +
 	"\x1cUserPrimaryEmailChangedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x125\n" +
-	"\x17verified_email_event_id\x18\x02 \x01(\tR\x14verifiedEmailEventId\"\xa0\x01\n" +
+	"\x17verified_email_event_id\x18\x02 \x01(\tR\x14verifiedEmailEventId\"\xd2\x01\n" +
+	"\x1dUserVerifiedEmailRemovedEvent\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x125\n" +
+	"\x17verified_email_event_id\x18\x02 \x01(\tR\x14verifiedEmailEventId\x12\x1d\n" +
+	"\n" +
+	"email_hash\x18\x03 \x01(\tR\temailHash\x12B\n" +
+	"\arequest\x18\x04 \x01(\v2(.chatto.core.evt.v1.AuditRequestMetadataR\arequest\"\xa0\x01\n" +
 	"\x1cUserPasswordHashChangedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12#\n" +
 	"\rpassword_hash\x18\x02 \x01(\fR\fpasswordHash\x12B\n" +
@@ -2085,9 +2173,10 @@ const file_chatto_core_evt_v1_user_events_proto_rawDesc = "" +
 	"\x1cUserCustomStatusClearedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"/\n" +
 	"\x14UserKeyShreddedEvent\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"9\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"p\n" +
 	"\x1eUserKeyShreddingRequestedEvent\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"\xb2\x02\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x125\n" +
+	"\berase_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\aeraseAt\"\xb2\x02\n" +
 	"\x15UserDEKGeneratedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12<\n" +
 	"\apurpose\x18\x02 \x01(\x0e2\".chatto.core.evt.v1.UserDEKPurposeR\apurpose\x12\x14\n" +
@@ -2117,7 +2206,7 @@ func file_chatto_core_evt_v1_user_events_proto_rawDescGZIP() []byte {
 }
 
 var file_chatto_core_evt_v1_user_events_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chatto_core_evt_v1_user_events_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
+var file_chatto_core_evt_v1_user_events_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
 var file_chatto_core_evt_v1_user_events_proto_goTypes = []any{
 	(UserDEKPurpose)(0),                         // 0: chatto.core.evt.v1.UserDEKPurpose
 	(*EncryptedUserString)(nil),                 // 1: chatto.core.evt.v1.EncryptedUserString
@@ -2137,24 +2226,27 @@ var file_chatto_core_evt_v1_user_events_proto_goTypes = []any{
 	(*UserAvatarClearedEvent)(nil),              // 15: chatto.core.evt.v1.UserAvatarClearedEvent
 	(*UserVerifiedEmailAddedEvent)(nil),         // 16: chatto.core.evt.v1.UserVerifiedEmailAddedEvent
 	(*UserPrimaryEmailChangedEvent)(nil),        // 17: chatto.core.evt.v1.UserPrimaryEmailChangedEvent
-	(*UserPasswordHashChangedEvent)(nil),        // 18: chatto.core.evt.v1.UserPasswordHashChangedEvent
-	(*UserOIDCSubjectLinkedEvent)(nil),          // 19: chatto.core.evt.v1.UserOIDCSubjectLinkedEvent
-	(*UserExternalIdentityLinkedEvent)(nil),     // 20: chatto.core.evt.v1.UserExternalIdentityLinkedEvent
-	(*UserExternalIdentityUnlinkedEvent)(nil),   // 21: chatto.core.evt.v1.UserExternalIdentityUnlinkedEvent
-	(*UserServerPreferencesChangedEvent)(nil),   // 22: chatto.core.evt.v1.UserServerPreferencesChangedEvent
-	(*UserLoginCooldownStartedEvent)(nil),       // 23: chatto.core.evt.v1.UserLoginCooldownStartedEvent
-	(*UserLoginCooldownClearedEvent)(nil),       // 24: chatto.core.evt.v1.UserLoginCooldownClearedEvent
-	(*UserAccountDeletedEvent)(nil),             // 25: chatto.core.evt.v1.UserAccountDeletedEvent
-	(*UserAccountDeactivationChangedEvent)(nil), // 26: chatto.core.evt.v1.UserAccountDeactivationChangedEvent
-	(*UserCustomStatusSetEvent)(nil),            // 27: chatto.core.evt.v1.UserCustomStatusSetEvent
-	(*UserCustomStatusClearedEvent)(nil),        // 28: chatto.core.evt.v1.UserCustomStatusClearedEvent
-	(*UserKeyShreddedEvent)(nil),                // 29: chatto.core.evt.v1.UserKeyShreddedEvent
-	(*UserKeyShreddingRequestedEvent)(nil),      // 30: chatto.core.evt.v1.UserKeyShreddingRequestedEvent
-	(*UserDEKGeneratedEvent)(nil),               // 31: chatto.core.evt.v1.UserDEKGeneratedEvent
-	(*UserSessionsRevokedEvent)(nil),            // 32: chatto.core.evt.v1.UserSessionsRevokedEvent
-	(*DeprecatedAsset)(nil),                     // 33: chatto.core.evt.v1.DeprecatedAsset
-	(*ServerUserPreferences)(nil),               // 34: chatto.core.evt.v1.ServerUserPreferences
-	(*CustomUserStatus)(nil),                    // 35: chatto.core.evt.v1.CustomUserStatus
+	(*UserVerifiedEmailRemovedEvent)(nil),       // 18: chatto.core.evt.v1.UserVerifiedEmailRemovedEvent
+	(*UserPasswordHashChangedEvent)(nil),        // 19: chatto.core.evt.v1.UserPasswordHashChangedEvent
+	(*UserOIDCSubjectLinkedEvent)(nil),          // 20: chatto.core.evt.v1.UserOIDCSubjectLinkedEvent
+	(*UserExternalIdentityLinkedEvent)(nil),     // 21: chatto.core.evt.v1.UserExternalIdentityLinkedEvent
+	(*UserExternalIdentityUnlinkedEvent)(nil),   // 22: chatto.core.evt.v1.UserExternalIdentityUnlinkedEvent
+	(*UserServerPreferencesChangedEvent)(nil),   // 23: chatto.core.evt.v1.UserServerPreferencesChangedEvent
+	(*UserLoginCooldownStartedEvent)(nil),       // 24: chatto.core.evt.v1.UserLoginCooldownStartedEvent
+	(*UserLoginCooldownClearedEvent)(nil),       // 25: chatto.core.evt.v1.UserLoginCooldownClearedEvent
+	(*UserAccountDeletedEvent)(nil),             // 26: chatto.core.evt.v1.UserAccountDeletedEvent
+	(*UserAccountDeactivationChangedEvent)(nil), // 27: chatto.core.evt.v1.UserAccountDeactivationChangedEvent
+	(*UserCustomStatusSetEvent)(nil),            // 28: chatto.core.evt.v1.UserCustomStatusSetEvent
+	(*UserCustomStatusClearedEvent)(nil),        // 29: chatto.core.evt.v1.UserCustomStatusClearedEvent
+	(*UserKeyShreddedEvent)(nil),                // 30: chatto.core.evt.v1.UserKeyShreddedEvent
+	(*UserKeyShreddingRequestedEvent)(nil),      // 31: chatto.core.evt.v1.UserKeyShreddingRequestedEvent
+	(*UserDEKGeneratedEvent)(nil),               // 32: chatto.core.evt.v1.UserDEKGeneratedEvent
+	(*UserSessionsRevokedEvent)(nil),            // 33: chatto.core.evt.v1.UserSessionsRevokedEvent
+	(*DeprecatedAsset)(nil),                     // 34: chatto.core.evt.v1.DeprecatedAsset
+	(*AuditRequestMetadata)(nil),                // 35: chatto.core.evt.v1.AuditRequestMetadata
+	(*ServerUserPreferences)(nil),               // 36: chatto.core.evt.v1.ServerUserPreferences
+	(*CustomUserStatus)(nil),                    // 37: chatto.core.evt.v1.CustomUserStatus
+	(*timestamppb.Timestamp)(nil),               // 38: google.protobuf.Timestamp
 }
 var file_chatto_core_evt_v1_user_events_proto_depIdxs = []int32{
 	1,  // 0: chatto.core.evt.v1.UserAccountCreatedEvent.encrypted_login:type_name -> chatto.core.evt.v1.EncryptedUserString
@@ -2162,16 +2254,18 @@ var file_chatto_core_evt_v1_user_events_proto_depIdxs = []int32{
 	1,  // 2: chatto.core.evt.v1.UserLoginChangedEvent.encrypted_login:type_name -> chatto.core.evt.v1.EncryptedUserString
 	1,  // 3: chatto.core.evt.v1.UserDisplayNameChangedEvent.encrypted_display_name:type_name -> chatto.core.evt.v1.EncryptedUserString
 	1,  // 4: chatto.core.evt.v1.UserBioChangedEvent.encrypted_bio:type_name -> chatto.core.evt.v1.EncryptedUserString
-	33, // 5: chatto.core.evt.v1.UserAvatarSetEvent.avatar:type_name -> chatto.core.evt.v1.DeprecatedAsset
+	34, // 5: chatto.core.evt.v1.UserAvatarSetEvent.avatar:type_name -> chatto.core.evt.v1.DeprecatedAsset
 	1,  // 6: chatto.core.evt.v1.UserVerifiedEmailAddedEvent.encrypted_email:type_name -> chatto.core.evt.v1.EncryptedUserString
-	34, // 7: chatto.core.evt.v1.UserServerPreferencesChangedEvent.preferences:type_name -> chatto.core.evt.v1.ServerUserPreferences
-	35, // 8: chatto.core.evt.v1.UserCustomStatusSetEvent.status:type_name -> chatto.core.evt.v1.CustomUserStatus
-	0,  // 9: chatto.core.evt.v1.UserDEKGeneratedEvent.purpose:type_name -> chatto.core.evt.v1.UserDEKPurpose
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	35, // 7: chatto.core.evt.v1.UserVerifiedEmailRemovedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	36, // 8: chatto.core.evt.v1.UserServerPreferencesChangedEvent.preferences:type_name -> chatto.core.evt.v1.ServerUserPreferences
+	37, // 9: chatto.core.evt.v1.UserCustomStatusSetEvent.status:type_name -> chatto.core.evt.v1.CustomUserStatus
+	38, // 10: chatto.core.evt.v1.UserKeyShreddingRequestedEvent.erase_at:type_name -> google.protobuf.Timestamp
+	0,  // 11: chatto.core.evt.v1.UserDEKGeneratedEvent.purpose:type_name -> chatto.core.evt.v1.UserDEKPurpose
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_evt_v1_user_events_proto_init() }
@@ -2187,7 +2281,7 @@ func file_chatto_core_evt_v1_user_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_evt_v1_user_events_proto_rawDesc), len(file_chatto_core_evt_v1_user_events_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   32,
+			NumMessages:   33,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

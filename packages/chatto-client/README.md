@@ -100,11 +100,64 @@ the server rejects the key or does not support this client, and, without
 - A server that `connect` added receives events from its creation, also
   before `ready()` resolves, and keeps them for the first `consumeEvents` or
   `run` call. A later call reports a gap first.
-- `onEvent(listener)` and `onSnapshot(listener)` receive events and new
-  snapshots directly, without a loop.
+- `onEvent(listener)` and `onSnapshot(listener)` receive events and projection
+  resets directly, without a loop.
 - The server's data is reactive: for example `roomList.rooms`,
   `notifications.occurrences`, `projection.users`, and `rooms.messages(id)`
   for a paged, live room timeline.
+
+### Resource lifetimes
+
+`createClient()` keeps the standard projection current automatically.
+The experimental `createOnDemandClient()` takes the same options and returns
+the same client type. Call `retain()` on each resource you need.
+
+| Retain on the server | Read                                                               |
+| -------------------- | ------------------------------------------------------------------ |
+| `roomList`           | `roomList.rooms` and `roomList.roomGroups`                         |
+| `activeCalls`        | `projection.activeCalls`                                           |
+| `serverState`        | `projection.serverState` (message of the day and runtime settings) |
+| `customEmojis`       | The custom emoji catalogue and its `status`                        |
+| `notifications`      | Notification occurrences and counts                                |
+
+```ts
+import { createOnDemandClient } from '@chatto/client';
+
+const client = createOnDemandClient();
+const server = client.connect({ serverUrl, apiKey });
+const release = server.notifications.retain();
+
+// Read the reactive occurrences, unreadNotificationCount, loading and error.
+// When this consumer no longer needs notifications, call the function once.
+release();
+```
+
+The first consumer starts a read at the latest realtime boundary, or waits
+for catch-up if there is no boundary yet. Consumers share updates across reconnects.
+The last release clears the resource and stops automatic reads. Calling the same release function again is safe.
+Catch-up retries the connection if a retained directory, active calls,
+runtime settings or notifications read fails. The emoji catalogue handles
+errors separately. After connection, a first read started by `retain()`
+sets `error` on failure and keeps the connection open. Call
+`server.notifications.fetch()` to retry immediately. Without a consumer, an
+explicit fetch loads the list once and automatic updates stay off. Reading a
+property never starts a request. With `createClient()`, releasing
+a consumer leaves automatic updates enabled.
+
+The server profile and viewer remain current. Opening a room or thread
+loads that room’s access state independently. You can release the room
+list and keep using the room. Check `roomList.hasLoaded` before treating
+an empty list as an empty server. Calls and runtime settings expose
+`loading` and `error` on their handles. A new retain after the last release
+retries a failed load. Use `loadUserDirectory` for a complete user directory.
+
+`createClient()` requests a protocol 4 `SNAPSHOT`. `createOnDemandClient()`
+requests `LIVE_ONLY`, even when you retain resources before connecting.
+Both factories resume from the last confirmed cursor when possible.
+If replay is unavailable, the on-demand client rebuilds retained data
+with reads at the new event boundary. `onSnapshot` reports the projection
+reset before those reads finish. Wait for the connected status to use
+the repaired timelines. The next ready status reports any event gap.
 
 ### Live timelines and room stores
 
@@ -115,8 +168,13 @@ does not read the thread again for each change.
 
 - `isCurrent` is true when the latest page loaded and no read or reconnect
   reload is pending. `events` then has the latest messages.
+- `needsLatestWindow` is true when the timeline shows history or the latest
+  read failed. A pending jump or reconnect read can make `isCurrent` false
+  while `needsLatestWindow` stays false and the latest rows remain visible.
 - `loadError` has the error of a failed read, or of lost room access. Call
   `restoreLatestWindow()` to read again after a failed read.
+- `olderPageError` and `newerPageError` have the error of a failed
+  `loadMore()` or `loadNewer()` call. Call the method again to retry.
 - By default, the client keeps the stores of the 10 most recently used rooms
   (timeline, file list, pin list, and member list) and the 20 most recently
   used threads.
@@ -342,12 +400,132 @@ validation, a required issuer check, and a bounded token exchange. Keep the
 flow and callback in memory. Never log their code or verifier. The host owns
 the loopback listener, cancellation, consent UI, and client metadata document.
 
-A host with a different callback, such as a web frontend, uses the same module
-directly: `randomOAuthValue` and `pkceCodeChallenge` for the PKCE values,
-`isExpectedOAuthIssuer` for the `iss` parameter of the response, and
-`exchangeAuthorizationCode` for the token exchange. Always check the issuer
-before the exchange. A client that signs in to more than one server otherwise
-lets a malicious server receive the code of a different server.
+### Sign in from a web app
+
+Follow the [web app quickstart](https://dev-docs.chatto.run/guides/integrations/web-app/) or see [Room Finder](https://github.com/chattocorp/chatto/blob/main/examples/web-app/README.md) for a complete TypeScript app with a live room directory.
+
+Use `createBrowserAuth` for a **remote** Chatto server. Serve an OAuth client
+metadata document at the HTTPS `clientId` URL. List the exact callback URL in
+`redirect_uris`. Chatto fetches the metadata from your host. The user's browser
+contacts the Chatto server for discovery and sign-in and the selected identity
+provider for authentication. Each service the browser contacts receives the
+user's IP address.
+
+On the dedicated callback route, run this code **before creating a client**.
+The same route starts the popup and delivers its result. Do not mount the main
+app or start another session in that window.
+
+```ts
+import { completeBrowserAuthCallback } from '@chatto/client/auth/browserCallback';
+
+try {
+  const result = await completeBrowserAuthCallback();
+  if (result === 'complete') document.body.textContent = 'You can close this window.';
+} catch {
+  document.body.textContent = 'Sign-in failed. Close this window and try again.';
+}
+```
+
+In the main app, call `signIn` or `signUp` directly from a click handler.
+The popup must open before any asynchronous work. The server decides which
+providers, signup methods and consent screens apply.
+
+```ts
+import { createClient } from '@chatto/client';
+import { createBrowserAuth, OAuthPopupError } from '@chatto/client/auth/browser';
+
+const client = createClient({ storage: 'device' });
+const auth = createBrowserAuth(client, {
+  serverUrl: 'https://chat.example',
+  clientId: 'https://app.example/client.json',
+  redirectUri: 'https://app.example/callback'
+});
+client.start();
+
+auth.subscribe(({ status, user }) => {
+  document.querySelector('#status')!.textContent = user?.displayName ?? status;
+});
+
+async function enter(signup: boolean) {
+  try {
+    const server = await (signup ? auth.signUp() : auth.signIn());
+    await server.ready();
+  } catch (error) {
+    let message = 'Could not sign in.';
+    if (error instanceof OAuthPopupError) {
+      if (error.reason === 'cancelled') return;
+      if (error.reason === 'blocked') message = 'Allow popups and try again.';
+      if (error.code === 'access-denied') message = 'Access was denied.';
+    }
+    document.querySelector('#status')!.textContent = message;
+  }
+}
+
+document.querySelector('#login')!.addEventListener('click', () => void enter(false));
+document.querySelector('#signup')!.addEventListener('click', () => void enter(true));
+```
+
+For `reason === 'failed'`, use the optional `OAuthPopupError.code` to choose
+a message. Keep a fallback for new or absent codes. Callback error text is
+untrusted and omitted from the exception. If Chatto cannot verify your
+metadata or callback URL, it can only show the error in the popup. The
+opener may report a timeout or cancellation.
+
+- Creation starts discovery and restores only this registration. A saved session
+  needs the same server origin and client ID. With an explicit `serverId`,
+  a missing or different session client ID requires a new sign-in. The
+  controller cannot display or revoke that session.
+- Sign-in checks live discovery before navigating. Desktop hosts can supply
+  `onWindowClosed` to report popup closure. Use `allowInsecureServer: true`
+  only for development on trusted networks. HTTP exposes credentials.
+- The default storage is memory.
+  Device storage keeps credentials in local storage, readable by scripts on
+  your origin. Use one device-storage client per page and one app per origin.
+- `await auth.ready()` waits for a saved viewer or returns immediately when
+  signed out. A temporary failure rejects the wait. The client keeps retrying.
+  `auth.server` and `auth.user` are available after viewer verification.
+  Read them again after session changes because the registry replaces the store.
+- `(await auth.discover()).authProviders` lists provider IDs and labels. Pass
+  `{ providerId }` to either method to start a provider directly.
+- A new attempt replaces the pending attempt. `auth.cancel()` cancels pending
+  sign-in. A failed attempt leaves an existing session intact. `signingIn` and
+  `signingOut` track progress separately from the verified session.
+  Sign out before switching accounts to revoke the previous session.
+- `await auth.signOut()` clears credentials and keeps the registration.
+  The result has `revoked: true` only when Chatto confirms logout. A network
+  failure clears local credentials and returns `revoked: false`. An HTTP
+  rejection or a failed all-sessions request keeps the session and throws.
+  The provider login is separate.
+  Offer `{ allSessions: true }` only with `discoverFeatures: true` and after
+  `server.serverInfo.supportsAllSessionsSignOut` becomes true.
+- `auth.dispose()` stops subscriptions and pending sign-in. It leaves the
+  session and client intact. Pair `client.start()` with `client.stop()` and
+  call `client.close()` when the host no longer needs the client.
+
+### Browser OAuth popups
+
+A web app supplies its public client metadata, a same-origin launch page and
+a registered callback page. The client exposes the following low-level helpers.
+
+1. In the click handler, use `randomOAuthValue` from `@chatto/client/auth/oauth`
+   to create a verifier (64 bytes) and state (32 bytes). Keep both in memory.
+   Call `openOAuthPopup(state, { launchUrl })` from
+   `@chatto/client/auth/oauthPopup` before the first `await`.
+2. Build the URL with `authorizationRequestUrl` from the OAuth module. Pass
+   the server origin, its discovered authorization endpoint, your client ID,
+   redirect URI, verifier and state. Call `await popup.navigate(url)`.
+3. On the launch page, poll `readAuthorizationLaunchTarget(location.hash.slice(1))`
+   from `@chatto/client/auth/authorizationWindow` only while the page is visible.
+   Use `location.replace(target)` when the target is available. Bound the wait
+   and show an error for an expired or invalid record.
+4. On the callback page, parse the URL with `oauthPopupResponseFromURL` and
+   send the result with `deliverOAuthPopupResponse` from the popup module.
+   Allow time for delivery before closing the window.
+5. In the opening window, call `requireAuthorizationCode(await popup.response, origin)`
+   from the popup module. It checks the response issuer before you pass the
+   code to `exchangeAuthorizationCode`. Use the same origin, client ID,
+   redirect URI and verifier as in step 2. Call `popup.cancel()` if preparation
+   fails or the user cancels. Never log the callback or credentials.
 
 Pass returned credentials through `persistedBearerSession`, combine them with
 `emptyServerSession()`, and supply the session to `registry.addServer`.
@@ -368,6 +546,24 @@ from `@chatto/client/server/sessions`, and supply that session to
 renewal and realtime state. This function does not save passwords or sessions.
 Errors expose a status and a fixed message, never the server response body.
 Remote `signOutServer` requests also omit cookies and reject redirects.
+
+### Read state
+
+Use `server.readState.markRoomAsRead(roomId, { upToEventId, signal })` for the
+room timeline and `markThreadAsRead(roomId, threadRootEventId, options)` for a
+thread. Omit the options to read through the latest message.
+For an explicit action, use `markRoomAndThreadsAsRead(roomId)` or
+`markServerAsRead()`. Servers without `markThreadsRead` can advance only the
+room marker for a room action. If your host enables feature discovery, check
+`server.serverInfo.supportsMarkServerRead` before you use the server action.
+Otherwise, check for `markServerRead` in the server feature catalog.
+The action sends one request and returns `Promise<void>`. Older servers
+reject the request. A change with `scope: 'server'` applies to all rooms,
+direct messages and threads, including messages that become visible later.
+
+The client refreshes loaded views after a successful read. Hosts with a
+separate cache can subscribe to `server.onReadStateChanged(listener)`.
+A local read and its realtime event can both report the same change.
 
 ### State of the host
 

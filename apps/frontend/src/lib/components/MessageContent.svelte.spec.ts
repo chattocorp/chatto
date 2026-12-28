@@ -826,6 +826,21 @@ describe('MessageContent component', () => {
     }
   );
 
+  it('shows unlabelled SVG as source until Render is selected', async () => {
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="8"/></svg>';
+    const view = render(MessageContent, {
+      body: '```\n' + svg + '\n```',
+      members: [],
+      roleHandles: []
+    });
+    const frame = () => view.container.querySelector('[data-artifact="svg"]');
+    await expect.poll(() => frame()?.querySelector('pre')?.dataset.copySource).toBe(svg + '\n');
+    expect(frame()?.querySelector('img')).toBeNull();
+    frame()?.querySelector<HTMLButtonElement>('[data-code-tab="render"]')?.click();
+    await expect.poll(() => frame()?.querySelector('img')?.naturalWidth).toBeGreaterThan(0);
+  });
+
   it('renders fenced code blocks with highlighted markup and hides raw fences', async () => {
     const { container } = renderMessage('```javascript\nconst x = 1;\n```');
 
@@ -929,7 +944,7 @@ describe('MessageContent component', () => {
       expect(mentionStore.hasRequestedList).toBe(false);
       expect(mentionStore.members).toEqual([]);
       q(first.container, '.mention')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      expect(onMentionClick).toHaveBeenCalledWith('alice', expect.any(DOMRect));
+      expect(onMentionClick).toHaveBeenCalledWith('alice', expect.any(HTMLElement));
       await first.rerender({ body: '`@alice` @all', mentionStore, roleHandles: [] });
       await expect.poll(() => q(first.container, '.mention-broadcast')?.textContent).toBe('@all');
       expect(rooms.listMembers).toHaveBeenCalledTimes(1);
@@ -1000,7 +1015,7 @@ describe('MessageContent component', () => {
 
       q(container, 'span.mention')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
-      expect(onMentionClick).toHaveBeenCalledWith('u_alice', expect.any(DOMRect));
+      expect(onMentionClick).toHaveBeenCalledWith('u_alice', expect.any(HTMLElement));
     });
 
     it('uses the supplied viewer identity for self-mention highlighting', async () => {
@@ -1059,4 +1074,138 @@ it('hands explicit mailto links to the browser mail handler', async () => {
   await userEvent.click(anchor);
   expect(preventedByMessage).toBe(false);
   expect(window.open).not.toHaveBeenCalled();
+});
+
+describe('custom emoji in message prose', () => {
+  function expectSelectable(image: HTMLImageElement) {
+    expect(image.draggable).toBe(false);
+    expect(getComputedStyle(image).pointerEvents).toBe('none');
+    image.scrollIntoView({ block: 'center' });
+    const { left, top, width, height } = image.getBoundingClientRect();
+    for (const fraction of [0.05, 0.5, 0.95]) {
+      const target = document.elementFromPoint(left + width / 2, top + height * fraction);
+      expect(target).toBe(image.parentElement);
+      expect(getComputedStyle(target!).cursor).toBe('text');
+    }
+  }
+
+  it('keeps emoji in shared previews at the surrounding text size', async () => {
+    const { container } = render(MessageContent, { body: ':wave:' });
+    await expect.poll(() => container.textContent?.trim()).toBe('👋');
+    expect(container.querySelector('.message-emoji, .emoji-only, .message-prose')).toBeNull();
+  });
+  it.each([
+    ['👨‍👩‍👧‍👦 🇩🇪 1️⃣ 👍🏾 :wave: 😀😀😀😀', 9, true],
+    ['😀'.repeat(10), 10, false],
+    ['Hi :wave: 💩', 2, false],
+    ['1 😀', 1, false],
+    ['`:wave:` 😀', 1, false],
+    ['😀 :missing:', 1, false],
+    ['😀\n\n:wave:', 2, true]
+  ] as const)('sizes %s by its visible emoji count', async (body, count, large) => {
+    const { container } = render(MessageContent, { body, edited: true, messageEmojiSizes: true });
+    await expect.poll(() => container.querySelectorAll('.message-emoji').length).toBe(count);
+    const glyph = container.querySelector('.message-emoji')!;
+    const font = parseFloat(getComputedStyle(glyph).fontSize);
+    expect(font).toBeCloseTo(large ? 38.4 : 17.6, 1);
+  });
+
+  it('updates mounted messages, respects motion settings and keeps the original fallback', async () => {
+    const { CustomEmoji } = await import('@chatto/api-types/api/v1/custom_emojis_pb');
+    const { userPreferences } = await import('$lib/state/userPreferences.svelte');
+    const motion = vi.spyOn(userPreferences, 'reducedMotion', 'get').mockReturnValue(false);
+    // Keep requests in the browser fixture and load a real one-pixel image.
+    const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
+    const set = vi.spyOn(HTMLImageElement.prototype, 'src', 'set').mockImplementation(function (
+      this: HTMLImageElement,
+      url: string
+    ) {
+      this.dataset.request = url;
+      src.set!.call(this, 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==');
+    });
+    const source = (imageUrl: string) => ({
+      connection: { connectBaseUrl: window.location.origin + '/api/connect' },
+      customEmojis: {
+        byName: new Map([
+          [
+            'mycat',
+            new CustomEmoji({
+              display: { name: 'MyCat', imageUrl, stillUrl: '/assets/emoji/id/still' }
+            })
+          ]
+        ])
+      }
+    });
+    const view = render(MessageContent, {
+      messageEmojiSizes: true,
+      body: '**:mYcAt:** `:mycat:` :absent: :wave:',
+      emojiSource: null
+    });
+    const image = () => view.container.querySelector('strong img') as HTMLImageElement | null;
+    try {
+      await expect.poll(() => view.container.querySelector('strong')?.textContent).toBe(':mYcAt:');
+      const strong = view.container.querySelector('strong');
+      await view.rerender({ emojiSource: source('/assets/emoji/id/first') });
+      await expect.poll(() => image()?.naturalWidth).toBe(1);
+      expect(image()?.alt).toBe('');
+      expect(image()?.parentElement?.title).toBe(':MyCat:');
+      expect(strong?.textContent).toBe(':mYcAt:');
+      expect(image()?.dataset.request).toBe(window.location.origin + '/assets/emoji/id/first');
+      expect(view.container.querySelector('code')?.textContent).toBe(':mycat:');
+      expect(view.container.textContent).toContain(':absent: 👋');
+      expect(view.container.querySelector('strong')).toBe(strong);
+      const old = image()!;
+      await view.rerender({ emojiSource: source('/assets/emoji/id/second') });
+      old.dispatchEvent(new Event('error'));
+      expect(image()?.dataset.request).toContain('/assets/emoji/id/second');
+      motion.mockReturnValue(true);
+      await view.rerender({ emojiSource: source('/assets/emoji/id/second') });
+      expect(image()?.dataset.request).toContain('/assets/emoji/id/still');
+      image()!.dispatchEvent(new Event('error'));
+      expect(strong?.querySelector('[title]')).toBeNull();
+      expect(strong?.textContent).toBe(':mYcAt:');
+      motion.mockReturnValue(false);
+      await view.rerender({
+        emojiSource: source('http://internal.example/assets/emoji/id/proxied')
+      });
+      expect(image()?.dataset.request).toBe(window.location.origin + '/assets/emoji/id/proxied');
+      await view.rerender({ emojiSource: source('https://unrelated.example/not-an-emoji') });
+      expect(image()).toBeNull();
+      await view.rerender({ emojiSource: source('/assets/emoji/id/new') });
+      expect(image()).toBeTruthy();
+      await view.rerender({ emojiSource: null });
+      expect(strong?.querySelector('[title]')).toBeNull();
+      expect(strong?.textContent).toBe(':mYcAt:');
+      await view.rerender({ body: '💩 :MyCat:', emojiSource: source('/assets/emoji/id/first') });
+      const custom = () =>
+        view.container.querySelector<HTMLImageElement>('[data-custom-emoji] img');
+      await expect.poll(() => custom()?.width).toBe(48);
+      expectSelectable(custom()!);
+      custom()?.dispatchEvent(new Event('error'));
+      expect(view.container.textContent).toContain(':MyCat:');
+      expect(getComputedStyle(view.container.querySelector('.message-emoji')!).fontSize).toBe(
+        '17.6px'
+      );
+      await view.rerender({ body: 'Hi :MyCat:', emojiSource: source('/assets/emoji/id/next') });
+      await expect.poll(() => custom()?.width).toBe(22);
+      expectSelectable(custom()!);
+      const selection = window.getSelection()!;
+      try {
+        selection.selectAllChildren(custom()!.closest('p')!);
+        expect(selection.toString()).toBe('Hi :MyCat:');
+        selection.selectAllChildren(custom()!.parentElement!);
+        expect(selection.toString()).toBe(':MyCat:');
+      } finally {
+        selection.removeAllRanges();
+      }
+      await view.rerender({ body: '[:MyCat:](https://example.com)' });
+      await expect.poll(() => custom()?.closest('a')).toBeTruthy();
+      expect(getComputedStyle(custom()!).cursor).not.toBe('text');
+      expect(getComputedStyle(custom()!).pointerEvents).toBe('auto');
+    } finally {
+      view.unmount();
+      set.mockRestore();
+      motion.mockRestore();
+    }
+  });
 });

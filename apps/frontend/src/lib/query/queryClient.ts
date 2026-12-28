@@ -249,14 +249,15 @@ export function reconcileAdminRoomGroupQueries(
   serverId: string,
   visibleGroupIds: readonly string[]
 ): void {
-  // Matrices contain paginated scope columns in sidebar order. Cancel older
-  // reads before refreshing every loaded page, including a pending first load.
-  const matrices = {
+  // Matrices and the management list follow group order. Cancel older reads,
+  // including pending first loads, and start their replacements in the same turn.
+  const groupLists = {
     predicate: (query: { queryKey: QueryKey }) =>
       isAdminQueryForServer(query.queryKey, serverId) &&
-      ['user-permissions', 'role-permissions'].includes(String(query.queryKey[5]))
+      ['user-permissions', 'role-permissions', 'room-groups'].includes(String(query.queryKey[5]))
   };
-  void queryClient.cancelQueries(matrices).then(() => queryClient.invalidateQueries(matrices));
+  void queryClient.cancelQueries(groupLists);
+  void queryClient.invalidateQueries(groupLists);
 
   const visible = new Set(visibleGroupIds);
   const isRemovedGroupPermissions = (key: QueryKey): boolean => {
@@ -266,7 +267,9 @@ export function reconcileAdminRoomGroupQueries(
   };
   const groupQueries = queryClient.getQueryCache().findAll({
     predicate: (query) =>
-      isAdminQueryForServer(query.queryKey, serverId) && query.queryKey[5] === 'room-group'
+      isAdminQueryForServer(query.queryKey, serverId) &&
+      (query.queryKey[5] === 'room-group' ||
+        (query.queryKey[5] === 'room-group-layout' && !visible.has(String(query.queryKey[6]))))
   });
 
   for (const query of groupQueries) {
@@ -299,5 +302,16 @@ queryCaches.server = {
     });
   },
   removeAdminUser: removeAdminUserQueries,
+  refreshRoomLayouts(serverId) {
+    const filters = {
+      predicate: (query: { queryKey: QueryKey }) =>
+        isAdminQueryForServer(query.queryKey, serverId) &&
+        ['room-group-layout', 'room-groups'].includes(String(query.queryKey[5]))
+    };
+    // Cancel even a pending first load. It can predate the event cursor.
+    // Start the replacement in the same turn so waiting saves can join it.
+    void queryClient.cancelQueries(filters);
+    void queryClient.invalidateQueries(filters);
+  },
   reconcileAdminRoomGroups: reconcileAdminRoomGroupQueries
 };

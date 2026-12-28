@@ -23,7 +23,6 @@ export const root = '/';
 
 export const login = '/login';
 export const register = '/register';
-export const registerComplete = (token: string) => `/register/complete?token=${token}`;
 export const forgotPassword = '/forgot-password';
 export const resetPassword = (token: string) => `/reset-password?token=${token}`;
 export const passwordLogin = '/login/password';
@@ -42,6 +41,7 @@ export const messageLink = (roomId: string, messageId: string) =>
 
 // --- Server navigation ---
 
+export const serverRooms = `/chat/${HOME}/rooms`;
 export const serverOverview = `/chat/${HOME}/overview`;
 export const threads = `/chat/${HOME}/threads`;
 export const preferences = `/chat/${HOME}/preferences`;
@@ -59,6 +59,8 @@ export const preferences = `/chat/${HOME}/preferences`;
 export const serverAdmin = (sub?: string) =>
   sub ? `/chat/${HOME}/manage/server/${sub}` : `/chat/${HOME}/manage/server`;
 export const serverAdminGeneral = serverAdmin('general');
+export const roomGroupLayout = (groupId: string) =>
+  `/chat/${HOME}/manage/room-groups/${groupId}/layout`;
 export const serverAdminRooms = `/chat/${HOME}/manage/rooms`;
 export const serverAdminRoles = serverAdmin('roles');
 export const serverAdminPermissions = serverAdmin('permissions');

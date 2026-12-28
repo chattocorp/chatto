@@ -1,5 +1,6 @@
 import { test, expect } from './setup';
 import { createAndLoginTestUser } from './fixtures/testUser';
+import { loginSeededUser, seedData } from './fixtures/seed';
 import type { WebSocket } from '@playwright/test';
 
 /** Exercise HTTP failures independently of the realtime WebSocket. */
@@ -45,6 +46,47 @@ test('retries dropped timeline reads, shows sustained trouble, and recovers with
   await expect(warning).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(pageErrors).toEqual([]);
+});
+
+test('shows a failed older page above the messages and loads it with a retry', async ({
+  page,
+  chatPage
+}) => {
+  await page.setViewportSize({ width: 1280, height: 500 });
+  const scene = await seedData(page.request, { seed: 42, users: 1, rooms: 1, messages: 70 });
+  await loginSeededUser(page.request, scene.users[0]);
+  await chatPage.goto();
+  await chatPage.enterRoom(scene.rooms[0].name);
+  await page.reload();
+  await expect(page.getByText(scene.messages[69].body)).toBeVisible();
+
+  // An internal error does not retry on its own.
+  let fail = true;
+  await page.route('**/api/connect/chatto.api.v1.RoomService/GetRoomEvents', async (route) => {
+    if (fail) {
+      await route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 'internal', message: 'failed' })
+      });
+    } else await route.continue();
+  });
+  const container = page.getByTestId('messages-container');
+  const notice = container.getByRole('alert');
+  await container.hover();
+  await expect(async () => {
+    await page.mouse.wheel(0, -400);
+    await expect(notice).toBeInViewport({ timeout: 100 });
+  }).toPass();
+  await expect(notice).toContainText('Could not load messages.');
+
+  fail = false;
+  await notice.getByRole('button').click();
+  await expect(notice).toHaveCount(0);
+  await expect(async () => {
+    await page.mouse.wheel(0, -400);
+    await expect(page.getByText(scene.messages[0].body)).toBeInViewport({ timeout: 100 });
+  }).toPass();
 });
 
 test('does not repeat a message write when its accepted response is lost', async ({

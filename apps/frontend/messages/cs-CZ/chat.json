@@ -13,8 +13,8 @@
       "confirmation": "Tímto na 15 minut zapnete další oprávnění, která vám byla na tomto serveru přidělena."
     },
     "notifications": {
-      "all_notifications": "Všechna oznámení",
-      "all_types": "Všechny typy",
+      "all_notifications": "Vše",
+      "all_types": "Vše",
       "filter_status": "Stav",
       "filter_type": "Typ",
       "reactions": "Reakce",
@@ -23,7 +23,6 @@
       "next_unread_source": "Přejít na další nepřečtený zdroj",
       "no_unread": "Žádná nepřečtená oznámení",
       "title": "Oznámení",
-      "subtitle": "Zde je novinka",
       "clear_read": "Odstranit přečtené",
       "empty_title": "Žádná upozornění",
       "empty_body": "Už jste všichni chyceni!",
@@ -72,26 +71,48 @@
           "description": "popis",
           "welcome_message": "uvítací zpráva"
         }
-      }
+      },
+      "rooms_to_join": "Místnosti k připojení",
+      "show_all_rooms": "Zobrazit všechny místnosti"
     },
     "server_nav": {
-      "back_to_server": "Zpět na Server",
-      "server_fallback": "Server",
-      "administration": "Správa serveru"
+      "back_to_server": "Zpět na Server"
     },
     "user_menu": {
       "edit_profile": "Upravit profil",
       "profile": "Uživatelský profil",
       "send_message": "Otevřít konverzaci",
       "view_profile": "Zobrazit profil",
-      "profile_requires_direct_message": "K zobrazení tohoto profilu je nutná přímá zpráva.",
       "manage_bot": "Spravovat robota",
       "view_in_admin": "Zobrazit ve správě serveru",
       "copy_user_id": "Zkopírovat ID uživatele"
     },
     "server_info": {
       "title": "Informace o serveru",
-      "details": "Podrobnosti serveru"
+      "details": "Podrobnosti serveru",
+      "features": "Funkce",
+      "search_features": "Hledat funkce",
+      "client_only": "Pouze v klientu",
+      "maturity": "Úroveň vyspělosti",
+      "all_maturities": "Všechny úrovně",
+      "hide_client_only": "Skrýt čistě klientské funkce",
+      "since_version": "Od verze {version}",
+      "capabilities_count": {
+        "one": "{count} dílčí funkce",
+        "few": "{count} dílčí funkce",
+        "many": "{count} dílčích funkcí",
+        "other": "{count} dílčích funkcí"
+      },
+      "category": "Kategorie",
+      "all_categories": "Všechny kategorie",
+      "categories": {
+        "accounts": "Účty",
+        "administration": "Správa",
+        "apps": "Aplikace",
+        "integrations": "Integrace",
+        "messaging": "Zprávy",
+        "notifications": "Oznámení"
+      }
     },
     "compatibility": {
       "older_frontend": "Vaše aplikace nepodporuje všechny funkce tohoto serveru",
@@ -110,6 +131,8 @@
       "upgrade": "Pro plnou podporu požádejte správce serveru o aktualizaci na verzi {version} nebo novější.",
       "background_jobs_title": "Úlohy na pozadí nejsou dostupné",
       "background_jobs_description": "Tento server nemůže v nastavení serveru zobrazit úlohy na pozadí ani je opakovat.",
+      "custom_status_title": "Osobní stav",
+      "custom_status_description": "Tato aplikace nemůže na tomto serveru zobrazit ani uložit osobní stav.",
       "shield_role_selection_title": "Výběr rolí v privilegovaném režimu",
       "shield_role_selection_description": "Tento server aktivuje všechna dostupná oprávnění najednou."
     },
@@ -153,10 +176,6 @@
       "required_version_value": "{version} nebo novější",
       "check_again": "Zkontrolovat znovu"
     },
-    "server_signed_out": {
-      "title": "Jste odhlášeni z tohoto serveru",
-      "body": "Přihlaste se, abyste mohli na tomto serveru číst a posílat zprávy."
-    },
     "threads": {
       "sort_label": "Řazení vláken",
       "sort_activity": "Aktivita",
@@ -174,11 +193,8 @@
       "empty_title": "Žádná sledovaná vlákna",
       "empty_body": "Zde se zobrazí vlákna, která sledujete. Automaticky sledujete vlákna, kterých se účastníte.",
       "all_caught_up": "Vše dohnáno",
-      "load_more": "Načíst více",
       "no_unread": "Momentálně žádná nepřečtená vlákna.",
       "message_missing": "Zpráva již není dostupná",
-      "in_room": "v",
-      "in_room_capitalized": "In",
       "load_failed": "Nepodařilo se načíst vlákna",
       "notifications_count": {
         "one": "{count} oznámení",
@@ -188,9 +204,7 @@
     "profile": {
       "verified_identities": "Ověřené identity",
       "title": "Profil",
-      "fallback_title": "Profil",
       "not_found": "Uživatel nenalezen",
-      "bot": "Bot",
       "local_time": "{time} místního času",
       "permissions": {
         "title": "Co může dělat",
@@ -245,8 +259,8 @@
     "owner_welcome": {
       "title": "Váš server je připraven",
       "intro": "Jste vlastníkem tohoto serveru. Kvůli ochraně vašeho účtu zůstávají oprávnění vlastníka při běžném používání vypnutá.",
-      "shield_active": "Privilegovaný režim je zapnutý na příštích 15 minut, takže můžete server nastavit hned teď. Později jej znovu zapnete tlačítkem štítu vedle svého jména.",
-      "shield_inactive": "Chcete-li nastavit server, aktivujte privilegovaný režim tlačítkem štítu vedle svého jména. Zůstane zapnutý 15 minut.",
+      "shield_active": "Privilegovaný režim je zapnutý na příštích 15 minut, takže můžete server nastavit hned teď. Později jej znovu zapnete tlačítkem zámku vedle svého jména.",
+      "shield_inactive": "Chcete-li nastavit server, aktivujte privilegovaný režim tlačítkem zámku vedle svého jména. Zůstane zapnutý 15 minut.",
       "shield_failed": "Privilegovaný režim se nepodařilo aktivovat.",
       "next_steps": "Další kroky",
       "continue_setup": "Pokračovat v nastavení"

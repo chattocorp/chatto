@@ -1,7 +1,7 @@
 # FDR-001: Roles & Permissions (RBAC)
 
 **Status:** Active
-**Last reviewed:** 2026-11-05
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -27,12 +27,22 @@ Server, DM, and group columns remain available, including empty groups.
 Archiving preserves permissions and membership. Unarchiving restores the channel
 column with its existing permissions on the next matrix fetch.
 
+The matrices list each channel in a room group that is not archived, also
+private rooms that the viewer is not a member of. The role matrix requires
+`role.manage`. The user matrix for a human account requires
+`user.manage-permissions`. This is intended: private limits who can join, not
+who can edit permissions. [FDR-019](FDR-019-room-lifecycle.md), Decision 20,
+states which room data each permission can read outside the matrices.
+Conversations have no group and no column. A bot's matrix is different: it
+lists only channels that the editor and the bot's owner can see
+([FDR-038](FDR-038-bot-accounts.md)).
+
 The account permission matrix has a **Joined** row for human and bot accounts.
 A confirmation dialog explains that the membership change takes effect
 immediately after confirmation. Cancel leaves membership unchanged.
 Configured permission grants stay unchanged.
 `user.manage-accounts` or `room.manage` for the room can add an account without
-its `room.join` permission. This lets a room manager invite a user who cannot
+its `room.join` permission. This lets a room manager add a user who cannot
 join independently. These permissions also authorize removal after join
 permission is lost. Archived channels have no column in this matrix.
 
@@ -122,6 +132,9 @@ the backend permission catalog. Update both catalogs together.
 - Every authenticated human user belongs to the implicit `everyone` role and may additionally hold one or more named roles. Bots inherit neither `everyone` nor named-role permissions.
 - The system roles are `owner`, `admin`, `moderator`, `everyone`. Role position controls ordering/display and legacy event compatibility; it is not an authorization rank.
 - A role grants or denies named permissions like `message.post`, `room.create`, `admin.view-users`.
+- At every scope, the role must exist before a caller can grant, deny, or
+  clear a permission for it. If the role is missing, the admin API returns
+  `NotFound` and stores no decision for a future role with that name.
 - A permission identifier is an opaque, stable value. Current identifiers use
   punctuation to help developers recognize them, but punctuation does not
   define authority. The permission catalog defines inclusion explicitly.
@@ -137,19 +150,18 @@ the backend permission catalog. Update both catalogs together.
   gates root-message posting and permits humans and bots to start DMs.
 - Server admins can drag-and-drop to reorder custom roles. System role positions are fixed for ordering consistency.
 - Custom role display names are limited to 80 bytes; descriptions are limited to 500 bytes.
-- Owners are always entitled to all permissions. The owner override becomes effective only while the human session has selected `owner` in Shield Mode. Without it, an owner resolves through direct grants, other roles, and `everyone` like any other user. An effective owner has the durable `owner` role; verified users listed in `owners.emails` in `chatto.toml` are materialized into that role at boot or through retryable durable work after verification.
+- Owners are always entitled to all permissions. The owner override becomes effective only while the human session has selected `owner` in privileged mode. Without it, an owner resolves through direct grants, other roles, and `everyone` like any other user. An effective owner has the durable `owner` role; verified users listed in `owners.emails` in `chatto.toml` are materialized into that role at boot or through retryable durable work after verification.
 - `admin` and every other non-owner role confer only their explicit permission decisions; they have no role-name-based authority.
 - Owner permissions are virtual rather than persisted defaults: fresh servers do not seed editable owner permission rows, and the admin UI shows owner permissions as read-only green checks.
 - RBAC editor and inspection APIs are exposed through ConnectRPC admin services. Admin entry is authenticated, and individual operations keep narrower gates such as `role.manage`, `role.assign`, `user.manage-accounts`, `user.manage-permissions`, or `room.manage`.
 - Delegated role assignment is bounded by the assigner's own authority. A non-owner may assign a role only when they effectively possess every permission that role explicitly allows at the same scope, and may revoke it only when they have authority over all of its explicit allow and deny decisions. Only an effective owner may assign or revoke the `owner` role.
-- Default permissions are creation-time state: fresh server defaults are seeded only into an empty RBAC stream, and channel-room defaults are committed atomically with room creation. Startup does not backfill missing or cleared decisions, except for the one-time upgrade grants in Design Decision 9.
+- Default permissions are creation-time state: fresh server defaults are seeded only into an empty RBAC stream, and channel-room defaults are committed atomically with room creation. A user who creates a room in a group also receives direct `room.manage` and `room.invite` allows on that room in the same batch ([FDR-019](FDR-019-room-lifecycle.md) Decision 18). Startup does not backfill missing or cleared decisions, except for the one-time upgrade grants in Design Decision 9.
 - Role assignment and revocation events can record a reason: an auth provider's `group_roles` mapping, or `owners.emails`. An event without a reason is an admin change or an event from an older version. Chatto remembers which provider created each current assignment. Chatto revokes a provider-owned assignment automatically only for that provider ([FDR-050](FDR-050-provider-group-roles.md)); admins can revoke every assignment.
 - Roles have a `pingable` setting that controls whether `@role` pings notify assigned room members. Fresh servers seed `moderator` as pingable and leave `owner`, `admin`, and `everyone` unpingable.
 - User-initiated RBAC writes carry the authenticated user's ID as the event actor. Synthetic `system` actors are reserved for bootstrap, seeding, migrations, and other non-user maintenance.
-- Losing effective room visibility through membership, room-group layout, or
-  RBAC removes inaccessible notification occurrences. A durable visibility
-  boundary prevents activity queued before that loss from becoming visible if
-  access is quickly regained.
+- Losing access to a room through room-group layout or RBAC hides its
+  notifications. They show again if the user regains access before they expire.
+  Leaving the room removes them (FDR-012, decision 5).
 
 ## Design Decisions
 
@@ -187,12 +199,12 @@ ADR-052, and ADR-091.
 
 ### 5. Config-designated owners converge on the durable role
 
-**Decision:** `owners.emails` is materialized as durable `owner` role assignments. Existing verified matches are repaired at boot; a new matching verification is processed by a retryable durable worker and waits for that source fact before returning. Permission checks use only the durable role, and the role cannot be revoked while the matching verified email remains configured.
-**Why:** One durable representation keeps live authorization, current
-notification visibility, and recovery behavior consistent. A transient role
-append failure remains pending for redelivery instead of creating a live-only
-owner that notification cleanup cannot recognize.
-**Tradeoff:** A transient materialization failure can delay completion of email verification. Removing an email from `owners.emails` does not automatically revoke an already materialized owner role; operators may revoke it after updating configuration. New owner assignments record the configuration as their reason, so they can be told apart from manual ones. Assignments from older versions have no reason.
+**Decision:** `owners.emails` and `owners.dids` are materialized as durable `owner` role assignments. The request that verifies the email, links the identity, or creates the account assigns the role before it returns. If that assignment fails, the request fails. A repeated request, the next sign-in, or the next boot then assigns the role. Permission checks use only the durable role, and the role cannot be revoked while the matching email or identity remains configured.
+**Why:** One durable representation keeps live authorization and current
+notification visibility consistent. No worker or job is necessary: a process
+that stops between the two facts starts again, and each boot repairs all
+matching accounts.
+**Tradeoff:** After a failed assignment, the account exists or the email is verified without the role until one of these repairs. Removing an email from `owners.emails` does not automatically revoke an already materialized owner role; operators may revoke it after updating configuration. New owner assignments record the configuration as their reason, so they can be told apart from manual ones. Assignments from older versions have no reason.
 
 ### 6. Target-user mutations are permission-gated and role assignment is bounded
 
@@ -216,7 +228,7 @@ User-triggered RBAC events are audit facts as well as state facts, so their even
 
 ### 9. Defaults are one-time initialization, not startup policy
 
-**Decision:** Apply the current server default set only when the durable RBAC stream is empty. New groups and ordinary rooms store no default decisions. Commit a channel room and any exceptional default decisions in one atomic EVT batch: fresh announcements rooms deny `message.post` to `everyone` and allow it for `admin` and `owner`. Owners can post there when they select `owner` in Shield Mode or have an independent active grant. Do not reset existing permission state during startup. A new permission that
+**Decision:** Apply the current server default set only when the durable RBAC stream is empty. New groups and ordinary rooms store no default decisions. Commit a channel room and any exceptional default decisions in one atomic EVT batch: fresh announcements rooms deny `message.post` to `everyone` and allow it for `admin` and `owner`. Owners can post there when they select `owner` in privileged mode or have an independent active grant. Do not reset existing permission state during startup. A new permission that
 gates an existing capability gets a one-time upgrade grant (ADR-113):
 
 - Initialize each missing server-level `everyone` call permission once. Any
@@ -289,11 +301,14 @@ The full permission catalog is in `cli/internal/core/permission.go`. Key permiss
 - `message.post-in-thread` — reply in any readable thread where room policy permits it.
 - `message.post-in-interactions` — reply only in readable threads with an interaction relationship.
 - `message.attach` — attach files to new messages. Fresh servers grant this to `everyone` at server scope; existing servers are not automatically backfilled after upgrade, so operators may need to grant it manually if uploads should remain enabled.
-- `room.invite` — invite human server members to a channel room where the sender
-  is a member. Fresh servers grant it to admins only. Existing servers need an
-  explicit grant. See FDR-051.
+- `room.invite` — in a room group, a member needs an allow to invite a human
+  server member to a room. Fresh servers grant it to admins only. In an
+  active conversation, active human members can add other active humans
+  immediately unless a decision denies this permission. An allow alone
+  cannot replace membership. Check without privileged mode. An inactive role
+  grant does not count as a deny. See ADR-134, FDR-019 and FDR-051.
 - `room.manage` — edit/configure/delete channel rooms.
-- `room.remove-member` — remove current channel-room members with an optional suspension. DM membership is not managed through this permission. Upgraded 0.4 servers copy each `room.ban-member` decision to this permission once.
+- `room.remove-member` — remove current channel-room members with an optional suspension. In an active conversation, a human member can also end another person's membership without this permission (ADR-134). This does not suspend that person. DM membership is not managed through this permission. Upgraded 0.4 servers copy each `room.ban-member` decision to this permission once.
 
 ## Related
 

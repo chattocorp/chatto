@@ -4,6 +4,7 @@ package chatto.core.evt.v1;
 
 import "google/protobuf/timestamp.proto";
 import "chatto/core/evt/v1/auth_events.proto";
+import "chatto/core/evt/v1/emoji_events.proto";
 import "chatto/core/evt/v1/setup_events.proto";
 import "chatto/core/evt/v1/import_events.proto";
 import "chatto/core/evt/v1/authorization_events.proto";
@@ -94,6 +95,7 @@ message Event {
     RoomInvitationDeclinedEvent room_invitation_declined = 314;
     RoomMembershipEventsVisibilityChangedEvent room_membership_events_visibility_changed = 315;
     RoomFormatChangedEvent room_format_changed = 316;
+    RoomDefaultChangedEvent room_default_changed = 317;
 
     // ----- Room membership (310-329) -----
     UserJoinedRoomEvent user_joined_room = 310;
@@ -226,6 +228,7 @@ message Event {
     UserAccountDeactivationChangedEvent user_account_deactivation_changed = 729;
 
     UserSessionsRevokedEvent user_sessions_revoked = 730;
+    UserVerifiedEmailRemovedEvent user_verified_email_removed = 731;
 
     // ----- RBAC (800-839, durable, evt.rbac.>) -----
     RbacRoleCreatedEvent rbac_role_created = 800;
@@ -249,6 +252,8 @@ message Event {
     RoomMemberUnbannedEvent room_member_unbanned = 841;
     RoomMemberAddedEvent room_member_added = 842;
     RoomMemberRemovedEvent room_member_removed = 843;
+    // Server-wide private moderation inbox.
+    ModerationCaseChangedEvent moderation_case_changed = 844;
 
     // ----- Auth/security audit (900-999, durable, evt.auth.server / evt.user.{userId}) -----
     // These facts are intentionally minimal: no raw token, verification code,
@@ -284,6 +289,10 @@ message Event {
     BotOutboundWebhookConfiguredEvent bot_outbound_webhook_configured = 940;
     BotOutboundWebhookUpdatedEvent bot_outbound_webhook_updated = 943;
     BotOutboundWebhookRevokedEvent bot_outbound_webhook_revoked = 944;
+
+    CustomEmojiCreatedEvent custom_emoji_created = 960;
+    CustomEmojiImageReplacedEvent custom_emoji_image_replaced = 961;
+    CustomEmojiDeletedEvent custom_emoji_deleted = 962;
 
     // ----- Reactions (1050-1059) — durable legacy-tag exception -----
     // Reaction events are stored on EVT today. They kept the legacy

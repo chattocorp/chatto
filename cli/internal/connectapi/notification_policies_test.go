@@ -77,7 +77,7 @@ func TestNotificationPolicyServiceScopesAndBatch(t *testing.T) {
 	updated, err := env.notificationPolicies.UpdateNotificationPolicy(ctx, connect.NewRequest(&apiv1.NotificationPolicyServiceUpdateNotificationPolicyRequest{
 		Scope: groupNotificationPolicyScope(group.Id),
 		Overrides: &apiv1.NotificationDeliveryModes{
-			Reactions:    apiv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE.Enum(),
+			Reactions:    apiv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_OFF.Enum(),
 			RoomMessages: apiv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_PUSH_NOTIFICATION.Enum(),
 		},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"reactions", "room_messages"}},
@@ -85,8 +85,8 @@ func TestNotificationPolicyServiceScopesAndBatch(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateNotificationPolicy group: %v", err)
 	}
-	if got := updated.Msg.GetPolicy().GetPolicy().GetEffective().GetReactions(); got != apiv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE {
-		t.Fatalf("updated group effective reactions = %v, want UNREAD_BADGE", got)
+	if got := updated.Msg.GetPolicy().GetPolicy().GetEffective().GetReactions(); got != apiv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_OFF {
+		t.Fatalf("updated group effective reactions = %v, want OFF", got)
 	}
 	if got := updated.Msg.GetPolicy().GetPolicy().GetEffective().GetRoomMessages(); got != apiv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_PUSH_NOTIFICATION {
 		t.Fatalf("updated group effective room messages = %v, want PUSH_NOTIFICATION", got)
@@ -98,8 +98,8 @@ func TestNotificationPolicyServiceScopesAndBatch(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetNotificationPolicy room: %v", err)
 	}
-	if got := roomPolicy.Msg.GetPolicy().GetPolicy().GetEffective().GetReactions(); got != apiv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE {
-		t.Fatalf("room group-inherited reactions = %v, want UNREAD_BADGE", got)
+	if got := roomPolicy.Msg.GetPolicy().GetPolicy().GetEffective().GetReactions(); got != apiv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_OFF {
+		t.Fatalf("room group-inherited reactions = %v, want OFF", got)
 	}
 	if got := roomPolicy.Msg.GetPolicy().GetPolicy().GetEffective().GetRoomMessages(); got != apiv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_PUSH_NOTIFICATION {
 		t.Fatalf("room group-inherited room messages = %v, want PUSH_NOTIFICATION", got)

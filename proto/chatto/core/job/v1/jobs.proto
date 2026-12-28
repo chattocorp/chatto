@@ -1,6 +1,7 @@
 syntax = "proto3";
 package chatto.core.job.v1;
 
+import "chatto/core/evt/v1/emoji_events.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/job/v1;jobv1";
@@ -30,4 +31,20 @@ message MediaJob {
 // MP4 under an ID derived from this ID, so the job is idempotent.
 message LinkPreviewMediaJob {
   string asset_id = 1;
+}
+
+// Delayed comparison with the committed catalogue. Contains no image data.
+message EmojiUploadCheck {
+  string emoji_id = 1;
+  chatto.core.evt.v1.CustomEmojiImages images = 2;
+}
+
+// Payload of a direct_upload_check job in JOBS: the storage location of one
+// direct attachment upload. The job removes the object and unfinished parts if
+// no asset record exists. object_key is the complete key, including the
+// configured path prefix at the time of the upload.
+message DirectUploadCheck {
+  string asset_id = 1;
+  string bucket = 2;
+  string object_key = 3;
 }

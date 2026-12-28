@@ -52,8 +52,7 @@
       "username_min": "En az 2 karakter olmalı",
       "username_max": "En fazla {max} karakter olmalı",
       "username_charset": "Yalnızca harfler, sayılar, noktalar, kısa çizgiler, alt çizgiler",
-      "username_end_alphanumeric": "Bir harf veya rakamla bitmeli",
-      "username_no_consecutive_periods": "Ardışık periyotlara izin verilmez",
+      "username_format": "Bir harf veya rakamla başlayıp bitmeli. Grupları tek bir nokta, alt çizgi veya kısa çizgiyle ayırın.",
       "passwords_match": "Şifreler eşleşmiyor",
       "fix_errors": "Lütfen yukarıdaki hataları düzeltin"
     },
@@ -72,12 +71,16 @@
     "clear": "Temizle",
     "unknown": "Bilinmiyor",
     "deleted_user": "[kullanıcı silindi]",
+    "group_conversation": "Grup sohbeti",
+    "members_and_others_count": {
+      "other": "{names} ve {count} kişi daha"
+    },
     "got_it": "Anladım",
     "saved": "Kaydedildi!",
     "rooms": "Odalar",
     "copy_to_clipboard": "Panoya kopyala",
     "copied_to_clipboard": "Panoya kopyalandı",
-    "user_search_placeholder": "Oturum açma bilgilerine veya görünen ada göre arayın...",
+    "user_search_placeholder": "Kullanıcı adına veya görünen ada göre arayın...",
     "no_users": "Kullanıcı bulunamadı",
     "user_id": "Kullanıcı Kimliği",
     "reason": "Sebep",

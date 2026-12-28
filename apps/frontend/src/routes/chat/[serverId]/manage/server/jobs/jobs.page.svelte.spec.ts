@@ -167,7 +167,7 @@ describe('job queue list', () => {
       job('failed', { status: JobStatus.QUEUED, retry: JobRetryAvailability.NOT_FAILED })
     );
     const screen = render(JobsPage);
-    const retries = screen.getByRole('button', { name: 'Try Again' });
+    const retries = screen.getByRole('button', { name: 'Try again' });
     await expect.element(retries.nth(0)).toBeEnabled();
     await expect.element(retries.nth(1)).toBeDisabled();
     await retries.nth(0).click();
@@ -197,7 +197,7 @@ describe('job queue list', () => {
     await expect.element(deletes.nth(1)).toBeEnabled();
     await deletes.nth(0).click();
     const dialog = screen.getByRole('dialog');
-    await expect.element(dialog.getByText('Delete this job?')).toBeVisible();
+    await expect.element(dialog.getByRole('heading', { name: 'Delete job' })).toBeVisible();
     await expect
       .element(dialog.getByText('The work of this job is abandoned. You cannot retry it later.'))
       .toBeVisible();

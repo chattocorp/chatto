@@ -66,9 +66,9 @@ for (const signedInAtOrigin of [false, true]) {
       const popup = await popupPromise;
       popup.on('pageerror', (error) => errors.push(error.message));
       await popup.getByRole('link', { name: 'Password', exact: true }).click();
-      await popup.getByLabel('Username or Email').fill('link-user');
+      await popup.getByLabel('Username or email').fill('link-user');
       await popup.getByLabel('Password', { exact: true }).fill('testpassword123');
-      await popup.getByRole('button', { name: 'Sign In', exact: true }).click();
+      await popup.getByRole('button', { name: 'Sign in', exact: true }).click();
       await popup.getByRole('button', { name: 'Continue with Discord' }).click();
 
       // Do not focus, reload, or navigate the main page to trigger reconciliation.
@@ -80,12 +80,12 @@ for (const signedInAtOrigin of [false, true]) {
       await page.getByRole('button', { name: 'Disconnect', exact: true }).click();
       await page
         .getByRole('dialog')
-        .getByRole('button', { name: 'Disconnect', exact: true })
+        .getByRole('button', { name: 'Disconnect provider', exact: true })
         .click();
       await page.locator('#sso-disconnect-current-password').fill('testpassword123');
       await page
         .getByRole('dialog')
-        .getByRole('button', { name: 'Disconnect', exact: true })
+        .getByRole('button', { name: 'Disconnect provider', exact: true })
         .click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Link', exact: true })).toBeVisible();

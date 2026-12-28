@@ -167,13 +167,14 @@ type AssetCreatedEvent struct {
 	// avatar assets. Empty only for worker-generated derivatives.
 	UserId string `protobuf:"bytes,7,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	// SHA-256 digest of the original uploaded binary, lowercase hexadecimal.
-	// Empty for legacy assets and generated derivatives.
+	// The server verified this digest. Empty for legacy assets, generated
+	// derivatives and direct uploads, whose bytes the server does not receive.
 	Sha256 string `protobuf:"bytes,8,opt,name=sha256,proto3" json:"sha256,omitempty"`
 	// Time after which an unattached room-scoped upload may be deleted. Ignored
 	// once AssetAttachedEvent binds the asset to a message.
 	PendingExpiresAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=pending_expires_at,json=pendingExpiresAt,proto3" json:"pending_expires_at,omitempty"`
 	// Whether this asset should be routed through attachment video processing
-	// after a message attaches it. Set for videos and animated GIFs.
+	// after a message attaches it. Set for videos, animated GIFs, and animated PNGs.
 	NeedsVideoProcessing bool `protobuf:"varint,10,opt,name=needs_video_processing,json=needsVideoProcessing,proto3" json:"needs_video_processing,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
@@ -275,8 +276,10 @@ func (x *AssetCreatedEvent) GetNeedsVideoProcessing() bool {
 // AssetDeletedEvent terminates the asset lifecycle. Subscribers drop the
 // asset from any local projection; storage cleanup is separate.
 type AssetDeletedEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AssetId       string                 `protobuf:"bytes,1,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	AssetId string                 `protobuf:"bytes,1,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
+	// Earliest physical erasure. Logical revocation is immediate. Absent means now.
+	EraseAt       *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=erase_at,json=eraseAt,proto3" json:"erase_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -316,6 +319,13 @@ func (x *AssetDeletedEvent) GetAssetId() string {
 		return x.AssetId
 	}
 	return ""
+}
+
+func (x *AssetDeletedEvent) GetEraseAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EraseAt
+	}
+	return nil
 }
 
 // AssetAttachedEvent records that one pending uploaded asset became an
@@ -460,7 +470,7 @@ func (x *AssetProcessingStartedEvent) GetMessageEventId() string {
 type AssetProcessingSucceededEvent struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	AssetId string                 `protobuf:"bytes,1,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
-	// Video/GIF derivative manifest. Set for video and animated-GIF assets.
+	// Derivative manifest for videos and converted animated images.
 	Video *AssetProcessedVideo `protobuf:"bytes,2,opt,name=video,proto3" json:"video,omitempty"`
 	// Event id of the owning message, stamped at publish time (see
 	// AssetProcessingStartedEvent.message_event_id). Empty only for one-shot
@@ -909,9 +919,10 @@ const file_chatto_core_evt_v1_asset_events_proto_rawDesc = "" +
 	"\x06sha256\x18\b \x01(\tR\x06sha256\x12H\n" +
 	"\x12pending_expires_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\x10pendingExpiresAt\x124\n" +
 	"\x16needs_video_processing\x18\n" +
-	" \x01(\bR\x14needsVideoProcessingJ\x04\b\x04\x10\x05R\x10message_event_id\".\n" +
+	" \x01(\bR\x14needsVideoProcessingJ\x04\b\x04\x10\x05R\x10message_event_id\"e\n" +
 	"\x11AssetDeletedEvent\x12\x19\n" +
-	"\basset_id\x18\x01 \x01(\tR\aassetId\"\x8b\x01\n" +
+	"\basset_id\x18\x01 \x01(\tR\aassetId\x125\n" +
+	"\berase_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\aeraseAt\"\x8b\x01\n" +
 	"\x12AssetAttachedEvent\x12\x19\n" +
 	"\basset_id\x18\x01 \x01(\tR\aassetId\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12(\n" +
@@ -998,17 +1009,18 @@ var file_chatto_core_evt_v1_asset_events_proto_depIdxs = []int32{
 	13, // 0: chatto.core.evt.v1.AssetCreatedEvent.asset:type_name -> chatto.core.evt.v1.AssetRecord
 	0,  // 1: chatto.core.evt.v1.AssetCreatedEvent.derivative_role:type_name -> chatto.core.evt.v1.AssetDerivativeRole
 	14, // 2: chatto.core.evt.v1.AssetCreatedEvent.pending_expires_at:type_name -> google.protobuf.Timestamp
-	8,  // 3: chatto.core.evt.v1.AssetProcessingSucceededEvent.video:type_name -> chatto.core.evt.v1.AssetProcessedVideo
-	1,  // 4: chatto.core.evt.v1.AssetProcessingFailedEvent.failure_code:type_name -> chatto.core.evt.v1.AssetProcessingFailureCode
-	9,  // 5: chatto.core.evt.v1.AssetProcessedVideo.variants:type_name -> chatto.core.evt.v1.AssetVideoVariant
-	10, // 6: chatto.core.evt.v1.AssetProcessedVideo.hls:type_name -> chatto.core.evt.v1.AssetProcessedHLS
-	11, // 7: chatto.core.evt.v1.AssetProcessedHLS.renditions:type_name -> chatto.core.evt.v1.AssetHLSRendition
-	12, // 8: chatto.core.evt.v1.AssetHLSRendition.segments:type_name -> chatto.core.evt.v1.AssetHLSSegment
-	9,  // [9:9] is the sub-list for method output_type
-	9,  // [9:9] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	14, // 3: chatto.core.evt.v1.AssetDeletedEvent.erase_at:type_name -> google.protobuf.Timestamp
+	8,  // 4: chatto.core.evt.v1.AssetProcessingSucceededEvent.video:type_name -> chatto.core.evt.v1.AssetProcessedVideo
+	1,  // 5: chatto.core.evt.v1.AssetProcessingFailedEvent.failure_code:type_name -> chatto.core.evt.v1.AssetProcessingFailureCode
+	9,  // 6: chatto.core.evt.v1.AssetProcessedVideo.variants:type_name -> chatto.core.evt.v1.AssetVideoVariant
+	10, // 7: chatto.core.evt.v1.AssetProcessedVideo.hls:type_name -> chatto.core.evt.v1.AssetProcessedHLS
+	11, // 8: chatto.core.evt.v1.AssetProcessedHLS.renditions:type_name -> chatto.core.evt.v1.AssetHLSRendition
+	12, // 9: chatto.core.evt.v1.AssetHLSRendition.segments:type_name -> chatto.core.evt.v1.AssetHLSSegment
+	10, // [10:10] is the sub-list for method output_type
+	10, // [10:10] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_evt_v1_asset_events_proto_init() }

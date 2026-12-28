@@ -268,8 +268,10 @@ describe('CurrentUserBar', () => {
     projectionState.viewer = {
       privilegedMode: { available: true, active: false }
     };
-    const { getByRole } = render(CurrentUserBarTestHarness);
+    const { getByRole, getByTestId } = render(CurrentUserBarTestHarness);
 
+    const toggle = getByTestId('privileged-mode-toggle').element();
+    expect(toggle.querySelector('.iconify')).toHaveClass('icon-[uil--lock-alt]');
     await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }));
     await expect
       .element(getByRole('heading', { name: 'Enable privileged mode' }))
@@ -290,6 +292,23 @@ describe('CurrentUserBar', () => {
       .element(getByRole('button', { name: 'Enable privileged mode' }).last())
       .toBeDisabled();
     expect(privilegedModeActions.set).not.toHaveBeenCalled();
+  });
+
+  it('preselects the only available role but waits for confirmation', async () => {
+    projectionState.viewer = {
+      privilegedMode: {
+        available: true,
+        active: false,
+        roleSelection: { availableRoles: ['moderator'] }
+      }
+    };
+    const { getByRole } = render(CurrentUserBarTestHarness);
+    await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }));
+    await expect.element(getByRole('checkbox', { name: /Room Moderator/ })).toBeChecked();
+    expect(privilegedModeActions.set).not.toHaveBeenCalled();
+
+    await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }).last());
+    expect(privilegedModeActions.set).toHaveBeenCalledWith(true, ['moderator']);
   });
 
   it('starts with no roles selected and activates only the checked role', async () => {
@@ -320,7 +339,9 @@ describe('CurrentUserBar', () => {
     };
     const { getByRole } = render(CurrentUserBarTestHarness);
 
-    await userEvent.click(getByRole('button', { name: 'Disable privileged mode' }));
+    const toggle = getByRole('button', { name: 'Disable privileged mode' });
+    expect(toggle.element().querySelector('.iconify')).toHaveClass('icon-[uil--unlock-alt]');
+    await userEvent.click(toggle);
 
     expect(privilegedModeActions.set).toHaveBeenCalledWith(false);
   });
@@ -413,14 +434,14 @@ describe('CurrentUserBar', () => {
     const dot = (label: string) =>
       q(screen.container, `[data-testid="current-user-presence-menu"] [aria-label="${label}"]`);
 
-    expect(dot('Do Not Disturb')).toBeTruthy();
+    expect(dot('Do not disturb')).toBeTruthy();
 
     presence.set('user-1', PresenceStatus.AWAY);
     await expect.poll(() => dot('Away')).toBeTruthy();
-    expect(dot('Do Not Disturb')).toBeFalsy();
+    expect(dot('Do not disturb')).toBeFalsy();
 
     presence.clear();
-    await expect.poll(() => dot('Do Not Disturb')).toBeTruthy();
+    await expect.poll(() => dot('Do not disturb')).toBeTruthy();
     expect(dot('Away')).toBeFalsy();
   });
 
@@ -459,12 +480,25 @@ describe('CurrentUserBar', () => {
     expect(window.getComputedStyle(login).direction).toBe('ltr');
   });
 
+  it('returns focus to the avatar on Escape from the status menu', async () => {
+    const screen = render(CurrentUserBarTestHarness);
+    const trigger = screen.getByTestId('current-user-presence-menu');
+    (trigger.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Enter}');
+    const away = screen.getByRole('menuitemradio', { name: 'Away', exact: true });
+    await expect.element(away).toBeVisible();
+    (away.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(away).not.toBeInTheDocument();
+    await expect.element(trigger).toHaveFocus();
+  });
+
   it('opens the combined presence menu with a custom status action from the avatar', async () => {
     const { container } = render(CurrentUserBarTestHarness);
 
     (q(container, '[data-testid="current-user-presence-menu"]') as HTMLButtonElement).click();
     await vi.waitFor(() => {
-      expect(container.textContent).toContain('Do Not Disturb');
+      expect(container.textContent).toContain('Do not disturb');
       expect(container.textContent).toContain('Look offline');
       expect(container.textContent).toContain('Set custom status');
       expect(q(container, '[data-testid="custom-status-editor"]')).toBeFalsy();
@@ -507,7 +541,7 @@ describe('CurrentUserBar', () => {
     (q(container, '[role="menuitemradio"][aria-checked="false"]') as HTMLButtonElement).click();
 
     await vi.waitFor(() => {
-      expect(container.textContent).not.toContain('Do Not Disturb');
+      expect(container.textContent).not.toContain('Do not disturb');
     });
     expect(presencePreference.status).toBe(PresenceStatus.AWAY);
     expect(presencePreferences.get(remote).status).toBe(PresenceStatus.OFFLINE);
@@ -629,7 +663,8 @@ describe('CurrentUserBar', () => {
     expect(server.currentUser.user?.customStatus).toEqual(status);
   });
 
-  it('loads the custom status editor only after opening its dialog', async () => {
+  it('loads the editor on demand and links to the status limitation on older servers', async () => {
+    Object.assign(server.scope.store.serverInfo, { limitedFeatures: ['customStatus'] });
     const { container } = render(CurrentUserBarTestHarness);
 
     await tick();
@@ -647,6 +682,9 @@ describe('CurrentUserBar', () => {
 
     await vi.waitFor(() => {
       expect(customStatusEditorModuleLoaded).toHaveBeenCalledOnce();
+      expect(
+        q(container, '[data-testid="feature-compatibility-notice"] a')?.getAttribute('href')
+      ).toBe('/chat/-/info#customStatus');
       expect(q(container, '[data-testid="custom-status-editor"]')).toBeTruthy();
     }, 10_000);
   });
@@ -799,14 +837,30 @@ describe('CurrentUserBar', () => {
     }
   });
 
+  it('returns focus to the emoji button on Escape inside the status dialog', async () => {
+    const { container } = render(CurrentUserBarTestHarness);
+    const dialog = await openStatusDialog(container);
+    const trigger = dialog.querySelector<HTMLButtonElement>(
+      '[data-testid="settings-custom-status-emoji-picker"]'
+    )!;
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(dialog.querySelector('[popover] input')).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(dialog.querySelector('[popover] input')).toBeNull());
+    expect(dialog.open).toBe(true);
+    await expect.element(trigger).toHaveFocus();
+  });
+
   it('picks an emoji inside the status dialog without submitting it', async () => {
     vi.mocked(setCustomStatus).mockClear();
     const { container } = render(CurrentUserBarTestHarness);
     const dialog = await openStatusDialog(container);
 
-    dialog
-      .querySelector<HTMLButtonElement>('[data-testid="settings-custom-status-emoji-picker"]')!
-      .click();
+    const trigger = dialog.querySelector<HTMLButtonElement>(
+      '[data-testid="settings-custom-status-emoji-picker"]'
+    )!;
+    await userEvent.click(trigger);
     const emoji = await vi.waitFor(() => {
       const button = dialog.querySelector<HTMLButtonElement>('.grid button[title]');
       expect(button).toBeTruthy();
@@ -820,6 +874,8 @@ describe('CurrentUserBar', () => {
         dialog.querySelector('[data-testid="settings-custom-status-emoji-picker"]')?.textContent
       ).toContain(picked);
     });
+    await expect.element(trigger).toHaveFocus();
+    expect(trigger.matches(':focus-visible')).toBe(false);
     expect(dialog.open).toBe(true);
     expect(setCustomStatus).not.toHaveBeenCalled();
   });

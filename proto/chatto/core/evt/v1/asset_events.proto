@@ -79,7 +79,8 @@ message AssetCreatedEvent {
   string user_id = 7;
 
   // SHA-256 digest of the original uploaded binary, lowercase hexadecimal.
-  // Empty for legacy assets and generated derivatives.
+  // The server verified this digest. Empty for legacy assets, generated
+  // derivatives and direct uploads, whose bytes the server does not receive.
   string sha256 = 8;
 
   // Time after which an unattached room-scoped upload may be deleted. Ignored
@@ -87,7 +88,7 @@ message AssetCreatedEvent {
   google.protobuf.Timestamp pending_expires_at = 9;
 
   // Whether this asset should be routed through attachment video processing
-  // after a message attaches it. Set for videos and animated GIFs.
+  // after a message attaches it. Set for videos, animated GIFs, and animated PNGs.
   bool needs_video_processing = 10;
 }
 
@@ -95,6 +96,8 @@ message AssetCreatedEvent {
 // asset from any local projection; storage cleanup is separate.
 message AssetDeletedEvent {
   string asset_id = 1;
+  // Earliest physical erasure. Logical revocation is immediate. Absent means now.
+  google.protobuf.Timestamp erase_at = 2;
 }
 
 // AssetAttachedEvent records that one pending uploaded asset became an
@@ -132,7 +135,7 @@ message AssetProcessingStartedEvent {
 message AssetProcessingSucceededEvent {
   string asset_id = 1;
 
-  // Video/GIF derivative manifest. Set for video and animated-GIF assets.
+  // Derivative manifest for videos and converted animated images.
   AssetProcessedVideo video = 2;
 
   // Event id of the owning message, stamped at publish time (see

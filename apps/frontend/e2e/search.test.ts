@@ -274,7 +274,7 @@ test.describe('message search', () => {
         .getByPlaceholder('Go somewhere, or type ? to search messages...')
         .fill(`?${term}`);
       await expect(
-        dialog.getByRole('navigation').getByRole('button').filter({ hasText: body })
+        dialog.getByRole('listbox').getByRole('option').filter({ hasText: body })
       ).toBeVisible({
         timeout: TIMEOUTS.UI_FAST
       });
@@ -283,7 +283,7 @@ test.describe('message search', () => {
 
     const dialog = await openQuickSwitcher(page);
     await dialog.getByPlaceholder('Go somewhere, or type ? to search messages...').fill(`?${term}`);
-    await dialog.getByRole('navigation').getByRole('button').filter({ hasText: body }).click();
+    await dialog.getByRole('listbox').getByRole('option').filter({ hasText: body }).click();
     await chatPage.expectRoomHeaderVisible('general');
     await roomPage.expectMessageVisible(body, { timeout: TIMEOUTS.REALTIME_EVENT });
   });

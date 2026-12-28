@@ -7,7 +7,7 @@ buttons that switch the dialog to that permission.
 -->
 <script lang="ts">
   import { m } from '$lib/i18n/messages';
-  import { Dialog } from '$lib/ui';
+  import { DetailItem, DetailList, Dialog } from '$lib/ui';
   import { Button } from '$lib/ui/form';
   import {
     getIncludingPermissions,
@@ -63,22 +63,26 @@ buttons that switch the dialog to that permission.
         <p class="font-medium">{getPermissionDescription(permission)}</p>
         <p>{metadata.help()}</p>
       {/if}
-      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-        <dt class="text-muted">{m('rbac.permissions.help.category')}</dt>
-        <dd>{getPermissionCategoryLabel(getPermissionCategory(permission))}</dd>
+      <DetailList>
+        <DetailItem label={m('rbac.permissions.help.category')}>
+          {getPermissionCategoryLabel(getPermissionCategory(permission))}
+        </DetailItem>
         {#if metadata}
-          <dt class="text-muted">{m('rbac.permissions.help.scopes')}</dt>
-          <dd>{metadata.scopes.map((scope) => SCOPE_LABELS[scope]()).join(', ')}</dd>
+          <DetailItem label={m('rbac.permissions.help.scopes')}>
+            {metadata.scopes.map((scope) => SCOPE_LABELS[scope]()).join(', ')}
+          </DetailItem>
         {/if}
         {#if includes.length > 0}
-          <dt class="text-muted">{m('rbac.permissions.help.includes')}</dt>
-          <dd>{@render related(includes)}</dd>
+          <DetailItem label={m('rbac.permissions.help.includes')}>
+            {@render related(includes)}
+          </DetailItem>
         {/if}
         {#if includedBy.length > 0}
-          <dt class="text-muted">{m('rbac.permissions.help.included_by')}</dt>
-          <dd>{@render related(includedBy)}</dd>
+          <DetailItem label={m('rbac.permissions.help.included_by')}>
+            {@render related(includedBy)}
+          </DetailItem>
         {/if}
-      </dl>
+      </DetailList>
     </div>
   {/if}
 

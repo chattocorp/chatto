@@ -3,7 +3,11 @@
   import FadeScale from './FadeScale.svelte';
   import PillButtonGroup from './PillButtonGroup.svelte';
 
-  const { Story } = defineMeta({ title: 'UI/FadeScale', component: FadeScale });
+  const { Story } = defineMeta({
+    title: 'Foundations/FadeScale',
+    tags: ['autodocs'],
+    component: FadeScale
+  });
 </script>
 
 <script lang="ts">

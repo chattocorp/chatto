@@ -82,6 +82,7 @@ export default defineConfig({
           label: 'Getting Started',
           items: [
             'getting-started/introduction',
+            'getting-started/features',
             'getting-started/quick-start',
             'getting-started/install-pwa',
             'getting-started/faq'
@@ -91,6 +92,7 @@ export default defineConfig({
           label: 'Self-Hosting',
           items: [
             'guides/deployment/read-this-first',
+            'guides/deployment/release-streams',
             'guides/deployment/docker-compose',
             'guides/deployment/binary',
             'reference/environment-variables',
@@ -131,6 +133,7 @@ export default defineConfig({
           collapsed: true,
           items: [
             'guides/integrations/chatto-api',
+            'guides/integrations/web-app',
             'guides/integrations/bot-accounts',
             'guides/integrations/realtime-protocol',
             'guides/integrations/mcp',

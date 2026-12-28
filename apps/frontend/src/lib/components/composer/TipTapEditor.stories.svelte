@@ -3,7 +3,7 @@
   import TipTapEditor from './TipTapEditor.svelte';
 
   const { Story } = defineMeta({
-    title: 'Composer/Visual editor',
+    title: 'Features/Composer/TipTapEditor',
     component: TipTapEditor,
     tags: ['autodocs']
   });

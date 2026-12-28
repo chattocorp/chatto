@@ -4,7 +4,7 @@
   import ResponsiveActionsStoryHarness from './ResponsiveActionsStoryHarness.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/ResponsiveActions',
+    title: 'UI/Actions/ResponsiveActions',
     component: ResponsiveActionsStoryHarness,
     tags: ['autodocs'],
     parameters: {

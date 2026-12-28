@@ -13,7 +13,6 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
-	"github.com/chattocorp/chatto/pkg/events"
 )
 
 // SystemActorID is used for internal/bootstrap operations that bypass permission checks.
@@ -71,9 +70,8 @@ func (c *ChattoCore) HasServerPermission(ctx context.Context, userID string, per
 }
 
 // IsServerOwner checks whether a user has the durable owner role. Configured
-// owners.emails entries are materialized into that role at boot and by the
-// durable notification-effects worker after email verification, so live and
-// event-time authorization cannot diverge.
+// owners get that role at boot, at sign-in, and when their email or identity is
+// added, so live and event-time authorization cannot diverge.
 func (c *ChattoCore) IsServerOwner(ctx context.Context, userID string) (bool, error) {
 	return c.authorization.IsServerOwner(ctx, userID)
 }
@@ -183,37 +181,7 @@ func (c *ChattoCore) ListAdmins(ctx context.Context) ([]string, error) {
 // The model enforces that non-owner actors cannot assign authority they do not
 // possess; API boundaries additionally require role.assign.
 func (c *ChattoCore) AssignServerRole(ctx context.Context, actorID, userID, roleName string) error {
-	if roleName == RoleEveryone {
-		return ErrImplicitRole
-	}
-
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacRoleAssigned{
-		RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: userID, RoleName: roleName},
-	}})
-
-	if _, err := c.appendRoleAssignmentEvent(ctx, userID, false, event, func() error {
-		if kind, _, ok := c.userModel.isBotAndOwner(userID); ok && kind {
-			return ErrHumanAccountRequired
-		}
-		if _, ok := c.rbacModel.role(roleName); !ok {
-			return ErrRoleNotFound
-		}
-		if err := c.requireRoleAssignmentWithinAuthority(ctx, actorID, roleName, false); err != nil {
-			return err
-		}
-		if c.rbacModel.hasRole(userID, roleName) {
-			return errRBACNoop
-		}
-		return nil
-	}); err != nil {
-		if errors.Is(err, errRBACNoop) {
-			return nil
-		}
-		return err
-	}
-
-	c.logger.Info("Assigned role", "role", roleName, "user_id", userID, "actor_id", actorID)
-	return nil
+	return c.assignServerRole(ctx, actorID, userID, roleName, false, nil)
 }
 
 // AssignServerRoleToExistingUser assigns any role to an existing user. Unlike
@@ -221,18 +189,19 @@ func (c *ChattoCore) AssignServerRole(ctx context.Context, actorID, userID, role
 // loop so operator APIs cannot report NotFound after persisting a role fact for
 // a user that was already deleted.
 func (c *ChattoCore) AssignServerRoleToExistingUser(ctx context.Context, actorID, userID, roleName string) error {
-	return c.assignServerRoleToExistingUser(ctx, actorID, userID, roleName, nil)
+	return c.assignServerRole(ctx, actorID, userID, roleName, true, nil)
 }
 
-// AssignConfiguredOwnerRole assigns the owner role because owners.emails in
-// the server configuration names a verified email of the user. The event
-// records that reason.
+// AssignConfiguredOwnerRole assigns the owner role because the server
+// configuration names a verified email or a DID of the user. The event records
+// that reason. It does nothing if the user has the role, and returns after the
+// local RBAC projection includes the role.
 func (c *ChattoCore) AssignConfiguredOwnerRole(ctx context.Context, userID string) error {
 	reason := &evtv1.RbacRoleChangeReason{Reason: &evtv1.RbacRoleChangeReason_ConfiguredOwner{ConfiguredOwner: &evtv1.RbacConfiguredOwnerReason{}}}
-	return c.assignServerRoleToExistingUser(ctx, SystemActorID, userID, RoleOwner, reason)
+	return c.assignServerRole(ctx, SystemActorID, userID, RoleOwner, true, reason)
 }
 
-func (c *ChattoCore) assignServerRoleToExistingUser(ctx context.Context, actorID, userID, roleName string, reason *evtv1.RbacRoleChangeReason) error {
+func (c *ChattoCore) assignServerRole(ctx context.Context, actorID, userID, roleName string, requireExistingUser bool, reason *evtv1.RbacRoleChangeReason) error {
 	if roleName == RoleEveryone {
 		return ErrImplicitRole
 	}
@@ -241,7 +210,7 @@ func (c *ChattoCore) assignServerRoleToExistingUser(ctx context.Context, actorID
 		RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: userID, RoleName: roleName, Reason: reason},
 	}})
 
-	if _, err := c.appendRoleAssignmentEvent(ctx, userID, true, event, func() error {
+	if _, err := c.appendRoleAssignmentEvent(ctx, userID, requireExistingUser, event, func() error {
 		if kind, _, ok := c.userModel.isBotAndOwner(userID); ok && kind {
 			return ErrHumanAccountRequired
 		}
@@ -266,45 +235,12 @@ func (c *ChattoCore) assignServerRoleToExistingUser(ctx context.Context, actorID
 	return nil
 }
 
-// RevokeServerRole removes an role from a user.
+// RevokeServerRole removes a role from a user.
 // The role must exist (system or custom). The everyone role cannot be revoked (it's implicit).
 // The model enforces assignment-authority bounds and self-owner lockout;
 // API boundaries additionally require role.assign.
 func (c *ChattoCore) RevokeServerRole(ctx context.Context, actorID, userID, roleName string) error {
-	if roleName == RoleEveryone {
-		return ErrImplicitRole
-	}
-
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacRoleRevoked{
-		RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: userID, RoleName: roleName},
-	}})
-
-	if _, err := c.appendRoleAssignmentEvent(ctx, userID, false, event, func() error {
-		if roleName == RoleOwner && actorID == userID {
-			return ErrCannotRevokeSelfAdmin
-		}
-		if roleName == RoleOwner {
-			configured, err := c.isConfiguredOwner(ctx, userID)
-			if err != nil {
-				return err
-			}
-			if configured {
-				return ErrPermissionDenied
-			}
-		}
-		if _, ok := c.rbacModel.role(roleName); !ok {
-			return ErrRoleNotFound
-		}
-		if err := c.requireRoleAssignmentWithinAuthority(ctx, actorID, roleName, true); err != nil {
-			return err
-		}
-		return nil
-	}); err != nil {
-		return err
-	}
-
-	c.logger.Info("Revoked role", "role", roleName, "user_id", userID, "actor_id", actorID)
-	return nil
+	return c.revokeServerRole(ctx, actorID, userID, roleName, false)
 }
 
 // RevokeServerRoleFromExistingUser revokes a role from an existing user.
@@ -312,6 +248,10 @@ func (c *ChattoCore) RevokeServerRole(ctx context.Context, actorID, userID, role
 // OCC loop so operator APIs cannot report NotFound after persisting a role fact
 // for a user that was already deleted.
 func (c *ChattoCore) RevokeServerRoleFromExistingUser(ctx context.Context, actorID, userID, roleName string) error {
+	return c.revokeServerRole(ctx, actorID, userID, roleName, true)
+}
+
+func (c *ChattoCore) revokeServerRole(ctx context.Context, actorID, userID, roleName string, requireExistingUser bool) error {
 	if roleName == RoleEveryone {
 		return ErrImplicitRole
 	}
@@ -320,7 +260,7 @@ func (c *ChattoCore) RevokeServerRoleFromExistingUser(ctx context.Context, actor
 		RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: userID, RoleName: roleName},
 	}})
 
-	if _, err := c.appendRoleAssignmentEvent(ctx, userID, true, event, func() error {
+	if _, err := c.appendRoleAssignmentEvent(ctx, userID, requireExistingUser, event, func() error {
 		if roleName == RoleOwner && actorID == userID {
 			return ErrCannotRevokeSelfAdmin
 		}
@@ -373,38 +313,6 @@ func (c *ChattoCore) GetUserRoles(ctx context.Context, userID string) ([]string,
 // ============================================================================
 // Server-tier Permission Operations
 // ============================================================================
-
-// RevokeServerPermission removes a permission grant from a role.
-// This only removes grants, not denials. Use ClearServerPermissionState
-// to remove both. Idempotent — revoking a non-granted permission is a no-op.
-//
-// (GrantServerPermission, DenyServerPermission, and
-// ClearServerPermissionState live in permission_ops.go, alongside the
-// room-tier counterparts.)
-func (c *ChattoCore) RevokeServerPermission(ctx context.Context, actorID, roleName string, perm Permission) error {
-	if err := ValidatePermission(perm); err != nil {
-		return err
-	}
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionCleared{
-		RbacPermissionCleared: rbacRolePermissionClearedEvent(ScopeServer, "", roleName, perm),
-	}})
-	if _, err := c.appendRBACEvent(ctx, event, func() error {
-		if !c.rbacModel.roleExists(roleName) {
-			return ErrRoleNotFound
-		}
-		if c.rbacModel.decision(ScopeServer, "", roleName, perm) != DecisionAllow {
-			return errRBACNoop
-		}
-		return nil
-	}); err != nil {
-		if errors.Is(err, errRBACNoop) {
-			return nil
-		}
-		return err
-	}
-	c.logger.Info("Revoked server permission", "role", roleName, "permission", perm, "actor_id", actorID)
-	return nil
-}
 
 // GetServerRolePermissions returns all permissions granted to an role.
 // Note: Admin roles are NOT special-cased - permissions are materialized in the RBAC projection.
@@ -711,39 +619,6 @@ func (c *ChattoCore) GetDMRolePermissions(ctx context.Context, roleName string) 
 	return grants, denials, nil
 }
 
-// GrantGroupPermission writes a group-scope grant for a role on a specific room group.
-func (c *ChattoCore) GrantGroupPermission(ctx context.Context, actorID, groupID, roleName string, perm Permission) error {
-	if !PermissionAppliesAtScope(perm, ScopeGroup) && !PermissionAppliesAtScope(perm, ScopeRoom) {
-		return fmt.Errorf("permission %s does not apply at group scope", perm)
-	}
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionGranted{
-		RbacPermissionGranted: rbacRolePermissionGrantedEvent(ScopeGroup, groupID, roleName, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, nil)
-	return err
-}
-
-// DenyGroupPermission writes a group-scope deny for a role on a specific room group.
-func (c *ChattoCore) DenyGroupPermission(ctx context.Context, actorID, groupID, roleName string, perm Permission) error {
-	if !PermissionAppliesAtScope(perm, ScopeGroup) && !PermissionAppliesAtScope(perm, ScopeRoom) {
-		return fmt.Errorf("permission %s does not apply at group scope", perm)
-	}
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionDenied{
-		RbacPermissionDenied: rbacRolePermissionDeniedEvent(ScopeGroup, groupID, roleName, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, nil)
-	return err
-}
-
-// ClearGroupPermissionState removes both allow and deny for a role on a set.
-func (c *ChattoCore) ClearGroupPermissionState(ctx context.Context, actorID, groupID, roleName string, perm Permission) error {
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacPermissionCleared{
-		RbacPermissionCleared: rbacRolePermissionClearedEvent(ScopeGroup, groupID, roleName, perm),
-	}})
-	_, err := c.appendRBACEvent(ctx, event, nil)
-	return err
-}
-
 // GetUserEffectiveKindPermissions returns all permissions the user effectively has for a
 // room kind. Delegates to PermissionResolver.HasKindPermission for each server-scoped
 // permission, ensuring consistent resolution logic (DM rooms
@@ -788,23 +663,20 @@ func (c *ChattoCore) waitForCurrentRoleState(ctx context.Context) error {
 // Used during account deletion.
 // Authorization: Internal use only (no permission check needed).
 func (c *ChattoCore) RevokeAllUserRoles(ctx context.Context, actorID, userID string) error {
-	rbacSeq, err := c.EventPublisher.LastSubjectSeq(ctx, evtstream.RBACSubjectFilter())
+	// Rebuild the revocations after a conflict. Another replica may have
+	// already removed some or all of these roles.
+	_, err := c.appendComputedRBACBatch(ctx, func() ([]evtstream.BatchEntry, error) {
+		roles := c.rbacModel.userRoles(userID)
+		entries := make([]evtstream.BatchEntry, 0, len(roles))
+		for _, roleName := range roles {
+			event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacRoleRevoked{
+				RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: userID, RoleName: roleName},
+			}})
+			entries = append(entries, evtstream.BatchEntry{Subject: rbacSubjectForEvent(event), Event: event})
+		}
+		return entries, nil
+	})
 	if err != nil {
-		return fmt.Errorf("read RBAC seq: %w", err)
-	}
-	if err := c.rbacModel.waitFor(ctx, events.SubjectPosition(evtstream.RBACSubjectFilter(), rbacSeq)); err != nil {
-		return fmt.Errorf("wait for RBAC projection: %w", err)
-	}
-
-	roles := c.rbacModel.userRoles(userID)
-	entries := make([]evtstream.BatchEntry, 0, len(roles))
-	for _, roleName := range roles {
-		event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacRoleRevoked{
-			RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: userID, RoleName: roleName},
-		}})
-		entries = append(entries, evtstream.BatchEntry{Subject: rbacSubjectForEvent(event), Event: event})
-	}
-	if _, err := c.appendRBACBatch(ctx, entries, nil); err != nil {
 		return fmt.Errorf("failed to revoke user roles: %w", err)
 	}
 

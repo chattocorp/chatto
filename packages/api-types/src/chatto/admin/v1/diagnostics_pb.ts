@@ -105,7 +105,8 @@ export enum AdminDurableWorkerHealth {
   UNCONFIRMED = 4,
 
   /**
-   * The consumer exists but has neither a waiting pull nor an ack-pending delivery.
+   * The consumer exists but has neither a waiting pull nor an ack-pending
+   * delivery, or one delivery that keeps failing holds up all later work.
    *
    * @generated from enum value: ADMIN_DURABLE_WORKER_HEALTH_STALLED = 5;
    */

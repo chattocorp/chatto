@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -359,6 +360,38 @@ func TestChattoCore_PendingExternalIdentityLinkFlowIsUserBound(t *testing.T) {
 	}
 	if found == nil || found.Id != user.Id {
 		t.Fatalf("external identity lookup = %v, want user %s", found, user.Id)
+	}
+}
+
+func TestChattoCore_PendingExternalIdentityLinkStartExpiresByCreatedAt(t *testing.T) {
+	kv := newRuntimeStateTestKV(t)
+	core := &ChattoCore{config: testCoreConfig(), storage: &storage{runtimeStateKV: kv}}
+	ctx := testContext(t)
+
+	// Keep the KV entry live so only the handoff's creation time makes it expire.
+	token := NewExternalIdentityLinkStartToken()
+	key := core.externalIdentityLinkStartKey(token)
+	data, err := json.Marshal(PendingExternalIdentityLinkStart{
+		ProviderID:  "oidc",
+		BoundUserID: "link-user",
+		CreatedAt:   time.Now().Add(-ExternalIdentityFlowTTL - time.Minute),
+	})
+	if err != nil {
+		t.Fatalf("marshal link start: %v", err)
+	}
+	if _, err := kv.Create(ctx, key, data, jetstream.KeyTTL(ExternalIdentityFlowTTL)); err != nil {
+		t.Fatalf("store link start: %v", err)
+	}
+
+	start, err := core.ConsumePendingExternalIdentityLinkStart(ctx, token)
+	if !errors.Is(err, ErrExternalIdentityFlowExpired) {
+		t.Fatalf("consume expired link start: got %v, want ErrExternalIdentityFlowExpired", err)
+	}
+	if start != nil {
+		t.Fatal("received a link start after expiry")
+	}
+	if _, err := kv.Get(ctx, key); !errors.Is(err, jetstream.ErrKeyNotFound) {
+		t.Fatalf("read link start after expiry: got %v, want ErrKeyNotFound", err)
 	}
 }
 

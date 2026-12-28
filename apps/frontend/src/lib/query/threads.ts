@@ -1,3 +1,4 @@
+import type { ReadStateChange } from '@chatto/client';
 import type { InfiniteData } from '@tanstack/svelte-query';
 import { flattenUniquePages } from './pagination';
 import type { QueryKey } from '@tanstack/svelte-query';
@@ -16,14 +17,6 @@ export type FollowedThreadsQueryPage = FollowedThreadsPage & {
 };
 
 export type FollowedThreadsData = InfiniteData<FollowedThreadsQueryPage, unknown>;
-
-export type ThreadSummaryUpdate = {
-  roomId: string;
-  threadRootEventId: string;
-  replyCount: number;
-  lastReplyAt: string | null;
-  hasUnreadReplies?: boolean;
-};
 
 function threadRoot(scope: QueryKeyScope) {
   return [...serverSessionQueryRoot(scope), 'threads'] as const;
@@ -80,50 +73,25 @@ export function nextUnreadFollowedThreadOffset(pages: readonly FollowedThreadsQu
   ).length;
 }
 
-/** Apply the latest projected root-message summary to every cached page. */
-export function updateFollowedThreadSummary(
+/** A newer reply can arrive while a bounded read is in flight. */
+function clearReadReply(
   data: FollowedThreadsData | undefined,
-  update: ThreadSummaryUpdate
-): FollowedThreadsData | undefined {
+  change: Extract<ReadStateChange, { scope: 'thread' }>
+) {
   if (!data) return data;
-
-  let changed = false;
-  const pages = data.pages.map((page) => ({
-    ...page,
-    threads: page.threads.map((thread) => {
-      if (
-        thread.roomId !== update.roomId ||
-        thread.threadRootEventId !== update.threadRootEventId ||
-        (thread.replyCount === update.replyCount &&
-          (update.hasUnreadReplies === undefined ||
-            thread.hasUnreadReplies === update.hasUnreadReplies))
-      ) {
-        return thread;
-      }
-
-      changed = true;
-      const rootMessage = thread.rootMessage;
-      return {
-        ...thread,
-        rootMessage:
-          rootMessage?.event?.kind === 'messagePosted'
-            ? {
-                ...rootMessage,
-                event: {
-                  ...rootMessage.event,
-                  replyCount: update.replyCount,
-                  lastReplyAt: update.lastReplyAt ?? rootMessage.event.lastReplyAt
-                }
-              }
-            : rootMessage,
-        replyCount: update.replyCount,
-        lastReplyAt: update.lastReplyAt ?? thread.lastReplyAt,
-        hasUnreadReplies: update.hasUnreadReplies ?? thread.hasUnreadReplies
-      };
-    })
-  }));
-
-  return changed ? { ...data, pages } : data;
+  return {
+    ...data,
+    pages: data.pages.map((page) => ({
+      ...page,
+      threads: page.threads.map((thread) =>
+        thread.roomId === change.roomId &&
+        thread.threadRootEventId === change.threadRootEventId &&
+        thread.latestReply?.id === change.upToEventId
+          ? { ...thread, hasUnreadReplies: false }
+          : thread
+      )
+    }))
+  };
 }
 
 function isFollowedThreadQuery(key: QueryKey, serverId: string): boolean {
@@ -163,9 +131,34 @@ function resetFollowedThreadQueries(serverId: string): void {
     );
 }
 
-function refreshFollowedThreadQueries(serverId: string): void {
+// One server action can report many rooms and matching realtime hints.
+const pendingReadRefreshes = new WeakMap<object, ReturnType<typeof setTimeout>>();
+
+function refreshFollowedThreadQueries(serverId: string, change?: ReadStateChange): void {
   for (const query of followedThreadQueries(serverId)) {
-    void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true });
+    if (change?.scope === 'thread' && change.upToEventId) {
+      queryClient.setQueryData<FollowedThreadsData>(query.queryKey, (current) =>
+        clearReadReply(current, change)
+      );
+    }
+    if (!change) {
+      void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true });
+      continue;
+    }
+    clearTimeout(pendingReadRefreshes.get(query));
+    // Wait for a quiet interval and for any page load that started before the read.
+    const timer = setTimeout(async () => {
+      await query.promise?.catch(() => undefined);
+      if (pendingReadRefreshes.get(query) !== timer) return;
+      pendingReadRefreshes.delete(query);
+      if (queryClient.getQueryCache().get(query.queryHash) === query) {
+        void queryClient.invalidateQueries(
+          { queryKey: query.queryKey, exact: true },
+          { cancelRefetch: false }
+        );
+      }
+    }, 200);
+    pendingReadRefreshes.set(query, timer);
   }
 }
 

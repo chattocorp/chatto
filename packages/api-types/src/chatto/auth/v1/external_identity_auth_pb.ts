@@ -354,7 +354,8 @@ export class CreateExternalIdentityAccountRequest extends Message<CreateExternal
   /**
    * Desired username. Ignored when choose_username is externally managed;
    * the server assigns a name from the verified provider claim in that case.
-   * Otherwise, it must meet the server requirements for username length and format.
+   * The assigned username must meet the server length limits and the format
+   * described in chatto.api.v1.UpdateUserProfileRequest.
    *
    * @generated from field: string login = 2;
    */

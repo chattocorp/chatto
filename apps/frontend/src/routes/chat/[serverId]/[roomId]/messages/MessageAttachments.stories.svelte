@@ -7,7 +7,7 @@
   import tallClip from '$lib/test-utils/fixtures/tall-preview.mp4?url';
 
   const { Story } = defineMeta({
-    title: 'Messages/Image attachments',
+    title: 'Features/Messages/MessageAttachments',
     component: MessageAttachments,
     tags: ['autodocs']
   });

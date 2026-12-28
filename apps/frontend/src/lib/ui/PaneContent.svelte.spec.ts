@@ -37,6 +37,15 @@ describe('PaneContent', () => {
     expect(content.classList).toContain('w-full');
   });
 
+  it('keeps the page width without adding gutters to edge-to-edge rows', () => {
+    const { container } = render(PaneContent, {
+      props: { edgeToEdge: true, children: testSnippet('<section>Workers</section>') }
+    });
+    const row = container.querySelector('section')!;
+    expect(row.parentElement!.classList).toContain('max-w-pane');
+    expect(getComputedStyle(row.parentElement!).paddingLeft).toBe('0px');
+  });
+
   it('allows a wider column for browsing grids', () => {
     const { container } = render(PaneContent, {
       props: { wide: true, children: testSnippet('<div data-testid="content">Content</div>') }

@@ -69,7 +69,7 @@ func TestChattoCoreServerStateManagementRequiresServerManage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetServerSecurityConfig with server.manage: %v", err)
 	}
-	defaultBlockedUsernames := []string{"root", "admin", "superuser", "op", "operator", "support"}
+	defaultBlockedUsernames := []string{"root", "admin", "superuser", "op", "operator", "support", "postmaster", "hostmaster", "webmaster", "abuse", "security", "noreply"}
 	if !slices.Equal(blocked, defaultBlockedUsernames) {
 		t.Fatalf("default blocked usernames = %q, want %q", blocked, defaultBlockedUsernames)
 	}

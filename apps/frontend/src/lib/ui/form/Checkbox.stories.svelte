@@ -1,17 +1,19 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import Checkbox from './Checkbox.svelte';
+  import Select from './Select.svelte';
+  import TextInput from './TextInput.svelte';
 
   const componentDescription = `
-    Use Checkbox for independent boolean settings. Prefer immediate-save behavior for settings where
-    one checkbox maps to one backend change, and keep supporting text inside the component instead of
-    building custom option rows. Its selected row matches ChoiceRow, while the square check indicator
-    distinguishes a boolean setting from a one-of-many choice. Rows have a soft raised
-    edge, with an inset empty indicator and a glossy checked indicator.
-  `.trim();
+Use Checkbox for independent boolean settings. Prefer immediate-save behavior for settings where
+one checkbox maps to one backend change, and keep supporting text inside the component instead of
+building custom option rows. Its selected row matches ChoiceGroup, while the square check indicator
+distinguishes a boolean setting from a one-of-many choice. Rows have a border,
+an outlined empty indicator, and a filled checked indicator.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'Form/Checkbox',
+    title: 'UI/Forms/Checkbox',
     component: Checkbox,
     tags: ['autodocs'],
     parameters: {
@@ -75,7 +77,7 @@
   parameters={{
     docs: {
       description: {
-        story: 'The complete checked row uses the same action treatment as a selected ChoiceRow.'
+        story: 'The complete checked row uses the same action treatment as a selected ChoiceGroup.'
       }
     }
   }}
@@ -118,6 +120,31 @@
     label="I accept the terms"
     error="You must accept the terms to continue."
   />
+</Story>
+
+<Story name="List toolbar" asChild>
+  <div class="list-toolbar">
+    <TextInput
+      label="Search features"
+      labelHidden
+      placeholder="Search features"
+      leadingIcon="iconify icon-[uil--search]"
+    />
+    <div class="max-w-full min-w-0">
+      <Select
+        id="maturity"
+        label="Maturity"
+        labelHidden
+        options={[
+          { value: '', label: 'All maturity levels' },
+          { value: 'stable', label: 'Stable' }
+        ]}
+      />
+    </div>
+    <div class="max-w-full min-w-0">
+      <Checkbox id="client-only" label="Hide client-only features" />
+    </div>
+  </div>
 </Story>
 
 <Story name="Disabled" asChild>

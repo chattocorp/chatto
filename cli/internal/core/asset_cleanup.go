@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -14,7 +15,7 @@ import (
 // configureCleanup registers the asset cleanup job. The effect handoff
 // consumer hands it asset deletion facts.
 func (s *AssetModel) configureCleanup() error {
-	_, err := s.newEVTEffectJob(jobTypeAssetCleanup, []string{evtstream.AssetEventTypeFilter(evtstream.EventAssetDeleted)}, s.processCleanupDelivery, jobqueue.EffectOptions{MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: assetCleanupRetryDelay})
+	_, err := s.newEVTEffectJob(jobTypeAssetCleanup, []string{evtstream.AssetEventTypeFilter(evtstream.EventAssetDeleted)}, s.processCleanupDelivery, jobqueue.EffectOptions{NotBefore: erasureNotBefore, MaxAttempts: jobqueue.UnlimitedAttempts, RetryDelay: assetCleanupRetryDelay})
 	if err != nil {
 		return fmt.Errorf("configure asset cleanup worker: %w", err)
 	}
@@ -55,21 +56,20 @@ func (s *AssetModel) cleanupDeletedAsset(ctx context.Context, subjectEvent *evts
 			deleted.GetAssetId(),
 		)
 	}
-	createdEvents, _, err := s.EventPublisher.SubjectEvents(
-		ctx,
-		evtstream.AssetAggregate(deleted.GetAssetId()).Subject(evtstream.EventAssetCreated),
-	)
+	created, err := s.historicalAssetCreation(ctx, aggregateAssetID)
 	if err != nil {
-		return fmt.Errorf("read creation fact for asset %s: %w", deleted.GetAssetId(), err)
+		return err
 	}
-	if len(createdEvents) == 0 {
-		// Beta room-scoped histories cannot be located from the asset ID alone.
+	if created == nil {
 		return nil
+	}
+	if withinGrace(deleted.EraseAt) {
+		return errors.New("asset erasure not due")
 	}
 	if err := s.reconcileDeletedAssetHLSDerivatives(ctx, event, deleted.GetAssetId()); err != nil {
 		return err
 	}
-	created := createdEvents[len(createdEvents)-1].GetAssetCreated()
+
 	if created.GetAsset().GetId() != deleted.GetAssetId() {
 		return fmt.Errorf(
 			"asset creation id %q does not match deletion aggregate %q",
@@ -183,4 +183,33 @@ func (s *AssetModel) validateCleanupStorage(assetID string, asset *evtv1.AssetRe
 		}
 	}
 	return nil
+}
+
+var errMissingAssetCreation = errors.New("missing creation for deleted asset")
+
+// historicalAssetCreation also resolves room-scoped creations from before
+// asset aggregates. The projection retains the room after logical deletion.
+func (s *AssetModel) historicalAssetCreation(ctx context.Context, id string) (*evtv1.AssetCreatedEvent, error) {
+	facts, _, err := s.EventPublisher.SubjectEvents(ctx, evtstream.AssetAggregate(id).Subject(evtstream.EventAssetCreated))
+	if err != nil {
+		return nil, err
+	}
+	if len(facts) > 0 {
+		return facts[len(facts)-1].GetAssetCreated(), nil
+	}
+	room, ok := s.AssetRoomID(id)
+	if !ok {
+		return nil, nil
+	}
+	facts, _, err = s.EventPublisher.SubjectEvents(ctx, evtstream.RoomAggregate(room).Subject(evtstream.EventAssetCreated))
+	if err != nil {
+		return nil, err
+	}
+	for _, fact := range slices.Backward(facts) {
+		created := fact.GetAssetCreated()
+		if created.GetAsset().GetId() == id {
+			return created, nil
+		}
+	}
+	return nil, fmt.Errorf("%w: %s", errMissingAssetCreation, id)
 }

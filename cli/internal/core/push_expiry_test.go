@@ -42,7 +42,7 @@ func TestPushSubscriptionExpiresAfterLifetime(t *testing.T) {
 	userID := "push-expiry-user"
 	endpoint := "https://push.example.com/expiry"
 
-	saved, err := core.SavePushSubscription(ctx, userID, endpoint, "key", "auth", "browser")
+	_, err := core.SavePushSubscription(ctx, userID, endpoint, "key", "auth", "browser")
 	if err != nil {
 		t.Fatalf("SavePushSubscription: %v", err)
 	}
@@ -57,7 +57,7 @@ func TestPushSubscriptionExpiresAfterLifetime(t *testing.T) {
 	}
 
 	setNow(start.Add(PushSubscriptionLifetime))
-	current, err := core.PushSubscriptionCurrentForUser(ctx, userID, saved)
+	current, err := core.PushSubscriptionCurrentForUser(ctx, userID, subs[0])
 	if err != nil {
 		t.Fatalf("PushSubscriptionCurrentForUser: %v", err)
 	}
@@ -163,16 +163,16 @@ func TestExpiredPushSubscriptionRemovalKeepsRefreshedRecord(t *testing.T) {
 	if _, err := core.SavePushSubscription(ctx, userID, endpoint, "key", "auth", "browser"); err != nil {
 		t.Fatalf("first save: %v", err)
 	}
-	stale, err := core.storage.runtimeStateKV.Get(ctx, key)
-	if err != nil {
-		t.Fatalf("get first revision: %v", err)
+	stale, err := core.GetUserPushSubscriptions(ctx, userID)
+	if err != nil || len(stale) != 1 {
+		t.Fatalf("get first revision: count=%d err=%v", len(stale), err)
 	}
 	if _, err := core.SavePushSubscription(ctx, userID, endpoint, "key", "auth", "browser"); err != nil {
 		t.Fatalf("refresh save: %v", err)
 	}
 
-	if err := core.deleteExpiredPushSubscription(ctx, userID, key, endpoint, stale.Revision()); err != nil {
-		t.Fatalf("deleteExpiredPushSubscription: %v", err)
+	if err := core.DeletePushSubscriptionRevision(ctx, userID, stale[0]); err != nil {
+		t.Fatalf("DeletePushSubscriptionRevision: %v", err)
 	}
 	requirePushKeyPresence(t, core, key, true)
 	subs, err := core.GetUserPushSubscriptions(ctx, userID)

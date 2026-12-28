@@ -15,6 +15,7 @@
   import UrlLink from './UrlLink.svelte';
   import LinkHover from './LinkHover.svelte';
   import { hasServerScope, useServerScope } from '$lib/state/server/scope.svelte';
+  import { roomListName } from '$lib/render/roomName';
 
   let {
     href,
@@ -49,7 +50,7 @@
     user
       ? user.displayName || user.login
       : room
-        ? room.name
+        ? roomListName(room, store?.projectionViewerId)
         : target && target.kind !== 'server'
           ? target.id
           : serverName

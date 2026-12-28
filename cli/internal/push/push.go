@@ -12,6 +12,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
 	"io"
 	"net"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -212,8 +213,10 @@ type PayloadContext struct {
 	PreviewTimezone string
 	// PreviewHour12 requests a 12-hour clock. The default is 24-hour time.
 	PreviewHour12 bool
-	// RoomName is the name of the room (for mentions)
+	// RoomName is the unformatted name, if the channel has one.
 	RoomName string
+	// IsConversation suppresses the channel prefix for group conversations (ADR-134).
+	IsConversation bool
 }
 
 // maxPreviewLength is the maximum number of Unicode code points in a message
@@ -321,10 +324,24 @@ type SendResult struct {
 	Gone bool
 }
 
+// AuthorizationRejected ends retries for this alert only. A server
+// configuration error can cause the provider to reject a valid subscription.
+func (r *SendResult) AuthorizationRejected() bool {
+	return r.HTTPStatus == http.StatusUnauthorized || r.HTTPStatus == http.StatusForbidden
+}
+
 // Send sends a push notification to a single subscription.
 func (s *Sender) Send(ctx context.Context, sub *runtimestatev1.PushSubscription, payload *Payload) *SendResult {
 	result := &SendResult{
 		Endpoint: sub.GetEndpoint(),
+	}
+	var provider, reason string
+	if s.logger != nil && s.logger.GetLevel() <= log.DebugLevel {
+		provider = pushProvider(result.Endpoint)
+		defer func() {
+			s.logger.Debug("Web Push delivery", "endpoint_hash", EndpointLogID(result.Endpoint),
+				"provider", provider, "http_status", result.HTTPStatus, "reason", reason)
+		}()
 	}
 	if ctx == nil {
 		ctx = context.Background()
@@ -398,18 +415,22 @@ func (s *Sender) Send(ctx context.Context, sub *runtimestatev1.PushSubscription,
 	// Check response status
 	switch resp.StatusCode {
 	case 200, 201, 202:
-		drainPushProviderResponseBody(resp.Body)
 		result.Success = true
 	case 404, 410:
 		// 404 Not Found or 410 Gone - subscription is no longer valid
-		drainPushProviderResponseBody(resp.Body)
 		result.Gone = true
 		result.Error = pushServiceStatusError("subscription expired or invalid", resp.StatusCode)
 	default:
-		drainPushProviderResponseBody(resp.Body)
 		result.Error = pushServiceStatusError("push service returned status", resp.StatusCode)
 	}
 
+	// Keep the drain bounded even when the provider supplies diagnostic data.
+	body := io.LimitReader(resp.Body, 4096)
+	if !result.Success && (provider == "apple" || provider == "google") {
+		reason = rejectionReason(provider, body)
+	} else {
+		_, _ = io.Copy(io.Discard, body)
+	}
 	return result
 }
 
@@ -425,14 +446,67 @@ func recordSizeForPayload(payloadLength int) (uint32, error) {
 }
 
 func normalizeVAPIDSubject(subject string) string {
-	return strings.TrimPrefix(subject, "mailto:")
+	// webpush-go adds mailto: unless the subject starts with lowercase https:.
+	subject = strings.TrimSpace(subject)
+	scheme, rest, ok := strings.Cut(subject, ":")
+	if ok {
+		switch {
+		case strings.EqualFold(scheme, "mailto"):
+			return strings.TrimSpace(rest)
+		case strings.EqualFold(scheme, "https"):
+			return "https:" + rest
+		}
+	}
+	return subject
 }
 
-func drainPushProviderResponseBody(body io.Reader) {
-	// Provider bodies are never trusted or surfaced. A small bounded drain keeps
-	// normal connections reusable without letting an endpoint stream arbitrary
-	// data until the request timeout.
-	_, _ = io.Copy(io.Discard, io.LimitReader(body, 4096))
+func pushProvider(endpoint string) string {
+	u, err := url.Parse(endpoint)
+	if err != nil {
+		return "unknown"
+	}
+	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	switch {
+	case host == "push.apple.com" || strings.HasSuffix(host, ".push.apple.com"):
+		return "apple"
+	case host == "fcm.googleapis.com", host == "android.googleapis.com":
+		return "google"
+	case host == "push.services.mozilla.com" || strings.HasSuffix(host, ".push.services.mozilla.com"):
+		return "mozilla"
+	default:
+		return "unknown"
+	}
+}
+
+// Only known codes are safe for logs. Even a reason field can contain private data.
+func rejectionReason(provider string, body io.Reader) string {
+	data, err := io.ReadAll(body)
+	if err != nil {
+		return ""
+	}
+	var response struct {
+		Reason string
+		Error  struct{ Status string }
+	}
+	if json.Unmarshal(data, &response) != nil {
+		return ""
+	}
+	switch provider {
+	case "apple":
+		switch response.Reason {
+		case "BadTtl", "BadUrgency", "BadWebPushRequest", "BadWebPushTopic", "VapidPkHashMismatch",
+			"IdleTimeout", "BadAuthorizationHeader", "BadJwtToken", "BadVapidPublicKey", "BadPath",
+			"MethodNotAllowed", "PayloadTooLarge", "TooManyRequests", "InternalServerError", "ServiceUnavailable", "Shutdown":
+			return response.Reason
+		}
+	case "google":
+		switch response.Error.Status {
+		case "INVALID_ARGUMENT", "NOT_FOUND", "PERMISSION_DENIED", "RESOURCE_EXHAUSTED",
+			"UNAUTHENTICATED", "UNAVAILABLE", "INTERNAL":
+			return response.Error.Status
+		}
+	}
+	return ""
 }
 
 func pushServiceStatusError(prefix string, statusCode int) error {
@@ -679,6 +753,9 @@ func buildPayloadFromOccurrence(
 	if payloadCtx != nil {
 		preview = truncatePreview(formatPreviewTimestamps(payloadCtx.MessagePreview, payloadCtx.PreviewTimezone, payloadCtx.PreviewHour12))
 		roomName = payloadCtx.RoomName
+		if roomName != "" && !payloadCtx.IsConversation && occurrence.GetSignal().GetDirectMessageReceived() == nil {
+			roomName = "#" + roomName
+		}
 	}
 
 	if call := occurrence.GetSignal().GetIncomingCall(); call != nil {
@@ -691,7 +768,7 @@ func buildPayloadFromOccurrence(
 	if invitation := occurrence.GetSignal().GetRoomInvitationReceived(); invitation != nil {
 		payload.Title = fmt.Sprintf("%s invited you to a room", actorDisplayName)
 		if roomName != "" {
-			payload.Title = fmt.Sprintf("%s invited you to #%s", actorDisplayName, roomName)
+			payload.Title = fmt.Sprintf("%s invited you to %s", actorDisplayName, roomName)
 		}
 		payload.Body = "Open the room to accept or decline the invitation."
 		payload.Tag = OccurrenceTag(occurrence)
@@ -708,14 +785,21 @@ func buildPayloadFromOccurrence(
 
 	switch {
 	case occurrence.GetSignal().GetDirectMessageReceived() != nil:
-		payload.Title = fmt.Sprintf("@%s sent you a new DM", actorDisplayName)
+		// A conversation (ADR-134) also sends direct messages. Only a named
+		// conversation has a room name here; DMs and unnamed conversations
+		// do not.
+		if roomName != "" {
+			payload.Title = fmt.Sprintf("@%s posted in %s", actorDisplayName, roomName)
+		} else {
+			payload.Title = fmt.Sprintf("@%s sent you a new DM", actorDisplayName)
+		}
 		payload.Body = preview
 		payload.Tag = OccurrenceTag(occurrence)
 		payload.URL = buildNotificationURL(navigationBaseURL, target.GetRoomId(), "", "")
 
 	case occurrenceHasMentionReason(occurrence):
 		if roomName != "" {
-			payload.Title = fmt.Sprintf("@%s mentioned you in #%s", actorDisplayName, roomName)
+			payload.Title = fmt.Sprintf("@%s mentioned you in %s", actorDisplayName, roomName)
 		} else {
 			payload.Title = fmt.Sprintf("@%s mentioned you", actorDisplayName)
 		}
@@ -725,7 +809,7 @@ func buildPayloadFromOccurrence(
 
 	case occurrence.GetSignal().GetReactionReceived() != nil:
 		if roomName != "" {
-			payload.Title = fmt.Sprintf("@%s reacted to your message in #%s", actorDisplayName, roomName)
+			payload.Title = fmt.Sprintf("@%s reacted to your message in %s", actorDisplayName, roomName)
 		} else {
 			payload.Title = fmt.Sprintf("@%s reacted to your message", actorDisplayName)
 		}
@@ -741,7 +825,7 @@ func buildPayloadFromOccurrence(
 
 	case occurrence.GetSignal().GetReplyReceived() != nil:
 		if roomName != "" {
-			payload.Title = fmt.Sprintf("@%s replied to you in #%s", actorDisplayName, roomName)
+			payload.Title = fmt.Sprintf("@%s replied to you in %s", actorDisplayName, roomName)
 		} else {
 			payload.Title = fmt.Sprintf("@%s replied to you", actorDisplayName)
 		}
@@ -751,7 +835,7 @@ func buildPayloadFromOccurrence(
 
 	default:
 		if roomName != "" {
-			payload.Title = fmt.Sprintf("@%s posted in #%s", actorDisplayName, roomName)
+			payload.Title = fmt.Sprintf("@%s posted in %s", actorDisplayName, roomName)
 		} else {
 			payload.Title = fmt.Sprintf("@%s posted a message", actorDisplayName)
 		}

@@ -1,3 +1,4 @@
+import { normalizeCodeLanguage } from './codeLanguage';
 import MarkdownIt from 'markdown-it';
 import { parseArtifactFence, type ArtifactFence } from './artifactFence';
 import { MAX_SVG_SOURCE_LENGTH } from './svgPolicy';
@@ -415,26 +416,6 @@ function renderCodeFence(code: string, rawLanguage: string): string {
   return `<pre class="hljs markdown-code" data-language="${escapeAttribute(displayLanguage)}" data-copy-source="${escapeAttribute(code)}" style="--code-line-digits:${String(lines.length).length}"><code class="language-${escapeAttribute(displayLanguage)}" tabindex="0">${lineHtml}</code></pre>`;
 }
 
-function normalizeCodeLanguage(language: string | null | undefined): string {
-  const token = language
-    ?.trim()
-    .toLowerCase()
-    .match(/[a-z0-9+#_.-]+/)?.[0];
-  return token || 'text';
-}
-
-function extractFenceLanguages(markdown: string): string[] {
-  const languages = new Set<string>();
-  const fencePattern = /^[ \t]*(```|~~~)[ \t]*([^\s`~]*)/gm;
-  let match: RegExpExecArray | null;
-
-  while ((match = fencePattern.exec(markdown))) {
-    languages.add(normalizeCodeLanguage(match[2]));
-  }
-
-  return [...languages];
-}
-
 function isLineBreakToken(token: Token): boolean {
   return token.type === 'softbreak' || token.type === 'hardbreak';
 }
@@ -459,7 +440,8 @@ function renderChatLineBreak(tokens: Token[], idx: number): string {
 }
 
 function renderParagraphOpen(tokens: Token[], idx: number): string {
-  return tokens[idx].hidden ? '<span class="list-item-content">' : '<p>';
+  if (tokens[idx].hidden) return '<span class="list-item-content">';
+  return tokens[idx].attrGet('class') === 'emoji-only' ? '<p class="emoji-only">' : '<p>';
 }
 
 function renderParagraphClose(tokens: Token[], idx: number): string {
@@ -482,11 +464,18 @@ function normalizeInlineNonBreakingSpaces(state: StateCore): void {
   }
 }
 
-async function ensureFenceLanguagesLoaded(languages: string[]): Promise<void> {
-  if (languages.length === 0) return;
-
-  codeHighlighting ??= await import('$lib/codeHighlighting');
-  await codeHighlighting.ensureCodeLanguagesLoaded(languages);
+/** Resolve only parsed fences. Guesses belong to this render, never to the message. */
+async function prepareFences(tokens: Token[]): Promise<void> {
+  const fences = tokens.filter((token) => token.type === 'fence');
+  if (!fences.length) return;
+  const highlighting = (codeHighlighting ??= await import('$lib/codeHighlighting'));
+  await Promise.all(
+    fences.map(async (token) => {
+      if (!token.info.trim())
+        token.info = (await highlighting.detectCodeLanguage(token.content)) ?? '';
+      await highlighting.ensureCodeLanguageLoaded(token.info);
+    })
+  );
 }
 
 /**
@@ -508,13 +497,26 @@ function initialize(): void {
   // tiny table source can therefore expand into hundreds of thousands of DOM
   // nodes. Resolve the built-in rule through the public ruler API, then bound
   // it before token allocation while preserving its normal parsing behavior.
-  const tableRules = new MarkdownIt().block.ruler;
-  tableRules.enableOnly(['table']);
-  const tableRule = tableRules.getRules('')[0] as MarkdownBlockRule | undefined;
+  const builtinRules = new MarkdownIt().block.ruler;
+  builtinRules.enableOnly(['table']);
+  const tableRule = builtinRules.getRules('')[0] as MarkdownBlockRule | undefined;
   if (!tableRule) throw new Error('markdown-it table rule is unavailable');
   md.block.ruler.at('table', boundedTableRule(tableRule), {
     alt: ['paragraph', 'reference']
   });
+
+  // Check the effective start of the block, including inside quotes and lists.
+  builtinRules.enableOnly(['list']);
+  const listRule = builtinRules.getRules('')[0];
+  if (!listRule) throw new Error('markdown-it list rule is unavailable');
+  md.block.ruler.at(
+    'list',
+    (state, start, end, silent) => {
+      if (state.src[state.bMarks[start] + state.tShift[start]] === '+') return false;
+      return listRule(state, start, end, silent);
+    },
+    { alt: ['paragraph', 'reference', 'blockquote'] }
+  );
 
   // Disable unwanted syntax - only keep what we explicitly want
   md.disable([...DISABLED_RULES]);
@@ -631,9 +633,12 @@ function initialize(): void {
  * Renders inline formatting and safe links on one line, without block markup.
  * `@handle` stays plain text.
  */
-export function renderInlineMarkdown(body: string): string {
+export function renderInlineMarkdown(
+  body: string,
+  { customEmojis = false }: Pick<RenderMarkdownOptions, 'customEmojis'> = {}
+): string {
   initialize();
-  return md!.renderInline(body.replace(/[\r\n]+/g, ' '));
+  return md!.renderInline(body.replace(/[\r\n]+/g, ' '), { customEmojis });
 }
 
 /**
@@ -656,6 +661,10 @@ export type RenderMarkdownOptions = {
    * mentions; the default leaves `@handle` as plain text.
    */
   mentions?: boolean;
+  /** Mark possible server emoji for live resolution in MarkdownHtml. */
+  customEmojis?: boolean;
+  /** Size emoji in chat messages only, never profile text or previews. */
+  messageEmojiSizes?: boolean;
 };
 
 /**
@@ -663,16 +672,19 @@ export type RenderMarkdownOptions = {
  */
 export async function renderMarkdown(
   body: string,
-  { mentions = false }: RenderMarkdownOptions = {}
+  { mentions = false, customEmojis = false, messageEmojiSizes = false }: RenderMarkdownOptions = {}
 ): Promise<string> {
   try {
-    await ensureFenceLanguagesLoaded(
-      extractFenceLanguages(body).filter((language) => language !== 'ansi')
-    );
     initialize();
 
-    const env = { [MENTIONS_ENV_KEY]: mentions, [ansiArtKey]: new Map<Token, string>() };
+    const env = {
+      customEmojis,
+      messageEmojiSizes,
+      [MENTIONS_ENV_KEY]: mentions,
+      [ansiArtKey]: new Map<Token, string>()
+    };
     const tokens = md!.parse(body, env);
+    await prepareFences(tokens);
     // Work from parsed fences so quoted/list blocks work and inline examples do
     // not load the terminal parser. Keep the results local to this render call.
     const fences = tokens.filter(

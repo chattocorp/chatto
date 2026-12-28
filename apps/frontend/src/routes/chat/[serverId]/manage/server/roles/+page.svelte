@@ -5,10 +5,12 @@
   import { PageTitle, PaneHeader, PaneContent } from '$lib/ui';
 </script>
 
-<PageTitle title={m('admin.common.server_admin_page_title', { title: m('admin.common.roles') })} />
+<PageTitle
+  title={m('admin.common.server_admin_page_title', { title: m('chat.management_nav.roles') })}
+/>
 <div class="pane-page">
   <PaneHeader
-    title={m('admin.common.roles')}
+    title={m('chat.management_nav.roles')}
     subtitle={m('settings.overview.descriptions.roles')}
   />
   <PaneContent>

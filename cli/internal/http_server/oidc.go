@@ -1349,28 +1349,16 @@ func loginHint(value string) string {
 	}
 	value = strings.ToLower(value)
 	var b strings.Builder
-	lastDot := false
 	for _, r := range value {
 		switch {
-		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '_' || r == '-':
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', strings.ContainsRune(core.LoginSeparators, r):
 			b.WriteRune(r)
-			lastDot = false
-		case r == '.':
-			if !lastDot {
-				b.WriteRune(r)
-				lastDot = true
-			}
 		case r == ' ':
-			if !lastDot {
-				b.WriteRune('-')
-				lastDot = false
-			}
-		}
-		if b.Len() >= core.MaxLoginLength {
-			break
+			b.WriteByte('-')
 		}
 	}
-	hint := strings.Trim(b.String(), ".-_")
+	hint := core.NormalizeProviderUsername(b.String())
+	hint = strings.TrimRight(hint[:min(len(hint), core.MaxLoginLength)], core.LoginSeparators)
 	if len(hint) < 2 {
 		return ""
 	}
@@ -1404,6 +1392,7 @@ func (s *HTTPServer) completeProviderLogin(c *gin.Context, session sessions.Sess
 		clearCSRFCookie(c)
 		return fmt.Errorf("create csrf token: %w", err)
 	}
+	s.core.RepairConfiguredOwnerAtSignIn(ctx, userID)
 	if err := s.core.RecordLoginSucceeded(ctx, userID, providerConfig.Type+":"+providerConfig.ID); err != nil {
 		session = sessions.Default(c)
 		cookieCredentialID, _ := s.browserSessionID(c)

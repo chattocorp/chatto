@@ -1,10 +1,8 @@
 package core
 
 import (
+	"context"
 	"fmt"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
-	"sort"
 	"sync"
 	"time"
 
@@ -13,59 +11,30 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 )
 
-var notificationDecisionSnapshotContractID = snapshotContractID("v4", &projectionv1.NotificationDecisionProjectionSnapshot{})
+// v9 stores only notification sources in the content-view cohort.
+var notificationDecisionSnapshotContractID = snapshotContractID("v9", &projectionv1.NotificationDecisionProjectionSnapshot{})
 
-// NotificationDecisionProjection keeps the compact current state needed to
-// derive notification recipients and policy while enforcing persistent
-// privacy boundaries.
-type NotificationDecisionProjection struct {
-	mu sync.RWMutex
-
-	rooms  *RoomDirectoryProjection
-	groups *RoomGroupLayoutProjection
-	rbac   *RBACProjection
-	config *ConfigProjection
-
-	activeUsers map[string]struct{}
-	// eventIDs is the event ID table that badges use, or nil for a private
-	// table. It does not change after construction.
-	eventIDs *eventIDTable
-	// badges indexes the sources of computed Badge attention, thread follow
-	// states, and thread reply counts.
-	badges *notificationBadgeSources
+// NotificationSourceProjection owns visibility boundaries and Badge sources.
+// Threads supplies reply order and follow state under the same view barrier.
+type NotificationSourceProjection struct {
+	mu       sync.RWMutex
+	threads  *ThreadProjection
+	timeline *RoomTimelineProjection
+	badges   *notificationBadgeSources
 }
 
-// newNotificationDecisionProjection returns an empty projection that interns
-// event IDs in eventIDs. Production passes the process's shared table, so a
-// message ID that the ServerContentView already holds costs nothing more here.
-// A nil table gives the projection a private table.
-func newNotificationDecisionProjection(eventIDs *eventIDTable) *NotificationDecisionProjection {
-	return &NotificationDecisionProjection{
-		rooms:       NewRoomDirectoryProjection(),
-		groups:      NewRoomGroupLayoutProjection(),
-		rbac:        NewRBACProjection(),
-		config:      NewConfigProjection(),
-		activeUsers: make(map[string]struct{}),
-		eventIDs:    eventIDs,
-		badges:      newNotificationBadgeSources(eventIDs),
+func newNotificationSourceProjection(threads *ThreadProjection, timeline *RoomTimelineProjection) *NotificationSourceProjection {
+	if threads.eventIDs != timeline.eventIDs {
+		panic("notification sources require shared event IDs")
 	}
+	return &NotificationSourceProjection{threads: threads, timeline: timeline, badges: newNotificationBadgeSources(timeline)}
 }
 
-func (*NotificationDecisionProjection) Subjects() []string {
-	return notificationDecisionProjectionSubjects()
-}
-
-// ReplaySubjects uses one physical EVT filter. This projection's logical
-// contract spans several sparse aggregate families; one broad scan avoids the
-// JetStream multi-filter cost while Projector still rejects unrelated subjects
-// before decoding or applying them.
-func (*NotificationDecisionProjection) ReplaySubjects() []string {
-	return []string{evtstream.EventSubjectFilter()}
-}
-
-func notificationDecisionProjectionSubjects() []string {
+func (*NotificationSourceProjection) Subjects() []string {
 	return []string{
 		evtstream.RoomEventTypeFilter(evtstream.EventRoomCreated),
 		evtstream.RoomEventTypeFilter(evtstream.EventRoomUniversalChanged),
@@ -73,260 +42,110 @@ func notificationDecisionProjectionSubjects() []string {
 		evtstream.RoomEventTypeFilter(evtstream.EventUserJoinedRoom),
 		evtstream.RoomEventTypeFilter(evtstream.EventUserLeftRoom),
 		evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberBanned),
-		evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberUnbanned),
 		evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberRemoved),
 		evtstream.RoomEventTypeFilter(evtstream.EventMessagePosted),
-		evtstream.RoomEventTypeFilter(evtstream.EventReactionAdded),
-		evtstream.RoomEventTypeFilter(evtstream.EventReactionRemoved),
-		evtstream.RoomEventTypeFilter(evtstream.EventMessageRetracted),
-		evtstream.RoomEventTypeFilter(evtstream.EventThreadFollowed),
-		evtstream.RoomEventTypeFilter(evtstream.EventThreadUnfollowed),
-		evtstream.GroupEventTypeFilter(evtstream.EventRoomGroupCreated),
-		evtstream.GroupEventTypeFilter(evtstream.EventRoomGroupDeleted),
-		evtstream.GroupEventTypeFilter(evtstream.EventRoomAddedToGroup),
-		evtstream.GroupEventTypeFilter(evtstream.EventRoomRemovedFromGroup),
-		evtstream.RBACSubjectFilter(),
-		evtstream.ConfigSubjectFilter(),
 		evtstream.UserEventTypeFilter(evtstream.EventUserAccountCreated),
 		evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted),
-		evtstream.UserEventTypeFilter(evtstream.EventUserVerifiedEmailAdded),
-		evtstream.UserEventTypeFilter(evtstream.EventUserExternalIdentityLinked),
 	}
 }
 
-func (p *NotificationDecisionProjection) Apply(event *evtv1.Event, seq uint64) error {
+func (p *NotificationSourceProjection) Apply(event *evtv1.Event, seq uint64) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if err := p.rooms.Apply(event, seq); err != nil {
-		return err
-	}
-	if err := p.groups.Apply(event, seq); err != nil {
-		return err
-	}
-	if err := p.rbac.Apply(event, seq); err != nil {
-		return err
-	}
-	if err := applyNotificationDecisionState(p.config, p.activeUsers, event, seq); err != nil {
-		return err
-	}
-	p.badges.apply(event, seq)
+	root := event.GetMessagePosted().GetInThread()
+	firstReply := root != "" && p.threads.firstPostedReply(root, event.GetId())
+	p.badges.apply(event, seq, firstReply)
 	return nil
 }
 
-func notificationVisibilityPermission(permission string) bool {
-	return permission == string(PermCallJoin) || permission == string(PermRoomJoin) || permission == string(PermMessageRead) || permission == string(PermMessageReadInteractions)
-}
-
-func (*NotificationDecisionProjection) SnapshotContractID() string {
+func (*NotificationSourceProjection) SnapshotContractID() string {
 	return notificationDecisionSnapshotContractID
 }
 
-func (p *NotificationDecisionProjection) Snapshot() ([]byte, error) {
+func (p *NotificationSourceProjection) Snapshot() ([]byte, error) {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
-	return encodeNotificationDecisionState(p.rooms, p.groups, p.rbac, p.config, p.activeUsers, p.badges)
+	snapshot := &projectionv1.NotificationDecisionProjectionSnapshot{BadgeSources: p.badges.snapshot()}
+	return proto.MarshalOptions{Deterministic: true}.Marshal(snapshot)
 }
 
-func (p *NotificationDecisionProjection) Restore(data []byte) error {
+func (p *NotificationSourceProjection) Restore(data []byte) error {
 	snapshot := &projectionv1.NotificationDecisionProjectionSnapshot{}
 	if len(data) > 0 {
 		if err := proto.Unmarshal(data, snapshot); err != nil {
 			return fmt.Errorf("unmarshal notification decision snapshot: %w", err)
 		}
 	}
-	rooms, groups, rbac, config, activeUsers, err := decodeNotificationDecisionState(snapshot)
-	if err != nil {
-		return err
-	}
 	// A restore that fails after this point leaves only extra IDs in the
 	// append-only event ID table.
-	badges, err := restoreNotificationBadgeSources(snapshot.GetBadgeSources(), p.eventIDs)
+	badges, err := restoreNotificationBadgeSources(snapshot.GetBadgeSources(), p.timeline)
 	if err != nil {
-		return err
-	}
-	if err := badges.restoreThreadState(snapshot.GetThreadFollows(), snapshot.GetThreads()); err != nil {
 		return err
 	}
 	p.mu.Lock()
-	p.rooms, p.groups, p.rbac, p.config = rooms, groups, rbac, config
-	p.activeUsers = activeUsers
 	p.badges = badges
 	p.mu.Unlock()
 	return nil
 }
 
-func (p *NotificationDecisionProjection) CompleteStartupReplay() {
-	p.mu.Lock()
-	p.rbac.CompleteStartupReplay()
-	p.mu.Unlock()
+// A notificationRead borrows the current generation for one callback.
+type notificationRead func(func(*notificationDecisionSnapshot)) error
+
+func (m *NotificationMaterializer) readAt(ctx context.Context, at time.Time) notificationRead {
+	return func(decide func(*notificationDecisionSnapshot)) error {
+		return m.withCurrent(ctx, at, func(s *notificationDecisionSnapshot) error {
+			decide(s)
+			return nil
+		})
+	}
 }
 
-// withCurrent evaluates one notification decision against a consistent view
-// of current projected state. The callback must not retain the snapshot or do
-// external I/O because projection application is paused while it runs.
-func (p *NotificationDecisionProjection) withCurrent(at time.Time, evaluate func(*notificationDecisionSnapshot) error) error {
-	if evaluate == nil {
-		return fmt.Errorf("notification decision evaluator is nil")
-	}
-	p.mu.RLock()
-	defer p.mu.RUnlock()
-	return evaluate(&notificationDecisionSnapshot{
-		rooms: p.rooms, groups: p.groups, rbac: p.rbac, config: p.config,
-		activeUsers: p.activeUsers, badges: p.badges, at: at,
-	})
-}
+const notificationBatchSize = 250
 
-func applyNotificationDecisionState(
-	config *ConfigProjection,
-	activeUsers map[string]struct{},
-	event *evtv1.Event,
-	seq uint64,
-) error {
-	if event == nil {
-		return nil
-	}
-	switch payload := event.GetEvent().(type) {
-	case *evtv1.Event_UserNotificationPolicyChanged,
-		*evtv1.Event_UserRoomGroupNotificationPolicyChanged:
-		if err := config.Apply(event, seq); err != nil {
+// Each batch can see a newer generation. Decide all causes for one recipient
+// together and publish nothing until every read succeeds.
+func (read notificationRead) batches(count int, decide func(*notificationDecisionSnapshot, int, int)) error {
+	for start := 0; start < count; start += notificationBatchSize {
+		if err := read(func(s *notificationDecisionSnapshot) {
+			decide(s, start, min(start+notificationBatchSize, count))
+		}); err != nil {
 			return err
 		}
-	case *evtv1.Event_UserAccountCreated:
-		if userID := payload.UserAccountCreated.GetUserId(); userID != "" {
-			activeUsers[userID] = struct{}{}
-		}
-	case *evtv1.Event_UserAccountDeleted:
-		if err := config.Apply(event, seq); err != nil {
-			return err
-		}
-		delete(activeUsers, payload.UserAccountDeleted.GetUserId())
 	}
 	return nil
 }
 
-func encodeNotificationDecisionState(
-	rooms *RoomDirectoryProjection,
-	groups *RoomGroupLayoutProjection,
-	rbac *RBACProjection,
-	config *ConfigProjection,
-	activeUsers map[string]struct{},
-	badges *notificationBadgeSources,
-) ([]byte, error) {
-	roomData, err := rooms.Snapshot()
-	if err != nil {
-		return nil, fmt.Errorf("snapshot room visibility: %w", err)
-	}
-	groupData, err := groups.Snapshot()
-	if err != nil {
-		return nil, fmt.Errorf("snapshot room-group visibility: %w", err)
-	}
-	rbacData, err := rbac.Snapshot()
-	if err != nil {
-		return nil, fmt.Errorf("snapshot RBAC visibility: %w", err)
-	}
-	configData, err := config.Snapshot()
-	if err != nil {
-		return nil, fmt.Errorf("snapshot notification policy: %w", err)
-	}
-	snapshot := &projectionv1.NotificationDecisionProjectionSnapshot{
-		RoomDirectory:   &projectionv1.RoomDirectoryProjectionSnapshot{},
-		RoomGroupLayout: &projectionv1.RoomGroupLayoutProjectionSnapshot{},
-		Rbac:            &projectionv1.RBACProjectionSnapshot{},
-		Config:          &projectionv1.ConfigProjectionSnapshot{},
-	}
-	if err := proto.Unmarshal(roomData, snapshot.RoomDirectory); err != nil {
-		return nil, fmt.Errorf("decode room visibility snapshot: %w", err)
-	}
-	if err := proto.Unmarshal(groupData, snapshot.RoomGroupLayout); err != nil {
-		return nil, fmt.Errorf("decode room-group visibility snapshot: %w", err)
-	}
-	if err := proto.Unmarshal(rbacData, snapshot.Rbac); err != nil {
-		return nil, fmt.Errorf("decode RBAC visibility snapshot: %w", err)
-	}
-	if err := proto.Unmarshal(configData, snapshot.Config); err != nil {
-		return nil, fmt.Errorf("decode notification policy snapshot: %w", err)
-	}
-	for userID := range activeUsers {
-		snapshot.ActiveUserIds = append(snapshot.ActiveUserIds, userID)
-	}
-	sort.Strings(snapshot.ActiveUserIds)
-	snapshot.ThreadFollows, snapshot.Threads = badges.threadStateSnapshot()
-	snapshot.BadgeSources = badges.snapshot()
-	return proto.MarshalOptions{Deterministic: true}.Marshal(snapshot)
+// withCurrent borrows one content generation. The callback must not retain
+// the snapshot, wait for a projector or perform external I/O.
+func (m *NotificationMaterializer) withCurrent(ctx context.Context, at time.Time, evaluate func(*notificationDecisionSnapshot) error) error {
+	c := m.core
+	return c.contentView.ReadContext(ctx, func(context.Context, uint64) error {
+		return evaluate(&notificationDecisionSnapshot{
+			rooms:   c.roomModel.directory.Projection(),
+			groups:  c.roomModel.groupLayout.Projection(),
+			rbac:    c.rbacModel.rbac.Projection(),
+			config:  c.configModel.config.Projection(),
+			badges:  m.decisions.Projection().badges,
+			threads: m.decisions.Projection().threads,
+			calls:   c.callModel.callState.Projection(),
+			at:      at,
+		})
+	})
 }
 
-func decodeNotificationDecisionState(snapshot *projectionv1.NotificationDecisionProjectionSnapshot) (*RoomDirectoryProjection, *RoomGroupLayoutProjection, *RBACProjection, *ConfigProjection, map[string]struct{}, error) {
-	rooms := NewRoomDirectoryProjection()
-	groups := NewRoomGroupLayoutProjection()
-	rbac := NewRBACProjection()
-	config := NewConfigProjection()
-	marshalRestore := func(value proto.Message, restore func([]byte) error) error {
-		payload, err := proto.MarshalOptions{Deterministic: true}.Marshal(value)
-		if err != nil {
-			return err
-		}
-		return restore(payload)
-	}
-	if err := marshalRestore(snapshot.GetRoomDirectory(), rooms.Restore); err != nil {
-		return nil, nil, nil, nil, nil, fmt.Errorf("restore room visibility: %w", err)
-	}
-	if err := marshalRestore(snapshot.GetRoomGroupLayout(), groups.Restore); err != nil {
-		return nil, nil, nil, nil, nil, fmt.Errorf("restore room-group visibility: %w", err)
-	}
-	if err := marshalRestore(snapshot.GetRbac(), rbac.Restore); err != nil {
-		return nil, nil, nil, nil, nil, fmt.Errorf("restore RBAC visibility: %w", err)
-	}
-	if err := marshalRestore(snapshot.GetConfig(), config.Restore); err != nil {
-		return nil, nil, nil, nil, nil, fmt.Errorf("restore notification policy: %w", err)
-	}
-	activeUsers := make(map[string]struct{}, len(snapshot.GetActiveUserIds()))
-	for _, userID := range snapshot.GetActiveUserIds() {
-		if userID == "" {
-			return nil, nil, nil, nil, nil, fmt.Errorf("notification decision snapshot has empty active user ID")
-		}
-		activeUsers[userID] = struct{}{}
-	}
-	return rooms, groups, rbac, config, activeUsers, nil
-}
-
-func (p *NotificationDecisionProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
+func (p *NotificationSourceProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
-	roomEntries, roomBytes, roomMetrics := p.rooms.adminProjectionEstimate()
-	groupEntries, groupBytes, groupMetrics := p.groups.adminProjectionEstimate()
-	rbacEntries, rbacBytes, rbacMetrics := p.rbac.adminProjectionEstimate()
-	metrics := append(roomMetrics, groupMetrics...)
-	metrics = append(metrics, rbacMetrics...)
-	policyEntries := notificationPolicyEntryCount(p.config)
-	decisionEntries := int64(len(p.activeUsers)) + policyEntries
+	// Count retained list entries, including each post only once.
 	var badgeMessages int64
-	for _, record := range p.badges.messages {
-		if record != (badgeMessage{}) {
-			badgeMessages++
+	for _, room := range p.badges.rooms {
+		badgeMessages += int64(len(room.roots))
+		for _, replies := range room.replies {
+			badgeMessages += int64(len(replies))
 		}
 	}
 	badgeBytes := p.badges.estimatedBytes()
-	metrics = append(metrics,
-		ProjectionAdminMetric{Name: "decision_state", Value: decisionEntries, Bytes: decisionEntries * projectionMapEntryOverhead},
-		ProjectionAdminMetric{Name: "badge_sources", Value: badgeMessages, Bytes: badgeBytes},
-	)
-	return roomEntries + groupEntries + rbacEntries + decisionEntries + badgeMessages, roomBytes + groupBytes + rbacBytes + decisionEntries*projectionMapEntryOverhead + badgeBytes, metrics
-}
-
-func notificationPolicyEntryCount(config *ConfigProjection) int64 {
-	var entries int64
-	config.RLock()
-	defer config.RUnlock()
-	for _, user := range config.users {
-		entries += notificationDeliveryModeFieldCount(user.serverModes)
-		for _, group := range user.roomGroupModesByGroup {
-			entries += notificationDeliveryModeFieldCount(group)
-		}
-		for _, room := range user.roomModesByRoom {
-			entries += notificationDeliveryModeFieldCount(room)
-		}
-	}
-	return entries
+	return badgeMessages, badgeBytes, []ProjectionAdminMetric{{Name: "badge_sources", Value: badgeMessages, Bytes: badgeBytes}}
 }
 
 func notificationDeliveryModeFieldCount(modes *evtv1.NotificationDeliveryModes) int64 {
@@ -342,13 +161,20 @@ func notificationDeliveryModeFieldCount(modes *evtv1.NotificationDeliveryModes) 
 }
 
 type notificationDecisionSnapshot struct {
-	rooms       *RoomDirectoryProjection
-	groups      *RoomGroupLayoutProjection
-	rbac        *RBACProjection
-	config      *ConfigProjection
-	activeUsers map[string]struct{}
-	badges      *notificationBadgeSources
-	at          time.Time
+	rooms   *RoomDirectoryProjection
+	groups  *RoomGroupLayoutProjection
+	rbac    *RBACProjection
+	config  *ConfigProjection
+	threads *ThreadProjection
+	calls   *CallStateProjection
+	badges  *notificationBadgeSources
+	at      time.Time
+}
+
+func (s *notificationDecisionSnapshot) activeUser(userID string) bool {
+	user, known := s.badges.ids.Lookup(userID)
+	_, active := s.badges.accountSince[user]
+	return known && active
 }
 
 func (s *notificationDecisionSnapshot) roomKind(roomID string) (RoomKind, bool) {
@@ -359,35 +185,32 @@ func (s *notificationDecisionSnapshot) roomKind(roomID string) (RoomKind, bool) 
 	return KindOfRoom(room), true
 }
 
-func (s *notificationDecisionSnapshot) roomMemberIDs(roomID string) []string {
-	seen := make(map[string]struct{})
-	for _, userID := range s.rooms.Membership.Members(roomID) {
-		seen[userID] = struct{}{}
-	}
+// rootMessagesAreDirect reports whether root messages in the room are direct
+// messages for notification policy. This applies to DMs and to conversations:
+// private channel rooms without a room group (ADR-134). The catalog does not
+// hold the group, so the check reads the room-group layout.
+func (s *notificationDecisionSnapshot) rootMessagesAreDirect(roomID string) bool {
 	room, exists := s.rooms.Catalog.Get(roomID)
-	if exists && room.GetKind() == evtv1.RoomKind_ROOM_KIND_CHANNEL && room.GetUniversal() {
-		for userID := range s.activeUsers {
-			if s.membershipExists(userID, roomID) {
-				seen[userID] = struct{}{}
-			}
+	if !exists {
+		return false
+	}
+	if KindOfRoom(room) == KindDM {
+		return true
+	}
+	return room.Private && s.groups.Groups.GroupForRoom(roomID) == ""
+}
+
+// roomCandidates copies IDs only. A later explicit join or switch to universal
+// access cannot qualify for an older source. In an already universal room,
+// join permission can return, so include every account and check it later.
+func (s *notificationDecisionSnapshot) roomCandidates(roomID string) []string {
+	ids := s.rooms.Membership.Members(roomID)
+	if room, exists := s.rooms.Catalog.Get(roomID); exists && room.GetKind() == evtv1.RoomKind_ROOM_KIND_CHANNEL && room.GetUniversal() {
+		for user := range s.badges.accountSince {
+			ids = append(ids, s.badges.ids.Resolve(user))
 		}
 	}
-	result := make([]string, 0, len(seen))
-	for userID := range seen {
-		result = append(result, userID)
-	}
-	sort.Strings(result)
-	return result
-}
-
-func (s *notificationDecisionSnapshot) threadFollowerIDs(roomID, threadRootEventID string) []string {
-	return s.badges.followerIDs(roomID, threadRootEventID)
-}
-
-// followedThreadRecipientIDs returns the users for whom a thread reply is
-// followed-thread activity.
-func (s *notificationDecisionSnapshot) followedThreadRecipientIDs(messageEventID string) []string {
-	return s.badges.followedThreadRecipientIDs(messageEventID)
+	return ids
 }
 
 func (s *notificationDecisionSnapshot) effectiveNotificationMode(userID, roomID string, roomKind RoomKind, signal *notificationv1.NotificationSignal) evtv1.NotificationDeliveryMode {

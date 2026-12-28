@@ -3,7 +3,6 @@
     "in_threads": "Buscar en mis hilos",
     "no_threads": "No hay hilos coincidentes",
     "title": "Buscar mensajes",
-    "open": "Buscar mensajes",
     "in_room": "Buscar en esta sala",
     "action": "Buscar",
     "checking": "Comprobando la disponibilidad de la búsqueda…",
@@ -18,9 +17,7 @@
       "placeholder": "Palabras, frases o filtros…"
     },
     "scope": {
-      "all_rooms": "Todas las salas",
-      "room": "Sala",
-      "clear": "Buscar en todas las salas"
+      "room": "Sala"
     },
     "order": {
       "label": "Orden de resultados",

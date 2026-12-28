@@ -9,7 +9,13 @@ import { q } from '$lib/test-utils';
 
 const mocks = vi.hoisted(() => ({
   currentUser: null as unknown as CurrentUserState,
+  beforeNavigate: vi.fn(),
   updateSettings: vi.fn()
+}));
+
+vi.mock('$app/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/navigation')>()),
+  beforeNavigate: mocks.beforeNavigate
 }));
 
 // Page titles are tested separately from this page's partial route/server fixtures.
@@ -209,6 +215,37 @@ describe('Time and region settings page', () => {
       })
     );
     await expect.element(buttonWithText(container, 'Save')).toBeDisabled();
+  });
+
+  it('discards edits, also invalid ones, and warns before leaving only while there are edits', async () => {
+    mocks.currentUser.accept(currentUser(defaultSettings));
+    const { container } = render(PreferencesPage);
+    await settle();
+    const timezone = q(container, '[data-testid="timezone-input"]') as HTMLInputElement;
+    const discard = buttonWithText(container, 'Discard changes');
+    const navigate = mocks.beforeNavigate.mock.calls.at(-1)![0];
+    const cancel = vi.fn();
+    await expect.element(discard).toBeDisabled();
+    navigate({ type: 'leave', cancel });
+    expect(cancel).not.toHaveBeenCalled();
+
+    buttonWithText(container, '24-hour').click();
+    timezone.value = 'invalid zone';
+    timezone.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    await expect.element(buttonWithText(container, 'Save changes')).toBeDisabled();
+    navigate({ type: 'leave', cancel });
+    expect(cancel).toHaveBeenCalledOnce();
+
+    discard.click();
+    await settle();
+    await expect.element(timezone).toHaveValue('Europe/Berlin');
+    await expect
+      .element(buttonWithText(container, '24-hour'))
+      .toHaveAttribute('aria-checked', 'false');
+    navigate({ type: 'leave', cancel });
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(mocks.updateSettings).not.toHaveBeenCalled();
   });
 
   it('warns when an older server cannot keep a stored timezone private', async () => {

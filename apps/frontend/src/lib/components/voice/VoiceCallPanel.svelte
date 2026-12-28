@@ -31,7 +31,6 @@ Room sidebar panel for voice/video calls.
     UserCard,
     WipeReveal,
     CompactActionButton,
-    ConfirmDialog,
     PillButtonGroup,
     MenuItem,
     MenuSection
@@ -39,6 +38,7 @@ Room sidebar panel for voice/video calls.
   import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { m } from '$lib/i18n/messages';
+  import SwitchCallDialog from './SwitchCallDialog.svelte';
 
   const serverScope = useServerScope();
   const activeServerId = serverScope.serverId;
@@ -877,15 +877,7 @@ Room sidebar panel for voice/video calls.
 {/snippet}
 
 {#if switchRoomId === roomId && canEnterCall && !isInThisCall}
-  <ConfirmDialog
-    title={m('voice.switch_call')}
-    actionLabel={m('voice.switch_call')}
-    tone="warning"
-    onconfirm={confirmSwitch}
-    onclose={() => (switchRoomId = null)}
-  >
-    {m('voice.switch_call_confirm')}
-  </ConfirmDialog>
+  <SwitchCallDialog onconfirm={confirmSwitch} onclose={() => (switchRoomId = null)} />
 {/if}
 
 <div

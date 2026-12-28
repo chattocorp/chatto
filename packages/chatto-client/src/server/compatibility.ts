@@ -6,8 +6,9 @@ import type { PublicServerFeature } from '../api/server.js';
 export const PRIVATE_ROOMS_MINIMUM_SERVER_VERSION = '0.7.0-beta.0';
 
 /**
- * Releases must meet the version requirement. Development builds use the
- * previous release number and must advertise private rooms before use.
+ * Releases must meet the version requirement. A development version names
+ * the next release on its branch. The build can lack private rooms even if
+ * that version meets the requirement, so the server must advertise them.
  */
 export function privateRoomCreationSupport(
   version: string
@@ -51,7 +52,9 @@ export const SERVER_FEATURE_REQUIREMENTS = {
    */
   backgroundJobs: '0.6.0-beta.0',
   /** Select individual protected roles when activating Shield Mode. */
-  shieldRoleSelection: '0.6.0-beta.0'
+  shieldRoleSelection: '0.6.0-beta.0',
+  /** Personal status reads and writes require the EmojiRef contract. */
+  customStatus: '0.7.0-beta.0'
 } as const;
 
 /** A capability whose server requirement the client knows. */

@@ -86,7 +86,7 @@ func TestDelayedCallStartSkipsDepartedMember(t *testing.T) {
 	page, err := c.EventPublisher.SubjectRecordsAfterPage(ctx, subject, previous.StartSequence, 10, 1<<20)
 	require.NoError(t, err)
 	require.Len(t, page.Records, 1)
-	require.NoError(t, c.notificationMaterializer.processCallDelivery(ctx, events.DurableDelivery{Data: page.Records[0].Data}))
+	require.NoError(t, c.notificationMaterializer.processDelivery(ctx, events.DurableDelivery{Data: page.Records[0].Data}))
 	occurrences := c.notificationOccurrences
 	require.NoError(t, occurrences.projection.Projector().WaitForCurrent(ctx))
 	call, ok := c.callModel.activeCall(room.Id)
@@ -236,6 +236,7 @@ func TestCallNotificationAcrossReplicas(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("room group call preference did not reach push delivery")
 	}
+	require.Len(t, visibleTestNotificationOccurrences(t, callerReplica, recipient.Id), 1)
 	require.NoError(t, receiver.DenyUserRoomPermission(ctx, SystemActorID, room.Id, recipient.Id, PermCallJoin))
-	require.Empty(t, testNotificationOccurrences(t, callerReplica, recipient.Id))
+	require.Empty(t, visibleTestNotificationOccurrences(t, callerReplica, recipient.Id))
 }

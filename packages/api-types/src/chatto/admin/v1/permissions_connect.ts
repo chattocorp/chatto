@@ -97,6 +97,7 @@ export const AdminPermissionService = {
     /**
      * Sets one role permission decision. Server scope requires role.manage;
      * group and room scopes also accept effective room.manage at that resource.
+     * Returns NOT_FOUND when the role does not exist.
      *
      * @generated from rpc chatto.admin.v1.AdminPermissionService.SetRolePermission
      */

@@ -7,7 +7,7 @@ import { Aside, Tabs, TabItem } from "@astrojs/starlight/components";
 
 Members can upload files, images, avatars, and server branding images. Chatto
 also stores link-preview images and, when you enable it, processes videos and
-animated GIFs. By default, Chatto keeps these assets in NATS. For many or large
+animated GIF and PNG attachments. By default, Chatto keeps these assets in NATS. For many or large
 files, use S3-compatible storage.
 
 ## What Members Can Upload
@@ -17,7 +17,7 @@ files, use S3-compatible storage.
 | Images | Chatto serves resized WebP versions on request and caches them for seven days. |
 | Documents and other files | Chatto serves them through signed URLs. |
 | Videos | Chatto accepts them only when `video.enabled = true`. |
-| Animated GIFs | Chatto stores them as images. When video uploads are enabled, it also converts them to video. |
+| Animated GIFs and PNGs (APNGs) | With video processing enabled, Chatto converts new animations to looping MP4 files. Downloads keep the original file. |
 | Avatars, logos, banners | Profile and administrator permissions control them. |
 | Link-preview images | Chatto downloads, limits, and stores them in the asset storage. |
 
@@ -28,7 +28,7 @@ files, use S3-compatible storage.
 GIF uploads above the image animation limits require `video.enabled = true`.
 File size, image dimensions, and per-frame pixel limits still apply. These
 GIFs play as converted video. Image previews of the original GIF keep the
-image animation limits. GIFs sent to video processing use its thumbnail when
+image animation limits. Converted animations use the video thumbnail when
 available. Chatto provides no thumbnail URL while processing is pending or
 when processing ends without a thumbnail.
 
@@ -145,6 +145,7 @@ Chatto creates the bucket at startup if it does not exist.
 | `access_key_id`, `secret_access_key` | — | Credentials |
 | `use_ssl` | `true` | Use HTTPS to connect to S3 |
 | `path_style` | `auto` | URL addressing. `auto` uses virtual-hosted URLs for AWS and path-style URLs for other endpoints. |
+| `direct_uploads` | `false` | Let clients upload large files directly to S3. See [Direct uploads](#direct-uploads). |
 
 Any service with the S3 API works. Examples of endpoints:
 
@@ -153,6 +154,58 @@ Any service with the S3 API works. Examples of endpoints:
 | Cloudflare R2 | `<account-id>.r2.cloudflarestorage.com` | — |
 | Wasabi | `s3.eu-central-1.wasabisys.com` | `eu-central-1` |
 | Backblaze B2 | `s3.us-west-004.backblazeb2.com` | `us-west-004` |
+
+### Direct uploads
+
+By default, members upload files through Chatto, which then copies them to S3.
+With direct uploads, clients send files larger than 10 MiB directly to S3 with
+signed URLs. This removes the copy and the upload traffic from your server.
+Images, PDF files, plain text files and files of 10 MiB or less always go through Chatto.
+
+<Aside type="caution" title="Your storage provider sees uploaders">
+  The storage provider receives the IP address of each member who uploads a
+  file directly. Tell your members before you enable this setting. Chatto also
+  cannot verify the checksum of these files. It verifies their size.
+</Aside>
+
+1. Make sure that the S3 endpoint uses HTTPS and that members can reach it from
+   their networks.
+2. Add a CORS rule to the bucket. Members can use clients from other origins,
+   so the rule must permit all origins. The signed URLs protect the bucket.
+
+   ```json
+   [
+     {
+       "AllowedOrigins": ["*"],
+       "AllowedMethods": ["PUT"],
+       "AllowedHeaders": ["content-type"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+
+   This is the format of the AWS console. Keep the rules that the bucket
+   already has. Write the header name in lowercase, as browsers send it. Some
+   storage services, such as UpCloud, reject a different case.
+3. Permit these actions for the credentials. The two groups need different
+   resources in the policy.
+   - On the bucket: `s3:ListBucket` and `s3:ListBucketMultipartUploads`.
+   - On the objects in the bucket: `s3:PutObject`, `s3:GetObject`,
+     `s3:DeleteObject`, `s3:AbortMultipartUpload`, and
+     `s3:ListMultipartUploadParts`.
+4. Set `direct_uploads = true` in `[core.assets.s3]`, or set
+   `CHATTO_CORE_ASSETS_S3_DIRECT_UPLOADS=true`. Then restart Chatto.
+5. Upload a file larger than 10 MiB. In the network tab of the browser, the
+   `PUT` requests must go to the S3 endpoint.
+
+If the storage service does not permit Chatto to start or list multipart
+uploads, Chatto writes a warning to its log and uses its own route. If a client cannot send files to S3, it uploads them through Chatto instead.
+The first upload then starts later, so correct the CORS rule or turn the
+setting off.
+
+Chatto removes the data of an abandoned upload after approximately 25 hours.
+As a second safeguard, you can add a lifecycle rule that aborts incomplete
+multipart uploads. Use an age of at least two days.
 
 ### Change the storage configuration
 
@@ -173,7 +226,13 @@ provider. See [Backup & Restore](/guides/operations/backup-restore/).
 ## Video Processing
 
 Video uploads are off by default. When you enable them, a worker makes a
-thumbnail and adaptive HLS renditions for each video and animated GIF.
+thumbnail and adaptive HLS renditions for each video. For animated GIF and
+PNG attachments, it makes a thumbnail and a muted MP4 loop. MP4 playback
+loses transparency. The original file keeps it.
+
+With video processing off, Chatto serves the full APNG for each preview.
+The upload size and image dimension limits apply. The GIF decoder frame
+and cumulative pixel limits do not apply to APNGs.
 
 <Aside type="tip" title="Media dependencies are included in the Docker image">
   The official Chatto Docker image ships with the required media-processing
@@ -276,6 +335,16 @@ Chatto stores the original, the thumbnail, and the HLS segments. Put
 the same time.
 
 ## Active Document Safety
+
+Chatto checks new image uploads and corrects the type if the decoder recognizes
+a different image format. It keeps the original filename and bytes. For PDF
+and plain text files, Chatto checks up to the first 512 bytes. It looks for a
+PDF header or checks plain text for binary control bytes. If the check fails,
+Chatto stores the file as `application/octet-stream`. Existing attachments
+keep their stored types.
+
+Chatto does not scan uploads for malware. As the server operator, you are
+responsible for malware scanning.
 
 Chatto streams original attachments with `nosniff`. It also adds a sandbox
 policy and `Referrer-Policy: no-referrer` for all types except passive types:

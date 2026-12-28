@@ -58,7 +58,6 @@ func (s *notificationService) GetNotificationOccurrence(ctx context.Context, req
 		return nil, err
 	}
 	if !visible {
-		_, _ = s.api.core.NotificationOccurrences().Delete(ctx, caller.UserID, occurrence.GetId())
 		return nil, core.ErrNotFound
 	}
 	hydrated, err := s.hydratedOccurrence(ctx, occurrence)
@@ -192,33 +191,14 @@ func notificationSummary(occurrences []*notificationv1.NotificationOccurrence) n
 	return summary
 }
 
+// visibleNotificationOccurrences omits what the caller cannot see now. Hidden
+// notifications stay stored, so they return when the caller regains access.
 func (s *notificationService) visibleNotificationOccurrences(ctx context.Context, userID string, occurrences []*notificationv1.NotificationOccurrence) ([]*notificationv1.NotificationOccurrence, error) {
-	allowedOccurrences, err := s.api.core.NotificationOccurrences().VisibleOccurrences(ctx, userID, occurrences)
-	if err != nil {
-		return nil, err
-	}
-	allowedIDs := make(map[string]struct{}, len(allowedOccurrences))
-	for _, occurrence := range allowedOccurrences {
-		allowedIDs[occurrence.GetId()] = struct{}{}
-	}
-	visible := make([]*notificationv1.NotificationOccurrence, 0, len(allowedOccurrences))
-	for _, occurrence := range occurrences {
-		if _, allowed := allowedIDs[occurrence.GetId()]; !allowed {
-			if core.NotificationOccurrenceHasUnsupportedSignal(occurrence) {
-				continue
-			}
-			if _, err := s.api.core.NotificationOccurrences().Delete(ctx, userID, occurrence.GetId()); err != nil {
-				return nil, err
-			}
-			continue
-		}
-		visible = append(visible, occurrence)
-	}
-	return visible, nil
+	return s.api.core.NotificationOccurrences().VisibleOccurrences(ctx, userID, occurrences)
 }
 
 func (s *notificationService) notificationOccurrenceVisible(ctx context.Context, userID string, occurrence *notificationv1.NotificationOccurrence) (bool, error) {
-	visible, err := s.api.core.NotificationOccurrences().VisibleOccurrences(ctx, userID, []*notificationv1.NotificationOccurrence{occurrence})
+	visible, err := s.visibleNotificationOccurrences(ctx, userID, []*notificationv1.NotificationOccurrence{occurrence})
 	return len(visible) == 1, err
 }
 
@@ -290,7 +270,6 @@ func (s *notificationService) MarkNotificationRead(ctx context.Context, req *con
 		return nil, err
 	}
 	if !visible {
-		_, _ = s.api.core.NotificationOccurrences().Delete(ctx, caller.UserID, existing.GetId())
 		return nil, core.ErrNotFound
 	}
 	// Hydration may consult unrelated projections and fail. Complete it before

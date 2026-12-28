@@ -22,7 +22,7 @@ To serve more communities, you run more Chatto servers. Each server has its own 
 
 Projections are in memory, and memory is the important limit. The large projections keep one compact entry for each message. They do not keep the message text. When a request needs the text, Chatto reads the fact from `EVT` (ADR-090).
 
-Chatto measured this cost on a copy of its largest production server (ADR-110). The two largest projections use about 600 bytes for each message. The cost is linear. A server with one million messages needs about 600 MB of memory for these projections, in each process. These measures keep the number small:
+Chatto measured this cost on a copy of its largest production server (ADR-110). In that measurement, the Server Content View and the notification decision index together used about 600 bytes per message. At that rate, one million messages need about 600 MB per process. The notification source index is now part of the Server Content View. These measures keep the number small:
 
 - An event ID is stored once in a table for the process. The indexes use a small number in its place.
 - A record for one message contains no Go pointers. The garbage collector then has less memory to scan.
@@ -82,7 +82,7 @@ Some work needs much CPU or disk, but no direct part in a request. Chatto can mo
 - **Media processing.** The conversion of videos and animated images can run in the standalone unit `chatto asset-processing`.
 - **Metrics.** The metrics exporter reads NATS and does not need the main process.
 
-Background jobs share their work through durable consumers (ADR-123). Each job pool has its own workers, so a slow pool cannot delay a different pool. The rare cleanup job types share one pool. All processes share the same queue, so more processes give more workers.
+Background jobs share their work through durable consumers (ADR-123). Each job pool has its own workers, so a slow pool cannot delay a different pool. Rare job types, such as cleanup, share one pool. All processes share the same queue, so more processes give more workers.
 
 ## Files
 

@@ -5,6 +5,8 @@ description: "Design rules concerning Chatto's ConnectRPC API, both resources an
 
 ### ConnectRPC Resource API
 
+For actions on resources, follow the [availability rules](availability.md).
+
 - Define one canonical public protobuf for each resource. Reuse that protobuf
   across list, get, batch, and mutation-response surfaces when the
   authorization and lifecycle semantics are the same.

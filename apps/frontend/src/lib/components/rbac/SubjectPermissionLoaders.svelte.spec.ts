@@ -39,7 +39,7 @@ vi.mock('@chatto/client/api/permissions', () => ({
 vi.mock('$lib/state/server/scope.svelte', () => ({
   useServerScope: () => ({
     serverId: 'origin',
-    store: { permissions: viewerPermissions },
+    store: { permissions: viewerPermissions, serverInfo: { supportsPrivateRoomHistory: true } },
     connection: { queryScope: 'permission-loader-test', getAPI: () => permissionMocks },
     isCurrent: () => true
   })
@@ -741,6 +741,21 @@ describe('account membership mutations', () => {
       .poll(() => container.querySelector('button[aria-label="Add account to #work"]'))
       .toBeTruthy();
     expect(permissionMocks.setUserPermission).not.toHaveBeenCalled();
+  });
+
+  it('omits the channel prefix in the conversation cell and confirmation', async () => {
+    permissionMocks.batchGetRooms.mockResolvedValue([
+      { id: 'work', isConversation: true, isPrivate: true, canManageRoom: true }
+    ]);
+    permissionMocks.getUserPermissionMatrix.mockResolvedValue({ ...botMatrix(), userId: 'human' });
+    const { container } = render(UserPermissionsMatrix, { props: { userId: 'human' } });
+    const button = () =>
+      container.querySelector<HTMLButtonElement>('button[aria-label="Add account to work"]');
+    await expect.poll(() => button()?.disabled).toBe(false);
+    button()!.click();
+    await expect
+      .poll(() => document.querySelector('dialog[open]')?.textContent)
+      .toContain('Add account to work');
   });
 
   it('lets a scoped room manager add a human without room.join', async () => {

@@ -344,3 +344,207 @@ test('every selection output that a job reads exists', () => {
   for (const name of read) assert.ok(produced.includes(name), `Unknown output: ${name}`);
   for (const name of produced) assert.ok(read.has(name), `Unused output: ${name}`);
 });
+
+// Product jobs own these unit suites. Package/server tests are separate checks.
+const suiteOwners = [
+  [
+    '@chatto/translatto',
+    'test-translatto-package',
+    'translatto',
+    'mise x -- pnpm --filter @chatto/translatto test'
+  ],
+  ['runling', 'test-runling', 'runling', 'mise test-runling'],
+  ['@chatto/runling-bot', 'test-runling', 'runling', 'mise test-runling-bot'],
+  [
+    '@chatto/example-botto',
+    'test-botto',
+    'botto',
+    'sudo unshare --net -- env PI_OFFLINE=1 "$(mise which node)" node_modules/vitest/vitest.mjs run'
+  ],
+  ['whatto-chatto', 'check-whatto', 'whatto', 'pnpm turbo run test --filter=whatto-chatto']
+];
+
+/** Resolve the real Turbo graph, including dependency tasks, without running suites. */
+function testGraph(filters) {
+  const output = execFileSync(
+    process.execPath,
+    [
+      'tools/turbo.mjs',
+      'run',
+      'test',
+      '--concurrency=1',
+      ...filters.map((filter) => `--filter=${filter}`),
+      '--dry=json'
+    ],
+    { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
+  );
+  const tasks = JSON.parse(output).tasks.filter(
+    (task) => task.task === 'test' && task.command !== '<NONEXISTENT>'
+  );
+  for (const task of tasks) assert.equal(task.resolvedTaskDefinition.cache, false, task.taskId);
+  return tasks.map((task) => task.package);
+}
+
+function ownerRuns(jobName, groups) {
+  const outputs = Object.fromEntries(
+    Object.keys(workflow.jobs.changes.outputs).map((group) => [
+      group,
+      String(groups.includes(group))
+    ])
+  );
+  return runInNewContext(workflow.jobs[jobName].if.replace(/^\$\{\{|\}\}$/g, '').trim(), {
+    needs: { changes: { outputs } }
+  });
+}
+
+test('expanded unit task graph preserves previous coverage with exactly one owner', () => {
+  const before = testGraph(['!./experimental/*']);
+  for (const name of [
+    'chatto-frontend',
+    '@chatto/client',
+    '@chatto/ci',
+    ...suiteOwners.map(([name]) => name)
+  ]) {
+    assert.ok(before.includes(name), `Missing baseline unit suite: ${name}`);
+  }
+  const job = workflow.jobs['test-workspace-packages'];
+  const step = job.steps.find((step) => step.name === 'Run workspace unit tests');
+  const graph = job.strategy.matrix.include.flatMap((entry) => {
+    const command = step.run.replace('$TURBO_FILTER', entry.filter);
+    const filters = [...command.matchAll(/--filter=([^\s'"\n]+)/g)].map((match) => match[1]);
+    return testGraph(filters);
+  });
+  assert.deepEqual(
+    [...graph].sort(),
+    before.filter((name) => !suiteOwners.some(([suite]) => suite === name)).sort()
+  );
+  for (const [, jobName, , command] of suiteOwners) {
+    assert.equal(
+      workflow.jobs[jobName].steps.filter((step) => step.run === command && !step.if).length,
+      1,
+      `${jobName}: ${command}`
+    );
+  }
+  // Dedicated Turbo commands retain dependency builds, but no dependency tests.
+  for (const name of ['runling', '@chatto/runling-bot', 'whatto-chatto']) {
+    assert.deepEqual(testGraph([name]), [name]);
+  }
+  const scenarios = [];
+  const products = ['translatto', 'runling', 'botto', 'whatto', 'web'];
+  for (let mask = 0; mask < 2 ** products.length; mask++) {
+    scenarios.push(products.filter((_, bit) => mask & (1 << bit)));
+  }
+  // Use real path filters as well as every combination of owner selections.
+  for (const file of [
+    'apps/frontend/src/lib/Message.svelte',
+    'ci/docker/image.ts',
+    'docker/Dockerfile.goreleaser',
+    'packages/unrelated/src/index.ts',
+    'packages/translatto/src/index.ts',
+    'packages/runling/src/index.ts',
+    'examples/runling-bot/index.ts',
+    'examples/botto/index.ts',
+    'apps/whatto-chatto/src/routes/+page.svelte',
+    'docs/adr/ADR-102.md',
+    'packages/chatto-client/src/client.ts',
+    'packages/api-types/src/index.ts',
+    'proto/chatto/api/v1/message.proto',
+    'pnpm-lock.yaml',
+    'turbo.json',
+    'mise.toml',
+    '.github/actions/setup/action.yml',
+    'packages/translatto/package.json',
+    'README.md'
+  ]) {
+    for (const context of [pullRequest, push, releasePullRequest])
+      scenarios.push(selected([file], context));
+  }
+  for (const groups of scenarios) {
+    const expected = new Set(groups.includes('web') ? before : []);
+    const actual = groups.includes('web') ? [...graph] : [];
+    for (const [suite, owner, product] of suiteOwners) {
+      if (groups.includes(product)) expected.add(suite);
+      if (ownerRuns(owner, groups)) actual.push(suite);
+    }
+    assert.deepEqual([...new Set(actual)].sort(), [...expected].sort(), groups.join(','));
+    assert.equal(actual.length, new Set(actual).size, `Duplicate tests: ${groups}`);
+  }
+});
+
+test('extra product checks retain their previous selection and unit prerequisites remain', () => {
+  const extras = [
+    [
+      'test-translatto-package',
+      'translatto',
+      [
+        'mise x -- pnpm --filter @chatto/translatto check',
+        'mise x -- pnpm --filter @chatto/translatto test:package'
+      ]
+    ],
+    [
+      'test-runling',
+      'runling',
+      [
+        'mise check-runling',
+        'mise test-runling-package',
+        'mise x -- pnpm --filter runling test:server'
+      ]
+    ],
+    ['test-botto', 'botto', ['mise x -- pnpm --filter @chatto/example-botto check']],
+    [
+      'check-whatto',
+      'whatto',
+      ['pnpm turbo run check --filter=whatto-chatto', 'pnpm turbo run build --filter=whatto-chatto']
+    ]
+  ];
+  for (const [owner, product, commands] of extras) {
+    for (const command of commands) {
+      const step = workflow.jobs[owner].steps.find((step) => step.run === command);
+      assert.equal(step?.if, `needs.changes.outputs.${product} == 'true'`, command);
+    }
+  }
+  const artifact = workflow.jobs['test-translatto-package'].steps.find((step) =>
+    step.uses?.startsWith('actions/upload-artifact@')
+  );
+  assert.equal(artifact.if, "needs.changes.outputs.translatto == 'true'");
+  const clean = workflow.jobs['test-runling'].steps.find(
+    (step) => step.name === 'Verify runtime build after clean'
+  );
+  assert.equal(clean.if, "needs.changes.outputs.runling == 'true'");
+  assert.match(clean.run, /mise clean\s+mise x -- pnpm --filter runling build:runtime/);
+  const prerequisite = workflow.jobs['test-botto'].steps.find(
+    (step) => step.run === 'mise x -- pnpm --filter runling build:runtime'
+  );
+  assert.ok(prerequisite && !prerequisite.if);
+  assert.ok(
+    workflow.jobs['test-workspace-packages'].steps.some(
+      (step) => step.run === 'pnpm --filter @chatto/client test:package'
+    )
+  );
+});
+
+test('stable workspace gate waits for all suite owners and rejects non-success', () => {
+  const gate = workflow.jobs['test-workspace'];
+  const owners = ['test-workspace-packages', ...new Set(suiteOwners.map(([, owner]) => owner))];
+  assert.deepEqual([...gate.needs].sort(), ['changes', ...owners].sort());
+  assert.match(gate.if, /always\(\).*needs.changes.outputs.web == 'true'/);
+  const step = gate.steps.find((step) => step.name === 'Verify workspace test jobs');
+  const success = {};
+  for (const owner of owners) {
+    const name = Object.keys(step.env).find(
+      (key) => step.env[key] === `\${{ needs.${owner}.result }}`
+    );
+    assert.ok(name, owner);
+    success[name] = 'success';
+  }
+  execFileSync('bash', ['-eu', '-c', step.run], { env: success });
+  for (const name of Object.keys(success)) {
+    for (const result of ['failure', 'cancelled', 'skipped']) {
+      assert.throws(
+        () =>
+          execFileSync('bash', ['-eu', '-c', step.run], { env: { ...success, [name]: result } }),
+        `${name}: ${result}`
+      );
+    }
+  }
+});

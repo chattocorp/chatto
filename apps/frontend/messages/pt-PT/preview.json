@@ -5,13 +5,9 @@
     "delete": "Apagar visualização",
     "open_link": "Abrir link",
     "copy_url": "Copiar URL",
-    "url_copied": "URL copiado para a área de transferência",
-    "copy_url_failed": "Falha ao copiar o URL",
     "show_content": "Mostrar conteúdo",
     "hide_content": "Ocultar conteúdo",
     "youtube_title": "Vídeo YouTube",
-    "youtube_dismiss": "Dispensar vídeo",
-    "youtube_delete": "Apagar vídeo",
     "youtube_open": "Abrir no YouTube",
     "youtube_delete_embed": "Apagar incorporação"
   }

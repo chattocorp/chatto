@@ -239,10 +239,12 @@ func (SidebarGroupEntry_Kind) EnumDescriptor() ([]byte, []int) {
 // CustomUserStatus is a durable, public user-authored status that is
 // independent of live online/away presence.
 type CustomUserStatus struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Emoji         string                 `protobuf:"bytes,1,opt,name=emoji,proto3" json:"emoji,omitempty"`
-	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Emoji     string                 `protobuf:"bytes,1,opt,name=emoji,proto3" json:"emoji,omitempty"`
+	Text      string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// A custom selection sets this ID instead of emoji. Retain the ID after deletion.
+	CustomEmojiId *string `protobuf:"bytes,4,opt,name=custom_emoji_id,json=customEmojiId,proto3,oneof" json:"custom_emoji_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -296,6 +298,13 @@ func (x *CustomUserStatus) GetExpiresAt() *timestamppb.Timestamp {
 		return x.ExpiresAt
 	}
 	return nil
+}
+
+func (x *CustomUserStatus) GetCustomEmojiId() string {
+	if x != nil && x.CustomEmojiId != nil {
+		return *x.CustomEmojiId
+	}
+	return ""
 }
 
 // AuditRequestMetadata captures request details that are safe to persist in
@@ -1647,16 +1656,150 @@ func (x *SidebarGroupEntry) GetId() string {
 	return ""
 }
 
+// EncryptedData pairs an authenticated ciphertext with its nonce.
+// The owning event defines the encryption key and associated data.
+type EncryptedData struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ciphertext    []byte                 `protobuf:"bytes,1,opt,name=ciphertext,proto3" json:"ciphertext,omitempty"`
+	Nonce         []byte                 `protobuf:"bytes,2,opt,name=nonce,proto3" json:"nonce,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EncryptedData) Reset() {
+	*x = EncryptedData{}
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EncryptedData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EncryptedData) ProtoMessage() {}
+
+func (x *EncryptedData) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EncryptedData.ProtoReflect.Descriptor instead.
+func (*EncryptedData) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *EncryptedData) GetCiphertext() []byte {
+	if x != nil {
+		return x.Ciphertext
+	}
+	return nil
+}
+
+func (x *EncryptedData) GetNonce() []byte {
+	if x != nil {
+		return x.Nonce
+	}
+	return nil
+}
+
+// WrappedContentKey stores the opaque KMS result and the reference needed
+// to unwrap it. The owning event defines the associated data and key lifetime.
+type WrappedContentKey struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	WrappingKeyRef      string                 `protobuf:"bytes,1,opt,name=wrapping_key_ref,json=wrappingKeyRef,proto3" json:"wrapping_key_ref,omitempty"`
+	EncryptedContentKey []byte                 `protobuf:"bytes,2,opt,name=encrypted_content_key,json=encryptedContentKey,proto3" json:"encrypted_content_key,omitempty"`
+	Nonce               []byte                 `protobuf:"bytes,3,opt,name=nonce,proto3" json:"nonce,omitempty"`
+	Algorithm           string                 `protobuf:"bytes,4,opt,name=algorithm,proto3" json:"algorithm,omitempty"`
+	Metadata            []byte                 `protobuf:"bytes,5,opt,name=metadata,proto3" json:"metadata,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *WrappedContentKey) Reset() {
+	*x = WrappedContentKey{}
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WrappedContentKey) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WrappedContentKey) ProtoMessage() {}
+
+func (x *WrappedContentKey) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_event_values_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WrappedContentKey.ProtoReflect.Descriptor instead.
+func (*WrappedContentKey) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_event_values_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *WrappedContentKey) GetWrappingKeyRef() string {
+	if x != nil {
+		return x.WrappingKeyRef
+	}
+	return ""
+}
+
+func (x *WrappedContentKey) GetEncryptedContentKey() []byte {
+	if x != nil {
+		return x.EncryptedContentKey
+	}
+	return nil
+}
+
+func (x *WrappedContentKey) GetNonce() []byte {
+	if x != nil {
+		return x.Nonce
+	}
+	return nil
+}
+
+func (x *WrappedContentKey) GetAlgorithm() string {
+	if x != nil {
+		return x.Algorithm
+	}
+	return ""
+}
+
+func (x *WrappedContentKey) GetMetadata() []byte {
+	if x != nil {
+		return x.Metadata
+	}
+	return nil
+}
+
 var File_chatto_core_evt_v1_event_values_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_event_values_proto_rawDesc = "" +
 	"\n" +
-	"%chatto/core/evt/v1/event_values.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"w\n" +
+	"%chatto/core/evt/v1/event_values.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb8\x01\n" +
 	"\x10CustomUserStatus\x12\x14\n" +
 	"\x05emoji\x18\x01 \x01(\tR\x05emoji\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x129\n" +
 	"\n" +
-	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"N\n" +
+	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12+\n" +
+	"\x0fcustom_emoji_id\x18\x04 \x01(\tH\x00R\rcustomEmojiId\x88\x01\x01B\x12\n" +
+	"\x10_custom_emoji_id\"N\n" +
 	"\x14AuditRequestMetadata\x12\x1d\n" +
 	"\n" +
 	"user_agent\x18\x01 \x01(\tR\tuserAgent\x12\x17\n" +
@@ -1774,7 +1917,18 @@ const file_chatto_core_evt_v1_event_values_proto_rawDesc = "" +
 	"\x04Kind\x12\x14\n" +
 	"\x10KIND_UNSPECIFIED\x10\x00\x12\b\n" +
 	"\x04ROOM\x10\x01\x12\x10\n" +
-	"\fSIDEBAR_LINK\x10\x02*l\n" +
+	"\fSIDEBAR_LINK\x10\x02\"E\n" +
+	"\rEncryptedData\x12\x1e\n" +
+	"\n" +
+	"ciphertext\x18\x01 \x01(\fR\n" +
+	"ciphertext\x12\x14\n" +
+	"\x05nonce\x18\x02 \x01(\fR\x05nonce\"\xc1\x01\n" +
+	"\x11WrappedContentKey\x12(\n" +
+	"\x10wrapping_key_ref\x18\x01 \x01(\tR\x0ewrappingKeyRef\x122\n" +
+	"\x15encrypted_content_key\x18\x02 \x01(\fR\x13encryptedContentKey\x12\x14\n" +
+	"\x05nonce\x18\x03 \x01(\fR\x05nonce\x12\x1c\n" +
+	"\talgorithm\x18\x04 \x01(\tR\talgorithm\x12\x1a\n" +
+	"\bmetadata\x18\x05 \x01(\fR\bmetadata*l\n" +
 	"\n" +
 	"RoomFormat\x12\x1b\n" +
 	"\x17ROOM_FORMAT_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -1806,7 +1960,7 @@ func file_chatto_core_evt_v1_event_values_proto_rawDescGZIP() []byte {
 }
 
 var file_chatto_core_evt_v1_event_values_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_chatto_core_evt_v1_event_values_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_chatto_core_evt_v1_event_values_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_chatto_core_evt_v1_event_values_proto_goTypes = []any{
 	(RoomFormat)(0),                        // 0: chatto.core.evt.v1.RoomFormat
 	(RoomKind)(0),                          // 1: chatto.core.evt.v1.RoomKind
@@ -1828,17 +1982,19 @@ var file_chatto_core_evt_v1_event_values_proto_goTypes = []any{
 	(*SocialPostImage)(nil),                // 17: chatto.core.evt.v1.SocialPostImage
 	(*SocialPostExternalLink)(nil),         // 18: chatto.core.evt.v1.SocialPostExternalLink
 	(*SidebarGroupEntry)(nil),              // 19: chatto.core.evt.v1.SidebarGroupEntry
-	(*timestamppb.Timestamp)(nil),          // 20: google.protobuf.Timestamp
+	(*EncryptedData)(nil),                  // 20: chatto.core.evt.v1.EncryptedData
+	(*WrappedContentKey)(nil),              // 21: chatto.core.evt.v1.WrappedContentKey
+	(*timestamppb.Timestamp)(nil),          // 22: google.protobuf.Timestamp
 }
 var file_chatto_core_evt_v1_event_values_proto_depIdxs = []int32{
-	20, // 0: chatto.core.evt.v1.CustomUserStatus.expires_at:type_name -> google.protobuf.Timestamp
+	22, // 0: chatto.core.evt.v1.CustomUserStatus.expires_at:type_name -> google.protobuf.Timestamp
 	8,  // 1: chatto.core.evt.v1.DeprecatedAsset.nats:type_name -> chatto.core.evt.v1.NATSAsset
 	7,  // 2: chatto.core.evt.v1.DeprecatedAsset.s3:type_name -> chatto.core.evt.v1.S3Asset
 	8,  // 3: chatto.core.evt.v1.AssetRecord.nats:type_name -> chatto.core.evt.v1.NATSAsset
 	7,  // 4: chatto.core.evt.v1.AssetRecord.s3:type_name -> chatto.core.evt.v1.S3Asset
 	6,  // 5: chatto.core.evt.v1.Attachment.storage:type_name -> chatto.core.evt.v1.DeprecatedAsset
-	20, // 6: chatto.core.evt.v1.MessageBody.created_at:type_name -> google.protobuf.Timestamp
-	20, // 7: chatto.core.evt.v1.MessageBody.updated_at:type_name -> google.protobuf.Timestamp
+	22, // 6: chatto.core.evt.v1.MessageBody.created_at:type_name -> google.protobuf.Timestamp
+	22, // 7: chatto.core.evt.v1.MessageBody.updated_at:type_name -> google.protobuf.Timestamp
 	10, // 8: chatto.core.evt.v1.MessageBody.attachments:type_name -> chatto.core.evt.v1.Attachment
 	12, // 9: chatto.core.evt.v1.MessageBody.attachment_descriptions:type_name -> chatto.core.evt.v1.EncryptedAttachmentDescription
 	13, // 10: chatto.core.evt.v1.MessageBody.link_preview:type_name -> chatto.core.evt.v1.LinkPreview
@@ -1848,7 +2004,7 @@ var file_chatto_core_evt_v1_event_values_proto_depIdxs = []int32{
 	9,  // 14: chatto.core.evt.v1.MediaPreview.original:type_name -> chatto.core.evt.v1.AssetRecord
 	9,  // 15: chatto.core.evt.v1.MediaPreview.video:type_name -> chatto.core.evt.v1.AssetRecord
 	16, // 16: chatto.core.evt.v1.SocialPostPreview.author:type_name -> chatto.core.evt.v1.SocialPostAuthor
-	20, // 17: chatto.core.evt.v1.SocialPostPreview.published_at:type_name -> google.protobuf.Timestamp
+	22, // 17: chatto.core.evt.v1.SocialPostPreview.published_at:type_name -> google.protobuf.Timestamp
 	17, // 18: chatto.core.evt.v1.SocialPostPreview.images:type_name -> chatto.core.evt.v1.SocialPostImage
 	18, // 19: chatto.core.evt.v1.SocialPostPreview.external_link:type_name -> chatto.core.evt.v1.SocialPostExternalLink
 	15, // 20: chatto.core.evt.v1.SocialPostPreview.quoted_post:type_name -> chatto.core.evt.v1.SocialPostPreview
@@ -1868,6 +2024,7 @@ func file_chatto_core_evt_v1_event_values_proto_init() {
 	if File_chatto_core_evt_v1_event_values_proto != nil {
 		return
 	}
+	file_chatto_core_evt_v1_event_values_proto_msgTypes[0].OneofWrappers = []any{}
 	file_chatto_core_evt_v1_event_values_proto_msgTypes[2].OneofWrappers = []any{
 		(*DeprecatedAsset_Nats)(nil),
 		(*DeprecatedAsset_S3)(nil),
@@ -1885,7 +2042,7 @@ func file_chatto_core_evt_v1_event_values_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_evt_v1_event_values_proto_rawDesc), len(file_chatto_core_evt_v1_event_values_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   16,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

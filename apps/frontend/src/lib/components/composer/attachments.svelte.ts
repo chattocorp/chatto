@@ -1,5 +1,6 @@
 import { toast } from '$lib/ui/toast';
 import { m } from '$lib/i18n/messages';
+import { formatBytes } from '$lib/utils/formatNumber';
 import { compressVideo } from '$lib/attachments/compressVideo';
 import { prepareFiles } from '$lib/attachments/prepareFiles';
 import {
@@ -24,12 +25,6 @@ export type FileWithUrl = {
 };
 
 export type AttachmentLimits = AttachmentUploadLimits;
-
-export function formatFileSize(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(0)} MB`;
-  if (bytes >= 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${bytes} bytes`;
-}
 
 export class AttachmentsState {
   filesWithUrls = $state<FileWithUrl[]>([]);
@@ -73,11 +68,14 @@ export class AttachmentsState {
 
       const limit = limits.maxUploadSize;
       if (rejection === 'too_large' && !(allowPreparation && file.type.startsWith('video/'))) {
+        const sizeLabel = formatBytes(file.size);
+        const limitLabel = formatBytes(limit);
+        const exact = sizeLabel === limitLabel;
         toast.error(
           m('composer.upload.too_large', {
             filename: file.name,
-            size: formatFileSize(file.size),
-            limit: formatFileSize(limit)
+            size: exact ? formatBytes(file.size, { exact }) : sizeLabel,
+            limit: exact ? formatBytes(limit, { exact }) : limitLabel
           })
         );
       } else {

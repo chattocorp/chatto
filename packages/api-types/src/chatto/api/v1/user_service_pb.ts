@@ -331,8 +331,9 @@ export class UpdateUserProfileRequest extends Message<UpdateUserProfileRequest> 
   displayName?: string;
 
   /**
-   * New login identifier, when changing it. The server accepts ASCII letters,
-   * digits, period, underscore, and hyphen, starting with a letter or digit.
+   * New login identifier, when changing it. A username consists of blocks of
+   * ASCII letters and digits, separated by a single period, underscore, or
+   * hyphen. An existing username can stay in use if its format differs.
    *
    * @generated from field: optional string login = 3;
    */

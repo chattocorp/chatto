@@ -20,7 +20,7 @@ func (s *accountService) SetCustomStatus(ctx context.Context, req *connect.Reque
 		return nil, err
 	}
 
-	updated, err := s.api.core.SetUserCustomStatus(ctx, caller.UserID, req.Msg.Emoji, req.Msg.Text, expiresAt)
+	updated, err := s.api.core.SetUserStatusSelection(ctx, caller.UserID, req.Msg.EmojiRef.GetUnicode(), req.Msg.EmojiRef.GetCustomEmojiId(), req.Msg.Text, expiresAt)
 	if err != nil {
 		return nil, err
 	}
@@ -60,8 +60,17 @@ func coreCustomStatusToAPI(status *evtv1.CustomUserStatus) *apiv1.CustomUserStat
 	if status == nil {
 		return nil
 	}
+	var ref apiv1.EmojiRef
+	switch {
+	case status.GetCustomEmojiId() != "":
+		ref.Value = &apiv1.EmojiRef_CustomEmojiId{CustomEmojiId: status.GetCustomEmojiId()}
+	case status.Emoji != "":
+		ref.Value = &apiv1.EmojiRef_Unicode{Unicode: status.Emoji}
+	default:
+		return nil
+	}
 	return &apiv1.CustomUserStatus{
-		Emoji:     status.GetEmoji(),
+		EmojiRef:  &ref,
 		Text:      status.GetText(),
 		ExpiresAt: status.GetExpiresAt(),
 	}

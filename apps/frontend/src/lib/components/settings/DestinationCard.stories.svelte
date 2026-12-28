@@ -9,8 +9,24 @@
     description: 'Manage server settings.',
     icon: 'iconify icon-[uil--setting]'
   };
-  const { Story } = defineMeta({ title: 'Settings/Destination card', component: DestinationCard });
+  const { Story } = defineMeta({
+    title: 'Features/Settings/DestinationCard',
+    tags: ['autodocs'],
+    component: DestinationCard
+  });
 </script>
+
+<Story
+  name="Server feature maturity"
+  args={{
+    href: '/chat/example/manage/server/bots',
+    icon: 'iconify icon-[uil--robot]',
+    label: 'Bots',
+    feature: 'botAccounts',
+    serverMaturity: 'beta',
+    description: 'Manage bot accounts.'
+  }}
+/>
 
 <Story
   name="Help and settings"
@@ -64,6 +80,8 @@
   play={async ({ canvasElement }) => {
     const link = within(canvasElement).getByRole('link', { name: general.label });
     await expect(link).toHaveAttribute('href', general.href);
-    await expect(link).toHaveAccessibleDescription('Shield Mode active Manage server settings.');
+    await expect(link).toHaveAccessibleDescription(
+      'Privileged mode active Manage server settings.'
+    );
   }}
 />

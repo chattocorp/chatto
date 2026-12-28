@@ -5,6 +5,7 @@ Shows the full, paged member list for one message reaction. Only the selected
 emoji is queried. The responsive dialog owns dismissal and scroll containment.
 -->
 <script lang="ts">
+  import ServerEmoji from '$lib/components/ServerEmoji.svelte';
   import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
   import { flattenUniquePages } from '$lib/query/pagination';
   import { Code, ConnectError } from '@chatto/client/api/connect';
@@ -12,7 +13,7 @@ emoji is queried. The responsive dialog owns dismissal and scroll containment.
   import { createUserAPI, type UserSummary } from '@chatto/client/api/users';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
-  import { getReactionDisplay, getEmojiDisplayName } from '$lib/emoji';
+  import { getEmojiDisplayName } from '$lib/emoji';
   import { useLoadMoreWhenVisible } from '$lib/hooks/useLoadMoreWhenVisible.svelte';
   import { m } from '$lib/i18n/messages';
   import { createInfiniteQuery } from '$lib/query/client';
@@ -175,7 +176,7 @@ emoji is queried. The responsive dialog owns dismissal and scroll containment.
         >
           <!-- Give emoji glyphs room above and below the baseline before truncation clips overflow. -->
           <span class="max-w-48 truncate leading-normal" aria-hidden="true"
-            >{getReactionDisplay(reaction.emoji)}</span
+            ><ServerEmoji name={reaction.emoji} /></span
           >
           <span class="shrink-0" aria-hidden="true">{reaction.count}</span>
         </button>

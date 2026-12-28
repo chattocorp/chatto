@@ -14,14 +14,14 @@
   <PaneContent wide>
     <div class="mx-auto flex max-w-5xl flex-col gap-12 py-4 md:py-8">
       <header class="flex max-w-2xl flex-col gap-5">
-        <h1 class="text-4xl font-bold tracking-tight text-text-top sm:text-5xl">
+        <h1 class="title-hero">
           {m('help.design.welcome')}
         </h1>
         <p class="text-xl leading-relaxed text-muted">{m('help.intro')}</p>
       </header>
       {#each groups as group (group.persistKey)}
         <section class="flex flex-col gap-4" aria-label={group.label}>
-          <h2 class="text-xl font-bold tracking-tight text-text-top">{group.label}</h2>
+          <h2 class="title-section">{group.label}</h2>
           <nav aria-label={group.label} class="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {#each group.items as item (item.href)}
               <DestinationCard {...item}>

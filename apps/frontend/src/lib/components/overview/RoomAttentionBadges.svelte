@@ -33,7 +33,7 @@ Renders nothing when there are no notifications.
   {@const important = attentionLevel === NotificationAttentionLevel.IMPORTANT}
   <button
     type="button"
-    class="flex h-6 min-w-6 cursor-pointer items-center justify-center notification-dot"
+    class="notification-dot"
     aria-label={!important
       ? m('room_list.go_to_other_notifications', { count })
       : isDM

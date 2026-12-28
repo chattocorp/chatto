@@ -110,6 +110,7 @@ function serverStore(
     accountId: 'viewer',
     projection: { rooms: new Map() },
     currentUser: { user: { settings: null } },
+    navigation: { rooms: [], currentUserId: 'viewer' },
     messageSearch
   };
 }
@@ -136,7 +137,7 @@ describe('message search page', () => {
   });
 
   it.each([
-    [MessageSearchState.UNAVAILABLE, 'Search is unavailable', 'Try Again'],
+    [MessageSearchState.UNAVAILABLE, 'Search is unavailable', 'Try again'],
     [MessageSearchState.DISABLED, 'Search is disabled', null],
     [MessageSearchState.STARTING, 'Search is getting ready', 'Check again'],
     [MessageSearchState.INDEXING, 'Search is getting ready', 'Check again']
@@ -199,7 +200,7 @@ describe('message search page', () => {
     expect(container.textContent).toContain('Search messages');
     expect(
       [...container.querySelectorAll('h2')].map((heading) => heading.textContent?.trim())
-    ).toEqual(['Search query', 'Results']);
+    ).toEqual(['Results']);
     expect(container.textContent).not.toContain('All rooms');
     expect(
       [...container.querySelectorAll('button')].some(
@@ -447,7 +448,7 @@ describe('message search page', () => {
       '#חדר general'
     );
     expect(container.querySelector('a[href="/chat/origin/dm-1"]')?.textContent?.trim()).toBe(
-      'Direct Message'
+      'Direct message'
     );
     expect(
       container
@@ -478,7 +479,7 @@ describe('message search page', () => {
       'desktop-presentation:pr-2'
     );
     expect(container.querySelector('ol')?.classList).not.toContain('divide-y');
-    expect(container.querySelector('ol')?.classList).toContain('gap-4');
+    expect(container.querySelector('ol')?.classList).toContain('gap-2');
 
     await userEvent.click(firstResult);
     expect(mocks.goto).toHaveBeenCalledWith('/chat/origin/room-1/thread-root/m/message-1');

@@ -5,13 +5,13 @@
   import { toast } from './toastState.svelte';
 
   const componentDescription = `
-    The application shell mounts one toast container. It stacks toasts at the inline end of the
-    viewport on wide screens and across the full width on narrow screens, announces them politely,
-    and animates each entrance unless the user requests reduced motion.
-  `.trim();
+The application shell mounts one toast container. It stacks toasts at the inline end of the
+viewport on wide screens and across the full width on narrow screens, announces them politely,
+and animates each entrance unless the user requests reduced motion.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/Toast Container',
+    title: 'UI/Status/ToastContainer',
     component: ToastContainer,
     tags: ['autodocs'],
     parameters: {

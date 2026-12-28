@@ -100,7 +100,7 @@ func TestRoomTimelineReadModelRequiresMessageReadWithoutGrantingWrite(t *testing
 			return err
 		},
 		"read marker": func() error {
-			_, err := chatto.ReadState().MarkRoomAsRead(ctx, member.Id, room.Id, message.Id)
+			_, err := chatto.ReadState().MarkRoomAsRead(ctx, member.Id, room.Id, message.Id, false)
 			return err
 		},
 		"follow thread": func() error {

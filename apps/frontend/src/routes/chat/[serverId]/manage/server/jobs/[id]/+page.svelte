@@ -5,13 +5,15 @@
   import { resolve } from '$app/paths';
   import { createAdminJobsAPI, JobRetryAvailability, JobStatus } from '$lib/api/adminJobs';
   import { m } from '$lib/i18n/messages';
+  import DeleteJobDialog from '../DeleteJobDialog.svelte';
   import { getLocale } from '$lib/i18n/runtime';
   import { serverIdToSegment } from '$lib/navigation';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { adminQueryKeys } from '$lib/query/admin';
   import { createQuery } from '$lib/query/client';
   import {
-    ConfirmDialog,
+    DetailItem,
+    DetailList,
     Hint,
     LoadingDots,
     PageTitle,
@@ -66,14 +68,14 @@
 </script>
 
 <PageTitle
-  title={m('admin.common.page_title', {
-    title: jobQuery.data ? jobTypeLabel(jobQuery.data) : m('admin.jobs.title')
+  title={m('admin.common.server_admin_page_title', {
+    title: jobQuery.data ? jobTypeLabel(jobQuery.data) : m('chat.management_nav.jobs')
   })}
 />
 
 <div class="pane-page">
   <PaneHeader
-    title={jobQuery.data ? jobTypeLabel(jobQuery.data) : m('admin.jobs.title')}
+    title={jobQuery.data ? jobTypeLabel(jobQuery.data) : m('chat.management_nav.jobs')}
     subtitle={m('admin.jobs.detail_subtitle')}
     {backHref}
   />
@@ -123,46 +125,35 @@
             {:else if job.status === JobStatus.FAILED && !canRetryJob(job)}
               <Hint tone="warning">{m('common.action_unavailable')}</Hint>
             {/if}
-            <dl class="grid grid-cols-1 gap-3 sm:grid-cols-[max-content_1fr] sm:gap-x-6">
-              <dt class="text-sm text-muted">{m('admin.common.status')}</dt>
-              <dd><JobStatusPill status={job.status} /></dd>
-
-              <dt class="text-sm text-muted">{m('admin.common.id')}</dt>
-              <dd class="font-mono text-sm break-all">{job.id}</dd>
-
-              <dt class="text-sm text-muted">{m('admin.jobs.attempts')}</dt>
-              <dd class="text-sm tabular-nums">{jobAttemptsLabel(job, locale)}</dd>
-
-              <dt class="text-sm text-muted">{m('admin.jobs.created')}</dt>
-              <dd class="text-sm">{timestamp(job.createdAt)}</dd>
-
-              <dt class="text-sm text-muted">{m('admin.jobs.updated')}</dt>
-              <dd class="text-sm">{timestamp(job.updatedAt)}</dd>
-
+            <DetailList>
+              <DetailItem label={m('admin.common.status')}>
+                <JobStatusPill status={job.status} />
+              </DetailItem>
+              <DetailItem label={m('admin.common.id')} mono>{job.id}</DetailItem>
+              <DetailItem label={m('admin.jobs.attempts')}>
+                <span class="tabular-nums">{jobAttemptsLabel(job, locale)}</span>
+              </DetailItem>
+              <DetailItem label={m('admin.jobs.created')}>{timestamp(job.createdAt)}</DetailItem>
+              <DetailItem label={m('admin.jobs.updated')}>{timestamp(job.updatedAt)}</DetailItem>
               {#if job.nextAttemptAt && job.status === JobStatus.QUEUED}
-                <dt class="text-sm text-muted">{m('admin.jobs.next_attempt')}</dt>
-                <dd class="text-sm">{timestamp(job.nextAttemptAt)}</dd>
+                <DetailItem label={m('admin.jobs.next_attempt')}>
+                  {timestamp(job.nextAttemptAt)}
+                </DetailItem>
               {/if}
 
-              <dt class="text-sm text-muted">{m('common.reason')}</dt>
-              <dd class="font-mono text-sm break-words">{job.failure || '—'}</dd>
-            </dl>
+              <DetailItem label={m('common.reason')} mono>{job.failure || '—'}</DetailItem>
+            </DetailList>
           </div>
         </Panel>
 
         {#if confirmingDelete}
-          <ConfirmDialog
-            title={m('admin.jobs.delete_title')}
-            actionLabel={m('common.delete')}
-            actionIcon="iconify icon-[uil--trash-alt]"
+          <DeleteJobDialog
             onconfirm={() => {
               confirmingDelete = false;
               jobActions.delete(job);
             }}
             onclose={() => (confirmingDelete = false)}
-          >
-            {m('admin.jobs.delete_message')}
-          </ConfirmDialog>
+          />
         {/if}
       {/if}
     </div>

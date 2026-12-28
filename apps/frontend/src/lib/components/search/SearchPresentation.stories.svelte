@@ -2,7 +2,7 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
 
   const { Story } = defineMeta({
-    title: 'Components/Search presentation',
+    title: 'Features/Navigation/Search presentation',
     tags: ['autodocs']
   });
 </script>
@@ -106,7 +106,7 @@
 
 <Story name="Page result" asChild>
   <div class="w-full max-w-2xl">
-    <Panel title="Results" noPadding>
+    <Panel title="Results" layout="flush">
       <ol class="selectable-list gap-4">
         <li>
           <SearchResult
@@ -156,20 +156,20 @@
 
 <Story name="Result states" asChild>
   <div class="grid w-full max-w-4xl gap-4 md:grid-cols-2">
-    <Panel title="Page prompt" noPadding>
+    <Panel title="Page prompt" layout="flush">
       <SearchResults store={resultsState}><span>Result</span></SearchResults>
     </Panel>
-    <Panel title="Sidebar loading" noPadding>
+    <Panel title="Sidebar loading" layout="flush">
       <SearchResults store={{ ...resultsState, loading: true }} compact
         ><span>Result</span></SearchResults
       >
     </Panel>
-    <Panel title="Empty results" noPadding>
+    <Panel title="Empty results" layout="flush">
       <SearchResults store={{ ...resultsState, hasSearched: true }}
         ><span>Result</span></SearchResults
       >
     </Panel>
-    <Panel title="Search error" noPadding>
+    <Panel title="Search error" layout="flush">
       <SearchResults store={{ ...resultsState, error: true }}><span>Result</span></SearchResults>
     </Panel>
   </div>

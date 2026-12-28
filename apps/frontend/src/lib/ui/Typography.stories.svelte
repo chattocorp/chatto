@@ -22,11 +22,28 @@
   </div>
 </Story>
 
+<Story name="Titles" asChild>
+  <div class="flex max-w-3xl flex-col gap-6">
+    <section class="flex flex-col gap-2">
+      <div class="text-xs text-muted">title-hero — welcome pages</div>
+      <h2 class="title-hero">Find your way around Chatto.</h2>
+    </section>
+    <section class="flex flex-col gap-2">
+      <div class="text-xs text-muted">title-page — the thing that a page or panel shows</div>
+      <h2 class="title-page">Moderator</h2>
+    </section>
+    <section class="flex flex-col gap-2">
+      <div class="text-xs text-muted">title-section — dialogs, forms and card groups</div>
+      <h2 class="title-section">App preferences</h2>
+    </section>
+  </div>
+</Story>
+
 <Story name="Polish rules" asChild>
   <div class="flex max-w-prose flex-col gap-5">
     <section class="flex flex-col gap-2">
       <div class="text-xs text-muted uppercase">balanced headings</div>
-      <h2 class="max-w-sm text-2xl font-semibold">
+      <h2 class="max-w-sm title-page">
         Server administration controls that stay readable on narrow panes
       </h2>
     </section>

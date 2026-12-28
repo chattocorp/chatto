@@ -1,9 +1,3 @@
-export type BottomScrollToken = {
-  operationId: number;
-  roomId: string;
-  intentRevision: number;
-};
-
 export type TimelineScrollObservation = {
   offset: number;
   scrollSize: number;
@@ -17,13 +11,15 @@ export type TimelineScrollResult = {
   reachedBottom: boolean;
 };
 
+/** A timeline that settles within this distance of its bottom follows new messages. */
+export const NEAR_BOTTOM_PX = 50;
 const USER_SCROLL_INTENT_MS = 250;
 const SCROLL_UP_LOCK_MS = 150;
 
 /**
  * Owns timeline viewport intent independently of DOM and Virtua operations.
  *
- * Components report explicit input transitions and use bottom-scroll tokens
+ * Components report explicit input transitions and use bottom-scroll operation IDs
  * to fence async DOM work. Browser measurements, timers, and scrolling remain
  * at the component boundary.
  */
@@ -37,10 +33,8 @@ export class TimelineViewportController {
   #lastSeenNewestId: string | null = null;
   #previousOffset: number | null = null;
   #userScrollIntentAt = 0;
-  #intentRevision = 0;
   #scrollUpLockedUntil = 0;
   #bottomScrollOperation = 0;
-  #wasJumpedMode = false;
   /**
    * One-shot landing on the unread separator for `#unreadLandingKey`.
    * `armed` from room entry until the landing starts; `running` until it
@@ -63,7 +57,6 @@ export class TimelineViewportController {
     this.#timelineKey = timelineKey;
     this.#startEntry();
     this.#lastSeenNewestId = null;
-    this.#wasJumpedMode = false;
     this.#enterUnreadLanding(timelineKey);
     return true;
   }
@@ -104,13 +97,11 @@ export class TimelineViewportController {
     this.shouldScrollToBottom = false;
   }
 
-  observeJumpedMode(isJumpedMode: boolean): void {
-    if (this.#wasJumpedMode && !isJumpedMode) this.followBottom();
-    this.#wasJumpedMode = isJumpedMode;
-  }
-
   observeNewestEvent(newestId: string | null): void {
-    if (newestId === null) return;
+    if (newestId === null) {
+      this.#lastSeenNewestId = null;
+      return;
+    }
     if (
       this.#lastSeenNewestId !== null &&
       newestId !== this.#lastSeenNewestId &&
@@ -127,9 +118,14 @@ export class TimelineViewportController {
    * the short virtualizer-correction lock.
    */
   requestBottom(): void {
+    this.cancelBottomScroll();
     this.#unreadLanding = 'idle';
+    this.initialScrollDone = false;
+    this.#previousOffset = null;
     this.followBottom();
-    this.unlockScrollUp();
+    // A scroll correction after the click is not part of an earlier gesture.
+    this.#userScrollIntentAt = 0;
+    this.#scrollUpLockedUntil = 0;
   }
 
   beginJump(): void {
@@ -140,20 +136,11 @@ export class TimelineViewportController {
   }
 
   settleJump(distanceFromBottom: number): void {
-    if (distanceFromBottom < 50) this.followBottom();
-  }
-
-  prepareJumpToPresent(): void {
-    this.#unreadLanding = 'idle';
-    this.cancelBottomScroll();
-    this.followBottom();
-    this.initialScrollDone = false;
-    this.unlockScrollUp();
+    if (distanceFromBottom < NEAR_BOTTOM_PX) this.followBottom();
   }
 
   markUserScrollIntent(now = Date.now()): void {
     this.#userScrollIntentAt = now;
-    this.#intentRevision += 1;
     this.#unreadLanding = 'idle';
     this.cancelBottomScroll();
   }
@@ -199,7 +186,7 @@ export class TimelineViewportController {
     if (this.#unreadLanding !== 'running') return;
     this.#unreadLanding = 'idle';
     if (distanceFromBottom === null) return;
-    if (distanceFromBottom < 50) {
+    if (distanceFromBottom < NEAR_BOTTOM_PX) {
       this.followBottom();
     } else {
       this.stopFollowingBottom();
@@ -207,22 +194,14 @@ export class TimelineViewportController {
     }
   }
 
-  captureIntentRevision(): number {
-    return this.#intentRevision;
-  }
-
-  hasIntentRevision(revision: number): boolean {
-    return revision === this.#intentRevision;
-  }
-
-  observeScroll(observation: TimelineScrollObservation): TimelineScrollResult {
+  observeScroll(observation: TimelineScrollObservation, isCurrent = true): TimelineScrollResult {
     const distanceFromBottom =
       observation.scrollSize - observation.offset - observation.viewportSize;
     let reachedBottom = false;
 
     const scrollUpLocked =
       this.#unreadLanding === 'running' || observation.now < this.#scrollUpLockedUntil;
-    if (distanceFromBottom < 10 && !scrollUpLocked) {
+    if (isCurrent && distanceFromBottom < 10 && !scrollUpLocked) {
       const wasScrolledUp = !this.shouldScrollToBottom;
       this.followBottom();
       reachedBottom =
@@ -248,42 +227,24 @@ export class TimelineViewportController {
 
   reconcileAfterTabResume(distanceFromBottom: number): void {
     if (!this.shouldScrollToBottom || !this.initialScrollDone) return;
-    if (distanceFromBottom > 50) this.stopFollowingBottom();
+    if (distanceFromBottom > NEAR_BOTTOM_PX) this.stopFollowingBottom();
   }
 
-  beginBottomScroll(roomId: string): BottomScrollToken {
-    return {
-      operationId: ++this.#bottomScrollOperation,
-      roomId,
-      intentRevision: this.#intentRevision
-    };
+  /** Start a bottom scroll that supersedes earlier ones. Returns its operation ID. */
+  beginBottomScroll(): number {
+    return ++this.#bottomScrollOperation;
   }
 
-  canContinueBottomScroll(
-    token: BottomScrollToken,
-    currentRoomId: string,
-    isJumpedMode: boolean
-  ): boolean {
-    return (
-      token.operationId === this.#bottomScrollOperation &&
-      token.roomId === currentRoomId &&
-      token.intentRevision === this.#intentRevision &&
-      !isJumpedMode &&
-      this.shouldScrollToBottom
-    );
+  /** False once user input, a jump, a room change, or a newer scroll superseded the operation. */
+  canContinueBottomScroll(operation: number): boolean {
+    return operation === this.#bottomScrollOperation && this.shouldScrollToBottom;
   }
 
-  completeBottomScroll(token: BottomScrollToken): void {
-    if (token.operationId === this.#bottomScrollOperation) {
-      this.initialScrollDone = true;
-    }
+  completeBottomScroll(operation: number): void {
+    if (operation === this.#bottomScrollOperation) this.initialScrollDone = true;
   }
 
   cancelBottomScroll(): void {
     this.#bottomScrollOperation += 1;
-  }
-
-  private unlockScrollUp(): void {
-    this.#scrollUpLockedUntil = 0;
   }
 }

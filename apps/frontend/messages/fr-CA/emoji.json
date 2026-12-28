@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} par {users}",
+    "skin_tone": "Teint des émojis",
     "tone_default": "Jaune par défaut",
     "tone_light": "Claire",
     "tone_medium_light": "Moyennement claire",
@@ -9,6 +10,19 @@
     "tone_dark": "Foncée",
     "search_placeholder": "Chercher des émojis...",
     "no_results": "Aucun émoji trouvé",
-    "recently_used": "Utilisés récemment"
+    "custom": "Émojis personnalisés",
+    "recently_used": "Utilisés récemment",
+    "add": "Ajouter un emoji",
+    "manage": "Gérer les emojis du serveur",
+    "replace": "Remplacer l’image",
+    "name": "Nom",
+    "taken": "Nom déjà pris",
+    "choose": "Choisir, déposer ou coller une image",
+    "crop": "Recadrer",
+    "zoom": "Zoom",
+    "sample": "Bonjour !",
+    "remove": "Supprimer :{name}: ?",
+    "delete": "Supprimer l’émoji",
+    "wait": "Réessayez dans {seconds} s"
   }
 }

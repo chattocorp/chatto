@@ -64,7 +64,7 @@ describe('AutocompleteState', () => {
     fakeEditor.setCursor(3);
     state.update();
     expect(state.emoji!.results).toBe(results);
-    expect(searchEmojis).toHaveBeenCalledExactlyOnceWith('he', Infinity);
+    expect(searchEmojis).toHaveBeenCalledExactlyOnceWith('he', Infinity, []);
     // Reusing matches must not retain an old insertion offset.
     fakeEditor.setText('Hi :he');
     state.update();
@@ -86,7 +86,7 @@ describe('AutocompleteState', () => {
       onSelect: () => {},
       onClose: () => {}
     });
-    expect(searchEmojis).toHaveBeenCalledExactlyOnceWith('he', Infinity);
+    expect(searchEmojis).toHaveBeenCalledExactlyOnceWith('he', Infinity, []);
     expect(container.querySelectorAll('button')).toHaveLength(state.emoji!.results.length);
 
     fakeEditor.setText(':zzzznothing');

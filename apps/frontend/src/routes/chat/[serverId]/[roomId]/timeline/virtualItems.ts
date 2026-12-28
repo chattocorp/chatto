@@ -1,8 +1,4 @@
-import {
-  TimelineEventKind,
-  timelineEventKind,
-  type TimelineEventView
-} from '@chatto/client/timeline/timelineEvents';
+import { TimelineEventKind, type TimelineEventView } from '@chatto/client/timeline/timelineEvents';
 import type { EventWithMeta } from '../messages/messageGrouping';
 
 export type SystemGroupKind = 'join' | 'leave';
@@ -15,6 +11,7 @@ export type SystemGroupKind = 'join' | 'leave';
  */
 export type VirtualItem =
   | { type: 'start-marker'; key: string }
+  | { type: 'older-page-error'; key: string }
   | { type: 'day-separator'; key: string; label: string }
   | { type: 'unread-separator'; key: string }
   | { type: 'event'; key: string; event: TimelineEventView; isFirstInGroup: boolean }
@@ -25,12 +22,13 @@ export type VirtualItem =
       events: TimelineEventView[];
     };
 
-function getSystemGroupKind(event: TimelineEventView): SystemGroupKind | null {
-  switch (timelineEventKind(event.event)) {
+/** An attributed join or removal is null: it needs its own row, even between two others. */
+function getSystemGroupKind({ event }: TimelineEventView): SystemGroupKind | null {
+  switch (event.kind) {
     case TimelineEventKind.UserJoinedRoom:
-      return 'join';
+      return event.addedBy === undefined ? 'join' : null;
     case TimelineEventKind.UserLeftRoom:
-      return 'leave';
+      return event.removedBy === undefined ? 'leave' : null;
     default:
       return null;
   }
@@ -41,6 +39,9 @@ function getSystemGroupKind(event: TimelineEventView): SystemGroupKind | null {
  * Inserts the start-of-conversation marker, day separators, and the unread
  * separator as their own items.
  *
+ * `olderPageFailed` puts a notice where the missing rows belong: before the
+ * first row, or after the root of the thread `threadRootEventId`.
+ *
  * Consecutive `UserJoinedRoomEvent` (or consecutive `UserLeftRoomEvent`)
  * are coalesced into a single `system-group` item. The grouping breaks
  * on: a different event kind, a day separator (timezone-aware via
@@ -50,7 +51,10 @@ export function buildVirtualItems(
   eventsWithMeta: EventWithMeta[],
   firstUnreadEventId: string | null,
   hasReachedStart: boolean,
-  showStartMarker = true
+  showStartMarker = true,
+  olderPageFailed = false,
+  threadRootEventId: string | null = null,
+  renderedGroupKeys?: ReadonlySet<string>
 ): VirtualItem[] {
   const items: VirtualItem[] = [];
 
@@ -61,14 +65,14 @@ export function buildVirtualItems(
 
   const flushGroup = () => {
     if (!openGroup) return;
-    // Key by the newest event in the group. When pagination prepends older
-    // events that merge into this group, the newest event stays the same —
-    // virtua keeps the cached height measurement and uses its scroll-shift
-    // mechanism instead of treating the merged group as a brand new item.
-    const lastId = openGroup.events[openGroup.events.length - 1].id;
+    // Reuse a rendered group's anchor as it grows at either end. The anchor
+    // must still belong to this group, so splitting it cannot duplicate a key.
+    const anchor =
+      openGroup.events.find((event) => renderedGroupKeys?.has(`system-group-${event.id}`)) ??
+      openGroup.events[openGroup.events.length - 1];
     items.push({
       type: 'system-group',
-      key: `system-group-${lastId}`,
+      key: `system-group-${anchor.id}`,
       kind: openGroup.kind,
       events: openGroup.events
     });
@@ -78,6 +82,11 @@ export function buildVirtualItems(
   if (showStartMarker && hasReachedStart && eventsWithMeta.length > 0) {
     items.push({ type: 'start-marker', key: 'start-marker' });
   }
+
+  const olderPageError: VirtualItem = { type: 'older-page-error', key: 'older-page-error' };
+  const startsWithRoot =
+    threadRootEventId !== null && eventsWithMeta[0]?.event.id === threadRootEventId;
+  if (olderPageFailed && !startsWithRoot) items.push(olderPageError);
 
   for (const item of eventsWithMeta) {
     const { event, isFirstInGroup, showDaySeparator, dayLabel } = item;
@@ -120,6 +129,9 @@ export function buildVirtualItems(
       event,
       isFirstInGroup
     });
+    if (olderPageFailed && startsWithRoot && event.id === threadRootEventId) {
+      items.push(olderPageError);
+    }
   }
 
   flushGroup();

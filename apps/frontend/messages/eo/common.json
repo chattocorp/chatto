@@ -52,8 +52,7 @@
       "username_min": "Devas esti almenaŭ 2 signoj",
       "username_max": "Devas esti maksimume {max} signoj",
       "username_charset": "Nur literoj, ciferoj, punktoj, streketoj, substrekoj",
-      "username_end_alphanumeric": "Devas finiĝi per litero aŭ cifero",
-      "username_no_consecutive_periods": "Neniuj sinsekvaj periodoj permesitaj",
+      "username_format": "Komencu kaj finu per litero aŭ cifero. Apartigu grupojn per unu punkto, substreko aŭ streketo.",
       "passwords_match": "Pasvortoj ne kongruas",
       "fix_errors": "Bonvolu ripari la suprajn erarojn"
     },
@@ -72,12 +71,17 @@
     "clear": "Klara",
     "unknown": "Nekonata",
     "deleted_user": "[forigita uzanto]",
+    "group_conversation": "Grupa konversacio",
+    "members_and_others_count": {
+      "one": "{names} kaj {count} alia",
+      "other": "{names} kaj {count} aliaj"
+    },
     "got_it": "Kaptis",
     "saved": "Konservite!",
     "rooms": "Ĉambroj",
     "copy_to_clipboard": "Kopiu al tondujo",
     "copied_to_clipboard": "Kopiita al tondujo",
-    "user_search_placeholder": "Serĉu per ensaluto aŭ montra nomo...",
+    "user_search_placeholder": "Serĉu per uzantnomo aŭ montra nomo...",
     "no_users": "Neniuj uzantoj trovitaj",
     "user_id": "Uzanto-identigilo",
     "reason": "Kialo",

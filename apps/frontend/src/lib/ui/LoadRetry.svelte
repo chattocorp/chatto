@@ -25,6 +25,7 @@ bundles do not load the complete form barrel.
     onretry,
     message = m('common.error.network'),
     autoRetry = true,
+    retrying = false,
     secondaryAction,
     class: className
   }: {
@@ -34,6 +35,8 @@ bundles do not load the complete form barrel.
     message?: string;
     /** Whether to retry without the user. Use it for network failures only. */
     autoRetry?: boolean;
+    /** Shows progress on the Retry button while the notice stays during an attempt. */
+    retrying?: boolean;
     /** A second button after Retry. It uses the same secondary style. */
     secondaryAction?: { label: string; onclick: () => void };
     /** Sizing and placement classes for the container. */
@@ -58,7 +61,7 @@ bundles do not load the complete form barrel.
 >
   <p class="text-sm text-muted">{message}</p>
   <div class="flex gap-2">
-    <Button variant="secondary" onclick={onretry}>{m('common.retry')}</Button>
+    <Button variant="secondary" loading={retrying} onclick={onretry}>{m('common.retry')}</Button>
     {#if secondaryAction}
       <Button variant="secondary" onclick={secondaryAction.onclick}>{secondaryAction.label}</Button>
     {/if}

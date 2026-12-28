@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Timestamp } from '@bufbuild/protobuf';
 import { DirectoryMember } from '@chatto/api-types/api/v1/member_directory_pb';
 import { PermissionGrant } from '@chatto/api-types/api/v1/permissions_pb';
@@ -14,7 +14,8 @@ import { User } from '@chatto/api-types/api/v1/users_pb';
 import { GetViewerResponse, ViewerUser } from '@chatto/api-types/api/v1/viewer_pb';
 import { ServerProjectionStore } from './projection.js';
 import { RealtimeProjectionSyncState } from './realtimeSync.js';
-import { RoomListView } from './rooms.js';
+import { RoomListView, roomDisplayName, type RoomLabels } from './rooms.js';
+import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 
 function roomListFor(
   projection: ServerProjectionStore,
@@ -56,6 +57,15 @@ function projectedRoom(
 }
 
 describe('RoomListView', () => {
+  it('keeps the total member count even before the sampled profiles load', () => {
+    const projection = new ServerProjectionStore();
+    const room = projectedRoom('group');
+    room.memberCount = 12;
+    projection.rooms.set('group', room);
+    const { roomList } = roomListFor(projection);
+    expect(roomList.rooms[0]).toMatchObject({ memberCount: 12, members: [] });
+  });
+
   it('exposes authoritative DM activity and keeps unknown activity absent', () => {
     const projection = new ServerProjectionStore();
     const room = projectedRoom('dm', { kind: RoomKind.DM });
@@ -207,5 +217,104 @@ describe('RoomListView', () => {
 
     expect(roomList.isLoading).toBe(false);
     expect(roomList.rooms.map((room) => room.id)).toEqual(['R1']);
+  });
+});
+
+describe('roomDisplayName', () => {
+  const labels: RoomLabels = {
+    currentUser: 'you',
+    deletedUser: 'Deleted user',
+    unnamedRoom: 'Group conversation',
+    membersAndOthers: (names, count) => `${names} and ${count} others`
+  };
+  const member = (id: string, displayName: string) => ({
+    id,
+    login: id,
+    displayName,
+    presenceStatus: PresenceStatus.UNSPECIFIED
+  });
+  const members = [member('self', 'Self'), member('ana', 'Ana'), member('ben', 'Ben')];
+
+  it('shows the name of a room that has one', () => {
+    expect(
+      roomDisplayName({ name: 'Book club', type: RoomKind.CHANNEL, members }, 'self', labels)
+    ).toBe('Book club');
+  });
+
+  it('names the other members of a private room without a name', () => {
+    expect(roomDisplayName({ name: '', type: RoomKind.CHANNEL, members }, 'self', labels)).toBe(
+      'Ana, Ben'
+    );
+  });
+
+  it('counts everyone except the viewer and the displayed names, even if the viewer is outside the sample', () => {
+    const others = Array.from({ length: 8 }, (_, i) => member(String(i), `Other ${i}`));
+    const room = { name: '', type: RoomKind.CHANNEL, memberCount: 12 };
+    for (const sample of [members, members.slice(1)]) {
+      expect(
+        roomDisplayName({ ...room, members: [...sample, ...others].slice(0, 10) }, 'self', labels)
+      ).toBe('Ana, Ben and 9 others');
+    }
+  });
+
+  it('counts people whose profiles are still loading and skips deleted profiles', () => {
+    const room = { name: '', type: RoomKind.CHANNEL, memberCount: 11 };
+    const partial = [members[0], { ...members[1], deleted: true }, members[2]];
+    expect(roomDisplayName({ ...room, members: partial }, 'self', labels)).toBe('Ben and 9 others');
+    expect(roomDisplayName({ ...room, members: [members[0]] }, 'self', labels)).toBe(
+      'Group conversation'
+    );
+  });
+
+  it('preserves the full list at ten members or when an older server sends no count', () => {
+    const sample = [...members, ...Array.from({ length: 7 }, (_, i) => member(String(i), `P${i}`))];
+    for (const memberCount of [10, undefined]) {
+      expect(
+        roomDisplayName(
+          { name: '', type: RoomKind.CHANNEL, members: sample, memberCount },
+          'self',
+          labels
+        )
+      ).toBe('Ana, Ben, P0, P1, P2, P3, P4, P5, P6');
+    }
+  });
+
+  it('leaves deleted accounts out of the label of a private room', () => {
+    const deleted = { ...member('gone', ''), deleted: true };
+    expect(
+      roomDisplayName(
+        { name: '', type: RoomKind.CHANNEL, members: [...members, deleted] },
+        'self',
+        labels
+      )
+    ).toBe('Ana, Ben');
+    expect(
+      roomDisplayName({ name: '', type: RoomKind.CHANNEL, members: [deleted] }, 'self', labels)
+    ).toBe('Group conversation');
+  });
+
+  it('builds the labels only for a room without a name', () => {
+    const lazy = vi.fn(() => labels);
+    expect(
+      roomDisplayName({ name: 'Book club', type: RoomKind.CHANNEL, members }, 'self', lazy)
+    ).toBe('Book club');
+    expect(lazy).not.toHaveBeenCalled();
+    roomDisplayName({ name: '', type: RoomKind.CHANNEL, members }, 'self', lazy);
+    expect(lazy).toHaveBeenCalledOnce();
+  });
+
+  it('uses the fallback label when the members are not known', () => {
+    expect(roomDisplayName({ name: '', type: RoomKind.CHANNEL, members: [] }, 'self', labels)).toBe(
+      'Group conversation'
+    );
+  });
+
+  it('names the participants of a DM and ignores its name', () => {
+    expect(
+      roomDisplayName({ name: 'dm-ana', type: RoomKind.DM, members }, 'self', labels, (id, f) =>
+        id === 'ana' ? 'Ana (local)' : f
+      )
+    ).toBe('Ana (local), Ben');
+    expect(roomDisplayName({ name: '', type: RoomKind.DM, members: [] }, 'self', labels)).toBe('');
   });
 });

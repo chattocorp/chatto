@@ -1,279 +1,203 @@
-import { beforeAll } from 'vitest';
-import { loadLocaleMessages } from '$lib/i18n/messages';
-
-// Standalone management components do not run the route catalog loader.
-beforeAll(() => loadLocaleMessages('en-GB'));
-
-import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { flushSync } from 'svelte';
+import { Code, ConnectError } from '@connectrpc/connect';
+import { toast } from '$lib/ui/toast';
+import { afterEach, beforeEach, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { goto } from '$app/navigation';
-import { q } from '$lib/test-utils';
-import type { AdminRoomLayoutAPI } from '$lib/api/adminRoomLayout';
-import type { RoomCommandAPI } from '@chatto/client/api/rooms';
-import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
+import { loadLocaleMessages } from '$lib/i18n/messages';
+import type { AdminRoomLayout } from '$lib/query/adminRoomLayout.svelte';
+import type { AdminRoomGroup, AdminRoomLayoutAPI } from '$lib/api/adminRoomLayout';
+import { adminQueryKeys } from '$lib/query/admin';
+import { queryClient } from '$lib/query/client';
 import {
-  AdminRoomLayoutStore,
-  type AdminRoomGroup,
-  type AdminRoomInfo
-} from '$lib/state/server/adminRoomLayout';
-import AdminRoomLayoutEditor from './AdminRoomLayoutEditor.svelte';
+  queryCaches,
+  removeRegisteredServerQueries,
+  refreshRegisteredServerQueries
+} from '$lib/query/cacheRegistry';
+import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
+import Editor from './AdminRoomLayoutTest.svelte';
 
-const { roomCreationMocks } = vi.hoisted(() => ({
-  roomCreationMocks: {
-    createRoom: vi.fn(),
-    joinRoom: vi.fn()
-  }
+const groups: AdminRoomGroup[] = ['Lobby', 'Team'].map((id) => ({
+  id,
+  name: id,
+  rooms: [],
+  items: [],
+  canCreateRoom: true
 }));
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
-  useServerScope: () => ({
-    store: { serverInfo: { supportsPrivateRooms: false } },
-    connection: {
-      getAPI: (factory: (config: never) => unknown) => factory({} as never)
-    },
-    isCurrent: () => true
-  })
-}));
-
-vi.mock('@chatto/client/api/rooms', () => ({
-  createRoomCommandAPI: () => ({
-    createRoom: roomCreationMocks.createRoom,
-    joinRoom: roomCreationMocks.joinRoom
-  })
-}));
-
-vi.mock('$app/navigation', () => ({
-  afterNavigate: vi.fn(),
-  beforeNavigate: vi.fn(),
-  disableScrollHandling: vi.fn(),
-  goto: vi.fn(),
-  invalidate: vi.fn(),
-  invalidateAll: vi.fn(),
-  onNavigate: vi.fn(),
-  preloadCode: vi.fn(),
-  preloadData: vi.fn(),
-  pushState: vi.fn(),
-  replaceState: vi.fn()
-}));
-
-vi.mock('$app/paths', () => ({
-  assets: '',
-  base: '',
-  resolve: (path: string, params?: Record<string, string>) =>
-    path
-      .replace('[serverId]', params?.serverId ?? '')
-      .replace('[groupId]', params?.groupId ?? '')
-      .replace('[roomId]', params?.roomId ?? '')
-}));
-
-vi.mock('svelte-dnd-action', () => ({
-  dndzone: () => ({
-    update: vi.fn(),
-    destroy: vi.fn()
-  }),
-  dragHandleZone: () => ({
-    update: vi.fn(),
-    destroy: vi.fn()
-  }),
-  dragHandle: () => ({
-    destroy: vi.fn()
-  })
-}));
-
-function room(id: string, overrides: Partial<AdminRoomInfo> = {}): AdminRoomInfo {
-  return {
-    id,
-    name: overrides.name ?? id,
-    description: overrides.description ?? null,
-    archived: overrides.archived ?? false,
-    isUniversal: overrides.isUniversal ?? false,
-    slowModeSeconds: overrides.slowModeSeconds ?? 0,
-    threadingMode: overrides.threadingMode ?? RoomThreadingMode.ENABLED
-  };
-}
-
-function group(id: string, rooms: AdminRoomInfo[], name = id): AdminRoomGroup {
-  return {
-    id,
-    name,
-    canCreateRoom: true,
-    rooms,
-    items: rooms.map((room) => ({ id: `room:${room.id}`, kind: 'room', room }))
-  };
-}
-
-function roomAPI(): Pick<RoomCommandAPI, 'updateRoom' | 'archiveRoom' | 'unarchiveRoom'> {
-  return {
-    updateRoom: vi.fn().mockResolvedValue(null),
-    archiveRoom: vi.fn().mockResolvedValue(null),
-    unarchiveRoom: vi.fn().mockResolvedValue(null)
-  };
-}
-
-function makeLayout(): AdminRoomLayoutStore {
-  const layoutAPI = {
-    getRoom: vi.fn().mockResolvedValue(null),
-    getRoomGroup: vi.fn().mockResolvedValue(null),
-    listRoomGroups: vi.fn().mockResolvedValue([]),
-    createRoomGroup: vi.fn().mockResolvedValue(null),
-    updateRoomGroup: vi.fn().mockResolvedValue(null),
-    deleteRoomGroup: vi.fn().mockResolvedValue(true),
-    reorderRoomGroups: vi.fn().mockResolvedValue([]),
-    moveRoomGroup: vi.fn().mockResolvedValue([]),
-    moveSidebarItem: vi.fn().mockResolvedValue(null),
-    moveRoomToGroup: vi.fn().mockResolvedValue(undefined),
-    reorderSidebarItemsInGroup: vi.fn().mockResolvedValue(null),
-    createSidebarLink: vi.fn().mockResolvedValue(null),
-    updateSidebarLink: vi.fn().mockResolvedValue(null),
-    deleteSidebarLink: vi.fn().mockResolvedValue(true),
-    moveSidebarLinkToGroup: vi.fn().mockResolvedValue(undefined)
-  } satisfies AdminRoomLayoutAPI;
-  return new AdminRoomLayoutStore(layoutAPI, roomAPI());
-}
-
-function renderEditor(layout: AdminRoomLayoutStore) {
-  return render(AdminRoomLayoutEditor, {
-    props: { layout, serverSegment: '-' }
-  });
-}
-
-function buttonByText(container: Element, text: string): HTMLButtonElement {
-  const button = [...container.querySelectorAll('button')].find((b) =>
-    b.textContent?.includes(text)
-  );
-  if (!(button instanceof HTMLButtonElement)) {
-    throw new Error(`button not found: ${text}`);
-  }
-  return button;
-}
-
-function fill(input: HTMLInputElement | HTMLTextAreaElement, value: string) {
-  input.value = value;
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-  flushSync();
-}
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  roomCreationMocks.createRoom.mockResolvedValue({ id: 'new-room' });
-  roomCreationMocks.joinRoom.mockResolvedValue(null);
+beforeEach(async () => {
+  await loadLocaleMessages('en-GB');
+  queryClient.clear();
+});
+afterEach(() => {
+  queryClient.clear();
+  vi.restoreAllMocks();
 });
 
-describe('AdminRoomLayoutEditor', () => {
-  it('renders loading, error, empty, and populated states from the layout store', async () => {
-    const loading = makeLayout();
-    loading.isRefreshing = true;
-    const loadingRender = renderEditor(loading);
-    expect(q(loadingRender.container, '[data-loading-dots][aria-busy="true"]')).not.toBeNull();
-
-    const error = makeLayout();
-    error.error = new Error('Server not found');
-    const errorRender = renderEditor(error);
-    expect(errorRender.container.textContent).toContain('Server not found');
-
-    const empty = makeLayout();
-    empty.initialized = true;
-    const emptyRender = renderEditor(empty);
-    expect(emptyRender.container.textContent).toContain('No room groups yet');
-
-    const populated = makeLayout();
-    populated.initialized = true;
-    populated.groups = [
-      group('g1', [room('r1', { name: 'general', description: 'Public room' })], 'Lobby')
-    ];
-    const populatedRender = renderEditor(populated);
-    expect(populatedRender.container.textContent).toContain('Lobby');
-    expect(populatedRender.container.textContent).toContain('general');
-    expect(populatedRender.container.textContent).toContain('Public room');
-
-    const shell = populatedRender.container.querySelector('section.panel-shell') as HTMLElement;
-    const header = shell.querySelector(':scope > header') as HTMLElement;
-    const frame = shell.querySelector(':scope > div:last-child') as HTMLElement;
-    const inset = frame.firstElementChild as HTMLElement;
-    expect(shell.className).toContain('shrink-0');
-    expect(header.className).toContain('px-6');
-    expect(frame.className).toContain('px-1');
-    expect(frame.className).toContain('pb-1');
-    expect(inset.className).toContain('panel-inset');
-    const roomDragHandle = populatedRender.container.querySelector(
-      '[aria-label="Drag to reorder room"]'
-    ) as HTMLElement;
-    expect(roomDragHandle.className).toContain('icon-[uil--draggabledots]');
-    expect(roomDragHandle.className).toContain('cursor-grab');
+function mount(api: Partial<AdminRoomLayoutAPI> = {}) {
+  const listRoomGroups = vi.fn().mockResolvedValue(groups);
+  const fixture = createTestServerScope({
+    permissions: { canManageRooms: true },
+    api: { listRoomGroups, ...api }
   });
-
-  it('opens the create-group dialog and delegates submission to the layout store', async () => {
-    const layout = makeLayout();
-    layout.initialized = true;
-    layout.groups = [group('g1', [], 'Lobby')];
-    const createGroup = vi.spyOn(layout, 'createGroup').mockResolvedValue({
-      ok: true,
-      group: group('g2', [], 'Projects')
-    });
-    const { container } = renderEditor(layout);
-
-    buttonByText(container, 'New Group').click();
-    flushSync();
-    fill(q(container, '#new-group-name') as HTMLInputElement, 'Projects');
-    buttonByText(container, 'Create Group').click();
-
-    await vi.waitFor(() => {
-      expect(createGroup).toHaveBeenCalledWith('Projects');
-    });
+  let layout!: AdminRoomLayout;
+  const view = render(Editor, {
+    scope: fixture.scope,
+    ready: (value) => {
+      layout = value;
+    }
   });
+  return { view, layout, fixture, key: adminQueryKeys.roomGroups(fixture.scope), listRoomGroups };
+}
 
-  it('opens the room edit page from the room edit action without showing a dialog', async () => {
-    const layout = makeLayout();
-    layout.initialized = true;
-    layout.groups = [group('g1', [room('r1', { name: 'general' })], 'Lobby')];
-    const { container } = renderEditor(layout);
-
-    const edit = container.querySelector('[title="Edit room"]');
-    if (!(edit instanceof HTMLButtonElement)) throw new Error('edit button not found');
-    edit.click();
-
-    expect(goto).toHaveBeenCalledWith('/chat/-/manage/rooms/r1');
-    expect(container.querySelector('#edit-room-name')).toBeNull();
-    expect(container.querySelector('[role="dialog"]')).toBeNull();
-  });
-
-  it('opens the new room settings after creating a room with defaults', async () => {
-    const layout = makeLayout();
-    layout.initialized = true;
-    layout.groups = [group('g1', [], 'Lobby')];
-    const { container } = renderEditor(layout);
-
-    buttonByText(container, 'Create room').click();
-    flushSync();
-    fill(q(container, '#room-name') as HTMLInputElement, 'Design systems');
-    buttonByText(container, 'Create and configure').click();
-
-    await vi.waitFor(() => {
-      expect(roomCreationMocks.createRoom).toHaveBeenCalledWith({
-        name: 'Design systems',
-        description: null,
-        groupId: 'g1',
-        universal: false,
-        private: false,
-        threadingMode: RoomThreadingMode.ENABLED
-      });
-      expect(goto).toHaveBeenCalledWith('/chat/-/manage/rooms/new-room');
-    });
-  });
-
-  it('opens the room-group edit page from the group edit action without showing a dialog', async () => {
-    const layout = makeLayout();
-    layout.initialized = true;
-    layout.groups = [group('g1', [], 'Lobby')];
-    const { container } = renderEditor(layout);
-
-    const edit = container.querySelector('[title="Rename group"]');
-    if (!(edit instanceof HTMLButtonElement)) throw new Error('edit button not found');
-    edit.click();
-
-    expect(goto).toHaveBeenCalledWith('/chat/-/manage/room-groups/g1');
-    expect(container.querySelector('#edit-group-name')).toBeNull();
-    expect(container.querySelector('[role="dialog"]')).toBeNull();
-  });
+it('links to group layouts and saves a relative group move', async () => {
+  const moveRoomGroup = vi.fn().mockResolvedValue([...groups].reverse());
+  const { view, key } = mount({ moveRoomGroup });
+  await expect
+    .element(view.getByRole('link', { name: 'Lobby' }))
+    .toHaveAttribute('href', '/chat/-/manage/room-groups/Lobby/layout');
+  await view.getByRole('button', { name: 'Actions for Lobby' }).click();
+  await view.getByRole('menuitem', { name: 'Move down' }).click();
+  expect(moveRoomGroup).toHaveBeenCalledWith({ groupId: 'Lobby', beforeGroupId: undefined });
+  expect(queryClient.getQueryData(key)).toEqual([...groups].reverse());
 });
+
+it('explains a nonempty group rejection even when the last snapshot looked empty', async () => {
+  const error = vi.spyOn(toast, 'error').mockReturnValue('error');
+  const pending = Promise.withResolvers<void>();
+  const { view } = mount({ deleteRoomGroup: vi.fn().mockReturnValue(pending.promise) });
+  await view.getByRole('button', { name: 'Actions for Team' }).click();
+  await view.getByRole('menuitem', { name: 'Delete group' }).click();
+  const action = view.getByRole('button', { name: 'Delete group' });
+  await action.click();
+  await expect.element(action).toBeDisabled();
+  pending.reject(new ConnectError('nonempty', Code.FailedPrecondition));
+  await expect.element(action).toHaveFocus();
+  expect(error).toHaveBeenCalledWith(expect.stringContaining('may not be visible to you'));
+});
+
+it('retries a failed initial query from the editor', async () => {
+  const listRoomGroups = vi
+    .fn()
+    .mockRejectedValueOnce(new ConnectError('offline', Code.FailedPrecondition))
+    .mockResolvedValue(groups);
+  const { view } = mount({ listRoomGroups });
+  await view.getByRole('alert').getByRole('button', { name: 'Try again' }).click();
+  await expect.element(view.getByRole('link', { name: 'Team' })).toBeVisible();
+  expect(listRoomGroups).toHaveBeenCalledTimes(2);
+});
+
+it('keeps archived rooms in the management snapshot and counts', async () => {
+  const archived = { id: 'archive', name: 'Archive', archived: true };
+  const data = [
+    {
+      ...groups[0],
+      rooms: [archived],
+      items: [{ id: 'room:archive', kind: 'room', room: archived }]
+    }
+  ];
+  const { view, key } = mount({ listRoomGroups: vi.fn().mockResolvedValue(data) });
+  await expect.element(view.getByText('1 archived')).toBeVisible();
+  expect(queryClient.getQueryData(key)).toEqual(data);
+});
+
+it.each(['layout', 'groups'])(
+  'cancels a stale first read after a realtime %s update',
+  async (update) => {
+    const first = Promise.withResolvers<AdminRoomGroup[]>();
+    const listRoomGroups = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue(groups);
+    const { view, fixture, key } = mount({ listRoomGroups });
+    await vi.waitFor(() => expect(listRoomGroups).toHaveBeenCalledOnce());
+    const signal = listRoomGroups.mock.calls[0][0].signal;
+    if (update === 'layout') queryCaches.server?.refreshRoomLayouts(fixture.serverId);
+    else queryCaches.server?.reconcileAdminRoomGroups(fixture.serverId, ['Lobby', 'Team']);
+    await expect.element(view.getByRole('link', { name: 'Lobby' })).toBeVisible();
+    first.resolve([]);
+    expect(signal.aborted).toBe(true);
+    expect(queryClient.getQueryData(key)).toEqual(groups);
+  }
+);
+
+it('fences a late move after private data is removed', async () => {
+  const move = Promise.withResolvers<AdminRoomGroup[]>();
+  const { view, layout, fixture, key } = mount({
+    moveRoomGroup: vi.fn().mockReturnValue(move.promise)
+  });
+  await expect.element(view.getByRole('link', { name: 'Lobby' })).toBeVisible();
+  const saving = layout.move('Lobby');
+  removeRegisteredServerQueries(fixture.serverId);
+  move.resolve([...groups].reverse());
+  await saving;
+  expect(queryClient.getQueryData(key)).toBeUndefined();
+});
+
+it('waits for the replacing event read before completing a create', async () => {
+  const first = Promise.withResolvers<AdminRoomGroup[]>();
+  const latest = Promise.withResolvers<AdminRoomGroup[]>();
+  const listRoomGroups = vi
+    .fn()
+    .mockResolvedValueOnce(groups)
+    .mockReturnValueOnce(first.promise)
+    .mockReturnValueOnce(latest.promise);
+  const { view, layout, fixture } = mount({
+    listRoomGroups,
+    createRoomGroup: vi.fn().mockResolvedValue(groups[1])
+  });
+  await expect.element(view.getByRole('link', { name: 'Lobby' })).toBeVisible();
+  const complete = vi.fn();
+  const saving = layout.createGroup('Team').then(complete);
+  await vi.waitFor(() => expect(listRoomGroups).toHaveBeenCalledTimes(2));
+  queryCaches.server?.refreshRoomLayouts(fixture.serverId);
+  await vi.waitFor(() => expect(listRoomGroups).toHaveBeenCalledTimes(3));
+  first.resolve([]);
+  expect(complete).not.toHaveBeenCalled();
+  latest.resolve(groups);
+  await saving;
+  expect(layout.groups).toEqual(groups);
+  expect(complete).toHaveBeenCalledWith(groups[1]);
+});
+
+it('clears the snapshot when a permission recheck fails', async () => {
+  const listRoomGroups = vi
+    .fn()
+    .mockResolvedValueOnce(groups)
+    .mockRejectedValue(new ConnectError('denied', Code.PermissionDenied));
+  const { view, fixture, layout } = mount({ listRoomGroups });
+  await expect.element(view.getByRole('link', { name: 'Lobby' })).toBeVisible();
+  await refreshRegisteredServerQueries(fixture.serverId);
+  await expect.element(view.getByRole('link', { name: 'Lobby' })).not.toBeInTheDocument();
+  expect(layout.groups).toEqual([]);
+});
+
+it('lets accepted queued moves save after unmount without restoring removed cache data', async () => {
+  const first = Promise.withResolvers<AdminRoomGroup[]>();
+  const second = Promise.withResolvers<AdminRoomGroup[]>();
+  const moveRoomGroup = vi
+    .fn()
+    .mockReturnValueOnce(first.promise)
+    .mockReturnValueOnce(second.promise);
+  const { view, layout, fixture, key } = mount({ moveRoomGroup });
+  await expect.element(view.getByRole('link', { name: 'Lobby' })).toBeVisible();
+  const queued = layout.move('Lobby').then(() => layout.move('Team'));
+  await view.unmount();
+  first.resolve(groups);
+  await vi.waitFor(() => expect(moveRoomGroup).toHaveBeenCalledTimes(2));
+  removeRegisteredServerQueries(fixture.serverId);
+  second.resolve(groups);
+  await queued;
+  expect(queryClient.getQueryData(key)).toBeUndefined();
+});
+
+it.each([false, true])(
+  'retains cached groups on an ordinary failed refresh but clears a failed permission recheck: %s',
+  async (reauthorize) => {
+    const listRoomGroups = vi
+      .fn()
+      .mockResolvedValueOnce(groups)
+      .mockRejectedValue(new ConnectError('offline', Code.FailedPrecondition));
+    const { view, layout, fixture } = mount({ listRoomGroups });
+    await expect.element(view.getByRole('link', { name: 'Lobby' })).toBeVisible();
+    if (reauthorize) await refreshRegisteredServerQueries(fixture.serverId);
+    else await layout.refresh();
+    await vi.waitFor(() => expect(layout.error).not.toBeNull());
+    expect(layout.groups).toEqual(reauthorize ? [] : groups);
+  }
+);

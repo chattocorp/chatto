@@ -4,7 +4,7 @@ on request so a fresh user gesture can open the native share sheet.
 -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { isBackendCapableOrigin } from '@chatto/client/util/runtimeOrigin';
+  import { originCanHostServer } from '$lib/runtimeOrigin';
   import { Button } from '$lib/ui/form';
   import { m } from '$lib/i18n/messages';
   import { isIosBrowserContext, isStandaloneDisplayMode } from '$lib/utils/browserDisplayMode';
@@ -26,7 +26,7 @@ on request so a fresh user gesture can open the native share sheet.
   } = $props();
 
   const homeScreen =
-    isIosBrowserContext() && isStandaloneDisplayMode() && isBackendCapableOrigin(window.location);
+    isIosBrowserContext() && isStandaloneDisplayMode() && originCanHostServer(window.location);
   // Check the type and filename before fetching a potentially large unsupported file.
   const canPrepare = $derived(
     homeScreen &&

@@ -25,7 +25,7 @@ type VideoAttachmentManifest struct {
 	Failed    *evtv1.AssetProcessingFailedEvent
 }
 
-// VideoProcessingRequest describes an original video/GIF attachment embedded
+// VideoProcessingRequest describes an original video or animated image attachment embedded
 // in a durable MessageBodyEvent that does not yet have a projected manifest.
 type VideoProcessingRequest struct {
 	RoomID         string

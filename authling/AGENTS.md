@@ -1,20 +1,14 @@
 # Instructions for Agents Working in `authling/`
 
-Read the root [`AGENTS.md`](../AGENTS.md) first. Then read this file completely
-before an Authling task. The root instructions require this step because an
-agent might not find nested instructions and skills automatically.
+## Product boundary
 
-## Product Boundary
-
-Authling is an independent identity provider that users can host themselves.
-It is in the Chatto repository temporarily to make shared-framework extraction
-practical. It is not part of Chatto. Move it to its own repository when the
-shared boundary is stable for normal versioned use.
+Keep Authling a standalone, self-hosted OpenID Connect provider. Each operator
+chooses trusted issuers. Store only identity, credential, session, signing key
+and OIDC state. Use OIDC when it meets the requirement. Check implemented
+behavior before documenting it.
 
 - Authling has its own Go module, executable, configuration, HTTP surface,
   lifecycle, data model, documentation, version, changelog, and releases.
-- Authling is not a Chatto runtime unit, optional Chatto feature, or special
-  kind of Chatto server.
 - The primary deployment model is a standalone Authling process. Keep future
   process-level embedding possible with dependency-injected composition. Do not
   build or couple to an embedding mode without a specific requirement.
@@ -25,95 +19,21 @@ shared boundary is stable for normal versioned use.
   is strictly necessary for workspace, CI, release, instruction, or shared
   framework purposes. Do not add dependencies on Chatto repository layout that
   would obstruct moving this subtree to its own repository.
-
-## Current Product Direction
-
-- Start with standards-compliant OpenID Connect. Do not add a custom identity
-  protocol when OIDC meets the requirement.
-- Chatto server operators explicitly choose which OIDC issuers they trust.
-  Authling must not imply a global issuer or automatic trust.
-- Authling stores identity-provider state only: accounts, credentials, browser
-  sessions, issuer and signing-key material, and short-lived OIDC protocol
-  state. Application preferences, server catalogues, documents, and generic
-  synchronization are outside the product boundary.
-- `chatto.id` may run a convenient hosted Authling instance, while self-hosted
-  issuers remain first-class.
-- The current experimental runtime persists and replays local accounts,
-  exposes server-rendered verified-email signup, password login, browser
-  sessions and session management, password reset, signed-in password change,
-  verified email change, and logout. It provides durable exact-client OIDC
-  authorization grants, automatic signing-key rotation, and the narrow OpenID
-  Connect surface recorded in FDR-004, FDR-010, FDR-011, and FDR-012. It has no public
-  account-management, application-data, document, or synchronization API. Do
-  not document other planned identity-provider behavior as implemented.
-
-## Code And Dependency Boundaries
-
 - Authling must not import `github.com/chattocorp/chatto/cli/internal/...`,
   Chatto domain packages, Chatto protobuf event envelopes, or Chatto application
   configuration.
 - Do not copy Chatto subjects, stream or bucket names, event types, aggregate
   boundaries, runtime-state keys, or diagnostic identities into Authling.
-- Reusable mechanics must move behind explicitly application-neutral shared
-  package boundaries. The unstable `github.com/chattocorp/chatto/pkg/events`
-  module owns generic event-sourcing mechanics,
-  `github.com/chattocorp/chatto/pkg/jetstreamutil` owns JetStream client helpers
-  such as key-value reads through the stream leader,
-  `github.com/chattocorp/chatto/pkg/jobs` owns durable background job execution,
-  `github.com/chattocorp/chatto/pkg/natsruntime` owns embedded NATS lifecycle
-  mechanics, and `github.com/chattocorp/chatto/pkg/datacrypto` owns raw
-  XChaCha20-Poly1305 and 256-bit key wrapping primitives.
-  `github.com/chattocorp/chatto/pkg/appconfig` owns TOML and environment loading
-  mechanics. Authling owns its associated data, key hierarchy, configuration
-  schema, environment names, defaults, and validation. Authling should consume
-  them only for concrete use cases. Each product owns its event vocabulary,
-  storage coordinates, identity formats, configuration, policy, and composition.
-- Changes that extract or modify shared framework code also fall under
-  [`cli/AGENTS.md`](../cli/AGENTS.md),
-  [ADR-056](../docs/adr/ADR-056-extractable-nats-event-sourcing-framework.md),
-  and
-  [ADR-057](../docs/adr/ADR-057-temporarily-incubate-authling.md). Embedded
-  NATS runtime changes additionally follow
-  [ADR-058](../docs/adr/ADR-058-application-neutral-embedded-nats-runtime.md).
-  Data-cryptography changes additionally follow
-  [ADR-060](../docs/adr/ADR-060-application-neutral-data-cryptography.md).
-  Configuration-loading changes additionally follow
-  [ADR-061](../docs/adr/ADR-061-application-neutral-configuration-loading.md).
-- Keep Authling independently buildable and testable from its module directory.
-  The root `go.work` is a development convenience, not permission to blur module
-  dependencies.
+- Use [shared modules](../pkg/AGENTS.md) for reusable mechanics. Keep
+  Authling policy, configuration and data formats here. Keep this module
+  buildable and testable with GOWORK=off.
 
-## Authling Documentation
+## Documentation
 
-Authling owns a complete documentation namespace:
-
-- [`TODO.md`](TODO.md) — outstanding Authling product decisions and
-  implementation work.
-- [`docs/adr/INDEX.md`](docs/adr/INDEX.md) — Authling architecture decisions,
-  numbered independently from Chatto ADRs.
-- [`docs/fdr/INDEX.md`](docs/fdr/INDEX.md) — Authling feature behavior and
-  rationale, numbered independently from Chatto FDRs.
-- [`docs/architecture/INDEX.md`](docs/architecture/INDEX.md) — current Authling
-  runtime inventory.
-- [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — canonical Authling terminology.
-
-Keep `TODO.md` concise and current during Authling work. Remove completed tasks
-instead of retaining a historical checklist. Use ADRs for accepted architecture
-decisions, FDRs for implemented feature behavior, and the runtime architecture
-inventory for the system that actually exists.
-
-Never add Authling-specific records to the corresponding root `docs/` files.
-Cross-product monorepo and shared-framework decisions are the narrow exception
-described by the root instructions.
-
-Repository-local skills must live in
-[`../.agents/skills/`](../.agents/skills/). Do not create
-`authling/.agents/`; agentic tools do not discover project skills there.
-Authling-specific skills must use the path
-`.agents/skills/authling-<name>/SKILL.md`, have a matching `authling-<name>`
-skill name, and state that they operate on Authling's namespaces. Do not
-substitute a similarly named Chatto skill. Global, plugin, and other configured
-skills remain applicable when their trigger rules match. Repository skills do not require product release notes unless behavior changes.
+Use the [Authling index](docs/README.md), its glossary, ADRs, FDRs and
+runtime inventory. Keep TODO.md current. Only shared decisions belong in
+root docs. Put product skills in `../.agents/skills/authling-<name>/SKILL.md`
+with matching names and scope. Do not substitute similarly named Chatto skills.
 
 ## Security
 
@@ -206,38 +126,16 @@ skills remain applicable when their trigger rules match. Repository skills do no
   OIDC subjects, and published protocol behavior as compatibility-sensitive.
   Add migration and mixed-version reasoning before changing them.
 
-## Tooling And Verification
+## Tooling and verification
 
-### Browser UI And Tailwind
+Run mise tasks here. Keep tasks in this module. Use `mise codegen` after
+protobuf or templ edits and commit generated files. Use `mise lint` and
+`mise test` to check both standalone and workspace builds. Use `mise test-e2e`
+for browser flows and `mise build` for the workspace build.
 
-- Define reusable browser UI patterns as Tailwind component classes in
-  `web/src/app.css` under `@layer components`. Compose a low-level base class
-  with variants where appropriate, such as `button` plus `button-primary`,
-  instead of repeating the same utility bundle across templ pages.
-- Keep one-off layout and spacing utilities directly in templ markup. Extract a
-  class when it represents a reusable component or interaction pattern, not
-  merely to shorten a single class attribute.
-- Shared interactive classes must cover the relevant pointer, hover,
-  `focus-visible`, disabled, and light/dark states so links and native controls
-  behave consistently. Regenerate committed templ output after changing templ
-  source.
-
-Run Authling's own `mise` tasks from the `authling/` directory:
-
-```sh
-cd authling
-mise codegen
-mise test
-mise test-e2e
-mise build
-mise authling run
-```
-
-`mise test` and `mise lint` check Authling with `GOWORK=off` and in the
-repository workspace, so `go.work` cannot hide undeclared or unreleased
-cross-module dependencies. `mise build` builds only in the repository
-workspace. Do not add Authling tasks to the repository-root `mise.toml`;
-Authling's task catalog must remain movable with the product.
+Use Tailwind component classes in `web/src/app.css` for repeatable patterns.
+Keep layout in templ. Cover pointer, hover, focus-visible, disabled and
+light and dark states.
 
 Run the lowest test layer that can find the failure. Add integration and
 protocol tests when behavior crosses HTTP, OIDC, NATS, JetStream, cryptographic,
@@ -246,7 +144,4 @@ Authling process, Mailpit process, port range, and temporary data directory for
 each test. Do not use development state or share a process between tests.
 Persisted-event and recovery changes require relevant malformed-event,
 historical replay or restart, OCC conflict, enumeration-resistance, and
-PII/recovery-material leakage tests. Regenerate and commit derived protobuf or
-templ output after changing its source. Review visible Authling browser changes
-with an available browser tool suited to the task, such as Playwright MCP or
-Chrome DevTools MCP, in addition to running the relevant automated tests.
+PII/recovery-material leakage tests.

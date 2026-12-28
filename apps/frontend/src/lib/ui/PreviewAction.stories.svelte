@@ -2,7 +2,11 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import PreviewAction from './PreviewAction.svelte';
 
-  const { Story } = defineMeta({ title: 'UI/PreviewAction', component: PreviewAction });
+  const { Story } = defineMeta({
+    title: 'UI/Media/PreviewAction',
+    tags: ['autodocs'],
+    component: PreviewAction
+  });
 </script>
 
 <Story name="Actions" asChild>

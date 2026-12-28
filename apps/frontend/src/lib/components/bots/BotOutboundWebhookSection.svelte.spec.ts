@@ -1,3 +1,5 @@
+import { Timestamp } from '@bufbuild/protobuf';
+import { TimeFormat } from '@chatto/api-types/api/v1/viewer_pb';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
@@ -27,7 +29,13 @@ vi.mock('$app/navigation', async (original) => ({
 vi.mock('$lib/state/server/scope.svelte', () => ({
   useServerScope: () => ({
     serverId: 'webhook-test',
-    store: { currentUser: { user: undefined } },
+    store: {
+      currentUser: {
+        user: {
+          settings: { timezone: 'Pacific/Honolulu', timeFormat: TimeFormat.TIME_FORMAT_24_HOUR }
+        }
+      }
+    },
     connection: { queryScope: 'session', getAPI: () => mocks.api }
   })
 }));
@@ -234,7 +242,15 @@ describe('outbound webhook settings', () => {
     mocks.api.listOutboundWebhooks.mockResolvedValue([first]);
     mocks.api.listWebhookFailures
       .mockResolvedValueOnce({
-        failures: [{ id: 'f1', attempts: 2, httpStatus: 503, reason: 'http_error' }],
+        failures: [
+          {
+            id: 'f1',
+            attempts: 2,
+            httpStatus: 503,
+            reason: 'http_error',
+            completedAt: Timestamp.fromDate(new Date('2026-01-05T12:05:00Z'))
+          }
+        ],
         nextCursor: 'next'
       })
       .mockResolvedValueOnce({
@@ -250,6 +266,9 @@ describe('outbound webhook settings', () => {
         container.querySelector('[data-testid="webhook-failure-history"]')?.textContent
       ).toContain('HTTP status: 503')
     );
+    expect(
+      container.querySelector('[data-testid="webhook-failure-history"]')?.textContent
+    ).toContain('02:05');
     expect(mocks.api.listWebhookFailures).toHaveBeenCalledWith(
       'bot',
       'first',

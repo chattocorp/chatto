@@ -14,6 +14,7 @@ export const TimelineEventKind = {
   MessagePosted: 'messagePosted',
   RoomArchived: 'roomArchived',
   RoomCreated: 'roomCreated',
+  RoomInvitationCreated: 'roomInvitationCreated',
   RoomDeleted: 'roomDeleted',
   RoomThreadingModeChanged: 'roomThreadingModeChanged',
   RoomUnarchived: 'roomUnarchived',
@@ -31,6 +32,7 @@ export type MessagePostedPayload = {
   attachments: MessageAttachmentView[];
   linkPreview?: LinkPreviewView | null;
   reactions: ReactionSummaryView[];
+  contentVersion?: string;
   updatedAt?: string | null;
   inReplyTo?: string | null;
   threadRootEventId?: string | null;
@@ -70,8 +72,25 @@ export type TimelineEventPayload =
     }
   | { kind: typeof TimelineEventKind.RoomUnarchived; roomId: string }
   | { kind: typeof TimelineEventKind.RoomUpdated; roomId: string }
-  | { kind: typeof TimelineEventKind.UserJoinedRoom; roomId: string }
-  | { kind: typeof TimelineEventKind.UserLeftRoom; roomId: string };
+  | {
+      kind: typeof TimelineEventKind.RoomInvitationCreated;
+      roomId: string;
+      /** A missing or deleted recipient hides this activity. */
+      recipient: UserAvatarUserView | null;
+    }
+  | {
+      kind: typeof TimelineEventKind.UserJoinedRoom;
+      roomId: string;
+      /** Null for an unavailable profile. Omitted for an unattributed join. */
+      addedBy?: UserAvatarUserView | null;
+    }
+  | {
+      kind: typeof TimelineEventKind.UserLeftRoom;
+      roomId: string;
+      /** The conversation member who removed the actor. Null if the profile
+       * is unavailable. Omitted when the server does not attribute the leave. */
+      removedBy?: UserAvatarUserView | null;
+    };
 
 export type TimelineEventView = {
   id: string;
@@ -81,7 +100,7 @@ export type TimelineEventView = {
   /** Missing realtime author data is not evidence of account deletion.
    * Omitted after hydration; `deleted` also marks accounts scrubbed during a read.
    */
-  actorResolution?: 'loading' | 'unavailable' | 'deleted';
+  actorResolution?: 'loading' | 'deleted';
   event: TimelineEventPayload;
 };
 

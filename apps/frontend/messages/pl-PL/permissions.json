@@ -22,7 +22,6 @@
       "role_manage": "Twórz, edytuj, usuwaj i zmieniaj kolejność ról oraz przydzielonych im uprawnień",
       "role_assign": "Przydzielaj i odbieraj role użytkownikom",
       "admin_view_users": "Wyświetl stronę użytkowników w panelu administracyjnym",
-      "admin_view_system": "Wyświetl diagnostykę projekcji w panelu administracyjnym",
       "admin_view_audit": "Wyświetl dziennik audytu w panelu administratora",
       "user_delete_any": "Usuń konto innego użytkownika",
       "user_delete_self": "Usuń własne konto",
@@ -30,6 +29,8 @@
       "user_invite": "Twórz własne kody zaproszeń i zarządzaj nimi.",
       "user_manage_accounts": "Twórz użytkowników, edytuj tożsamość konta, resetuj hasła, dołączaj zweryfikowane e-maile i usuwaj czasy odnowienia logowania",
       "user_manage_permissions": "Edytuj bezpośrednie zastąpienia uprawnień poszczególnych użytkowników",
+      "emoji_create": "Przesyłaj własne emoji",
+      "emoji_manage": "Zarządzaj wszystkimi własnymi emoji",
       "bot_create": "Tworzenie kont botów",
       "bot_manage": "Wyświetlać wszystkie konta botów i zarządzać nimi",
       "call_start": "Rozpoczynanie rozmowy (wymaga też call.join)",
@@ -37,7 +38,7 @@
       "call_voice": "Używanie mikrofonu podczas rozmów",
       "call_camera": "Używanie kamery podczas rozmów",
       "call_screenshare": "Udostępnianie ekranu lub aplikacji wraz z przechwyconym dźwiękiem",
-      "room_invite": "Zapraszaj członków serwera do pokoi, do których należysz"
+      "room_invite": "Zapraszaj osoby do pokojów, do których należysz, lub dodawaj je do swoich rozmów."
     }
   }
 }

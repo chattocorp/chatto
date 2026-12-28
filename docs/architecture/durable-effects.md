@@ -13,10 +13,11 @@ Each entry gives the trigger, the source consumer, and the job type or
 executor. [`durableWorkerDiagnosticSpecs`](../../cli/internal/core/durable_worker_status.go)
 lists every durable consumer for the owner-only diagnostics.
 
+- Private report key deletion starts on the closed variant of `ModerationCaseChangedEvent`. The `chatto-effect-handoff-v2` consumer starts the `report_key_erasure` job. This job retries until key removal succeeds.
 - Ended-call E2EE key shredding: `CallEndedEvent`;
   `chatto-effect-handoff-v2`; `call_key_cleanup` job.
-- LiveKit participant eviction after membership loss: `UserLeftRoomEvent`; the
-  request calls LiveKit, and [LiveKit reconciliation](../../cli/internal/core/call_model.go)
+- A [room departure](../../cli/internal/core/room_membership.go) triggers LiveKit
+  participant eviction. [LiveKit reconciliation](../../cli/internal/core/call_model.go)
   repairs misses.
 - Video derivative processing: the processing-started fact;
   `chatto-effect-handoff-v2`; `media` job. Embedded and standalone media
@@ -31,23 +32,34 @@ lists every durable consumer for the owner-only diagnostics.
   also erases the bodies of linked echoes. The boot sweep covers older history.
 - Replaced or retracted thread-title erasure: room title and retraction facts;
   `chatto-effect-handoff-v2`; `thread_title_erasure` job.
+- Custom emoji replacement or deletion hands the retired image and still to
+  `emoji_cleanup` through `chatto-effect-handoff-v2`. Before each upload,
+  [emoji storage](../../cli/internal/core/emoji_storage.go) schedules
+  `emoji_upload_check` to remove abandoned objects.
+- Abandoned direct uploads: before each S3 multipart upload,
+  [direct uploads](../../cli/internal/core/asset_uploads_direct.go) schedule
+  `direct_upload_check`, which removes the parts and an unrecorded object
+  (ADR-138).
 - Server branding replacement cleanup: logo and banner facts;
   `chatto-effect-handoff-v2`; `branding_cleanup` job.
 - User content-key and KEK shredding: `UserKeyShreddingRequestedEvent`;
   `chatto-effect-handoff-v2`; `user_key_shredding` job.
+  This job, report key deletion, message body erasure and asset cleanup use the optional source
+  deadline as the earliest job start (FDR-066, FDR-068 and FDR-069).
+- [Account deletion cleanup](../../cli/internal/core/user_deletion.go):
+  `UserKeyShreddingRequestedEvent` through `chatto-effect-handoff-v2` starts
+  `account_deletion_cleanup` without a delay (ADR-123).
 - Runtime credential cleanup: `UserAccountDeletedEvent`;
   `chatto-effect-handoff-v2`; `runtime_credential_cleanup` job.
 - Push credential cleanup: `UserAccountDeletedEvent`;
   `chatto-effect-handoff-v2`; `push_subscription_cleanup` job.
   The [push-subscription reconciliation](../../cli/internal/core/push_subscription_cleanup.go)
   repairs late writes.
-- Notification materialization: message, policy, and membership facts;
-  `chatto-notification-materializer-v1`. Further consumers of the
-  [materializer](../../cli/internal/core/notification_materializer.go):
-  `chatto-call-notifications-v1`, `chatto-invitation-notifications-v1`,
-  `chatto-role-protection-notifications-v1`, and
-  `chatto-configured-did-owners-v1`. They write to `NOTIFICATIONS` or `EVT`
-  directly (ADR-076, ADR-109).
+- Notification materialization: message, reaction, departure, deletion,
+  call, and invitation facts; `chatto-notification-materializer-v4`. The
+  [materializer](../../cli/internal/core/notification_materializer.go) writes
+  to `NOTIFICATIONS` directly (ADR-076, ADR-109). It hands a fact that keeps
+  failing to a `notification_update` job.
 - Notification alert delivery: `notifications.signalled` on `NOTIFICATIONS`;
   `chatto-notification-alert-delivery-v1`; `notification_alert` job.
 - Outbound bot webhook delivery: message-post facts;
@@ -70,7 +82,7 @@ job ([`effectJobTypes`](../../cli/internal/core/effect_jobs.go)).
 Follow-up work is tracked in
 [#1377](https://github.com/chattocorp/chatto/issues/1377).
 
-- Call-key and user-DEK creation: Chatto creates the key before the `EVT`
+- Report-key, call-key and user-DEK creation: Chatto creates the key before the `EVT`
   append. After a failed append, the compensating shred is best-effort, and no
   durable fact names an orphan key.
 - Uploads and branding: bytes are stored before the durable fact. A failed

@@ -1,3 +1,4 @@
+import '../../../app.css';
 import { userPreferences } from '$lib/state/userPreferences.svelte';
 import { render } from 'vitest-browser-svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +11,29 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
 describe('PaneSection', () => {
+  it('centres the disclosure icon above the icons and text symbols of its items', () => {
+    const { container } = render(PaneSection, {
+      label: 'Rooms',
+      persistKey: 'test:pane-section:alignment',
+      items: [{ id: 'general' }],
+      item: testSnippet(
+        `<div>
+          <span class="sidebar-item"><span class="iconify sidebar-icon icon-[uil--globe]"></span>Icon</span>
+          <span class="sidebar-item"><span class="sidebar-icon">#</span>Symbol</span>
+        </div>`
+      )
+    });
+    const boxes = Array.from(container.querySelectorAll('.sidebar-icon'), (icon) =>
+      icon.getBoundingClientRect()
+    );
+    expect(boxes).toHaveLength(3);
+    const [heading, ...items] = boxes;
+    for (const item of items) {
+      expect(item.left).toBeCloseTo(heading.left, 1);
+      expect(item.width).toBeCloseTo(heading.width, 1);
+    }
+  });
+
   it('shows untitled content without a disclosure or persistence key', async () => {
     const { container, rerender } = render(PaneSection, {
       items,
@@ -36,26 +60,6 @@ describe('PaneSection', () => {
     expect(section.querySelector('[aria-expanded]')).toBeNull();
     expect(section.querySelector('[inert]')).toBeNull();
     expect(localStorage.getItem(persistKey)).toBe('1');
-  });
-
-  it('preserves the drag highlight when an empty group receives an item', async () => {
-    const { container, rerender } = render(PaneSection, {
-      label: 'Drop target',
-      items: [],
-      item: testSnippet('<span>Room</span>'),
-      persistKey: 'test:pane-section:drag-highlight',
-      itemsAttachment: (node: HTMLDivElement) => {
-        node.classList.add('sidebar-drop-target-active');
-      }
-    });
-    const dropzone = q(container, '[data-testid="pane-section-items-dropzone"]')!;
-    await expect.element(dropzone).toHaveClass('sidebar-drop-target-active');
-    await rerender({ items: [{ id: 'dragged-room' }] });
-    await expect.element(dropzone).not.toHaveClass('min-h-8');
-    await expect.element(dropzone).toHaveClass('sidebar-drop-target-active');
-    await rerender({ items: [] });
-    await expect.element(dropzone).toHaveClass('min-h-8');
-    await expect.element(dropzone).toHaveClass('sidebar-drop-target-active');
   });
 
   it('persists its collapsed state and keeps highlighted entries visible', async () => {
@@ -138,37 +142,17 @@ describe('PaneSection', () => {
     expect(icon?.classList).toContain('rtl:-scale-x-100');
     expect(icon?.classList).not.toContain('rotate-90');
   });
-
-  it('renders an attached drop target for an expanded empty group', async () => {
-    const itemsAttachment = vi.fn();
-    const { container } = render(PaneSection, {
-      props: {
-        label: 'Empty',
-        items: [],
-        item: testSnippet('<span>Room</span>'),
-        persistKey: 'test:pane-section:empty-drop-target',
-        itemsAttachment
-      }
-    });
-
-    const dropzone = q(container, '[data-testid="pane-section-items-dropzone"]');
-    await expect.element(dropzone).toBeInTheDocument();
-    expect(dropzone?.classList).toContain('min-h-8');
-    expect(dropzone?.classList).toContain('sidebar-drop-target');
-    expect(itemsAttachment).toHaveBeenCalledOnce();
-  });
 });
 
 // Observe actual browser animation keyframes, not only the final collapsed DOM.
 describe('section motion', () => {
-  it.each([false, true])('slides the whole collection with a drop target: %s', async (attached) => {
+  it('slides the whole collection', async () => {
     const animate = vi.spyOn(Element.prototype, 'animate');
     const { container } = render(PaneSection, {
       label: 'Animated',
       items,
       item: testSnippet('<div style="height: 40px">Room</div>'),
-      persistKey: `test:room-group-motion:${attached}`,
-      itemsAttachment: attached ? () => {} : undefined
+      persistKey: 'test:room-group-motion'
     });
     const toggle = q(container, 'button')!;
     // Ignore initial component intros. This check targets a user disclosure action.
@@ -198,14 +182,13 @@ describe('section motion', () => {
   });
 });
 
-it('slides hidden draggable rows while a highlighted row stays visible', async () => {
+it('slides hidden rows while a highlighted row stays visible', async () => {
   const animate = vi.spyOn(Element.prototype, 'animate');
   const { container } = render(PaneSection, {
     label: 'Highlighted',
     items,
     item: testSnippet('<div style="height: 40px" data-room>Room</div>'),
     persistKey: 'test:room-group-motion:highlighted',
-    itemsAttachment: () => {},
     keepVisibleWhenCollapsed: (entry) => entry.id === 'general'
   });
   await Promise.all(

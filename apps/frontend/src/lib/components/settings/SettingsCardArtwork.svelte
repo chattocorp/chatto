@@ -135,8 +135,8 @@
     animation-name: waveform;
     animation-delay: var(--delay);
   }
-  :global(a:not(:hover)) .send,
-  :global(a:not(:hover)) .wave {
+  :global(.hover-lift-group:not(:hover)) .send,
+  :global(.hover-lift-group:not(:hover)) .wave {
     animation-name: none;
   }
   @keyframes send {

@@ -21,6 +21,7 @@ vi.mock('$lib/navigation', () => ({
 }));
 
 vi.mock('$lib/state/server/scope.svelte', () => ({
+  hasServerScope: () => true,
   useServerScope: () => ({
     serverId: 'server-1',
     connection: {
@@ -69,22 +70,16 @@ const user = {
 
 const userContextMenuLoader = async () => ({ default: UserContextMenu });
 
-let originalShowPopover: typeof HTMLElement.prototype.showPopover;
 let originalShowModal: typeof HTMLDialogElement.prototype.showModal;
 
 beforeAll(() => {
-  originalShowPopover = HTMLElement.prototype.showPopover;
   originalShowModal = HTMLDialogElement.prototype.showModal;
-  HTMLElement.prototype.showPopover = function showPopover() {
-    this.setAttribute('popover-open', '');
-  };
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.setAttribute('open', '');
   };
 });
 
 afterAll(() => {
-  HTMLElement.prototype.showPopover = originalShowPopover;
   HTMLDialogElement.prototype.showModal = originalShowModal;
 });
 
@@ -106,6 +101,21 @@ describe('UserIdentity', () => {
     await tick();
     await expect.element(q(container, '[role="dialog"]')).toBeInTheDocument();
     expect(q(container, '[role="dialog"]')?.textContent).toContain('Alice Example');
+  });
+
+  it('returns focus to the identity on Escape from a profile action', async () => {
+    const screen = render(UserIdentity, {
+      props: { user, openOnClick: true, onOpenProfile: vi.fn(), userContextMenuLoader }
+    });
+    const trigger = screen.getByTestId('user-identity');
+    (trigger.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Enter}');
+    const profile = screen.getByRole('button', { name: 'View profile', exact: true });
+    await expect.element(profile).toBeVisible();
+    (profile.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(profile).not.toBeInTheDocument();
+    await expect.element(trigger).toHaveFocus();
   });
 
   it('connects host-provided message and profile actions to the displayed user', async () => {
@@ -186,7 +196,7 @@ describe('UserMenu lifecycle', () => {
     const { container } = render(UserMenu, { props: { state, user, loader } });
     expect(loader).not.toHaveBeenCalled();
 
-    const trigger = document.createElement('button');
+    const trigger = container.appendChild(document.createElement('button'));
     trigger.onclick = (event) => state.open(user.id, event);
     trigger.click();
     await tick();
@@ -209,7 +219,7 @@ describe('UserMenu lifecycle', () => {
     const loader = vi.fn(userContextMenuLoader).mockRejectedValueOnce(new Error('Load failed'));
     const state = new UserMenuState<string>();
     const screen = render(UserMenu, { props: { state, user, loader } });
-    const trigger = document.createElement('button');
+    const trigger = screen.container.appendChild(document.createElement('button'));
     trigger.onclick = (event) => state.open(user.id, event);
     trigger.click();
 
@@ -226,7 +236,7 @@ describe('UserMenu lifecycle', () => {
     );
     const state = new UserMenuState<string>();
     const screen = render(UserMenu, { props: { state, user, loader: () => pending } });
-    const trigger = document.createElement('button');
+    const trigger = screen.container.appendChild(document.createElement('button'));
     trigger.onclick = (event) => state.open(user.id, event);
     trigger.click();
     await tick();
@@ -247,7 +257,7 @@ describe('UserMenu lifecycle', () => {
     const { container } = render(UserMenu, {
       props: { state, user, loader: userContextMenuLoader }
     });
-    const trigger = document.createElement('button');
+    const trigger = container.appendChild(document.createElement('button'));
     const cleanup = state.trigger(() => user.id)(trigger);
     try {
       trigger.dispatchEvent(new MouseEvent('contextmenu', { clientX: 40, clientY: 60 }));
@@ -258,7 +268,7 @@ describe('UserMenu lifecycle', () => {
       trigger.click();
       await tick();
       expect(state.selection?.position).toBeUndefined();
-      expect(state.selection?.anchorRect).toBeDefined();
+      expect(state.selection?.anchor).toBe(trigger);
       await expect.element(q(container, '[role="dialog"]')).toBeInTheDocument();
 
       trigger.onclick = (event) => state.toggle(user.id, event);

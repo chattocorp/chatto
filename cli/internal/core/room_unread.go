@@ -23,16 +23,6 @@ import (
 
 const maxReadMarkerUpdateRetries = 5
 
-// LastReadEventIDAdvance describes the result of an advance-only room read
-// marker update.
-type LastReadEventIDAdvance struct {
-	PreviousEventID string
-	PreviousTime    time.Time
-	CurrentEventID  string
-	CurrentTime     time.Time
-	Updated         bool
-}
-
 // GetRoomLastEvent returns the last root message's event ID and proto-level
 // `created_at` timestamp for a room. Excludes thread replies — only root
 // messages affect room-level unread tracking. exists is false if the room
@@ -49,19 +39,6 @@ func (c *ChattoCore) GetRoomLastEvent(ctx context.Context, kind RoomKind, roomID
 // last-read root event ID in a room.
 func roomReadEventKey(userID, roomID string) string {
 	return fmt.Sprintf("read.room.%s.%s", userID, roomID)
-}
-
-func shouldAdvanceReadMarker(currentEventID string, currentTime time.Time, nextEventID string, nextTime time.Time) bool {
-	if currentEventID == nextEventID {
-		return false
-	}
-	if nextEventID == "" || nextTime.IsZero() {
-		return currentEventID == ""
-	}
-	if currentEventID == "" || currentTime.IsZero() {
-		return true
-	}
-	return nextTime.After(currentTime)
 }
 
 // HasUnread reports whether a room has active Badge attention for a user.

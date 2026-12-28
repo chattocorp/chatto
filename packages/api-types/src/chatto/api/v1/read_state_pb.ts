@@ -7,6 +7,72 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
 
 /**
+ * Mark all room and thread messages on this server as read for the caller.
+ *
+ * @generated from message chatto.api.v1.MarkServerAsReadRequest
+ */
+export class MarkServerAsReadRequest extends Message<MarkServerAsReadRequest> {
+  constructor(data?: PartialMessage<MarkServerAsReadRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.MarkServerAsReadRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MarkServerAsReadRequest {
+    return new MarkServerAsReadRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MarkServerAsReadRequest {
+    return new MarkServerAsReadRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MarkServerAsReadRequest {
+    return new MarkServerAsReadRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MarkServerAsReadRequest | PlainMessage<MarkServerAsReadRequest> | undefined, b: MarkServerAsReadRequest | PlainMessage<MarkServerAsReadRequest> | undefined): boolean {
+    return proto3.util.equals(MarkServerAsReadRequest, a, b);
+  }
+}
+
+/**
+ * No message IDs or activity times are disclosed.
+ *
+ * @generated from message chatto.api.v1.MarkServerAsReadResponse
+ */
+export class MarkServerAsReadResponse extends Message<MarkServerAsReadResponse> {
+  constructor(data?: PartialMessage<MarkServerAsReadResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.MarkServerAsReadResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MarkServerAsReadResponse {
+    return new MarkServerAsReadResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MarkServerAsReadResponse {
+    return new MarkServerAsReadResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MarkServerAsReadResponse {
+    return new MarkServerAsReadResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MarkServerAsReadResponse | PlainMessage<MarkServerAsReadResponse> | undefined, b: MarkServerAsReadResponse | PlainMessage<MarkServerAsReadResponse> | undefined): boolean {
+    return proto3.util.equals(MarkServerAsReadResponse, a, b);
+  }
+}
+
+/**
  * Request to mark a room timeline as read.
  *
  * @generated from message chatto.api.v1.MarkRoomAsReadRequest
@@ -28,6 +94,15 @@ export class MarkRoomAsReadRequest extends Message<MarkRoomAsReadRequest> {
    */
   upToEventId = "";
 
+  /**
+   * Also mark all existing thread messages as read, including messages the
+   * caller gains access to later. This does not grant access. Leave
+   * up_to_event_id empty. Timestamps refer to the room timeline.
+   *
+   * @generated from field: bool include_threads = 3;
+   */
+  includeThreads = false;
+
   constructor(data?: PartialMessage<MarkRoomAsReadRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -38,6 +113,7 @@ export class MarkRoomAsReadRequest extends Message<MarkRoomAsReadRequest> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "up_to_event_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "include_threads", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MarkRoomAsReadRequest {
@@ -317,7 +393,7 @@ export class RoomReadState extends Message<RoomReadState> {
 }
 
 /**
- * Current viewer's stored thread read state.
+ * Current viewer's effective thread read state, including room-wide reads.
  *
  * @generated from message chatto.api.v1.ThreadReadState
  */
@@ -337,7 +413,7 @@ export class ThreadReadState extends Message<ThreadReadState> {
   threadRootEventId = "";
 
   /**
-   * Absent when no non-empty marker has been stored. Reading never advances it.
+   * Last covered message in this thread. Absent if no message is covered.
    *
    * @generated from field: chatto.api.v1.ReadMarker marker = 3;
    */

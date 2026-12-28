@@ -79,5 +79,5 @@ Use the `tone` prop to communicate the weight of the action:
   onsubmit={() => onconfirm()}
   {onclose}
 >
-  <div class="text-muted">{@render children()}</div>
+  <div class="wrap-anywhere text-muted">{@render children()}</div>
 </FormDialog>

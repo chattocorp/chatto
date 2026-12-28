@@ -12,6 +12,7 @@ the pane header is at least 80 rem wide, the toggles also show their labels.
 - `mode` - Responsive visibility for the toggle group.
 -->
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import { m } from '$lib/i18n/messages';
   import { UnreadDot, PulseIcon } from '$lib/ui';
   import type { RoomSidebarPanel } from './RoomSidebar.svelte';
@@ -32,6 +33,8 @@ the pane header is at least 80 rem wide, the toggles also show their labels.
     hasUnseenPins?: boolean;
   } = $props();
 
+  const wording = useRoomWording();
+
   const panelDefinitions = $derived<
     {
       id: RoomSidebarPanel;
@@ -42,13 +45,17 @@ the pane header is at least 80 rem wide, the toggles also show their labels.
       name?: string;
     }[]
   >([
-    { id: 'pins', icon: 'icon-[uil--info-circle]', label: m('room.information.title') },
+    {
+      id: 'pins',
+      icon: 'icon-[uil--info-circle]',
+      label: wording.info
+    },
     { id: 'members', icon: 'icon-[uil--users-alt]', label: m('room.sidebar.members') },
     {
       id: 'search',
       icon: 'icon-[uil--search]',
       label: m('room.sidebar.search'),
-      name: m('search.in_room')
+      name: wording.search
     },
     { id: 'files', icon: 'icon-[uil--paperclip]', label: m('room.sidebar.files') },
     { id: 'call', icon: 'icon-[uil--phone]', label: m('room.sidebar.call') }

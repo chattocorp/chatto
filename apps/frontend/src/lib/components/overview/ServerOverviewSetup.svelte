@@ -46,23 +46,25 @@ profile is complete.
 {#if visible}
   <div data-testid="server-overview-setup">
     <Hint tone="warning" icon="icon-[uil--wrench]">
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 class="font-semibold text-text-top">{m('chat.overview.setup.title')}</h2>
-          <p class="text-text">
-            {m('chat.overview.setup.missing', {
-              items: new Intl.ListFormat(getReactiveLocale(), { type: 'conjunction' }).format(
-                missing.map((item) => labels[item]())
-              )
-            })}
-          </p>
+      <div class="flex items-start gap-4 sm:items-center">
+        <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
+          <div class="flex min-w-0 flex-1 basis-60 flex-col gap-1">
+            <h2 class="font-semibold text-text-top">{m('chat.overview.setup.title')}</h2>
+            <p>
+              {m('chat.overview.setup.missing', {
+                items: new Intl.ListFormat(getReactiveLocale(), { type: 'conjunction' }).format(
+                  missing.map((item) => labels[item]())
+                )
+              })}
+            </p>
+          </div>
+          <a
+            class="font-medium link"
+            href={resolve('/chat/[serverId]/manage/server/general', { serverId: serverSegment })}
+          >
+            {m('chat.overview.setup.edit_profile')}
+          </a>
         </div>
-        <a
-          class="font-medium link"
-          href={resolve('/chat/[serverId]/manage/server/general', { serverId: serverSegment })}
-        >
-          {m('chat.overview.setup.edit_profile')}
-        </a>
         <CompactActionButton label={m('chat.overview.setup.hide')} onclick={dismiss}>
           <span aria-hidden="true" class="iconify icon-[uil--times]"></span>
         </CompactActionButton>

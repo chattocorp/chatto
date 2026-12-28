@@ -5,7 +5,7 @@
   import { PaneHeader, SegmentedControl } from '$lib/ui';
 
   const { Story } = defineMeta({
-    title: 'Chat/Feature compatibility',
+    title: 'Features/Servers/FeatureCompatibilityNotice',
     component: FeatureCompatibilityNotice,
     args: { serverSegment: 'chat.example.test' },
     tags: ['autodocs']
@@ -34,5 +34,5 @@
   </div>
 </Story>
 
-<Story name="Supported server" args={{ features: limitedServerFeatures('0.5.0-beta.16') }} />
+<Story name="Supported server" args={{ features: limitedServerFeatures('0.7.0-beta.0') }} />
 <Story name="Unknown version" args={{ features: limitedServerFeatures('dev') }} />

@@ -8,7 +8,7 @@
   import MentionAutocomplete from '$lib/components/composer/MentionAutocomplete.svelte';
   import { PaneHeader, Panel, UserCard } from '$lib/ui';
   const { Story } = defineMeta({
-    title: 'Components/Users/AccountName',
+    title: 'Features/Accounts/AccountName',
     component: AccountName,
     tags: ['autodocs']
   });

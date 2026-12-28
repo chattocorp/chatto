@@ -12,6 +12,8 @@ import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
 import { createTestServerScope, type TestServerScope } from '$lib/test-utils/serverScope.svelte';
 
 const mocks = vi.hoisted(() => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   bot: {
@@ -41,6 +43,12 @@ const mocks = vi.hoisted(() => ({
 // Page titles are tested separately from this page's partial route/server fixtures.
 vi.mock('$lib/render/pageTitle', () => ({ formatPageTitle: () => 'Chatto' }));
 
+vi.mock('$app/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/navigation')>()),
+  beforeNavigate: mocks.beforeNavigate,
+  goto: mocks.goto
+}));
+
 vi.mock('$app/state', () => ({
   page: {
     get params() {
@@ -58,6 +66,7 @@ vi.mock(
 );
 
 const api = {
+  deleteBot: vi.fn(),
   getBot: vi.fn(),
   listOutboundWebhooks: vi.fn(),
   batchGetUsers: vi.fn(),
@@ -111,9 +120,25 @@ function buttonByText(root: ParentNode, text: string): HTMLButtonElement {
   return button;
 }
 
+/** Open the dialog of the incoming section, which follows the outbound section. */
+function openIncomingWebhookDialog(root: ParentNode): void {
+  const buttons = [...root.querySelectorAll('button')].filter(
+    (button) => button.textContent?.trim() === 'Create webhook'
+  );
+  buttons.at(-1)!.click();
+}
+
 async function settle(): Promise<void> {
   await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
   flushSync();
+}
+
+/** After a rename, the server reports the new username and the time of the change on every read. */
+function serverRecordsRename(login: string): void {
+  api.updateUserProfile.mockImplementationOnce((id: string) => {
+    api.getBot.mockResolvedValue({ ...mocks.bot, login, lastLoginChange: new Date() });
+    return Promise.resolve({ ...mocks.bot, id, login });
+  });
 }
 
 describe('Bot detail page', () => {
@@ -222,16 +247,16 @@ describe('Bot detail page', () => {
       });
     });
     const rendered = renderSection('overview');
-    await rendered.getByRole('button', { name: 'Deactivate Account', exact: true }).click();
+    await rendered.getByRole('button', { name: 'Deactivate account', exact: true }).click();
     expect(api.setUserDeactivated).not.toHaveBeenCalled();
     const dialog = rendered.getByRole('dialog');
     await expect.element(dialog).toHaveTextContent('incoming webhooks will stop working');
-    await dialog.getByRole('button', { name: 'Deactivate Account', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Deactivate account', exact: true }).click();
     await vi.waitFor(() =>
       expect(api.setUserDeactivated).toHaveBeenCalledWith('bot-user-id', true)
     );
     await expect
-      .element(rendered.getByRole('button', { name: 'Reactivate Account', exact: true }))
+      .element(rendered.getByRole('button', { name: 'Reactivate account', exact: true }))
       .toBeVisible();
     await expect
       .element(rendered.getByText('This bot is deactivated.', { exact: false }))
@@ -247,14 +272,14 @@ describe('Bot detail page', () => {
     const rendered = renderSection('overview');
     await vi.waitFor(() => expect(api.getMember).toHaveBeenCalled());
     await expect.element(rendered.getByText('Helper Bot').first()).toBeVisible();
-    expect(rendered.container.textContent).not.toContain('Deactivate Account');
+    expect(rendered.container.textContent).not.toContain('Deactivate account');
   });
 
   it('does not read the admin member without account-management permissions', async () => {
     const rendered = renderSection('overview');
     await expect.element(rendered.getByText('Helper Bot').first()).toBeVisible();
     expect(api.getMember).not.toHaveBeenCalled();
-    expect(rendered.container.textContent).not.toContain('Deactivate Account');
+    expect(rendered.container.textContent).not.toContain('Deactivate account');
   });
 
   it('shows outbound webhook settings', async () => {
@@ -268,11 +293,11 @@ describe('Bot detail page', () => {
     const { container } = renderSection('integrations');
     await settle();
 
-    buttonByText(container, 'Create Webhook').click();
+    openIncomingWebhookDialog(container);
     flushSync();
     setInput(container.querySelector('#create-bot-webhook-name') as HTMLInputElement, 'Production');
     const createButtons = [...container.querySelectorAll('button')].filter(
-      (button) => button.textContent?.trim() === 'Create Webhook'
+      (button) => button.textContent?.trim() === 'Create webhook'
     );
     createButtons.at(-1)?.click();
     await vi.waitFor(() =>
@@ -291,7 +316,7 @@ describe('Bot detail page', () => {
     const { container } = renderSection('integrations');
     await settle();
 
-    buttonByText(container, 'Create Webhook').click();
+    openIncomingWebhookDialog(container);
     flushSync();
     const select = container.querySelector('#create-bot-webhook-room') as HTMLSelectElement;
     expect([...select.options].map((option) => option.value)).toEqual([
@@ -303,7 +328,7 @@ describe('Bot detail page', () => {
     select.dispatchEvent(new Event('change', { bubbles: true }));
     flushSync();
     setInput(container.querySelector('#create-bot-webhook-name') as HTMLInputElement, 'Grafana');
-    buttonByText(container.querySelector('dialog[open]')!, 'Create Webhook').click();
+    buttonByText(container.querySelector('dialog[open]')!, 'Create webhook').click();
 
     await vi.waitFor(() =>
       expect(container.querySelector('dialog[open] code')?.textContent).toBe(
@@ -314,7 +339,7 @@ describe('Bot detail page', () => {
     buttonByText(container, 'Got it').click();
     flushSync();
     expect(container.textContent).not.toContain('/incoming/secret');
-    buttonByText(container, 'Create Webhook').click();
+    openIncomingWebhookDialog(container);
     flushSync();
     expect((container.querySelector('#create-bot-webhook-room') as HTMLSelectElement).value).toBe(
       ''
@@ -405,6 +430,7 @@ describe('Bot detail page', () => {
   });
 
   it('confirms a username change and then locks the username during the cooldown', async () => {
+    serverRecordsRename('fresh_name');
     const { container } = renderSection('overview');
     await settle();
 
@@ -444,6 +470,7 @@ describe('Bot detail page', () => {
   });
 
   it('keeps the started cooldown in the bot cache after a rename', async () => {
+    serverRecordsRename('fresh_name');
     const { container } = renderSection('overview');
     await settle();
 
@@ -482,11 +509,60 @@ describe('Bot detail page', () => {
     buttonByText(container, 'Save changes').click();
 
     await vi.waitFor(() =>
-      expect(container.querySelector('.form-error')?.textContent).toContain(
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(
         'The username of this bot can change again in'
       )
     );
     expect(api.updateUserProfile).not.toHaveBeenCalled();
+  });
+
+  it('keeps the draft when the username confirmation is cancelled', async () => {
+    const { container } = renderSection('overview');
+    await settle();
+    const login = container.querySelector('[data-testid="bot-profile-login"]') as HTMLInputElement;
+    setInput(login, 'renamed_bot');
+    buttonByText(container, 'Save changes').click();
+    await vi.waitFor(() => expect(container.querySelector('dialog[open]')).not.toBeNull());
+    buttonByText(container.querySelector('dialog[open]')!, 'Cancel').click();
+    await vi.waitFor(() => expect(login.disabled).toBe(false));
+    expect(login.value).toBe('renamed_bot');
+    expect(buttonByText(container, 'Save changes').disabled).toBe(false);
+    expect(api.updateUserProfile).not.toHaveBeenCalled();
+  });
+
+  it('discards profile edits and warns before leaving only while there are edits', async () => {
+    const { container } = renderSection('overview');
+    await settle();
+    const name = container.querySelector('#bot-profile-display-name') as HTMLInputElement;
+    const discard = buttonByText(container, 'Discard changes');
+    const navigate = mocks.beforeNavigate.mock.calls.at(-1)![0];
+    const cancel = vi.fn();
+    expect(discard.disabled).toBe(true);
+    setInput(name, 'Renamed Bot');
+    navigate({ type: 'leave', cancel });
+    expect(cancel).toHaveBeenCalledOnce();
+
+    discard.click();
+    flushSync();
+    expect(name.value).toBe('Helper Bot');
+    navigate({ type: 'leave', cancel });
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(api.updateUserProfile).not.toHaveBeenCalled();
+  });
+
+  it('does not let unsaved edits stop the navigation after a bot deletion', async () => {
+    api.deleteBot.mockResolvedValue(undefined);
+    const cancel = vi.fn();
+    const { container } = renderSection('overview');
+    await settle();
+    setInput(container.querySelector('#bot-profile-display-name') as HTMLInputElement, 'Renamed');
+    const navigate = mocks.beforeNavigate.mock.calls.at(-1)![0];
+    mocks.goto.mockImplementationOnce(async () => navigate({ type: 'goto', cancel }));
+    buttonByText(container, 'Delete').click();
+    flushSync();
+    buttonByText(container.querySelector('dialog[open]')!, 'Delete bot').click();
+    await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledOnce());
+    expect(cancel).not.toHaveBeenCalled();
   });
 
   it('uses bot-specific help text for the bio', async () => {
@@ -642,11 +718,11 @@ describe('Bot detail page', () => {
     const { container } = renderSection('integrations');
     await settle();
 
-    buttonByText(container, 'Create Webhook').click();
+    openIncomingWebhookDialog(container);
     flushSync();
     setInput(container.querySelector('#create-bot-webhook-name') as HTMLInputElement, 'Production');
     const createButtons = [...container.querySelectorAll('button')].filter(
-      (button) => button.textContent?.trim() === 'Create Webhook'
+      (button) => button.textContent?.trim() === 'Create webhook'
     );
     createButtons.at(-1)?.click();
     await vi.waitFor(() => expect(api.getBot).toHaveBeenCalledTimes(2));

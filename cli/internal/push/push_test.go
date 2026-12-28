@@ -2,6 +2,7 @@ package push
 
 import (
 	"context"
+	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
 	"encoding/base64"
@@ -22,6 +23,7 @@ import (
 
 	webpush "github.com/SherClockHolmes/webpush-go"
 	"github.com/charmbracelet/log"
+	"github.com/golang-jwt/jwt/v5"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
@@ -221,33 +223,72 @@ func TestPayloadMarshal(t *testing.T) {
 
 }
 
-func TestNormalizeVAPIDSubject(t *testing.T) {
-	tests := []struct {
-		name    string
-		subject string
-		want    string
-	}{
-		{
-			name:    "strips mailto prefix",
-			subject: "mailto:admin@example.com",
-			want:    "admin@example.com",
-		},
-		{
-			name:    "keeps bare email",
-			subject: "admin@example.com",
-			want:    "admin@example.com",
-		},
-		{
-			name:    "keeps https URL",
-			subject: "https://example.com/push-contact",
-			want:    "https://example.com/push-contact",
-		},
-	}
+type vapidTestClient struct {
+	authorization string
+}
 
-	for _, tt := range tests {
+func (c *vapidTestClient) Do(req *http.Request) (*http.Response, error) {
+	c.authorization = req.Header.Get("Authorization")
+	return &http.Response{StatusCode: http.StatusCreated, Body: http.NoBody}, nil
+}
+
+func TestSendVAPIDAuthorization(t *testing.T) {
+	const origin = "https://web.push.apple.com"
+	for _, tt := range []struct{ name, subject, want string }{
+		{"bare email", "admin@example.com", "mailto:admin@example.com"},
+		{"mailto", "mailto:admin@example.com", "mailto:admin@example.com"},
+		{"https", "https://example.com/push", "https://example.com/push"},
+		{"outer spaces", " admin@example.com ", "mailto:admin@example.com"},
+		{"mixed case mailto", "MailTo:Admin@example.com", "mailto:Admin@example.com"},
+		{"space after scheme", "mailto: admin@example.com", "mailto:admin@example.com"},
+		{"mixed case https", " HTTPS://example.com/Push-Contact ", "https://example.com/Push-Contact"},
+	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := normalizeVAPIDSubject(tt.subject); got != tt.want {
-				t.Fatalf("normalizeVAPIDSubject(%q) = %q, want %q", tt.subject, got, tt.want)
+			client := &vapidTestClient{}
+			sender := newTestSender(t, client)
+			sender.config.VAPIDSubject = tt.subject
+			sub := newTestPushSubscription(t, origin+"/test")
+			if result := sender.Send(t.Context(), sub, &Payload{Title: "Test"}); !result.Success {
+				t.Fatal("send to test client failed")
+			}
+
+			params, ok := strings.CutPrefix(client.authorization, "vapid ")
+			if !ok {
+				t.Fatal("missing VAPID authorization")
+			}
+			var token, key string
+			for param := range strings.SplitSeq(params, ",") {
+				name, value, _ := strings.Cut(strings.TrimSpace(param), "=")
+				switch name {
+				case "t":
+					token = value
+				case "k":
+					key = value
+				}
+			}
+			if key != sender.config.VAPIDPublicKey {
+				t.Fatal("VAPID key differs from configured public key")
+			}
+			raw, err := base64.RawURLEncoding.DecodeString(key)
+			if err != nil {
+				t.Fatal("invalid VAPID key encoding")
+			}
+			publicKey, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), raw)
+			if err != nil {
+				t.Fatal("invalid VAPID public key")
+			}
+			var claims jwt.RegisteredClaims
+			_, err = jwt.ParseWithClaims(token, &claims, func(*jwt.Token) (any, error) {
+				return publicKey, nil
+			}, jwt.WithValidMethods([]string{"ES256"}), jwt.WithAudience(origin), jwt.WithExpirationRequired())
+			if err != nil {
+				t.Fatal("invalid VAPID signature, audience or expiration")
+			}
+			if time.Until(claims.ExpiresAt.Time) > 24*time.Hour {
+				t.Fatal("VAPID lifetime exceeds RFC 8292 limit")
+			}
+			if claims.Subject != tt.want {
+				t.Fatal("incorrect signed VAPID contact")
 			}
 		})
 	}
@@ -358,6 +399,33 @@ func TestBuildPayloadFromOccurrence(t *testing.T) {
 		}
 		if payload.NotificationID != "notif-123" {
 			t.Errorf("Expected notificationId 'notif-123', got %s", payload.NotificationID)
+		}
+	})
+
+	for _, signal := range []notificationTestSignalKind{
+		notificationTestSignalDirectMention, notificationTestSignalReaction, notificationTestSignalReply, notificationTestSignalFollowedThread,
+	} {
+		t.Run("conversation title for "+string(signal), func(t *testing.T) {
+			notif := notificationOccurrenceForTest("notif", "recipient", "actor", "room", "event", "", signal)
+			ctx := &PayloadContext{RoomName: "Weekend trip", IsConversation: true}
+			payload := BuildPayloadFromOccurrenceForSubscription(notif, "Alice", baseURL, nil, ctx)
+			if !strings.HasSuffix(payload.Title, " in Weekend trip") {
+				t.Errorf("unexpected conversation title: %s", payload.Title)
+			}
+		})
+	}
+
+	t.Run("names a conversation in a direct message payload", func(t *testing.T) {
+		notif := notificationOccurrenceForTest("notif-123", "", "", "conversation-room", "event-789", "", notificationTestSignalDirectMessage)
+		ctx := &PayloadContext{MessagePreview: "Hi all", RoomName: "Weekend trip"}
+
+		payload := BuildPayloadFromOccurrenceForSubscription(notif, "Alice", baseURL, nil, ctx)
+
+		if payload.Title != "@Alice posted in Weekend trip" {
+			t.Errorf("Expected '@Alice posted in Weekend trip', got %s", payload.Title)
+		}
+		if payload.Body != "Hi all" {
+			t.Errorf("Expected 'Hi all', got %s", payload.Body)
 		}
 	})
 
@@ -958,6 +1026,55 @@ func TestSendResult(t *testing.T) {
 			t.Error("Gone should be false")
 		}
 	})
+}
+
+type diagnosticClient struct {
+	status int
+	body   string
+}
+
+func (c diagnosticClient) Do(*http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: c.status, Body: io.NopCloser(strings.NewReader(c.body))}, nil
+}
+
+func TestPushDiagnostics(t *testing.T) {
+	for _, tt := range []struct {
+		host, provider string
+		status         int
+		body, reason   string
+	}{
+		{"web.push.apple.com", "apple", 403, `{"reason":"BadJwtToken","detail":"private"}`, "BadJwtToken"},
+		{"fcm.googleapis.com", "google", 403, `{"error":{"status":"PERMISSION_DENIED","message":"private"}}`, "PERMISSION_DENIED"},
+		{"updates.push.services.mozilla.com", "mozilla", 201, "private", ""},
+		{"web.push.apple.com.private.example", "unknown", 403, `{"reason":"BadJwtToken"}`, ""},
+		{"web.push.apple.com", "apple", 410, `{"reason":"private"}`, ""},
+		{"web.push.apple.com", "apple", 403, strings.Repeat(" ", 4096) + `{"reason":"BadJwtToken"}`, ""},
+	} {
+		t.Run(tt.host, func(t *testing.T) {
+			sender := newTestSender(t, diagnosticClient{tt.status, tt.body})
+			var logs strings.Builder
+			sender.logger = log.New(&logs)
+			sender.logger.SetFormatter(log.JSONFormatter)
+			sub := newTestPushSubscription(t, "https://"+tt.host+"/private")
+			payload := &Payload{Title: "private"}
+			sender.Send(t.Context(), sub, payload)
+			if logs.Len() != 0 {
+				t.Fatal("unexpected output at info level")
+			}
+			sender.logger.SetLevel(log.DebugLevel)
+			result := sender.Send(t.Context(), sub, payload)
+			var fields map[string]any
+			if err := json.Unmarshal([]byte(logs.String()), &fields); err != nil {
+				t.Fatal(err)
+			}
+			if fields["provider"] != tt.provider || fields["reason"] != tt.reason || fields["http_status"] != float64(tt.status) || fields["endpoint_hash"] != EndpointLogID(sub.Endpoint) {
+				t.Fatalf("unexpected diagnostics: %v", fields)
+			}
+			if strings.Contains(logs.String(), "private") || strings.Contains(logs.String(), tt.host) || (result.Error != nil && (strings.Contains(result.Error.Error(), "private") || (tt.reason != "" && strings.Contains(result.Error.Error(), tt.reason)))) {
+				t.Fatal("private data in log or provider detail in returned error")
+			}
+		})
+	}
 }
 
 func TestSend(t *testing.T) {

@@ -7,7 +7,7 @@
   import { createQuery } from '$lib/query/client';
   import { settingsQueryKeys } from '$lib/query/settings';
   import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { ConfirmDialog, Dialog, FormDialog, Hint } from '$lib/ui';
+  import { ConfirmDialog, DetailItem, Dialog, FormDialog, Hint } from '$lib/ui';
   import { toast } from '$lib/ui/toast';
   import { Button, TextInput } from '$lib/ui/form';
   import BotIntegrationSection from './BotIntegrationSection.svelte';
@@ -177,6 +177,7 @@
   }}
 />
 <BotIntegrationSection
+  limitNotice={atLimit ? m('settings.bots.outbound.limit') : undefined}
   title={m('settings.bots.outbound.title')}
   description={m('settings.bots.outbound.description')}
   testId="bot-outbound-webhooks"
@@ -203,18 +204,14 @@
             : m('settings.bots.outbound.disabled')}
         </span>
       {/snippet}
-      <div class="min-w-0">
-        <dt class="text-muted">{m('settings.bots.webhook_created_at')}</dt>
-        <dd>
-          {webhook.createdAt
-            ? formatDateTime(webhook.createdAt.toDate(), timeSettings, activeLocale)
-            : '—'}
-        </dd>
-      </div>
-      <div class="min-w-0">
-        <dt class="text-muted">{m('settings.bots.outbound.url')}</dt>
-        <dd class="truncate" title={webhook.url}><bdi>{webhook.url}</bdi></dd>
-      </div>
+      <DetailItem label={m('settings.bots.webhook_created_at')}>
+        {webhook.createdAt
+          ? formatDateTime(webhook.createdAt.toDate(), timeSettings, activeLocale)
+          : '—'}
+      </DetailItem>
+      <DetailItem label={m('settings.bots.outbound.url')}>
+        <span class="block truncate" title={webhook.url}><bdi>{webhook.url}</bdi></span>
+      </DetailItem>
     </BotIntegrationDetails>
     {#if webhook.latestFailure}
       {@const latest = webhook.latestFailure}
@@ -279,11 +276,8 @@
     </Button>
   {/snippet}
   {#snippet footer()}
-    {#if query.isError}<div class="p-5">
+    {#if query.isError}<div class="panel-section">
         <Hint tone="warning">{m('settings.bots.outbound.load_error')}</Hint>
-      </div>{/if}
-    {#if atLimit}<div class="border-t border-border px-5 py-3 text-muted">
-        {m('settings.bots.outbound.limit')}
       </div>{/if}
   {/snippet}
 </BotIntegrationSection>
@@ -291,7 +285,9 @@
 <FormDialog
   bind:visible={createVisible}
   title={m('settings.bots.outbound.add')}
+  size="sm"
   submitLabel={m('settings.bots.outbound.add')}
+  submitIcon="iconify icon-[uil--plus]"
   loading={pending}
   disabled={!name.trim() || !url.trim() || atLimit}
   error={createError ? m('settings.bots.outbound.error') : undefined}
@@ -329,6 +325,7 @@
 <FormDialog
   bind:visible={editVisible}
   title={m('settings.bots.outbound.edit')}
+  size="sm"
   submitLabel={m('common.save')}
   loading={pending}
   disabled={!editURL.trim()}
@@ -402,7 +399,7 @@
 
 <ConfirmDialog
   bind:visible={revokeVisible}
-  title={m('settings.bots.outbound.revoke_title')}
+  title={m('settings.bots.outbound.revoke')}
   actionLabel={m('settings.bots.outbound.revoke')}
   onconfirm={revoke}
   onclose={() => (revokeVisible = false)}

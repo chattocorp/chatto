@@ -1,5 +1,11 @@
 {
   "settings": {
+    "maturity": {
+      "beta": "測試版",
+      "experimental": "實驗性",
+      "deprecated": "已棄用",
+      "stable": "穩定"
+    },
     "experiments": {
       "nav": "實驗",
       "title": "實驗性功能",
@@ -35,42 +41,39 @@
     },
     "overview": {
       "descriptions": {
-        "account": "管理密碼、電子郵件地址和登入方式。",
-        "profile": "更新名稱、頭像和個人檔案詳細資料。",
+        "account": "管理密碼、電子郵件地址和登入方式",
+        "profile": "更新名稱、頭像和個人檔案詳細資料",
         "time": "選擇此伺服器為你顯示日期與時間的方式",
         "notifications": "設定通知接收方式",
-        "language": "選擇此瀏覽器使用的語言與地區用語。",
+        "language": "選擇此瀏覽器使用的語言與地區用語",
         "bots": "建立 API 帳戶並準確控制他們可以執行的操作",
         "general": "伺服器識別資訊、品牌與訊息",
         "neighbors": "在你的公開目錄中推廣友好的 Chatto 伺服器",
         "members": "檢視及管理伺服器成員與角色",
-        "registration": "控制新帳戶如何加入此伺服器。",
-        "invitations": "建立和管理邀請碼。",
+        "registration": "控制新帳戶如何加入此伺服器",
+        "invitations": "建立和管理邀請碼",
         "rooms": "建立、編輯、整理及封存聊天室",
-        "moderation": "檢視生效中的聊天室暫停加入紀錄",
-        "roles": "管理角色及其成員。",
+        "moderation": "檢視檢舉和生效中的聊天室暫停加入紀錄",
+        "roles": "管理角色及其成員",
         "permissions": "管理伺服器全域的角色預設值",
         "security": "註冊限制與帳號保護",
-        "appearance": "透過色彩、佈景主題和顯示選項自訂應用程式。",
-        "composer": "選擇訊息編輯器和傳送訊息的方式。",
-        "voice": "設定麥克風、喇叭和通話偏好。",
-        "system": "檢查伺服器狀態、儲存空間和背景工作。",
-        "event_log": "瀏覽伺服器事件並調查變更。",
-        "jobs": "檢視背景工作並重試失敗的工作。"
+        "appearance": "透過色彩、佈景主題和顯示選項自訂應用程式",
+        "composer": "選擇訊息編輯器、傳送鍵和表情符號膚色",
+        "voice": "設定麥克風、喇叭和通話偏好",
+        "system": "檢查伺服器狀態、儲存空間和背景工作",
+        "event_log": "瀏覽伺服器事件並調查變更",
+        "jobs": "檢視背景工作，並重試或刪除失敗的工作"
       },
       "title": "總覽",
       "shield_active": "特權模式已啟用",
-      "shield_notice": "若要使用你在此伺服器上的額外權限，請使用名稱旁的盾牌按鈕啟用特權模式。"
+      "shield_notice": "若要使用你在此伺服器上的額外權限，請使用名稱旁的掛鎖按鈕啟用特權模式。"
     },
     "nav": {
       "title": "設定",
       "back_to_server": "返回伺服器",
       "profile": "個人檔案",
-      "display": "偏好設定",
       "notifications": "通知",
       "account": "帳號",
-      "bots": "機器人",
-      "user_preferences": "使用者偏好設定",
       "app_preferences": "應用程式偏好設定",
       "your_account": "你的帳號",
       "server_configuration": "伺服器"
@@ -87,20 +90,12 @@
     },
     "profile": {
       "title": "個人檔案",
-      "subtitle": "管理您的個人檔案資訊",
       "avatar": {
         "title": "大頭貼",
-        "drop_title": "拖放圖片",
         "drop_subtitle": "上傳為您的大頭貼",
-        "alt": "您的大頭貼",
         "description": "上傳大頭貼。圖片將調整為 512x512 像素。",
-        "uploading": "正在上傳...",
         "upload": "上傳大頭貼",
         "change": "更換大頭貼",
-        "removing": "正在移除...",
-        "remove": "移除",
-        "invalid_type": "請選擇圖片檔案",
-        "too_large": "圖片必須小於 10MB",
         "uploaded": "大頭貼上傳成功",
         "upload_failed": "無法上傳大頭貼",
         "removed": "已移除大頭貼",
@@ -115,7 +110,6 @@
         "label": "使用者名稱",
         "placeholder": "輸入您的使用者名稱",
         "invalid": "使用者名稱無效",
-        "cooldown_error": "每 30 天只能變更一次使用者名稱。請在 {remaining} 後再試。",
         "cooldown_notice": "您可以在 {remaining} 後再次變更使用者名稱。",
         "confirm_title": "變更使用者名稱",
         "confirm_prompt": "確定要將使用者名稱變更為 @{login} 嗎？",
@@ -123,13 +117,10 @@
         "confirm_button": "變更使用者名稱"
       },
       "status": {
-        "title": "自訂狀態",
         "dialog_title": "設定狀態",
         "set_custom_status": "設定自訂狀態",
         "edit_button": "編輯狀態",
         "emoji": {
-          "label": "狀態表情符號",
-          "placeholder": "🌿",
           "choose": "選擇表情符號"
         },
         "text": {
@@ -151,12 +142,9 @@
         },
         "suggestions": "建議",
         "template": {
-          "label": "範本",
-          "none": "無狀態",
           "out_for_lunch": "外出用餐",
           "vacation": "休假中",
-          "sick": "病假中",
-          "custom": "自訂"
+          "sick": "病假中"
         },
         "emoji_required": "請為您的狀態選擇表情符號",
         "text_required": "請輸入狀態文字",
@@ -168,7 +156,6 @@
       "presence": {
         "title_server": "此伺服器上的上線狀態",
         "button": "上線狀態：{status}",
-        "title": "上線狀態",
         "online": "上線",
         "away": "離開",
         "do_not_disturb": "請勿打擾",
@@ -178,7 +165,6 @@
       "saved": "個人檔案已更新",
       "save_failed": "無法儲存個人檔案",
       "conflict": "你編輯時此個人檔案已被變更。請重新載入頁面，然後再次儲存變更。",
-      "save_button": "儲存變更",
       "bio": {
         "label": "簡介",
         "description": "最多 {max} 個字元，顯示在你的個人資料中。",
@@ -188,8 +174,6 @@
     },
     "preferences": {
       "title": "時間與地區",
-      "subtitle": "選擇此伺服器為你顯示日期與時間的方式",
-      "browser_scope": "此選擇適用於這個瀏覽器中的所有 Chatto 伺服器。",
       "theme": {
         "title": "佈景主題",
         "system": {
@@ -254,11 +238,7 @@
         }
       },
       "language": {
-        "title": "語言",
-        "description": "選擇此瀏覽器使用的語言與地區用語。",
-        "english_uk": "英文（英國）",
-        "english_us": "英文（美國）",
-        "german": "德文"
+        "title": "語言"
       },
       "timezone": {
         "title": "時區",
@@ -266,7 +246,6 @@
         "browser_default": "瀏覽器預設值",
         "clear": "清除時區（使用瀏覽器預設值）",
         "invalid": "請從清單中選擇有效的時區",
-        "more_results": "另有 {count} 個結果，請輸入文字縮小範圍",
         "current_time": "當地目前時間：{time}"
       },
       "timezone_sharing": {
@@ -290,7 +269,6 @@
           "description": "例如 14:30"
         }
       },
-      "save_button": "儲存時間設定",
       "saved": "已儲存時間設定",
       "save_failed": "無法儲存時間設定",
       "customization": {
@@ -328,18 +306,9 @@
         "softer": "較柔和的對比度",
         "current": "目前的對比度",
         "stronger": "更強的對比度"
-      },
-      "depth": {
-        "title": "介面風格",
-        "label": "深度",
-        "flat": "平面",
-        "three_d": "有點 3D",
-        "very_3d": "強烈 3D"
       }
     },
     "notifications": {
-      "title": "通知",
-      "subtitle": "設定通知接收方式",
       "push": {
         "title": "推播通知",
         "not_supported": "此瀏覽器不支援推播通知。",
@@ -417,7 +386,6 @@
         "description": "選擇每類動態在伺服器、房間群組和房間範圍內的提醒方式。房間會先繼承其群組設定，再繼承伺服器設定。",
         "load_failed": "無法載入通知政策",
         "save_failed": "無法儲存通知政策",
-        "effective": "目前生效：{mode}",
         "filter_label": "篩選通知範圍",
         "filter_placeholder": "篩選房間群組和房間…",
         "no_filter_matches": "沒有通知範圍符合此篩選條件。",
@@ -450,7 +418,7 @@
         },
         "reason_hint": {
           "room_message": "其他成員直接發佈在頻道房間中的根訊息，不包括討論串中的訊息。",
-          "direct_message": "其他成員在私訊對話中傳送的訊息。",
+          "direct_message": "私人訊息和群組對話中討論串以外的新訊息。",
           "direct_mention": "直接提及你的使用者名稱的訊息。",
           "reply": "回覆你某則訊息的訊息。",
           "role_mention": "提及已指派給你的身分組的訊息。",
@@ -462,11 +430,27 @@
           "room_call": "在頻道房間中發起的通話。",
           "room_invitation": "加入房間的邀請。"
         }
+      },
+      "quick": {
+        "change": "變更通知",
+        "inherit": "使用預設值",
+        "all": "所有訊息",
+        "mentions": "提及和回覆",
+        "otherwise": "其他訊息只顯示未讀圓點",
+        "dot": "只顯示未讀圓點",
+        "custom": "自訂",
+        "server": "伺服器",
+        "group": "群組「{group}」",
+        "mixed": "群組和伺服器",
+        "messages": "訊息和反應",
+        "details": "開啟詳細資料",
+        "confirm": "要用「{preset}」取代你為訊息和反應設的自訂規則嗎？",
+        "replace": "取代",
+        "default_mode": "新訊息：{mode}（{source}）",
+        "default_preset": "{preset}（{source}）"
       }
     },
     "account": {
-      "title": "帳號",
-      "subtitle": "管理您的帳號設定",
       "info_title": "帳號資訊",
       "username": "使用者名稱",
       "display_name": "顯示名稱",
@@ -477,7 +461,6 @@
         "add_description": "請輸入要連結到您帳戶的新電子郵件地址。我們會向此地址傳送六位數驗證碼。",
         "confirm_address_label": "確認電子郵件地址",
         "addresses_mismatch": "電子郵件地址不一致",
-        "loading": "正在載入電子郵件地址...",
         "load_failed": "無法載入電子郵件地址",
         "none": "尚無已驗證的電子郵件地址。",
         "primary": "主要",
@@ -489,7 +472,6 @@
         "code_sent": "驗證碼已傳送",
         "request_failed": "無法傳送驗證碼",
         "code_label": "驗證碼",
-        "code_description": "請輸入傳送到 {email} 的驗證碼。",
         "verify": "驗證電子郵件",
         "verified": "電子郵件已驗證",
         "already_verified": "此電子郵件地址已驗證。",
@@ -551,26 +533,23 @@
         "disconnect_button": "中斷連結",
         "disconnecting": "正在中斷連結...",
         "disconnect_failed": "無法中斷登入供應商的連結",
-        "disconnect_last_method": "請先新增密碼或其他登入方式，再中斷此供應商的連結。",
         "disconnect_fresh_auth_required": "請重新登入後再中斷此供應商的連結。",
         "disconnect_modal": {
           "title": "中斷供應商連結",
-          "body": "要中斷 {provider} 與此帳號的連結嗎？",
-          "action": "中斷連結"
+          "body": "要中斷 {provider} 與此帳號的連結嗎？"
         },
         "disconnect_blocked_modal": {
           "title": "無法中斷供應商連結",
           "body": "中斷與 {provider} 的連結前，請先設定此伺服器支援的其他登入方式。"
         },
         "fresh_auth_modal": {
-          "title": "連結 {provider}？",
+          "title": "連結 {provider}",
           "body": "連結後，你可以使用 {provider} 登入 Chatto。請輸入你目前的 Chatto 密碼以繼續。",
           "password": "Chatto 密碼"
         },
         "disconnect_fresh_auth_modal": {
           "title": "確認密碼",
-          "body": "中斷 {provider} 的連結前，請輸入目前密碼。",
-          "action": "中斷連結"
+          "body": "中斷 {provider} 的連結前，請輸入目前密碼。"
         }
       },
       "delete_modal": {
@@ -579,27 +558,23 @@
         "warning_text": "此操作無法復原。",
         "intro": "這將永久刪除您的帳號，並會：",
         "remove_from_rooms": "將您從所有聊天室移除",
-        "delete_messages": "刪除您的所有訊息（內容將無法復原）",
+        "delete_messages": "刪除你的訊息",
         "delete_profile": "刪除您的個人檔案、大頭貼及相關資料",
         "confirm_label": "輸入 DELETE 以確認",
         "confirm_placeholder": "DELETE",
-        "cancel": "取消",
         "deleting": "正在刪除..."
       }
     },
     "bots": {
       "title": "機器人",
-      "subtitle": "建立 API 帳戶並準確控制他們可以執行的操作",
       "singular": "機器人",
+      "singular_label": "機器人",
       "list_title": "機器人帳號",
       "deactivated": "已停用",
       "deactivated_notice": "此機器人已停用。在管理員重新啟用之前，伺服器會拒絕其 API 金鑰和傳入 Webhook。",
-      "loading": "正在載入機器人...",
-      "empty_title": "還沒有機器人",
       "empty_body": "當整合需要自己的身分和權限時創建機器人。",
       "create_permission_required": "你可以管理現有機器人，但沒有建立新機器人的權限。",
       "create": "創建機器人",
-      "create_title": "建立機器人帳號",
       "create_failed": "創建機器人失敗",
       "created": "機器人已建立",
       "username": "使用者名稱",
@@ -621,7 +596,6 @@
       "owner_reassign_failed": "無法重新指派機器人擁有者",
       "api_key_title": "儲存此 API 金鑰",
       "api_key_warning": "該鍵僅顯示一次。在關閉此視窗之前將其儲存在安全的地方。",
-      "default_key_name": "預設 API 金鑰",
       "key_title": "API 金鑰",
       "key_description": "為每個整合分配個別的具名 API 金鑰，以便分別撤銷存取權。",
       "key_create": "建立 API 金鑰",
@@ -650,8 +624,7 @@
       "deleted": "機器人已刪除",
       "delete_failed": "刪除機器人失敗",
       "permissions": {
-        "owner_ceiling": "選擇這個機器人可以執行的操作。你只能授予自己擁有的權限。如果你失去某項權限，機器人也將無法再使用該權限。",
-        "save_failed": "無法更新機器人權限"
+        "owner_ceiling": "選擇這個機器人可以執行的操作。你只能授予自己擁有的權限。如果你失去某項權限，機器人也將無法再使用該權限。"
       },
       "webhook_empty_description": "尚未建立任何傳入 Webhook。",
       "webhook_create": "建立 Webhook",
@@ -701,7 +674,6 @@
         "resume": "恢復",
         "revoke": "撤銷 Webhook",
         "revoked": "Webhook 已撤銷。",
-        "revoke_title": "撤銷傳出 Webhook？",
         "revoke_description": "這將永久撤銷此 Webhook 並取消其待處理的重試。",
         "limit": "已達到 20 個傳出 Webhook 的上限。",
         "history": "最近的失敗",

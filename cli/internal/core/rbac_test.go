@@ -7,6 +7,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 )
@@ -1801,37 +1803,19 @@ func TestChattoCore_GrantRolePermission_InvalidPermission(t *testing.T) {
 	}
 }
 
-func TestChattoCore_RevokeRolePermission(t *testing.T) {
+func TestChattoCore_ClearRolePermission(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	core.CreateServerRole(ctx, SystemActorID, "testmod", "Test Mod", "Can moderate")
-
-	// Grant then revoke
-	core.GrantServerPermission(ctx, SystemActorID, "testmod", PermRoleAssign)
-	err := core.RevokeServerPermission(ctx, SystemActorID, "testmod", PermRoleAssign)
-	if err != nil {
-		t.Fatalf("Failed to revoke permission: %v", err)
-	}
-
-	// Verify it was revoked
-	perms, _ := core.GetServerRolePermissions(ctx, "testmod")
-	if len(perms) != 0 {
-		t.Errorf("Expected 0 permissions after revoke, got %d", len(perms))
-	}
-}
-
-func TestChattoCore_RevokeRolePermission_Idempotent(t *testing.T) {
-	core, _ := setupTestCore(t)
-	ctx := testContext(t)
-
-	core.CreateServerRole(ctx, SystemActorID, "testmod", "Test Mod", "Can moderate")
-
-	// Revoke permission that was never granted
-	err := core.RevokeServerPermission(ctx, SystemActorID, "testmod", PermRoleAssign)
-	if err != nil {
-		t.Fatalf("Revoking non-existent permission should not fail: %v", err)
-	}
+	_, err := core.CreateServerRole(ctx, SystemActorID, "testmod", "Test Mod", "Can moderate")
+	require.NoError(t, err)
+	// Clearing a permission that was never granted must also succeed.
+	require.NoError(t, core.ClearServerPermissionState(ctx, SystemActorID, "testmod", PermRoleAssign))
+	require.NoError(t, core.GrantServerPermission(ctx, SystemActorID, "testmod", PermRoleAssign))
+	require.NoError(t, core.ClearServerPermissionState(ctx, SystemActorID, "testmod", PermRoleAssign))
+	perms, err := core.GetServerRolePermissions(ctx, "testmod")
+	require.NoError(t, err)
+	require.Empty(t, perms)
 }
 
 func TestChattoCore_GetRolePermissions_Multiple(t *testing.T) {

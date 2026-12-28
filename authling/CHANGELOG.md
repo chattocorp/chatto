@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.0
+
+### Features
+
+- When Authling allows unregistered clients, a local development app can sign in with a client ID of `http://localhost` and optional callback and scope parameters. Authling reads the metadata from the client ID, accepts an HTTP loopback IP callback, and asks for consent each time. Discovery reports the feature as `localhost_client_id_supported`.
+
+  During a rolling upgrade, wait for all Authling replicas to finish upgrading before using localhost sign-in. Older replicas reject these requests. ([#4005](https://github.com/chattocorp/chatto/pull/4005))
+
+### Fixes
+
+- Fixed a security problem where a person who sent you a sign-in link could sign in to an app as you. Only the browser that approves a sign-in can now complete it.
+
+  Update all Authling replicas. Older replicas do not have this protection. ([#4188](https://github.com/chattocorp/chatto/pull/4188))
+
 ## 0.6.0
 
 ### Features

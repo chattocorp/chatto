@@ -86,6 +86,21 @@ async function flush(): Promise<void> {
 }
 
 describe('TimelineSync', () => {
+  it('refetches only loaded messages with changed emoji groups at the supplied cursor', () => {
+    const room = Object.assign(fakeTimeline(), {
+      events: [
+        { id: 'one', event: { reactions: [{ emoji: 'CatMeow' }] } },
+        { id: 'two', event: { reactions: [{ emoji: 'heart' }] } }
+      ]
+    });
+    const { sync } = makeSync({ room: { messages: room } });
+    const reconcile = vi.spyOn(sync, 'reconcile').mockImplementation(() => {});
+    sync.refreshEmojiReactions(new Set(['catmeow']), 'new');
+    expect(reconcile).toHaveBeenCalledExactlyOnceWith('room', 'one', false, undefined, 'new');
+    reconcile.mockClear();
+    sync.refreshEmojiReactions(null, 'gone');
+    expect(reconcile).toHaveBeenCalledExactlyOnceWith('room', 'one', false, undefined, 'gone');
+  });
   it('shares a root read across room and thread views, using the event cursor', async () => {
     const room = fakeTimeline();
     const thread = fakeTimeline();

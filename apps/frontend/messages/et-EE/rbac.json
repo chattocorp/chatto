@@ -10,8 +10,6 @@
       "action": "Kustuta roll"
     },
     "role_form": {
-      "save": "Salvesta",
-      "saving": "Salvestamine...",
       "name": "Nimi",
       "name_placeholder": "nt moderaator",
       "name_description": "Ainult väiketähed. Pärast loomist ei saa muuta.",
@@ -30,37 +28,27 @@
     "permissions": {
       "membership": {
         "description": "Ruumis osalemine ei anna sõnumiõigusi.",
-        "join": "Lisa konto ruumi #{room}",
-        "leave": "Eemalda konto ruumist #{room}",
+        "join": "Lisa konto ruumi {room}",
+        "leave": "Eemalda konto ruumist {room}",
         "unavailable": "Sa ei saa seda liikmesust muuta.",
         "universal_joined": "#{room} on universaalne. room.join lisab selle konto automaatselt.",
         "universal_not_joined": "#{room} on universaalne. Lubage room.join, et see konto automaatselt lisada.",
         "universal_help": "Universaalses ruumis määrab liikmesuse room.join. Konto eemaldamiseks tühistage room.join seal, kus see on antud, või peatage konto selles ruumis.",
         "confirm_immediate": "Kinnita, et rakendada liikmesuse muudatus kohe. Seadistatud õigused ei muutu."
       },
-      "loading": "Lubade laadimine...",
       "no_data": "Andmed puuduvad.",
       "no_roles": "Selles ulatuses ei kohaldata ühtegi rolli.",
       "permission": "Luba",
-      "state": "osariik",
-      "decided_by": "Otsustas",
       "granted": "Lubatud",
       "denied": "Keelatud",
       "no_decision": "Otsust pole",
-      "no_role_decided": "Rolli pole otsustatud",
-      "hide_trace": "Peida jälg",
-      "show_trace": "Näita jälge",
-      "trace_one": "Eraldusvõime jälg (1 kirje)",
-      "trace_many": "Eraldusvõime jälg ({count} kirjet)",
       "allow": "lubada",
       "deny": "eitama",
-      "winning_decision": "(võitnud otsus)",
       "included_by": "Sisaldub õiguses {permission}",
       "level_server": "Server",
       "level_group": "Grupp",
       "level_room": "Tuba",
       "level_dm": "DM",
-      "empty_category": "Selles kategoorias pole õigusi",
       "filter_label": "Filtri õigused",
       "filter_placeholder": "Filtreeri õigused...",
       "no_filter_matches": "Sellele filtrile ei vasta ükski õigus.",
@@ -74,36 +62,7 @@
       },
       "categories": {
         "space": {
-          "title": "Serveri load",
-          "description": "Serveritaseme võimalused, mida hoitakse ühilduvuse tagamiseks pärandkategooria võtme all"
-        },
-        "room": {
-          "title": "Ruumi load",
-          "description": "Serveri vaikeseaded ruumide leidmiseks ja liitumiseks ning ruumi loomiseks. Kohalike piirangute jaoks lisage ruumi/grupi keeldumised"
-        },
-        "message": {
-          "title": "Sõnumite õigused",
-          "description": "Serveri vaikeseaded postitamiseks, lõimedeks, reaktsioonideks, kajamiseks ja sõnumite modereerimiseks. Ruumi/grupi keelamised loovad kohalikke erandeid"
-        },
-        "member": {
-          "title": "Liikmete õigused",
-          "description": "Kontrollige, kes saavad kutsuda ja eemaldada serveri liikmeid"
-        },
-        "role": {
-          "title": "Rolli load",
-          "description": "Saate juhtida, kes saab rolle redigeerida, rolle määrata ja lubade eelseadistusi hallata"
-        },
-        "admin": {
-          "title": "Administraatori õigused",
-          "description": "Juurdepääsu juhtimine kogu serveri haldusvaadetele ja diagnostikale"
-        },
-        "dm": {
-          "title": "DM load",
-          "description": "Juurdepääsu juhtimine otsesõnumite sisenemispunktidele"
-        },
-        "user": {
-          "title": "Kasutaja õigused",
-          "description": "Kontrollige kasutajakonto ja kasutajate lubade toiminguid"
+          "title": "Serveri load"
         }
       },
       "cell": {
@@ -139,6 +98,7 @@
     },
     "permission_categories": {
       "admin": "Haldus",
+      "emoji": "Kohandatud emojid",
       "bot": "Botid",
       "message": "Sõnumid",
       "role": "Rollid",
@@ -177,6 +137,8 @@
       "user_invite": "Loo ja halda enda kutsekoode.",
       "user_manage_accounts": "Lubab kontol luua teistele liikmetele kontosid, muuta konto identiteeti, lähtestada paroole, lisada kinnitatud e-posti aadresse ja tühistada sisselogimise ooteaegu. Samuti lubab see lisada konto ruumi või eemaldada selle ruumist rea Liitunud kaudu.",
       "user_manage_permissions": "Lubab kontol muuta ühe liikme või boti õiguste seadeid otse, rollidest eraldi. Seda on vaja ka inimese kehtivate õiguste nägemiseks.",
+      "emoji_create": "Laadi üles kohandatud emojisid",
+      "emoji_manage": "Asendage või kustutage mis tahes liikme emojisid.",
       "bot_create": "Inimesed loovad endale kuuluvaid bote. Botid loovad bote oma inimesest omanikule. Uutel botidel pole määratud õigusi.",
       "bot_manage": "Kõigi botide, nende võtmete ja omanike haldamine. See hõlmab võtmete väljastamist botidele, kellel on rohkem õigusi kui päringut tegeval kontol. Andke see õigus ainult siis, kui soovite sellise volituse delegeerida.",
       "call_start": "Lubab kontol alustada kõnet ruumis või otsesõnumis. Kõnes osalemiseks vajab see ka call.join õigust.",
@@ -184,7 +146,7 @@
       "call_voice": "Lubab kontol saata kõnedes mikrofoni heli. Ilma selleta saab konto siiski kuulata.",
       "call_camera": "Lubab kontol saata kõnedes kaamera videot.",
       "call_screenshare": "Lubab kontol jagada kõnedes ekraani, akent, vahelehte või rakendust koos heliga. See ei luba mikrofoni heli; selleks on vaja call.voice õigust.",
-      "room_invite": "Kutsuge serveri liikmeid tubadesse, millega olete liitunud."
+      "room_invite": "Kutsu inimesi tubadesse, millega oled liitunud, või lisa neid oma vestlustesse."
     }
   }
 }

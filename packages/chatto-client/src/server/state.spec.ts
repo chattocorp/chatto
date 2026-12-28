@@ -8,7 +8,7 @@ import { ServerInfoState, serverDisplayName } from './state.js';
 function publicServerInfo(overrides: Partial<PublicServerInfo> = {}): PublicServerInfo {
   return {
     name: 'Acme',
-    version: '0.6.0',
+    version: '0.7.0',
     authorizeUrl: '/oauth/authorize',
     directRegistrationEnabled: false,
     directLoginEnabled: false,
@@ -53,8 +53,8 @@ describe('ServerInfoState.init()', () => {
     ['0.7.0-beta.0', false, true],
     ['0.7.0', false, true],
     ['unknown', true, false],
-    ['0.6.0-dev', false, false],
-    ['0.6.0-dev', true, true]
+    ['0.6.2-dev', false, false],
+    ['0.6.2-dev', true, true]
   ])('gates private rooms for %s with advertisement %s', async (version, advertised, supported) => {
     if (advertised) {
       vi.mocked(serverApi.listServerFeatures).mockResolvedValue([
@@ -75,6 +75,57 @@ describe('ServerInfoState.init()', () => {
     );
     await state.init();
     expect(state.supportsPrivateRooms).toBe(supported);
+  });
+
+  it.each([
+    ['0.6.1', false],
+    ['0.7.0-beta.0', true],
+    ['0.6.2-dev', undefined],
+    ['unknown', undefined]
+  ])('selects the group layout read for %s', async (version, expected) => {
+    const state = new ServerInfoState(
+      'https://acme.test',
+      async () => publicServerInfo({ version }),
+      undefined,
+      false,
+      true
+    );
+    await state.init();
+    expect(state.supportsRoomGroupLayout).toBe(expected);
+    vi.mocked(serverApi.listServerFeatures).mockResolvedValueOnce([
+      {
+        id: 'roomGroupLayout',
+        name: 'Group layout',
+        description: 'Read one group.',
+        introducedVersion: '0.7.0-beta.0'
+      }
+    ]);
+    await state.refreshProfile();
+    await vi.waitFor(() => expect(state.supportsRoomGroupLayout).toBe(true));
+  });
+
+  it('enables a server read only while the current catalog advertises it', async () => {
+    const state = new ServerInfoState(
+      'https://remote.test',
+      async () => publicServerInfo(),
+      () => null,
+      false,
+      true
+    );
+    await state.init();
+    expect(state.supportsMarkServerRead).toBe(false);
+    vi.mocked(serverApi.listServerFeatures).mockResolvedValueOnce([
+      {
+        id: 'markServerRead',
+        name: 'Mark server as read',
+        description: 'All rooms',
+        introducedVersion: '0.7.0-beta.0'
+      }
+    ]);
+    await state.refreshProfile();
+    await vi.waitFor(() => expect(state.supportsMarkServerRead).toBe(true));
+    await state.refreshProfile();
+    expect(state.supportsMarkServerRead).toBe(false);
   });
 
   it('uses the advertised capability, including for the origin server', async () => {
@@ -117,6 +168,30 @@ describe('ServerInfoState.init()', () => {
     vi.mocked(serverApi.listServerFeatures).mockResolvedValue([]);
     await state.refreshProfile();
     await vi.waitFor(() => expect(state.supportsForumRooms).toBe(false));
+  });
+
+  it('keeps maturity per server and drops it when discovery fails', async () => {
+    const feature = {
+      id: 'customEmoji',
+      name: 'Emoji',
+      description: 'Custom emoji',
+      introducedVersion: '0.7.0-beta.0'
+    };
+    vi.mocked(serverApi.listServerFeatures)
+      .mockResolvedValueOnce([{ ...feature, maturity: 'stable' }])
+      .mockResolvedValueOnce([{ ...feature, maturity: 'beta' }]);
+    const first = new ServerInfoState('https://one.test', undefined, undefined, false, true);
+    const second = new ServerInfoState('https://two.test', undefined, undefined, false, true);
+    first.applyDiscovery(publicServerInfo());
+    second.applyDiscovery(publicServerInfo());
+    await vi.waitFor(() => {
+      expect(first.featureMaturity(feature.id)).toBe('stable');
+      expect(second.featureMaturity(feature.id)).toBe('beta');
+    });
+    vi.mocked(serverApi.listServerFeatures).mockRejectedValueOnce(new Error('offline'));
+    first.applyDiscovery(publicServerInfo());
+    expect(first.featureMaturity(feature.id)).toBeUndefined();
+    expect(second.featureMaturity(feature.id)).toBe('beta');
   });
 
   it('does not read the catalog unless the host opts in', async () => {
@@ -169,6 +244,7 @@ describe('ServerInfoState.init()', () => {
         resolve([
           {
             id: 'allSessionsSignOut',
+            maturity: 'beta',
             name: 'Sign out',
             description: 'All sessions',
             introducedVersion: '0.7.0-beta.0'
@@ -181,6 +257,7 @@ describe('ServerInfoState.init()', () => {
       // Flush the catalog catch/then chain before checking its rejected generation.
       await Promise.resolve();
       expect(state.supportsAllSessionsSignOut).toBe(false);
+      expect(state.featureMaturity('allSessionsSignOut')).toBeUndefined();
       expect(serverApi.listServerFeatures).toHaveBeenCalledTimes(2);
     }
   );
@@ -195,7 +272,7 @@ describe('ServerInfoState.init()', () => {
     expect(state.loading).toBe(false);
     expect(state.error).toBeNull();
     expect(state.name).toBe('Acme');
-    expect(state.version).toBe('0.6.0');
+    expect(state.version).toBe('0.7.0');
     expect(state.isSupportedVersion).toBe(true);
     expect(state.lastDiscoveredAt).not.toBeNull();
     expect(state.compatibility.status).toBe('supported');
@@ -456,19 +533,28 @@ describe('ServerInfoState.compatibilityProblem', () => {
       'threadViews',
       'independentSlowMode',
       'backgroundJobs',
-      'shieldRoleSelection'
+      'shieldRoleSelection',
+      'customStatus'
     ]);
     version = '0.5.0-beta.16';
     await state.init();
     expect(state.limitedFeatures).toEqual([
       'independentSlowMode',
       'backgroundJobs',
-      'shieldRoleSelection'
+      'shieldRoleSelection',
+      'customStatus'
     ]);
     version = '0.5.0-beta.18';
     await state.init();
-    expect(state.limitedFeatures).toEqual(['backgroundJobs', 'shieldRoleSelection']);
+    expect(state.limitedFeatures).toEqual([
+      'backgroundJobs',
+      'shieldRoleSelection',
+      'customStatus'
+    ]);
     version = '0.6.0';
+    await state.init();
+    expect(state.limitedFeatures).toEqual(['customStatus']);
+    version = '0.7.0-beta.0';
     await state.init();
     expect(state.limitedFeatures).toEqual([]);
   });

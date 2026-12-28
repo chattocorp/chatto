@@ -6,7 +6,7 @@
   import ContextMenu from './ContextMenu.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/MenuItem',
+    title: 'UI/Overlays/MenuItem',
     component: MenuItem,
     tags: ['autodocs'],
     parameters: {
@@ -38,6 +38,7 @@
       <MenuItem>Text-only action</MenuItem>
       <MenuItem icon="icon-[uil--trash]" tone="danger">Delete</MenuItem>
       <MenuItem icon="icon-[uil--lock]" disabled>Unavailable</MenuItem>
+      <MenuItem icon="icon-[uil--smile]" ariaDisabled>View reactions</MenuItem>
     </MenuSection>
   </div>
 </Story>

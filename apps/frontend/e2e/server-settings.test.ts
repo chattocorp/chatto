@@ -193,7 +193,7 @@ test.describe('Server Admin Page', () => {
     await gotoServer(page);
 
     // Wait for the page to load (server name should be visible)
-    await expect(page.getByRole('heading', { name: server.name })).toBeVisible();
+    await expect(page.getByRole('heading', { name: server.name, level: 1 })).toBeVisible();
 
     await serverAdminPage.expectSettingsLinkVisible();
     await serverAdminPage.settingsLink.click();

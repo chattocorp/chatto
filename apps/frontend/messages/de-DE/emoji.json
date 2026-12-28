@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} von {users}",
+    "skin_tone": "Hautfarbe für Emojis",
     "tone_default": "Standardgelb",
     "tone_light": "Hell",
     "tone_medium_light": "Mittelhell",
@@ -9,6 +10,19 @@
     "tone_dark": "Dunkel",
     "search_placeholder": "Emojis suchen...",
     "no_results": "Keine Emojis gefunden",
-    "recently_used": "Zuletzt verwendet"
+    "custom": "Eigene Emoji",
+    "recently_used": "Zuletzt verwendet",
+    "add": "Emoji hinzufügen",
+    "manage": "Server-Emoji verwalten",
+    "replace": "Bild ersetzen",
+    "name": "Name",
+    "taken": "Name bereits vergeben",
+    "choose": "Bild auswählen, ablegen oder einfügen",
+    "crop": "Zuschneiden",
+    "zoom": "Zoom",
+    "sample": "Hallo!",
+    "remove": ":{name}: löschen?",
+    "delete": "Emoji löschen",
+    "wait": "In {seconds} s erneut versuchen"
   }
 }

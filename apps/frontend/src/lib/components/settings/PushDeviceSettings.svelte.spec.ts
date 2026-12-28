@@ -121,7 +121,7 @@ describe('PushDeviceSettings', () => {
       .toHaveTextContent(
         'Push notifications could not be set up: AbortError: Registration failed - push service error'
       );
-    await screen.getByRole('button', { name: 'Try Again' }).click();
+    await screen.getByRole('button', { name: 'Try again' }).click();
 
     expect(mocks.retryPushRegistration).toHaveBeenCalledWith('origin');
   });
@@ -195,7 +195,7 @@ describe('PushDeviceSettings', () => {
     await expect
       .element(screen.getByRole('alert'))
       .toHaveTextContent('Push notifications could not be turned off for every server.');
-    await screen.getByRole('button', { name: 'Try Again' }).click();
+    await screen.getByRole('button', { name: 'Try again' }).click();
     expect(mocks.disablePushOnAllServers).toHaveBeenCalledTimes(2);
     error.mockRestore();
   });

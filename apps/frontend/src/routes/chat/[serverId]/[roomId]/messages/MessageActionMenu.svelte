@@ -9,6 +9,8 @@ surface-specific sizing and menu semantics.
   import type { Snippet } from 'svelte';
 
   import { m } from '$lib/i18n/messages';
+  import { recentChoices, usePickerSource } from '$lib/emojiChoices';
+  import EmojiChoiceImage from '$lib/components/EmojiChoiceImage.svelte';
   import { getRecentEmojis } from '$lib/state/recentEmojis.svelte';
   import { MenuItem, MenuSection } from '$lib/ui';
   import { toast } from '$lib/ui/toast';
@@ -42,8 +44,17 @@ surface-specific sizing and menu semantics.
   } = $props();
 
   const isSheet = $derived(presentation === 'sheet');
+  const reactionButtonClass = $derived([
+    'flex h-10 w-10 cursor-pointer items-center justify-center',
+    isSheet
+      ? 'rounded-full text-xl active:bg-surface-hover'
+      : 'rounded text-base transition-[background-color,scale] feedback-quick hover:bg-surface-hover active:scale-[0.96]'
+  ]);
   const recentEmojis = $derived(getRecentEmojis(action.serverId));
-  const quickReactions = $derived(recentEmojis.quickReactions);
+  const source = usePickerSource();
+  const quickReactions = $derived(
+    recentChoices(recentEmojis.quickReactions, source(action.serverId))
+  );
 
   async function handleReaction(emoji: string) {
     await action.toggleReaction(emoji);
@@ -56,8 +67,8 @@ surface-specific sizing and menu semantics.
   }
 
   function handleOpenReactionDetails() {
-    onClose();
     onOpenReactionDetails?.();
+    onClose();
   }
 
   function handleReply() {
@@ -93,12 +104,10 @@ surface-specific sizing and menu semantics.
 
   async function handleCopyTargetLink() {
     if (!linkUrl) return;
-    try {
-      await navigator.clipboard.writeText(linkUrl);
-      toast.success(m('room.message.actions.link_copied'));
-    } catch {
-      toast.error(m('room.message.actions.copy_link_failed'));
-    }
+    await copyToClipboard(linkUrl, {
+      success: m('room.message.actions.link_copied'),
+      failure: m('room.message.actions.copy_link_failed')
+    });
     onClose();
   }
 
@@ -125,29 +134,23 @@ surface-specific sizing and menu semantics.
 </script>
 
 {#snippet reactionButtons()}
-  {#each quickReactions as emoji (emoji)}
+  {#each quickReactions as entry (entry.name)}
+    {@const emoji = entry.name}
     <button
-      class={[
-        'flex h-10 w-10 cursor-pointer items-center justify-center',
-        isSheet
-          ? 'rounded-full text-xl active:bg-surface'
-          : 'rounded text-base transition-[background-color,scale] feedback-quick hover:bg-surface active:scale-[0.96]'
-      ]}
+      class={reactionButtonClass}
       onclick={() => handleReaction(emoji)}
       aria-label={m('room.message.actions.react_with', { emoji })}
       role={isSheet ? undefined : 'menuitem'}
     >
-      {emoji}
+      {#if entry.custom}<EmojiChoiceImage
+          custom={entry.custom}
+          name={entry.name}
+        />{:else}{emoji}{/if}
     </button>
   {/each}
   {#if onOpenEmojiPicker}
     <button
-      class={[
-        'flex h-10 w-10 cursor-pointer items-center justify-center text-muted',
-        isSheet
-          ? 'rounded-full text-xl active:bg-surface'
-          : 'rounded text-base transition-[background-color,scale] feedback-quick hover:bg-surface active:scale-[0.96]'
-      ]}
+      class={[reactionButtonClass, 'text-muted']}
       onclick={() => {
         onOpenEmojiPicker();
         onClose();
@@ -196,7 +199,7 @@ surface-specific sizing and menu semantics.
     {/if}
   {/if}
 
-  {#if hasReactions && onOpenReactionDetails}
+  {#if onOpenReactionDetails}
     {@render actionGroup(reactionDetailsAction)}
   {/if}
 
@@ -210,17 +213,22 @@ surface-specific sizing and menu semantics.
     {@render actionGroup(pinAction)}
   {/if}
 
+  {#if action.report}
+    {@render actionGroup(reportAction)}
+  {/if}
   {#if action.canDelete}
     {@render actionGroup(deleteAction)}
   {/if}
 {/snippet}
 
 {#snippet reactionDetailsAction()}
-  {@render actionButton(
-    m('room.message.actions.view_reactions'),
-    'icon-[uil--smile]',
-    handleOpenReactionDetails
-  )}
+  <MenuItem
+    icon="icon-[uil--smile]"
+    ariaDisabled={!hasReactions}
+    onclick={handleOpenReactionDetails}
+  >
+    {m('room.message.actions.view_reactions')}
+  </MenuItem>
 {/snippet}
 
 {#snippet pinAction()}
@@ -300,6 +308,13 @@ surface-specific sizing and menu semantics.
     'icon-[uil--link]',
     handleCopyLink
   )}
+{/snippet}
+
+{#snippet reportAction()}
+  {@render actionButton(m('room.moderation.report'), 'icon-[uil--shield-exclamation]', () => {
+    action.report?.();
+    onClose();
+  })}
 {/snippet}
 
 {#snippet deleteAction()}

@@ -16,6 +16,12 @@
       "prompt": "Sonra yaz? sunucularınız genelinde mesajları aramak için",
       "no_results": "Mesaj bulunamadı"
     },
-    "start_dm_failed": "DM başlatılamadı"
+    "start_dm_failed": "DM başlatılamadı",
+    "show_all_in_rooms": "Tüm sonuçları Odalar bölümünde göster",
+    "show_all_in_rooms_server": "Tüm sonuçları Odalar bölümünde göster · {server}",
+    "results_count": {
+      "one": "{count} sonuç",
+      "other": "{count} sonuç"
+    }
   }
 }

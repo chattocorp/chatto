@@ -30,7 +30,7 @@ export class AdminPage {
   get settingsLink(): Locator {
     return this.page
       .getByRole('banner')
-      .getByRole('link', { name: 'App Preferences', exact: true });
+      .getByRole('link', { name: 'App preferences', exact: true });
   }
 
   /** General settings link inside the dedicated admin sidebar. */
@@ -65,17 +65,17 @@ export class AdminPage {
 
   /** Back-to-chat affordance in the admin sidebar header. */
   get backToChatLink(): Locator {
-    return this.page.getByRole('link', { name: 'Back to Server' });
+    return this.page.getByRole('link', { name: 'Back to server' });
   }
 
   /** Access denied message */
   get accessDeniedMessage(): Locator {
-    return this.page.getByText('Access Denied', { exact: true });
+    return this.page.getByText('Access denied', { exact: true });
   }
 
   /**
    * Return-to-chat link on the access-denied page. Post-merge the chrome
-   * AccessDenied uses the label "Return to Server".
+   * AccessDenied uses the label "Return to server".
    */
   get returnToChatLink(): Locator {
     return this.page.getByRole('link', { name: /return to (chat|space|server)/i });
@@ -323,7 +323,7 @@ export class AdminPage {
   async expectSystemPageVisible(): Promise<void> {
     await expect(this.page.getByRole('heading', { name: 'System' })).toBeVisible();
     await expect(
-      this.page.getByText('Broker, JetStream storage, consumers, and projection health')
+      this.page.getByText('Check server health, storage, and background tasks')
     ).toBeVisible();
   }
 
@@ -340,7 +340,7 @@ export class AdminPage {
    * Assert that the user management page is visible.
    */
   async expectUserManagementVisible(): Promise<void> {
-    await expect(this.page.getByRole('heading', { name: 'Member Details' })).toBeVisible();
+    await expect(this.page.getByRole('heading', { name: 'Member details' })).toBeVisible();
   }
 
   /**
@@ -445,12 +445,12 @@ export class AdminPage {
 
   /**
    * Assert that the users table headers are visible. (Was: legacy /admin/users
-   * table — Login/Display Name/ID — before instance admin folded into
+   * table — Login/Display name/ID — before instance admin folded into
    * server admin.)
    */
   async expectUsersTableHeadersVisible(): Promise<void> {
-    await expect(this.page.getByRole('columnheader', { name: 'User' })).toBeVisible();
-    await expect(this.page.getByRole('columnheader', { name: 'Login' })).toBeVisible();
+    await expect(this.page.getByRole('columnheader', { name: 'User', exact: true })).toBeVisible();
+    await expect(this.page.getByRole('columnheader', { name: 'Username' })).toBeVisible();
     await expect(this.page.getByRole('columnheader', { name: 'Roles' })).toBeVisible();
   }
 
@@ -463,48 +463,37 @@ export class AdminPage {
     await expect(this.page.locator('tbody tr').first()).toBeVisible();
   }
 
-  /**
-   * Assert that system connection status is connected.
-   */
-  async expectSystemConnected(): Promise<void> {
-    await expect(this.page.getByText('NATS Broker')).toBeVisible();
-    await expect(this.page.getByText('Connected', { exact: true })).toBeVisible({
-      timeout: TIMEOUTS.REALTIME_EVENT
-    });
-  }
-
-  /**
-   * Assert that the health summary, stat cards, and usage panel of the System
-   * Overview tab are visible.
-   */
   async expectSystemStatsVisible(): Promise<void> {
     await expect(this.mainContent.getByTestId('system-health-overall')).toBeVisible();
-    await expect(this.mainContent.getByText('Stored Data', { exact: true })).toBeVisible();
-    await expect(this.mainContent.getByText('JetStream Usage', { exact: true })).toBeVisible();
-    await expect(this.mainContent.getByText('File Storage', { exact: true })).toBeVisible();
-    await expect(this.mainContent.getByText('Memory Storage', { exact: true })).toBeVisible();
+    await expect(this.mainContent.getByText('Stored data', { exact: true })).toBeVisible();
+    await expect(this.mainContent.getByRole('navigation', { name: 'System sections' })).toHaveCount(
+      0
+    );
   }
 
-  /**
-   * Open the Streams, Projections, and Workers tabs of the System page and
-   * assert that each tab shows its details.
-   */
-  async expectSystemSectionTabsWork(): Promise<void> {
-    const tabs = this.page.getByRole('navigation', { name: 'System sections' });
-
-    await tabs.getByRole('link', { name: /^Streams/ }).click();
-    await expect(this.page).toHaveURL(/\/manage\/server\/system\/streams$/);
+  async expectSystemSectionsWork(): Promise<void> {
     await expect(
-      this.page.getByRole('columnheader', { name: 'Stream', exact: true })
+      this.mainContent.getByRole('button', { name: 'Storage', exact: true })
     ).toBeVisible();
-
-    await tabs.getByRole('link', { name: /^Projections/ }).click();
-    await expect(this.page).toHaveURL(/\/manage\/server\/system\/projections$/);
-    await expect(this.page.getByText('Projection Summary', { exact: true })).toBeVisible();
-
-    await tabs.getByRole('link', { name: /^Workers/ }).click();
-    await expect(this.page).toHaveURL(/\/manage\/server\/system\/workers$/);
-    await expect(this.page.getByText('Background Workers', { exact: true })).toBeVisible();
+    await expect(this.mainContent.getByRole('link', { name: 'Streams' })).toHaveCount(0);
+    const section = (name: string) => this.mainContent.getByRole('button', { name, exact: true });
+    await expect(section('Storage')).toHaveAttribute('aria-expanded', 'true');
+    await section('NATS broker').click();
+    await expect(this.mainContent.getByText('RTT', { exact: true })).toBeVisible();
+    await section('Projections').click();
+    await expect(this.mainContent.getByText(/Projection memory/)).toBeVisible();
+    await section('Workers').click();
+    await expect(this.mainContent.getByText('Asset cleanup', { exact: true })).toBeVisible();
+    await expect(
+      this.mainContent.locator('#system-diagnostics [data-panel], #system-diagnostics details')
+    ).toHaveCount(0);
+    await this.page.goto(routes.serverAdminSystem + '/workers');
+    await expect(section('Workers')).toHaveAttribute('aria-expanded', 'true');
+    await this.page.goto(routes.serverAdminSystem + '/streams');
+    await expect(this.page).toHaveURL(routes.serverAdminSystem + '#system-storage');
+    await expect(
+      this.mainContent.getByRole('button', { name: 'Storage', exact: true })
+    ).toBeVisible();
   }
 
   /**
@@ -534,14 +523,14 @@ export class AdminPage {
    * Assert that the Role Assignments section is visible.
    */
   async expectRoleAssignmentsVisible(): Promise<void> {
-    await expect(this.page.getByRole('heading', { name: 'Role Assignments' })).toBeVisible();
+    await expect(this.page.getByRole('heading', { name: 'Role assignments' })).toBeVisible();
   }
 
   /**
    * Assert that Users with this Role section is visible.
    */
   async expectUsersWithRoleVisible(): Promise<void> {
-    await expect(this.page.getByText('Users with this Role')).toBeVisible();
+    await expect(this.page.getByText('Users with this role')).toBeVisible();
   }
 
   /**

@@ -5,7 +5,11 @@
   import HelpDocument from './HelpDocument.svelte';
   import MarkdownSample from './MarkdownSample.svelte';
 
-  const { Story } = defineMeta({ title: 'Help/Interactive guides', component: FormattingExample });
+  const { Story } = defineMeta({
+    title: 'Features/Navigation/Interactive guides',
+    tags: ['autodocs'],
+    component: FormattingExample
+  });
 </script>
 
 <Story

@@ -87,7 +87,7 @@ describe('createNotificationAPI', () => {
     });
   });
 
-  it.each(['directCalls', 'roomCalls'] as const)(
+  it.each(['directCalls', 'roomCalls', 'reactions'] as const)(
     'rejects unread badge delivery for %s before sending an update',
     async (field) => {
       await expect(

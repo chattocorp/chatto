@@ -6,6 +6,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/pkg/events/table"
 )
 
 // ContentKeyProjection indexes per-user encrypted DEK epochs by purpose.
@@ -24,10 +25,8 @@ type contentKeyState struct {
 	// users interns the user IDs of stored keys.
 	users projectionIDTable[userIDKind]
 	// keys holds each stored DEK epoch in compact form. Reads rebuild the
-	// UserDEKGeneratedEvent.
-	keys map[contentKeyID]contentKeyRecord
-	// activeEpoch holds the newest epoch of each user and purpose.
-	activeEpoch map[contentKeyPurposeID]int32
+	// UserDEKGeneratedEvent. The first event for a key wins.
+	keys contentKeys
 	// algorithms interns wrapping algorithm names, which few distinct values
 	// repeat across all keys.
 	algorithms    map[string]string
@@ -35,32 +34,38 @@ type contentKeyState struct {
 	replayGuard   projectionReplayGuard
 }
 
-// contentKeyPurposeID identifies one user's keys for one purpose. user is a
-// users handle.
-type contentKeyPurposeID struct {
+// contentKeyID identifies one DEK epoch. user is a users handle.
+type contentKeyID struct {
 	user    userHandle
 	purpose evtv1.UserDEKPurpose
+	epoch   int32
 }
 
-// contentKeyID identifies one DEK epoch.
-type contentKeyID struct {
-	contentKeyPurposeID
-	epoch int32
-}
-
-// contentKeyRecord holds the stored fields of one UserDEKGeneratedEvent other
-// than its identity.
+// contentKeyRecord holds the stored fields of one UserDEKGeneratedEvent.
 type contentKeyRecord struct {
+	contentKeyID
 	contentKeyRef     string
 	wrappingKeyRef    string
 	wrappingAlgorithm string
 	wrappingMetadata  []byte
 }
 
+type contentKeys struct {
+	*table.Table[contentKeyID, contentKeyRecord]
+	byUser *table.Index[userHandle, contentKeyRecord]
+}
+
+func newContentKeys() contentKeys {
+	rows := table.New(func(r contentKeyRecord) contentKeyID { return r.contentKeyID })
+	return contentKeys{
+		Table:  rows,
+		byUser: table.NewIndex(rows, func(r contentKeyRecord) (userHandle, bool) { return r.user, true }),
+	}
+}
+
 func NewContentKeyProjection() *ContentKeyProjection {
 	return &ContentKeyProjection{contentKeyState: contentKeyState{
-		keys:          make(map[contentKeyID]contentKeyRecord),
-		activeEpoch:   make(map[contentKeyPurposeID]int32),
+		keys:          newContentKeys(),
 		algorithms:    make(map[string]string),
 		shreddedUsers: make(map[string]struct{}),
 		replayGuard:   newProjectionReplayGuard(),
@@ -105,16 +110,7 @@ func (p *ContentKeyProjection) clearUserLocked(userID string) {
 		p.onUserKeysCleared(userID)
 	}
 	if user, known := p.users.Lookup(userID); known {
-		for id := range p.keys {
-			if id.user == user {
-				delete(p.keys, id)
-			}
-		}
-		for id := range p.activeEpoch {
-			if id.user == user {
-				delete(p.activeEpoch, id)
-			}
-		}
+		p.keys.byUser.DeleteAll(user)
 	}
 	p.shreddedUsers[userID] = struct{}{}
 }
@@ -126,51 +122,48 @@ func (p *ContentKeyProjection) CompleteStartupReplay() {
 }
 
 func (p *ContentKeyProjection) applyDEKGeneratedLocked(e *evtv1.UserDEKGeneratedEvent) {
-	if e == nil || e.GetUserId() == "" || e.GetEpoch() <= 0 || e.GetContentKeyRef() == "" {
+	if !validUserDEK(e) {
 		return
 	}
 	if _, shredded := p.shreddedUsers[e.GetUserId()]; shredded {
 		return
 	}
-	purpose := contentKeyPurposeID{user: p.users.Intern(e.GetUserId()), purpose: e.GetPurpose()}
-	id := contentKeyID{contentKeyPurposeID: purpose, epoch: e.GetEpoch()}
-	if _, exists := p.keys[id]; !exists {
-		algorithm, known := p.algorithms[e.GetWrappingAlgorithm()]
-		if !known {
-			algorithm = e.GetWrappingAlgorithm()
-			p.algorithms[algorithm] = algorithm
-		}
-		p.keys[id] = contentKeyRecord{
-			contentKeyRef:     e.GetContentKeyRef(),
-			wrappingKeyRef:    e.GetWrappingKeyRef(),
-			wrappingAlgorithm: algorithm,
-			wrappingMetadata:  bytes.Clone(e.GetWrappingMetadata()),
-		}
+	algorithm, known := p.algorithms[e.GetWrappingAlgorithm()]
+	if !known {
+		algorithm = e.GetWrappingAlgorithm()
+		p.algorithms[algorithm] = algorithm
 	}
-	if e.GetEpoch() > p.activeEpoch[purpose] {
-		p.activeEpoch[purpose] = e.GetEpoch()
-	}
+	p.keys.Insert(contentKeyRecord{
+		contentKeyID:      contentKeyID{p.users.Intern(e.GetUserId()), e.GetPurpose(), e.GetEpoch()},
+		contentKeyRef:     e.GetContentKeyRef(),
+		wrappingKeyRef:    e.GetWrappingKeyRef(),
+		wrappingAlgorithm: algorithm,
+		wrappingMetadata:  bytes.Clone(e.GetWrappingMetadata()),
+	})
 }
 
+// Active returns the newest key of a user for a purpose. Without one, it returns
+// the newest key that has no purpose, from an older history.
 func (p *ContentKeyProjection) Active(userID string, purpose evtv1.UserDEKPurpose) (*evtv1.UserDEKGeneratedEvent, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	user, known := p.users.Lookup(userID)
-	if !known {
+	user, _ := p.users.Lookup(userID)
+	var active, legacy contentKeyRecord
+	for key := range p.keys.byUser.Find(user) {
+		if key.purpose == purpose && key.epoch > active.epoch {
+			active = key
+		}
+		if key.purpose == evtv1.UserDEKPurpose_USER_DEK_PURPOSE_UNSPECIFIED && key.epoch > legacy.epoch {
+			legacy = key
+		}
+	}
+	if active.epoch == 0 {
+		active = legacy
+	}
+	if active.epoch == 0 {
 		return nil, false
 	}
-	if epoch := p.activeEpoch[contentKeyPurposeID{user: user, purpose: purpose}]; epoch > 0 {
-		return p.getLocked(userID, contentKeyID{contentKeyPurposeID: contentKeyPurposeID{user: user, purpose: purpose}, epoch: epoch})
-	}
-	if purpose == evtv1.UserDEKPurpose_USER_DEK_PURPOSE_UNSPECIFIED {
-		return nil, false
-	}
-	legacy := contentKeyPurposeID{user: user, purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_UNSPECIFIED}
-	epoch := p.activeEpoch[legacy]
-	if epoch <= 0 {
-		return nil, false
-	}
-	return p.getLocked(userID, contentKeyID{contentKeyPurposeID: legacy, epoch: epoch})
+	return active.event(userID), true
 }
 
 // UserShredded reports whether the projection removed the keys of userID for a
@@ -182,36 +175,28 @@ func (p *ContentKeyProjection) UserShredded(userID string) bool {
 	return shredded
 }
 
+// Get returns a detached key. It also finds a key that has no purpose, from an
+// older history.
 func (p *ContentKeyProjection) Get(userID string, purpose evtv1.UserDEKPurpose, epoch int32) (*evtv1.UserDEKGeneratedEvent, bool) {
 	p.RLock()
 	defer p.RUnlock()
-	user, known := p.users.Lookup(userID)
-	if !known {
-		return nil, false
+	user, _ := p.users.Lookup(userID)
+	key, ok := p.keys.Get(contentKeyID{user, purpose, epoch})
+	if !ok {
+		key, ok = p.keys.Get(contentKeyID{user, evtv1.UserDEKPurpose_USER_DEK_PURPOSE_UNSPECIFIED, epoch})
 	}
-	if event, ok := p.getLocked(userID, contentKeyID{contentKeyPurposeID: contentKeyPurposeID{user: user, purpose: purpose}, epoch: epoch}); ok {
-		return event, true
-	}
-	if purpose == evtv1.UserDEKPurpose_USER_DEK_PURPOSE_UNSPECIFIED {
-		return nil, false
-	}
-	return p.getLocked(userID, contentKeyID{contentKeyPurposeID: contentKeyPurposeID{user: user, purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_UNSPECIFIED}, epoch: epoch})
-}
-
-// getLocked rebuilds a detached event for a stored key.
-func (p *ContentKeyProjection) getLocked(userID string, id contentKeyID) (*evtv1.UserDEKGeneratedEvent, bool) {
-	record, ok := p.keys[id]
 	if !ok {
 		return nil, false
 	}
-	return record.event(userID, id), true
+	return key.event(userID), true
 }
 
-func (r contentKeyRecord) event(userID string, id contentKeyID) *evtv1.UserDEKGeneratedEvent {
+// event rebuilds a detached event for a stored key.
+func (r contentKeyRecord) event(userID string) *evtv1.UserDEKGeneratedEvent {
 	return &evtv1.UserDEKGeneratedEvent{
 		UserId:            userID,
-		Purpose:           id.purpose,
-		Epoch:             id.epoch,
+		Purpose:           r.purpose,
+		Epoch:             r.epoch,
 		ContentKeyRef:     r.contentKeyRef,
 		WrappingKeyRef:    r.wrappingKeyRef,
 		WrappingAlgorithm: r.wrappingAlgorithm,

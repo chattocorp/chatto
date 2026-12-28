@@ -7,11 +7,13 @@ import {
   getPublicServerInfo,
   listServerFeatures,
   type PublicAuthProvider,
+  type ServerFeatureMaturity,
   type PublicServerInfo
 } from '../api/server.js';
 import type { ServerPublicProfile } from '@chatto/api-types/api/v1/server_pb';
 import type { ProjectedServerState } from './projection.js';
 import {
+  compareReleaseVersions,
   evaluateServerCompatibility,
   isConnectableServerVersion,
   isSupportedServerVersion,
@@ -41,35 +43,52 @@ export function serverDisplayName(
 
 export class ServerInfoState {
   #capabilityGeneration = 0;
-  readonly #allSessionsSignOut = signal(false);
-  readonly #privateRooms = signal(false);
-  readonly #privateRoomHistory = signal(false);
-  readonly #roomFormats = signal(false);
-  readonly #forumRooms = signal(false);
+  readonly #features = signal<ReadonlyMap<string, ServerFeatureMaturity | undefined>>(new Map());
+
+  /** Current stage by discovery ID. Missing or unknown values let the host use its own label. */
+  featureMaturity(id: string): ServerFeatureMaturity | undefined {
+    return this.#features.get().get(id);
+  }
 
   /** True when this server advertises Forum rooms, thread titles, and room thread lists. */
   get supportsForumRooms(): boolean {
-    return this.error === null && this.#forumRooms.get();
+    return this.error === null && this.#features.get().has('forumRooms');
+  }
+
+  /** True only when this server advertises the server-wide read RPC. */
+  get supportsMarkServerRead(): boolean {
+    return this.error === null && this.#features.get().has('markServerRead');
   }
 
   /** Whether this server advertises private-room history controls. */
   get supportsPrivateRoomHistory(): boolean {
-    return this.#privateRoomHistory.get();
+    return this.#features.get().has('privateRoomHistory');
+  }
+
+  /** Probe unknown and development servers. Only a known older release skips the RPC. */
+  get supportsRoomGroupLayout(): boolean | undefined {
+    if (this.#features.get().has('roomGroupLayout')) return true;
+    if (this.error || /-dev(?:\+|$)|\+ws/.test(this.version)) return undefined;
+    const comparison = compareReleaseVersions(this.version, '0.7.0-beta.0');
+    return comparison === null ? undefined : comparison >= 0;
   }
 
   /** True when this server advertises room formats. */
   get supportsRoomFormats(): boolean {
-    return this.error === null && this.#roomFormats.get();
+    return this.error === null && this.#features.get().has('roomFormats');
   }
   /** True only after this server advertises global session revocation. */
   get supportsAllSessionsSignOut(): boolean {
-    return this.#allSessionsSignOut.get();
+    return this.#features.get().has('allSessionsSignOut');
   }
   /** Whether this release, or an advertising development build, supports private creation. */
   get supportsPrivateRooms(): boolean {
     if (this.error !== null) return false;
     const support = privateRoomCreationSupport(this.version);
-    return support === 'supported' || (support === 'development' && this.#privateRooms.get());
+    return (
+      support === 'supported' ||
+      (support === 'development' && this.#features.get().has('privateRooms'))
+    );
   }
   #label: string;
   #getPublicServerInfo: (baseUrl: string) => Promise<PublicServerInfo>;
@@ -336,18 +355,13 @@ export class ServerInfoState {
   /** Refresh discovery without changing loading; retain the error on failure. */
   async refreshProfile(): Promise<void> {
     const generation = ++this.#capabilityGeneration;
-    this.#allSessionsSignOut.set(false);
-    this.#privateRooms.set(false);
-    this.#privateRoomHistory.set(false);
-    this.#roomFormats.set(false);
-    this.#forumRooms.set(false);
+    this.#features.set(new Map());
     try {
       const info = await this.#getPublicServerInfo(this.#label);
       if (generation !== this.#capabilityGeneration) return;
       this.applyDiscovery(info);
     } catch (err) {
       if (generation !== this.#capabilityGeneration) return;
-      this.#allSessionsSignOut.set(false);
       this.error = err;
       console.error(`[server:${this.#label}] failed to load server info`, err);
     }
@@ -356,11 +370,7 @@ export class ServerInfoState {
   /** Adopt discovery already fetched by a caller, including before registration. */
   applyDiscovery(info: PublicServerInfo): void {
     const generation = ++this.#capabilityGeneration;
-    this.#allSessionsSignOut.set(false);
-    this.#privateRooms.set(false);
-    this.#privateRoomHistory.set(false);
-    this.#roomFormats.set(false);
-    this.#forumRooms.set(false);
+    this.#features.set(new Map());
     batch(() => {
       this.#discoverySignal.set(info);
       this.error = null;
@@ -383,15 +393,7 @@ export class ServerInfoState {
         .catch(() => [])
         .then((features) => {
           if (generation === this.#capabilityGeneration && this.error === null) {
-            this.#allSessionsSignOut.set(
-              features.some((feature) => feature.id === 'allSessionsSignOut')
-            );
-            this.#privateRooms.set(features.some((feature) => feature.id === 'privateRooms'));
-            this.#privateRoomHistory.set(
-              features.some((feature) => feature.id === 'privateRoomHistory')
-            );
-            this.#roomFormats.set(features.some((feature) => feature.id === 'roomFormats'));
-            this.#forumRooms.set(features.some((feature) => feature.id === 'forumRooms'));
+            this.#features.set(new Map(features.map(({ id, maturity }) => [id, maturity])));
           }
         });
     }

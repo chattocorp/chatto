@@ -11,6 +11,7 @@ Shows matching emojis when typing :shortcode in chat input.
 - `onClose` - Callback to close the popup
 -->
 <script lang="ts">
+  import EmojiChoiceImage from '../EmojiChoiceImage.svelte';
   import { emojiWithTone, emojiToName, type EmojiResult } from '$lib/emoji';
   import { emojiPreferences } from '$lib/state/emojiPreferences.svelte';
   import AutocompletePopup from './AutocompletePopup.svelte';
@@ -47,8 +48,11 @@ Shows matching emojis when typing :shortcode in chat input.
   }
 
   function handleSelect(result: EmojiResult, key: string) {
-    // A match confirmed with Tab uses the saved tone and inserts at once.
-    if (emojiToneBase(result.name) && key !== 'Tab') {
+    if (result.custom) {
+      onSelect(result.emoji, result.name, key);
+      return;
+    }
+    if (emojiPreferences.savedTone === null && emojiToneBase(result.name)) {
       previousKey = result.name;
       qualifying = result;
       return;
@@ -67,7 +71,7 @@ Shows matching emojis when typing :shortcode in chat input.
     initialSelectedKey={String(emojiPreferences.tone)}
     onSelect={(option, key) => {
       const choice = emojiWithTone(chosen.name, option.tone);
-      emojiPreferences.tone = option.tone;
+      emojiPreferences.savedTone = option.tone;
       onSelect(choice.emoji, choice.name, key);
     }}
     onClose={() => (qualifying = null)}
@@ -82,15 +86,21 @@ Shows matching emojis when typing :shortcode in chat input.
 {:else}
   <AutocompletePopup
     bind:this={searchPopup}
+    {query}
     {items}
-    getKey={(r) => r.name}
+    getKey={(r) => (r.custom ? 'custom:' + r.custom.id : r.name)}
     initialSelectedKey={previousKey}
     onSelect={handleSelect}
     {onClose}
   >
-    {#snippet item({ item: result })}
-      {@const choice = emojiWithTone(result.name, emojiPreferences.tone)}
-      <span class="flex h-6 w-6 shrink-0 items-center justify-center text-xl">{choice.emoji}</span>
+    {#snippet item({ item: result, selected })}
+      <span aria-hidden="true" class="flex h-6 w-6 shrink-0 items-center justify-center text-xl"
+        >{#if result.custom}<EmojiChoiceImage
+            custom={result.custom}
+            name={result.name}
+            {selected}
+          />{:else}{emojiWithTone(result.name, emojiPreferences.tone).emoji}{/if}</span
+      >
       <span class="min-w-0 truncate text-sm text-text"
         >:{emojiToName(result.emoji) ?? result.name}:</span
       >

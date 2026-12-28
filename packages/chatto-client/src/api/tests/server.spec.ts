@@ -6,6 +6,7 @@ import {
   listNeighborhoodServers
 } from '../server.js';
 import {
+  FeatureMaturity,
   GetServerResponse,
   ListFeaturesResponse,
   ListNeighborhoodServersResponse
@@ -91,9 +92,18 @@ describe('public server discovery', () => {
           version: '9.8.7',
           logoUrl: 'https://cdn/logo.webp',
           bannerUrl: 'https://cdn/banner.webp',
-          welcomeMessage: 'welcome',
+          welcomeMessage: 'welcome :MyCat:',
           description: 'description'
         },
+        customEmojis: [
+          {
+            name: 'MyCat',
+            imageUrl: 'http://internal/assets/emoji/a/v1',
+            stillUrl: '/assets/emoji/a/still'
+          },
+          { name: 'HEART', imageUrl: '/assets/emoji/b/v1' },
+          { name: 'Other', imageUrl: 'https://example.org/other' }
+        ],
         login: {
           directRegistrationEnabled: true,
           directLoginEnabled: false,
@@ -131,7 +141,14 @@ describe('public server discovery', () => {
       directRegistrationEnabled: true,
       directLoginEnabled: false,
       accountCreationPolicy: 'open',
-      welcomeMessage: 'welcome',
+      welcomeMessage: 'welcome :MyCat:',
+      customEmojis: [
+        {
+          name: 'MyCat',
+          imageUrl: 'https://chat.example.test/assets/emoji/a/v1',
+          stillUrl: 'https://chat.example.test/assets/emoji/a/still'
+        }
+      ],
       description: 'description',
       iconUrl: 'https://cdn/logo.webp',
       bannerUrl: 'https://cdn/banner.webp',
@@ -151,7 +168,7 @@ describe('public server discovery', () => {
   it('omits browser credentials, referrers, and redirects from public discovery', async () => {
     respondWith(new GetServerResponse({ profile: { name: 'Chatto', version: '0.5.0' } }));
 
-    await getPublicServerInfo('https://chat.example.test');
+    expect((await getPublicServerInfo('https://chat.example.test')).customEmojis).toEqual([]);
 
     expect(sentRequest().init).toMatchObject({
       credentials: 'omit',
@@ -170,6 +187,57 @@ describe('public server discovery', () => {
     respondWith(new ListFeaturesResponse({ features: [feature] }));
     expect(await listServerFeatures('https://chat.example.test')).toMatchObject([feature]);
     expect(sentRequest().url).toContain('ServerDiscoveryService/ListFeatures');
+  });
+
+  it('distinguishes products, client-only features and legacy entries', async () => {
+    respondWith(
+      new ListFeaturesResponse({
+        features: [
+          { id: 'quickSwitcher', productId: 'quickSwitcher', clientOnly: true },
+          { id: 'markServerRead', productId: 'notifications', clientOnly: false },
+          { id: 'legacy' }
+        ]
+      })
+    );
+    expect(await listServerFeatures('https://chat.example.test')).toMatchObject([
+      { id: 'quickSwitcher', productId: 'quickSwitcher', clientOnly: true, introducedVersion: '' },
+      { id: 'markServerRead', productId: 'notifications', clientOnly: false },
+      { id: 'legacy', productId: undefined, clientOnly: undefined }
+    ]);
+  });
+
+  it('normalizes known maturity values and keeps entries from older and newer servers', async () => {
+    const values = [
+      FeatureMaturity.STABLE,
+      FeatureMaturity.BETA,
+      FeatureMaturity.EXPERIMENTAL,
+      FeatureMaturity.DEPRECATED,
+      FeatureMaturity.UNSPECIFIED,
+      99
+    ];
+    browserFetch.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          features: [
+            ...values.map((maturity, index) => ({ id: String(index), maturity })),
+            { id: 'legacy' },
+            { id: 'future', maturity: 'FEATURE_MATURITY_FUTURE' }
+          ]
+        }),
+        { headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    const features = await listServerFeatures('https://chat.example.test');
+    expect(features.map((feature) => feature.maturity)).toEqual([
+      'stable',
+      'beta',
+      'experimental',
+      'deprecated',
+      undefined,
+      undefined,
+      undefined,
+      undefined
+    ]);
   });
 
   it('sends optional catalog filters without ambient credentials or locale headers', async () => {

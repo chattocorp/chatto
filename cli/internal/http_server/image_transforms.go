@@ -1,7 +1,6 @@
 package http_server
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -46,13 +45,6 @@ type imageTransforms struct {
 	pixels     *semaphore.Weighted
 }
 
-// transformedImage is the shared result of a transform. Callers must not
-// modify Data.
-type transformedImage struct {
-	Data        []byte
-	ContentType string
-}
-
 var (
 	// errTransformSourceNotFound marks a failure to open the source asset.
 	errTransformSourceNotFound = errors.New("transform source not found")
@@ -65,8 +57,8 @@ var (
 
 // do returns the transform result for key. If another request already
 // transforms key, do waits for that result and does not call read. Otherwise,
-// it waits for a source slot, calls read to get the source bytes, waits until
-// enough pixels are free, and calls transform. Same-key followers do not hold
+// it waits for a source slot, calls read to get the source bytes, reserves pixels
+// if decoding is necessary, and calls transform. Same-key followers do not hold
 // source slots.
 //
 // The request that does the work uses its own context. If that context ends,
@@ -76,11 +68,12 @@ var (
 func (t *imageTransforms) do(
 	ctx context.Context,
 	key string,
+	options *assets.TransformOptions,
 	read func() ([]byte, error),
-	transform func([]byte) (*transformedImage, error),
-) (*transformedImage, error) {
+	transform func(*assets.ImageTransform) (*assets.TransformResult, error),
+) (*assets.TransformResult, error) {
 	run := func() (any, error) {
-		result, err := t.run(ctx, read, transform)
+		result, err := t.run(ctx, options, read, transform)
 		if err != nil && ctx.Err() != nil {
 			return nil, fmt.Errorf("%w: %w", errTransformRequestEnded, err)
 		}
@@ -89,7 +82,7 @@ func (t *imageTransforms) do(
 	for {
 		result, err, _ := t.flight.Do(key, run)
 		if err == nil {
-			return result.(*transformedImage), nil
+			return result.(*assets.TransformResult), nil
 		}
 		if !errors.Is(err, errTransformRequestEnded) || ctx.Err() != nil {
 			return nil, err
@@ -99,9 +92,10 @@ func (t *imageTransforms) do(
 
 func (t *imageTransforms) run(
 	ctx context.Context,
+	options *assets.TransformOptions,
 	read func() ([]byte, error),
-	transform func([]byte) (*transformedImage, error),
-) (*transformedImage, error) {
+	transform func(*assets.ImageTransform) (*assets.TransformResult, error),
+) (*assets.TransformResult, error) {
 	t.limitsOnce.Do(func() {
 		t.sources = semaphore.NewWeighted(maxConcurrentImageSources)
 		t.pixels = semaphore.NewWeighted(assets.MaxDecodedImagePixels)
@@ -115,23 +109,15 @@ func (t *imageTransforms) run(
 	if err != nil {
 		return nil, err
 	}
-	weight := transformPixelWeight(data)
-	if err := t.pixels.Acquire(ctx, weight); err != nil {
+	src, err := assets.PrepareTransform(data, options)
+	if err != nil {
 		return nil, err
 	}
-	defer t.pixels.Release(weight)
-	return transform(data)
-}
-
-// transformPixelWeight returns the number of pixels that a decoder can hold
-// in memory for data, from 1 to assets.MaxDecodedImagePixels. An animated GIF
-// counts all frames. Data that InspectImage rejects gets weight 1, because the
-// transform rejects it before it decodes pixels.
-func transformPixelWeight(data []byte) int64 {
-	info, err := assets.InspectImage(bytes.NewReader(data))
-	if err != nil {
-		return 1
+	if weight := src.PixelWeight(); weight > 0 {
+		if err := t.pixels.Acquire(ctx, weight); err != nil {
+			return nil, err
+		}
+		defer t.pixels.Release(weight)
 	}
-	pixels := int64(info.Width) * int64(info.Height) * int64(max(info.Frames, 1))
-	return min(max(pixels, 1), assets.MaxDecodedImagePixels)
+	return transform(src)
 }

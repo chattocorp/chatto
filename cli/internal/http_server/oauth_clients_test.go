@@ -306,17 +306,18 @@ func TestOAuthClientMetadataBlocksSpecialUseAddresses(t *testing.T) {
 		"192.31.196.1", "192.52.193.1", "192.88.99.1", "192.175.48.1",
 		"::1", "::ffff:0:0:1", "64:ff9b::1", "64:ff9b:1::1", "100::1", "2001::1",
 		"2001:db8::1", "2002::1", "2620:4f:8000::1", "3fff::1", "5f00::1",
+		"::7f00:1", "100:0:0:1::1", "fec0::1", "2606:4700:4700::1111%eth0",
 	}
 	for _, raw := range blocked {
 		address := netip.MustParseAddr(raw)
-		if !blockedOAuthClientAddress(address) {
+		if allowedOAuthClientAddress("client.example", address, false) {
 			t.Fatalf("special-use address %s was accepted", raw)
 		}
 	}
-	if blockedOAuthClientAddress(netip.MustParseAddr("8.8.8.8")) {
+	if !allowedOAuthClientAddress("client.example", netip.MustParseAddr("8.8.8.8"), false) {
 		t.Fatal("public address was blocked")
 	}
-	if blockedOAuthClientAddress(netip.MustParseAddr("2606:4700:4700::1111")) {
+	if !allowedOAuthClientAddress("client.example", netip.MustParseAddr("2606:4700:4700::1111"), false) {
 		t.Fatal("public IPv6 address was blocked")
 	}
 }

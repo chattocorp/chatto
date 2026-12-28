@@ -4,7 +4,7 @@
   import CallDeviceSettings from './CallDeviceSettings.svelte';
   import CallDeviceSettingsStoryHarness from './CallDeviceSettingsStoryHarness.svelte';
   const { Story } = defineMeta({
-    title: 'Settings/Voice and video',
+    title: 'Features/Settings/CallDeviceSettings',
     component: CallDeviceSettings,
     tags: ['autodocs']
   });

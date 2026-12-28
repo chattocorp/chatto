@@ -145,6 +145,9 @@ func TestViewerServicePrivilegedModeLifecycle(t *testing.T) {
 	if !activated.Msg.GetPrivilegedMode().GetActive() || activated.Msg.GetPrivilegedMode().GetExpiresAt() == nil {
 		t.Fatalf("activated privileged mode = %+v, want active deadline", activated.Msg.GetPrivilegedMode())
 	}
+	if !apiCapabilityGranted(activated.Msg.GetCapabilities().GetGrants(), viewerCapabilityReviewReports) {
+		t.Fatal("incorrect report review grant after activated response")
+	}
 	if !apiCapabilityGranted(activated.Msg.GetCapabilities().GetGrants(), viewerCapabilityAdminViewSystem) {
 		t.Fatal("activation response lacks newly effective system capability")
 	}
@@ -184,6 +187,9 @@ func TestViewerServicePrivilegedModeLifecycle(t *testing.T) {
 	deactivated, err := env.viewerService.DeactivatePrivilegedMode(armedContext, connect.NewRequest(&apiv1.DeactivatePrivilegedModeRequest{}))
 	if err != nil {
 		t.Fatalf("DeactivatePrivilegedMode: %v", err)
+	}
+	if apiCapabilityGranted(deactivated.Msg.GetCapabilities().GetGrants(), viewerCapabilityReviewReports) {
+		t.Fatal("incorrect report review grant after deactivated response")
 	}
 	if apiCapabilityGranted(deactivated.Msg.GetCapabilities().GetGrants(), viewerCapabilityAdminViewSystem) {
 		t.Fatal("deactivation response retains system capability")
@@ -1914,7 +1920,7 @@ func TestAdminServerServiceSecurityConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetServerSecurityConfig: %v", err)
 	}
-	defaultBlockedUsernames := []string{"root", "admin", "superuser", "op", "operator", "support"}
+	defaultBlockedUsernames := []string{"root", "admin", "superuser", "op", "operator", "support", "postmaster", "hostmaster", "webmaster", "abuse", "security", "noreply"}
 	if !slices.Equal(configResp.Msg.GetBlockedUsernames(), defaultBlockedUsernames) {
 		t.Fatalf("default blocked usernames = %q, want %q", configResp.Msg.GetBlockedUsernames(), defaultBlockedUsernames)
 	}
@@ -2064,4 +2070,28 @@ func TestMyAccountServiceVerificationEmailFollowsAcceptLanguage(t *testing.T) {
 	if message := mailer.LastMessage(); message == nil || !strings.Contains(message.Subject, "to Twój kod do") {
 		t.Fatalf("verification message = %+v, want Polish", message)
 	}
+}
+
+func TestMyAccountServiceRemoveVerifiedEmail(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	user := env.viewer
+	require.NoError(t, env.core.AddVerifiedEmailDirect(env.ctx, user.Id, "first@example.com"))
+	require.NoError(t, env.core.AddVerifiedEmailDirect(env.ctx, user.Id, "second@example.com"))
+	req := connect.NewRequest(&apiv1.RemoveVerifiedEmailRequest{ExpectedUserId: user.Id, Email: "second@example.com"})
+	_, err := env.account.RemoveVerifiedEmail(withCaller(env.ctx, user), req)
+	require.ErrorIs(t, err, core.ErrFreshAuthRequired)
+	handle, _, err := env.core.CreateCookieSession(env.ctx, user.Id, "password_login")
+	require.NoError(t, err)
+	ctx := authctx.WithCredential(withCaller(env.ctx, user), authctx.RuntimeCredential{
+		Kind: authctx.RuntimeCredentialKindCookieSession, UserID: user.Id, Handle: handle,
+	})
+	req.Msg.ExpectedUserId = "other"
+	_, err = env.account.RemoveVerifiedEmail(ctx, req)
+	requireConnectCode(t, err, connect.CodeFailedPrecondition)
+	req.Msg.ExpectedUserId = user.Id
+	res, err := env.account.RemoveVerifiedEmail(ctx, req)
+	require.NoError(t, err)
+	require.Len(t, res.Msg.VerifiedEmails, 1)
+	require.True(t, res.Msg.VerifiedEmails[0].Primary)
+	require.Equal(t, "first@example.com", res.Msg.VerifiedEmails[0].Email)
 }

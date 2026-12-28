@@ -9,8 +9,8 @@ export type PendingHighlight = Readonly<{
   /** The target thread, or null for the room timeline. */
   threadRootEventId: string | null;
   eventId: string;
-  /** Mark this occurrence read only after its message is visible and highlighted. */
-  notificationId: string | null;
+  /** Only acknowledge occurrences selected at click time after a successful jump. */
+  notificationIds: readonly string[];
 }>;
 
 /**
@@ -42,7 +42,7 @@ export class PendingHighlightStore {
     roomId: string,
     threadRootId: string | null,
     eventId: string,
-    notificationId: string | null = null
+    notifications: string | readonly string[] | null = null
   ): void {
     batch(() => {
       this.highlights.clear();
@@ -50,7 +50,7 @@ export class PendingHighlightStore {
         roomId,
         threadRootEventId: threadRootId,
         eventId,
-        notificationId
+        notificationIds: typeof notifications === 'string' ? [notifications] : (notifications ?? [])
       });
     });
   }

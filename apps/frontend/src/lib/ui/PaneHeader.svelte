@@ -14,7 +14,7 @@ Design language:
     sidebar-nav items rendered below the header.
   - Header icons use a fixed padded hit area so optional backgrounds do
     not change pane header height.
-  - End-side action icons are `<HeaderIconButton>` instances passed
+  - End-side action icons are `<IconButton size="header">` instances passed
     via the `actions` snippet. They use the same fixed hit area and
     glyph size as other pane-header icons.
 
@@ -41,9 +41,9 @@ Set `hideOnKeyboard` to remove the header from the mobile layout while the
 shared viewport detector reports an open software keyboard.
 -->
 <script lang="ts">
-  /* eslint-disable svelte/no-navigation-without-resolve -- backHref is a prop; callers pass already-resolved paths or non-route hrefs */
   import type { Snippet } from 'svelte';
   import { m } from '$lib/i18n/messages';
+  import IconButton from './IconButton.svelte';
 
   let {
     title,
@@ -140,25 +140,23 @@ shared viewport detector reports an open software keyboard.
   >
     <div class={['flex min-w-0 flex-1 items-center', hasBack ? 'gap-2' : 'gap-3']}>
       {#if onBack}
-        <button
-          type="button"
-          class="pane-header-icon-button"
+        <IconButton
+          size="header"
+          icon="icon-[uil--arrow-left]"
+          iconSize="xl"
+          mirrorInRtl
           onclick={onBack}
-          title={backLabel}
-          aria-label={backLabel}
-        >
-          <span
-            class="icon-[uil--arrow-left] pane-header-icon-glyph text-xl rtl:-scale-x-100"
-            aria-hidden="true"
-          ></span>
-        </button>
+          label={backLabel}
+        />
       {:else if backHref}
-        <a href={backHref} class="pane-header-icon-button" title={backLabel} aria-label={backLabel}>
-          <span
-            class="icon-[uil--arrow-left] pane-header-icon-glyph text-xl rtl:-scale-x-100"
-            aria-hidden="true"
-          ></span>
-        </a>
+        <IconButton
+          size="header"
+          icon="icon-[uil--arrow-left]"
+          iconSize="xl"
+          mirrorInRtl
+          href={backHref}
+          label={backLabel}
+        />
       {/if}
       <div class="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-baseline md:gap-3">
         <!-- The subtitle shrinks first. The title truncates only when it alone fills the row. -->
@@ -214,17 +212,16 @@ shared viewport detector reports an open software keyboard.
               {@render collapsedActions()}
             </div>
           {/if}
-          <button
-            bind:this={actionsButton}
-            type="button"
-            class={['pane-header-icon-button', hideWhenWide]}
-            aria-label={actionsLabel}
+          <IconButton
+            size="header"
+            icon="icon-[uil--ellipsis-v]"
+            bind:element={actionsButton}
+            class={hideWhenWide}
+            label={actionsLabel}
             aria-expanded={actionsExpanded}
             aria-controls={actionsId}
             onclick={() => (actionsExpanded = !actionsExpanded)}
-          >
-            <span class="icon-[uil--ellipsis-v] pane-header-icon-glyph" aria-hidden="true"></span>
-          </button>
+          />
         {/if}
       </div>
     {/if}

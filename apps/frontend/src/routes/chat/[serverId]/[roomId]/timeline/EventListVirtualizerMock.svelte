@@ -23,10 +23,12 @@
   let {
     data,
     shift = false,
+    onscroll,
     children
   }: {
     data: unknown[];
     shift?: boolean;
+    onscroll?: (offset: number) => void;
     children: Snippet<[unknown]>;
   } = $props();
 
@@ -69,7 +71,9 @@
   }
 </script>
 
-<output data-testid="virtualizer-scroll-index">{renderedIndex ?? ''}</output>
+<output data-testid="virtualizer-scroll-index" onscroll={() => onscroll?.(scrollOffset)}
+  >{renderedIndex ?? ''}</output
+>
 <output data-testid="virtualizer-shift">{String(shift)}</output>
 <output data-testid="virtualizer-scroll-calls">{scrollCalls}</output>
 <output data-testid="virtualizer-scroll-alignment">{lastAlignment}</output>

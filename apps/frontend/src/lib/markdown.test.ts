@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderInlineMarkdown, renderMarkdown } from './markdown';
 import {
-  canHighlightCodeLanguage,
+  resolveCodeLanguage,
   CODE_LANGUAGE_OPTIONS,
   ensureCodeLanguageLoaded,
   isCodeLanguageLoaded,
@@ -31,6 +31,24 @@ describe('renderInlineMarkdown', () => {
     expect(html).toContain('&lt;img');
     expect(html).not.toContain('<img');
     expect(html).not.toContain('href="javascript:');
+  });
+});
+
+describe('message list markers', () => {
+  it.each(['+', '+ item', '+\t42', '+ first\n+ second', '> + quoted'])(
+    'keeps leading plus signs in %s',
+    async (source) => {
+      const html = await renderMarkdown(source);
+      expect(html).not.toContain('<ul>');
+      expect(html).toContain('+');
+    }
+  );
+
+  it.each(['-', '*'])('keeps %s bullets with literal plus signs', async (marker) => {
+    const html = await renderMarkdown(marker + ' + item');
+    expect(html).toContain('<ul>');
+    expect(html).toContain('+ item');
+    expect(html.match(/<li>/g)).toHaveLength(1);
   });
 });
 
@@ -133,6 +151,27 @@ describe('renderMarkdown', () => {
     });
   });
   describe('emoji shortcodes', () => {
+    it('marks custom candidates only in eligible prose in both rendering modes', async () => {
+      const body =
+        '**:My_Cat:**:wave: `:My_Cat:` x:My_Cat: :My_Cat::skin-tone-2: [:Cat-2:](https://example.com/:Cat-2:)';
+      const options = { customEmojis: true };
+      for (const html of [
+        renderInlineMarkdown(body, options),
+        await renderMarkdown(body, options)
+      ]) {
+        expect(html.match(/data-custom-emoji=/g)).toHaveLength(2);
+        expect(html).toContain(
+          '<strong><span data-custom-emoji="My_Cat">:My_Cat:</span></strong>👋'
+        );
+        expect(html).toContain('<code>:My_Cat:</code>');
+        expect(html).toContain('href="https://example.com/:Cat-2:"');
+        expect(html).toContain('<span data-custom-emoji="Cat-2">:Cat-2:</span>');
+      }
+      expect(await renderMarkdown('```\n:My_Cat:\n```', options)).not.toContain(
+        'data-custom-emoji='
+      );
+    });
+
     it('renders skin-tone compounds only in prose and retains invalid combinations', async () => {
       const source =
         ':thumbsup::skin-tone-4: :woman_health_worker::skin-tone-5: :heart::skin-tone-4: `:wave::skin-tone-2:`';
@@ -659,6 +698,35 @@ describe('renderMarkdown', () => {
   });
 
   describe('code blocks', () => {
+    it.each(['rust,ignore', 'js {1,3}', 'ts title="a.ts"', '12:15:src/a.ts'])(
+      'preserves the info string %s',
+      async (info) => {
+        const html = await renderMarkdown('```' + info + '\nexample\n```');
+        expect(html).toContain('data-copy-source="example\n"');
+        expect(html).toContain('data-language="' + info.split(/[, :]/)[0] + '"');
+      }
+    );
+    it('keeps matching backticks on one line as inline code', async () => {
+      const html = await renderMarkdown('```<svg/>```');
+      expect(html).toContain('<code>&lt;svg/&gt;</code>');
+      expect(html).not.toContain('data-artifact');
+    });
+
+    it('detects unlabelled code and respects overrides and longer fences', async () => {
+      const code = 'const answer = "yes";';
+      for (const marker of ['```', '~~~']) {
+        expect(await renderMarkdown(marker + '\n' + code + '\n' + marker)).toContain(
+          'hljs-keyword'
+        );
+      }
+      for (const label of ['text', 'unknown']) {
+        const html = await renderMarkdown('```' + label + '\n<svg/>\n```');
+        expect(html).not.toContain('data-artifact');
+        expect(html).toContain('data-language="' + label + '"');
+      }
+      expect(await renderMarkdown('````text\n```<svg/>```\n````')).toContain('```&lt;svg/&gt;```');
+    });
+
     it('loads Odin on demand and highlights its syntax without changing source', async () => {
       expect(isCodeLanguageLoaded('odin')).toBe(false);
       expect(CODE_LANGUAGE_OPTIONS).toContainEqual({ value: 'odin', label: 'ODIN' });
@@ -730,6 +798,58 @@ describe('renderMarkdown', () => {
       );
     });
 
+    it('loads Isabelle on demand and highlights its syntax without changing source', async () => {
+      expect(isCodeLanguageLoaded('isabelle')).toBe(false);
+      expect(CODE_LANGUAGE_OPTIONS).toContainEqual({ value: 'isabelle', label: 'ISABELLE' });
+      const source = [
+        'text ‹Addition ‹commutes› for theorem fans›',
+        '(* outer (* nested *) theorem *)',
+        'theorem add_comm: "m + n = n + m"',
+        '  by induction m auto',
+        'lemma (in monoid) all_eq\': "\\<forall>x. P x ⟹ x = (0::nat)"',
+        'lemma \\<open>True\\<close> by simp',
+        "datatype 'a tree = Leaf | Node 'a",
+        'lemma assumes "(*) x\' = f" shows ?thesis sorry'
+      ].join('\n');
+
+      const html = await renderMarkdown('```isabelle\n' + source + '\n```');
+
+      expect(isCodeLanguageLoaded('isabelle')).toBe(true);
+      expect(html).toContain('data-language="isabelle"');
+      expect(html).toContain('language-isabelle');
+      const keyword = (text: string) => `<span class="hljs-keyword">${text}</span>`;
+      expect(html).toContain(
+        `${keyword('text')} <span class="hljs-comment">‹Addition ‹commutes› for theorem fans›</span>`
+      );
+      expect(html).toContain(
+        `${keyword('theorem')} <span class="hljs-title function_">add_comm</span>`
+      );
+      expect(html).toContain(
+        `${keyword('by')} <span class="hljs-built_in">induction</span> m <span class="hljs-built_in">auto</span>`
+      );
+      expect(html).toContain('<span class="hljs-title function_">all_eq\'</span>');
+      expect(html).toContain(keyword('\\&lt;forall&gt;'));
+      expect(html).toContain(keyword('⟹'));
+      expect(html).toContain('<span class="hljs-type">nat</span>');
+      expect(html).toContain('<span class="hljs-literal">True</span>');
+      expect(html).toContain('<span class="hljs-title class_">tree</span>');
+      // Neither `assumes` nor `(*)` starts a name or a comment.
+      expect(html).toContain(`${keyword('lemma')} ${keyword('assumes')}`);
+      expect(html).toContain(keyword('shows'));
+      expect(html).toContain('<span class="hljs-variable">?thesis</span>');
+      expect(html).toContain(
+        '<span class="hljs-comment">(* outer <span class="hljs-comment">(* nested *)</span> theorem *)</span>'
+      );
+      expect(html).toContain(
+        `data-copy-source="${source.replaceAll("'", '&#39;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}\n"`
+      );
+    });
+
+    it.each(['isar', 'thy'])('highlights Isabelle with the %s label', async (label) => {
+      const html = await renderMarkdown('```' + label + '\nlemma foo: "True"\n```');
+      expect(html).toContain('<span class="hljs-title function_">foo</span>');
+    });
+
     it('loads Lean on demand and highlights its syntax without changing source', async () => {
       expect(isCodeLanguageLoaded('lean')).toBe(false);
       expect(CODE_LANGUAGE_OPTIONS).toContainEqual({ value: 'lean', label: 'LEAN' });
@@ -787,8 +907,8 @@ describe('renderMarkdown', () => {
     });
 
     it('derives aliases from Highlight.js supported language metadata', () => {
-      expect(canHighlightCodeLanguage('pas')).toBe(true);
-      expect(canHighlightCodeLanguage('notalanguage')).toBe(false);
+      expect(resolveCodeLanguage('pas')).toBe('delphi');
+      expect(resolveCodeLanguage('notalanguage')).toBeNull();
     });
 
     it('registers aliases on the shared lowlight instance', async () => {

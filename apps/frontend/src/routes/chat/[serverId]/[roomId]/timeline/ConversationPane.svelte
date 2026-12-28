@@ -15,7 +15,6 @@ thread IDs can change while the pane stays mounted.
 -->
 <script lang="ts" module>
   import type { MessageComposerProps } from '$lib/components/composer/messageComposerState.svelte';
-  import { queryCaches } from '$lib/query/cacheRegistry';
   import { serverUi } from '$lib/state/server/serverUi';
   import { draftKey } from '$lib/components/composer/draft.svelte';
 
@@ -34,11 +33,9 @@ thread IDs can change while the pane stays mounted.
 </script>
 
 <script lang="ts">
+  import { useRoomWording } from '$lib/render/roomWording';
   import { onDestroy, untrack, type Snippet } from 'svelte';
-  import { SvelteSet } from 'svelte/reactivity';
   import type { ClassValue, HTMLAttributes } from 'svelte/elements';
-  import { createReadStateAPI, type MarkThreadAsReadResult } from '@chatto/client/api/readState';
-  import { NotificationSignalKind } from '@chatto/client/api/notifications';
   import { dropZone } from '$lib/dom/dropZone.svelte';
   import DropZoneOverlay from '$lib/dom/DropZoneOverlay.svelte';
   import MessageComposer, {
@@ -66,11 +63,11 @@ thread IDs can change while the pane stays mounted.
   import { threadParticipantIds } from '../thread/threadParticipants';
   import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
   import { ReadThroughTracker, type TimelineReadPosition } from './readThroughTracker';
-  import { clearTimelineViewport } from '$lib/state/room/timelineViewport';
 
   let {
     roomId,
     threadRootEventId = null,
+    threadAvailable = true,
     messageStore,
     threadingMode = RoomThreadingMode.ENABLED,
     canReadMessages = true,
@@ -92,6 +89,8 @@ thread IDs can change while the pane stays mounted.
     roomId: string;
     /** The thread timeline to show, or null for the room timeline. */
     threadRootEventId?: string | null;
+    /** A readable root, including a tombstone, enables the thread composer and read marker. */
+    threadAvailable?: boolean;
     messageStore: MessagesStore;
     threadingMode?: RoomThreadingMode;
     /** False shows the read-denied state instead of the timeline. */
@@ -114,6 +113,8 @@ thread IDs can change while the pane stays mounted.
     header?: Snippet;
     class?: ClassValue;
   } = $props();
+
+  const wording = useRoomWording();
 
   const serverScope = useServerScope();
   const stores = serverScope.store;
@@ -177,42 +178,6 @@ thread IDs can change while the pane stays mounted.
   );
   const atLatest = $derived(!highlightPending && (currentReadPosition?.latest ?? true));
 
-  // Reactions can arrive after the last message read, without a new message
-  // to advance the cursor. Read those occurrences in the open thread,
-  // including its root, which belongs to the room's read scope.
-  // The store marks an occurrence read at once, so the unread filter keeps an
-  // in-flight read from starting again. This set stops repeated attempts when
-  // a failed read restores unread state. Entry, refocus, or a return from
-  // history clears it.
-  const attemptedThreadReactions = new SvelteSet<string>();
-
-  /** Handle canonical notification arrivals and existing conversation read events. */
-  function readThreadReactions() {
-    if (
-      !threadRootEventId ||
-      !stores.isAuthenticated ||
-      !canReadMessages ||
-      !appState.isPresent ||
-      !atLatest
-    )
-      return;
-    for (const occurrence of stores.notifications.occurrences) {
-      if (
-        occurrence.unread &&
-        occurrence.signalKind === NotificationSignalKind.REACTION &&
-        occurrence.room?.id === roomId &&
-        (occurrence.threadRootId === threadRootEventId ||
-          (!occurrence.threadRootId && occurrence.eventId === threadRootEventId)) &&
-        !attemptedThreadReactions.has(occurrence.id)
-      ) {
-        attemptedThreadReactions.add(occurrence.id);
-        stores.notifications
-          .markOccurrenceRead(occurrence.id)
-          .catch(() => console.error('Failed to mark viewed thread reaction read'));
-      }
-    }
-  }
-
   const readThrough = new ReadThroughTracker((upToEventId) => {
     // A read scheduled for a previous conversation names an event of that
     // conversation. Drop it.
@@ -242,44 +207,18 @@ thread IDs can change while the pane stays mounted.
     currentReadThrough().noteRead(
       upToEventId !== undefined && position?.eventId === upToEventId ? position.createdAtMs : null
     );
-    attemptedThreadReactions.clear();
-    readThreadReactions();
   }
 
   function handleReadPosition(position: TimelineReadPosition) {
     readPosition = { key: targetKey, position };
-    if (!position.latest) attemptedThreadReactions.clear();
-    readThreadReactions();
     if (appState.isPresent && !highlightPending) currentReadThrough().observe(position);
-  }
-
-  async function markThreadAsRead(
-    targetThreadRootEventId: string,
-    upToEventId: string | undefined,
-    signal: AbortSignal
-  ): Promise<MarkThreadAsReadResult> {
-    const readStores = stores;
-    const readRoomId = roomId;
-    const connection = serverScope.connection;
-    const dataGeneration = connection.dataGeneration;
-    const result = await connection
-      .getAPI(createReadStateAPI)
-      .markThreadAsRead(
-        { roomId: readRoomId, threadRootEventId: targetThreadRootEventId, upToEventId },
-        { signal }
-      );
-    if (!signal.aborted && dataGeneration === connection.dataGeneration) {
-      readStores.reconcileThreadRead(readRoomId, targetThreadRootEventId);
-      queryCaches.followedThreads?.refresh(readStores.serverId);
-    }
-    return result;
   }
 
   const unread = isThread
     ? useUnreadMarker(() => threadRootEventId!, {
-        markAsRead: markThreadAsRead,
-        // The read starts when the viewer is verified, as in the room timeline.
-        canMarkAsRead: () => stores.isAuthenticated,
+        markAsRead: (rootId, upToEventId, signal) =>
+          stores.readState.markThreadAsRead(roomId, rootId, { upToEventId, signal }),
+        canMarkAsRead: () => threadAvailable && stores.isAuthenticated,
         markerWindowFromReadResult: (result, markedAtMs) =>
           result.previousLastReadAt
             ? { afterTime: result.previousLastReadAt, beforeTime: markedAtMs }
@@ -317,9 +256,15 @@ thread IDs can change while the pane stays mounted.
     // Release its pending target so EventList can scroll to the new message.
     const pending = highlight;
     if (pending && pending.eventId !== eventId) onHighlightComplete?.(pending);
-    // An explicit target takes precedence over the position saved for recovery.
-    clearTimelineViewport(messageStore);
-    return jumpState.show(messageStore, eventId);
+    // An explicit target takes precedence over a pending recovery. The store
+    // keeps the reading position, so a failed jump returns to it.
+    messageStore.completeRecovery();
+    const status = await jumpState.show(messageStore, eventId);
+    // HighlightJump reports the failure of its own request.
+    if (status === 'missing' && highlight?.eventId !== eventId && serverScope.isCurrent()) {
+      toast.error(m('room.jump_failed'));
+    }
+    return status === 'shown' || status === 'loaded';
   });
 
   // Projection v2 folds retractions and crypto-erasure into the authoritative
@@ -331,10 +276,17 @@ thread IDs can change while the pane stays mounted.
     if (payload && 'deletedAt' in payload && payload.deletedAt) editState.cancelEdit();
   });
 
+  let isDraggingFiles = $state(false);
   let composerApi = $state<MessageComposerApi | null>(null);
 
   // Apply a quote or reply that another pane requested before this composer existed.
   $effect(() => {
+    if (!threadAvailable) {
+      // Pending input must wait for the next mounted composer.
+      composerApi = null;
+      isDraggingFiles = false;
+      return;
+    }
     const input = composerInput;
     const api = composerApi;
     if (!input || !api) return;
@@ -358,7 +310,6 @@ thread IDs can change while the pane stays mounted.
   // Only other users' arrivals place an away separator. Newer activity stays
   // unread while the viewer reads older history.
   useProjectionEvent((projectionEvent) => {
-    if (projectionEvent.resource?.case === 'notifications') readThreadReactions();
     const semantic = projectionEvent.event?.event;
     if (semantic?.case !== 'messagePosted' || semantic.value.roomId !== roomId) return;
     if ((semantic.value.threadRootEventId || null) !== threadRootEventId) return;
@@ -369,7 +320,7 @@ thread IDs can change while the pane stays mounted.
     if (!accountId) return;
     const eventId = projectionEvent.event?.id ?? '';
     if (appState.isPresent && atLatest) {
-      void unread.markAsRead(threadRootEventId ?? roomId, eventId);
+      unread.markArrivalAsRead(threadRootEventId ?? roomId, eventId);
       return;
     }
     const createdAt = projectionEvent.event?.createdAt;
@@ -378,7 +329,6 @@ thread IDs can change while the pane stays mounted.
       unread.markArrivalWhileAway(eventId);
   });
 
-  let isDraggingFiles = $state(false);
   const conversationDropZone = $derived(
     canPost && canAttach && !hasDeactivatedPartner
       ? dropZone({
@@ -431,7 +381,6 @@ thread IDs can change while the pane stays mounted.
       {messageStore}
       {events}
       showStartMarker={!isThread && !hasLimitedMessageAccess}
-      filterThreadReplies={!isThread}
       emptyMessage={m(
         isThread
           ? 'room.thread.not_found'
@@ -448,7 +397,6 @@ thread IDs can change while the pane stays mounted.
         if (highlight) onHighlightComplete?.(highlight);
       }}
       onReadPosition={handleReadPosition}
-      pendingHighlightId={highlight?.eventId ?? null}
       highlightRequest={highlight}
       onScrollToEventComplete={(landed, eventId, request) => {
         // Completion names the request that started the scroll. A later click
@@ -456,10 +404,12 @@ thread IDs can change while the pane stays mounted.
         if (jumpState.scrollToEventId !== eventId || highlight !== request) return;
         jumpState.scrollToEventId = null;
         if (request) {
-          if (landed && request.notificationId) {
-            void stores.notifications.markOccurrenceRead(request.notificationId).catch((error) => {
-              console.error('Failed to mark displayed notification read:', error);
-            });
+          if (landed) {
+            for (const id of request.notificationIds) {
+              void stores.notifications.markOccurrenceRead(id).catch((error) => {
+                console.error('Failed to mark displayed notification read:', error);
+              });
+            }
           }
           onHighlightComplete?.(request);
         }
@@ -469,37 +419,39 @@ thread IDs can change while the pane stays mounted.
     />
   {:else}
     <EmptyState icon="icon-[uil--eye-slash]">
-      {m('room.timeline.read_denied')}
+      {wording.readDenied}
     </EmptyState>
   {/if}
 
-  <MessageComposer
-    {...composer}
-    {roomId}
-    inThread={threadRootEventId ?? undefined}
-    {mentionPriorityUserIds}
-    canPost={canPost && !hasDeactivatedPartner}
-    canAttach={canAttach && !hasDeactivatedPartner}
-    onReady={(api) => (composerApi = api)}
-    inputStatus={canReadMessages ? typingStatus : undefined}
-    onTyping={canPost && !hasDeactivatedPartner
-      ? () => typingIndicator.sendTypingIndicator()
-      : undefined}
-    onMessageSent={(event) => {
-      typingIndicator.resetDebounce();
-      if (!event) {
-        void messageStore.refreshCurrentWindow(null);
-        return;
-      }
-      messageStore.ingestEvent(event);
-    }}
-    onThreadMessageSent={composer.onThreadMessageSent
-      ? (rootEventId, event) => {
-          typingIndicator.resetDebounce();
-          composer.onThreadMessageSent?.(rootEventId, event);
+  {#if threadAvailable}
+    <MessageComposer
+      {...composer}
+      {roomId}
+      inThread={threadRootEventId ?? undefined}
+      {mentionPriorityUserIds}
+      canPost={canPost && !hasDeactivatedPartner}
+      canAttach={canAttach && !hasDeactivatedPartner}
+      onReady={(api) => (composerApi = api)}
+      inputStatus={canReadMessages ? typingStatus : undefined}
+      onTyping={canPost && !hasDeactivatedPartner
+        ? () => typingIndicator.sendTypingIndicator()
+        : undefined}
+      onMessageSent={(event) => {
+        typingIndicator.resetDebounce();
+        if (!event) {
+          void messageStore.refreshCurrentWindow(null);
+          return;
         }
-      : undefined}
-  />
+        messageStore.ingestEvent(event);
+      }}
+      onThreadMessageSent={composer.onThreadMessageSent
+        ? (rootEventId, event) => {
+            typingIndicator.resetDebounce();
+            composer.onThreadMessageSent?.(rootEventId, event);
+          }
+        : undefined}
+    />
+  {/if}
 </div>
 
 {#snippet typingStatus()}

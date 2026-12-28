@@ -17,7 +17,7 @@
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'Settings/Notification policy matrix',
+    title: 'Features/Settings/NotificationPolicySettings',
     component: NotificationPolicySettings,
     tags: ['autodocs'],
     parameters: {

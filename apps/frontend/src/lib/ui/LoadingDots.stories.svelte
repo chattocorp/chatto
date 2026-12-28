@@ -3,7 +3,7 @@
   import LoadingDots from './LoadingDots.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/LoadingDots',
+    title: 'UI/Status/LoadingDots',
     component: LoadingDots,
     tags: ['autodocs']
   });

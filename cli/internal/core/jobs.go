@@ -81,14 +81,14 @@ type jobPool struct {
 
 // jobPools lists the job pools. Job types with a deadline, a different
 // policy, or heavy work have their own pool. The cleanup and key-deletion
-// effects are rare and share one pool: each separate consumer is a Raft group
-// on every NATS server (ADR-123).
+// effects and notification updates are rare and share one pool: each separate
+// consumer is a Raft group on every NATS server (ADR-123).
 func jobPools() []jobPool {
 	var pools []jobPool
 	for _, kind := range []string{jobTypeEmail, jobTypeWebhook, JobTypeMedia, JobTypeLinkPreviewMedia, jobTypeNotificationAlertDelivery, jobTypeNeighborhoodRefresh} {
 		pools = append(pools, jobPool{key: jobWorkerKey(kind), consumer: JobsConsumerName(kind), types: []string{kind}})
 	}
-	return append(pools, jobPool{key: "cleanup_jobs", consumer: cleanupJobsConsumerName, types: effectJobTypes()})
+	return append(pools, jobPool{key: "cleanup_jobs", consumer: cleanupJobsConsumerName, types: append(effectJobTypes(), jobTypeEmojiCheck, jobTypeDirectUploadCheck)})
 }
 
 // NewJobQueue binds Chatto's job queue contract to the JOBS stream.
@@ -215,6 +215,12 @@ func completeLeftoverNeighborhoodJob(context.Context, jobqueue.Job) error { retu
 // type. A newer replica can add a type to the shared consumer; a replica
 // without its handler returns the job, so that a newer replica runs it.
 func (c *ChattoCore) runCleanupJob(ctx context.Context, job jobqueue.Job) error {
+	switch job.Type {
+	case jobTypeEmojiCheck:
+		return c.checkEmojiUpload(ctx, job.Payload)
+	case jobTypeDirectUploadCheck:
+		return c.assetUploadModel.checkDirectUpload(ctx, job.Payload)
+	}
 	effect := c.effectJobs[job.Type]
 	if effect == nil {
 		return fmt.Errorf("no handler for job type %s in this version", job.Type)

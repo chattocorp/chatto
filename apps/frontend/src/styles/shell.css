@@ -1,20 +1,11 @@
 /* Application shell, composer surface, server gutter, floating frames, sidebar drawer, menus, and the command palette.
  * Imported by src/app.css. Keep the import order: later rules can override earlier ones. */
 
-/* Shared quiet finish for shell surfaces and raised controls. No outer shadow
- * or interaction states: consumers own those separately. */
-@utility shell-lighting {
-  @apply surface-raised;
-  --lighting-top: rgb(255 255 255 / calc(var(--shell-highlight) * var(--depth-strength)));
-  --lighting-bottom: rgb(0 0 0 / calc(var(--shell-shade) * var(--depth-strength)));
-  --lighting-midpoint: 55%;
-  --lighting-edge-blur: calc(var(--shell-edge-blur) * var(--depth-width));
-  --lighting-edge-top: rgb(255 255 255 / calc(var(--shell-edge-highlight) * var(--depth-strength)));
-  --lighting-edge-bottom: rgb(0 0 0 / calc(var(--shell-edge-shade) * var(--depth-strength)));
-}
-
+/* The fill disappears into the pane at high contrast, so the surface gains an edge. */
 @utility shell-surface {
-  @apply rounded-xl bg-surface shell-lighting;
+  @apply rounded-xl bg-surface;
+  outline: 1px solid var(--color-contrast-border);
+  outline-offset: -1px;
 }
 
 /* Standalone shell actions align with the composer and user card. */
@@ -22,14 +13,10 @@
   @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 shell-surface px-4 font-semibold text-text;
   @apply transition-[background-color,color] feedback-quick enabled:hover:bg-surface-selected enabled:active:bg-surface-strong;
   @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action;
-  @apply disabled:cursor-not-allowed disabled:opacity-50 disabled:inset-shadow-none;
-
-  &:disabled {
-    background-image: none;
-  }
+  @apply disabled:cursor-not-allowed disabled:opacity-50;
 }
 
-/* Chat inputs share the quiet raised finish of the user card and server tiles.
+/* Chat inputs share the surface of the user card and server tiles.
  */
 @utility chat-input-surface {
   @apply min-h-12 shell-surface;
@@ -52,35 +39,9 @@
   border-radius: calc(var(--radius-xl) + 2px);
 }
 
-/* Paint above server artwork so image logos and fallback initials get the same rim.
- * The overlay does not intercept links or notification controls. */
-.server-gutter-item::after {
-  @apply pointer-events-none absolute inset-0 z-1 rounded-inherit shell-lighting;
-  content: '';
-}
-
 @utility server-gutter-item-active {
   @apply bg-surface-selected text-text hover:bg-surface-selected hover:text-text;
   @apply ring-2 ring-text;
-}
-
-/* Sidebar drag targets keep their frame mounted so outline-colour changes can
- * fade both in and out when svelte-dnd-action toggles the active class. */
-.sidebar-drop-target {
-  border-radius: 0.375rem;
-  outline: 2px dashed transparent;
-  outline-offset: -2px;
-  transition: outline-color 120ms ease;
-}
-
-.sidebar-drop-target-active {
-  outline-color: var(--color-action);
-}
-
-:root[data-motion='reduced'] {
-  .sidebar-drop-target {
-    transition: none;
-  }
 }
 
 /* Make ServerLogo slightly smaller inside server-icon to leave room for the ring */
@@ -92,48 +53,25 @@
     color var(--motion-duration-feedback) var(--motion-easing-feedback);
 }
 
-/* Light falls across the padded outer frame; inset content keeps its own fill.
- * Inset shadows compose with each floating surface's existing outer shadow. */
-@utility floating-frame {
-  @apply bg-surface surface-raised;
-  --lighting-top: rgb(255 255 255 / calc(0.06 * var(--depth-strength)));
-  --lighting-bottom: rgb(0 0 0 / calc(var(--frame-shade-alpha) * var(--depth-strength)));
-  --lighting-midpoint: 45%;
-  --lighting-edge-top: rgb(255 255 255 / calc(0.1 * var(--depth-strength)));
-  --lighting-edge-bottom: rgb(0 0 0 / calc(var(--frame-edge-shade-alpha) * var(--depth-strength)));
-}
-
 /* Compact informational cards share the same surface as menus and panels. */
 @utility preview-surface {
   @apply w-72 preview-frame text-sm leading-snug shadow-xl;
 }
 
-/* A soft inner edge makes content sit below the surrounding floating frame. */
-@utility floating-inset {
-  @apply surface-lowered;
-  --lowered-shadow: var(--frame-inset-shadow-offset)
-    rgb(0 0 0 / calc(var(--frame-inset-shadow-alpha) * var(--depth-strength)));
-  --lowered-edge: 0 0 0 1px rgb(0 0 0 / calc(var(--frame-inset-edge-alpha) * var(--depth-strength)));
-  outline: 1px solid var(--color-depth-border);
-  outline-offset: -1px;
-}
-
-/* Touch overlays retain the same frame and recessed work planes as dialogs
- * and menus. Only the outer edge meets the viewport; depth follows preferences. */
+/* Touch overlays retain the same frame and work planes as dialogs and menus.
+ * Only the outer edge meets the viewport. */
 @utility sheet-frame {
-  @apply rounded-t-lg border border-b-0 border-border floating-frame px-4 pt-1 pb-4;
+  @apply rounded-t-lg border border-b-0 border-border bg-surface px-4 pt-1 pb-4;
   max-height: var(--modal-available-height);
   padding-inline-start: max(1rem, env(safe-area-inset-left));
   padding-inline-end: max(1rem, env(safe-area-inset-right));
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
-/* Pane backgrounds cover ordinary inset shadows. A non-interactive overlay
- * keeps the dark-theme recess visible across every pane. Light mode uses a
- * raised edge and outer shadow instead.
- */
+/* The desktop content area. Its fill separates it from the surrounding shell;
+ * a boundary appears only as contrast rises. */
 @utility app-frame-inset {
-  @apply relative shadow-[-1px_-1px_0_var(--app-edge-upper),1px_1px_0_var(--app-edge-lower),var(--app-frame-elevation)];
+  @apply relative;
 
   /* Narrow mouse drawers slide within the rounded work plane. Establish a
    * containing block for their fixed positioning and clip every animation
@@ -150,18 +88,30 @@
   &::before {
     @apply pointer-events-none absolute inset-0 rounded-inherit;
     z-index: 60;
-    border: 1px solid var(--color-depth-border);
-    content: '';
-  }
-
-  &::after {
-    @apply pointer-events-none absolute inset-0 z-40 rounded-inherit opacity-[var(--app-inset-opacity)] floating-inset;
+    border: 1px solid var(--color-contrast-border);
     content: '';
   }
 }
 
+/* Svelte owns the fade and sets inert for the lifetime of the outro.
+ * CSS moves from the current finger position to the active route's endpoint,
+ * even when Back reverses the outro. Only a live drag overrides translate. */
+@utility mobile-thread-overlay {
+  &:not([data-dragging]) {
+    transition: translate var(--motion-duration-pane) var(--ease-out-expo);
+  }
+
+  &[inert] {
+    translate: calc(100% * var(--inline-direction));
+  }
+
+  @starting-style {
+    translate: calc(48px * var(--inline-direction));
+  }
+}
+
 /* Both sidebar columns inherit one progress value from MobileSidebarChrome.
- * Mouse drawers use the thread overlay's short slide and fade. Touch drawers
+ * Mouse drawers use a short slide and fade. Touch drawers
  * travel their full width so the surface follows a finger without scaling. */
 @utility sidebar-drawer {
   @variant max-md {
@@ -239,8 +189,6 @@
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     & :is(.menu-section, .menu-section-sm) {
       border-radius: 0;
-      /* Full-pane mobile results remain flat, without desktop inset lighting. */
-      box-shadow: none;
       outline: none;
     }
   }
@@ -266,10 +214,6 @@
   @apply px-2 pt-2 pb-0.5 text-xs font-medium text-muted uppercase comfortable-density:px-3;
 }
 
-@utility command-palette-result-active {
-  @apply bg-surface text-text-top;
-}
-
 @utility keycap {
   @apply inline-flex shrink-0 items-center justify-center rounded border border-text/10 px-1.5 py-0.5 text-xs text-muted;
 }
@@ -284,11 +228,11 @@
 
 @utility menu-item {
   @apply select-none;
-  @apply flex min-h-10 w-full cursor-pointer items-center gap-3 rounded px-3 py-1.5 text-start transition-[background-color,scale] feedback-quick hover:bg-surface active:scale-[0.96];
+  @apply flex min-h-10 w-full cursor-pointer items-center gap-3 rounded px-3 py-1.5 text-start transition-[background-color,scale] feedback-quick hover:bg-surface-hover active:scale-[0.96];
 }
 
 @utility menu-item-active {
-  @apply bg-surface;
+  @apply bg-surface-hover;
 }
 
 /* The layout of a menu entry: a leading icon column, a gap, and the padding
@@ -313,8 +257,8 @@
 @utility menu-entry {
   @apply menu-entry-layout select-none;
   @apply relative shrink-0 cursor-pointer overflow-hidden rounded-md text-text;
-  @apply transition-[background-color,color] feedback-quick hover:bg-surface hover:text-text active:bg-surface-emphasized;
-  @apply focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-action;
+  @apply transition-[background-color,color] feedback-quick hover:bg-surface-hover hover:text-text active:bg-surface-emphasized;
+  @apply focus-visible:bg-surface-hover focus-visible:outline-2 focus-visible:outline-action;
   @apply disabled:cursor-not-allowed disabled:opacity-50;
 
   &[aria-disabled='true'] {
@@ -326,20 +270,9 @@
   @apply min-h-11 gap-3 px-3 py-2.5 text-base;
 }
 
-@utility menu-entry-selected {
-  @apply bg-surface;
-}
-
+/* Stays on the first line of a wrapped label. */
 @utility menu-entry-leading {
-  @apply flex h-5 w-5 shrink-0 items-center justify-center text-base;
-}
-
-@utility menu-entry-leading-floating {
-  @apply mt-0.5;
-}
-
-@utility menu-entry-leading-sheet {
-  @apply mt-0.5;
+  @apply mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center self-start text-base;
 }
 
 /* Fixed mobile drawers cover the browser content down to the viewport edge.

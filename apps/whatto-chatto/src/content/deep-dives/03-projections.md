@@ -10,7 +10,7 @@ A projection is state that Chatto computes from the log. It reads the facts in o
 
 ## From facts to state
 
-Take the members of a room. The projection starts empty. It reads a `user_joined` fact and adds the user. It reads a `user_left` fact and removes the user. After the last fact, it holds the current member list.
+Take the members of a room. The projection starts empty. It reads a `user_joined` fact and adds the user. A `user_left` fact removes the user who left. When one member removes another, the projection removes the person named in the payload. The actor is the person who performed the action. After the last fact, it holds the current member list.
 
 Most projections are Go data structures in the memory of the process. Each Chatto process builds and owns its own projections (ADR-033). No process shares them with another.
 
@@ -28,11 +28,17 @@ Three terms describe the structure (ADR-088):
 
 Chatto has one large componentized projection, the Server Content View (ADR-089). It holds the state that apps can read: rooms, timelines, threads, reactions, calls, assets, users, roles, and more. ADR-089 is partially superseded: the timeline no longer keeps full messages, as a later section explains.
 
-The important part is the apply barrier. For each event, the projector takes an exclusive lock. Each component first prepares its change and does not touch live state. If one preparation fails, the projector discards all of them and marks itself as failed. If all succeed, the projector commits the changes, advances its sequence number, and releases the lock.
+The important part is the apply barrier. For each event, the projector takes an exclusive lock. Each component first prepares its change and does not touch live state. If one preparation fails, the projector discards all of them and marks itself as failed. There is one exception: when the key store does not answer, the projector tries the same event again for up to one minute before it fails. If all succeed, the projector commits the changes, advances its sequence number, and releases the lock.
 
 Thus all components always show the same position in the log. A reader never sees a new message in a room that does not exist yet in the room directory.
 
-Some state stays outside the Server Content View and has its own projector, for example authentication data, invitations, and notifications. The reasons are privacy or a different lifecycle (ADR-089).
+For each possible recipient of a notification, Chatto checks room membership, room groups, permissions and notification settings at the same position in the log. For a large room, the worker releases the barrier between batches of recipients. Other requests can read the view and the projector can apply new facts. The next batch can see those facts (ADR-076).
+
+The view also keeps the sources of Badge attention and the start of each membership. A user who leaves and joins again does not get a notification for a message from the previous membership (ADR-089).
+
+The notification list has its own projector. It reads the `NOTIFICATIONS` stream (ADR-076). Authentication data and server-registration invitation capabilities also stay outside the Server Content View (ADR-089).
+
+Room invitation state belongs to the Server Content View together with room membership. Its snapshot keeps the current invitation choices and history boundaries. The room timeline indexes the creation fact so room history can show who invited whom (FDR-051).
 
 ## How a writer sees its own write
 

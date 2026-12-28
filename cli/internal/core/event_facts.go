@@ -7,13 +7,15 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
-// MessageAuthorID returns the displayed author of a message, or the event
-// actor for other facts. Historical imports retain the operator in the event
-// envelope for audit.
+// MessageAuthorID returns the displayed author for timeline and notification
+// reads. The stored actor can be an importer or a private moderator.
 func MessageAuthorID(event *evtv1.Event) string {
 	if event != nil {
 		if authorID := event.GetMessagePosted().GetAuthorId(); authorID != "" {
 			return authorID
+		}
+		if left, ok := RoomDepartureOf(event); ok {
+			return left.UserID
 		}
 		return event.GetActorId()
 	}
@@ -57,6 +59,8 @@ func roomIDOfEvent(event *evtv1.Event) string {
 		return e.RoomThreadingModeChanged.GetRoomId()
 	case *evtv1.Event_RoomFormatChanged:
 		return e.RoomFormatChanged.GetRoomId()
+	case *evtv1.Event_RoomDefaultChanged:
+		return e.RoomDefaultChanged.GetRoomId()
 	case *evtv1.Event_RoomMembershipEventsVisibilityChanged:
 		return e.RoomMembershipEventsVisibilityChanged.GetRoomId()
 	case *evtv1.Event_UserJoinedRoom:
@@ -351,6 +355,36 @@ func isAssetLifecycleEvent(event *evtv1.Event) bool {
 	}
 }
 
+// RoomDeparture contains only the membership information that a public
+// timeline may disclose. Realtime uses UserID as the actor for all leaves.
+type RoomDeparture struct {
+	RoomID          string
+	UserID          string
+	RemovedByUserID string // Only for removal by a conversation participant.
+}
+
+// RoomDepartureOf identifies the one fact that supplies a leave. A suspension
+// pairs with a removal. Through 0.6 a separate UserLeftRoomEvent followed
+// each removal or suspension.
+// The absence of a reason never grants permission to name the actor.
+func RoomDepartureOf(event *evtv1.Event) (RoomDeparture, bool) {
+	switch e := event.GetEvent().(type) {
+	case *evtv1.Event_UserLeftRoom:
+		return RoomDeparture{RoomID: e.UserLeftRoom.GetRoomId(), UserID: event.GetActorId()}, true
+	case *evtv1.Event_RoomMemberRemoved:
+		r := e.RoomMemberRemoved
+		if r.GetKind() == evtv1.RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_UNSPECIFIED {
+			return RoomDeparture{}, false
+		}
+		d := RoomDeparture{RoomID: r.GetRoomId(), UserID: r.GetUserId()}
+		if r.GetKind() == evtv1.RoomMemberRemovalKind_ROOM_MEMBER_REMOVAL_KIND_CONVERSATION_MEMBER {
+			d.RemovedByUserID = event.GetActorId()
+		}
+		return d, true
+	}
+	return RoomDeparture{}, false
+}
+
 // isVisibleRoomTimelineEntry reports whether a timeline entry should surface
 // in the room-level view (GetRoomEvents and friends).
 //
@@ -366,21 +400,23 @@ func isAssetLifecycleEvent(event *evtv1.Event) bool {
 //   - ReactionAddedEvent / ReactionRemovedEvent — folded into the reaction
 //     projection.
 //
-//   - RoomMemberBannedEvent / RoomMemberUnbannedEvent and
-//     RoomMemberAddedEvent / RoomMemberRemovedEvent — moderation audit facts,
-//     not displayed as chat timeline items.
+//   - Private moderation facts. A removal contributes only its public
+//     departure to the timeline.
 //
 //   - Voice call participant events — projected into call state and delivered
 //     live, but not displayed as chat timeline items.
 //
 // Visible: root messages, room lifecycle (created/updated/archived/
 // unarchived/deleted), Threading Mode changes, memberships (user_joined /
-// user_left), and voice call lifecycle (started / ended).
+// user_left), invitation creation, and voice call lifecycle (started / ended).
 func isVisibleRoomTimelineEntry(event *evtv1.Event) bool {
 	if event == nil || event.GetImportContext().GetHiddenTimeline() {
 		return false
 	}
 	switch e := event.GetEvent().(type) {
+	case *evtv1.Event_RoomMemberRemoved:
+		_, ok := RoomDepartureOf(event)
+		return ok
 	case *evtv1.Event_MessagePosted:
 		return e.MessagePosted.GetInThread() == ""
 	case *evtv1.Event_RoomCreated,
@@ -391,6 +427,7 @@ func isVisibleRoomTimelineEntry(event *evtv1.Event) bool {
 		*evtv1.Event_RoomThreadingModeChanged,
 		*evtv1.Event_UserJoinedRoom,
 		*evtv1.Event_UserLeftRoom,
+		*evtv1.Event_RoomInvitationCreated,
 		*evtv1.Event_VoiceCallStarted,
 		*evtv1.Event_VoiceCallEnded:
 		return true
@@ -400,9 +437,9 @@ func isVisibleRoomTimelineEntry(event *evtv1.Event) bool {
 		*evtv1.Event_RoomUniversalChanged,
 		*evtv1.Event_RoomSlowModeChanged,
 		*evtv1.Event_RoomFormatChanged,
+		*evtv1.Event_RoomDefaultChanged,
 		*evtv1.Event_RoomMembershipEventsVisibilityChanged,
-		*evtv1.Event_RoomMemberBanned, *evtv1.Event_RoomMemberUnbanned,
-		*evtv1.Event_RoomMemberAdded, *evtv1.Event_RoomMemberRemoved,
+		*evtv1.Event_RoomMemberBanned, *evtv1.Event_RoomMemberUnbanned, *evtv1.Event_RoomMemberAdded,
 		*evtv1.Event_AssetCreated, *evtv1.Event_AssetDeleted, *evtv1.Event_AssetAttached,
 		*evtv1.Event_AssetProcessingStarted,
 		*evtv1.Event_AssetProcessingSucceeded, *evtv1.Event_AssetProcessingFailed,
@@ -421,6 +458,10 @@ func isDeliverableLiveEVTRoomEvent(event *evtv1.Event) bool {
 	if event.GetMessagePosted().GetHistoricalImport() || event.GetReactionAdded().GetHistoricalImport() || event.GetThreadCreated().GetHistoricalImport() {
 		return false
 	}
+	if event.GetRoomMemberRemoved() != nil {
+		_, ok := RoomDepartureOf(event)
+		return ok
+	}
 	return isDeliverableLiveEVTRoomEventType(evtstream.EventTypeOf(event))
 }
 
@@ -436,6 +477,7 @@ func isDeliverableLiveEVTRoomEventType(eventType string) bool {
 		evtstream.EventRoomSlowModeChanged,
 		evtstream.EventRoomThreadingModeChanged,
 		evtstream.EventRoomFormatChanged,
+		evtstream.EventRoomDefaultChanged,
 		evtstream.EventRoomMembershipEventsVisibilityChanged,
 		evtstream.EventUserJoinedRoom,
 		evtstream.EventUserLeftRoom,
@@ -551,6 +593,9 @@ func isDeliverableLiveEVTServerConfigEventType(eventType string) bool {
 	case evtstream.EventServerNameChanged,
 		evtstream.EventServerDescriptionChanged,
 		evtstream.EventServerMotdChanged,
+		evtstream.EventCustomEmojiCreated,
+		evtstream.EventCustomEmojiImageReplaced,
+		evtstream.EventCustomEmojiDeleted,
 		evtstream.EventServerLogoSet,
 		evtstream.EventServerLogoCleared,
 		evtstream.EventServerBannerSet,
@@ -630,6 +675,7 @@ func eventNeedsRoomDirectoryProjection(event *evtv1.Event) bool {
 	case *evtv1.Event_RoomNoticeChanged,
 		*evtv1.Event_UserJoinedRoom,
 		*evtv1.Event_UserLeftRoom,
+		*evtv1.Event_RoomMemberRemoved,
 		*evtv1.Event_RoomMemberBanned,
 		*evtv1.Event_RoomMemberUnbanned,
 		*evtv1.Event_RoomCreated,
@@ -641,6 +687,7 @@ func eventNeedsRoomDirectoryProjection(event *evtv1.Event) bool {
 		*evtv1.Event_RoomThreadingModeChanged,
 		*evtv1.Event_RoomDeleted,
 		*evtv1.Event_RoomFormatChanged,
+		*evtv1.Event_RoomDefaultChanged,
 		*evtv1.Event_RoomMembershipEventsVisibilityChanged:
 		return true
 	default:
@@ -650,7 +697,7 @@ func eventNeedsRoomDirectoryProjection(event *evtv1.Event) bool {
 
 func eventNeedsCallStateProjection(event *evtv1.Event) bool {
 	switch event.GetEvent().(type) {
-	case *evtv1.Event_UserLeftRoom,
+	case *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberRemoved,
 		*evtv1.Event_VoiceCallStarted,
 		*evtv1.Event_VoiceCallParticipantJoined,
 		*evtv1.Event_VoiceCallParticipantLeft,

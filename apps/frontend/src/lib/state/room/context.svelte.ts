@@ -7,7 +7,13 @@
 import { createContext } from 'svelte';
 import { RoomMembersStore, type RoomMember } from '@chatto/client/room/members';
 import type { MentionRole } from '@chatto/client/room/mentionRoles';
-import type { RoomPermissions } from '@chatto/client/room/permissions';
+import type { RoomPermissions as ClientRoomPermissions } from '@chatto/client/room/permissions';
+
+/** Room menus also distinguish active conversation participants from moderators. */
+type RoomPermissions = ClientRoomPermissions & {
+  isConversation?: boolean;
+  isConversationMember?: boolean;
+};
 
 const [getMembersStoreContext, setMembersStoreContext] = createContext<() => RoomMembersStore>();
 

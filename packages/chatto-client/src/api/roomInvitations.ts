@@ -1,5 +1,5 @@
 import { RoomInvitationService } from '@chatto/api-types/api/v1/room_invitations_connect';
-import { createChattoClient, type ConnectAPIConfig } from './connect.js';
+import { createChattoClient, minimumCursorHeaders, type ConnectAPIConfig } from './connect.js';
 
 /** Invitation commands operate on durable invitation state, independently of notifications. */
 export function createRoomInvitationAPI(config: ConnectAPIConfig) {
@@ -18,7 +18,7 @@ export function createRoomInvitationAPI(config: ConnectAPIConfig) {
         )
       ).invitation;
     },
-    /** Read an invitation owned by the sender or recipient. */
+    /** Read an invitation. Only its sender receives the stored history choice. */
     async getInvitation(invitationId: string, options?: { signal?: AbortSignal }) {
       return (await client.getRoomInvitation({ invitationId }, options)).invitation;
     },
@@ -36,6 +36,21 @@ export function createRoomInvitationAPI(config: ConnectAPIConfig) {
           pendingOnly: options?.pendingOnly
         },
         options
+      );
+    },
+    /** List one page in recipient ID order. Requires current room membership. */
+    async listPendingInvitees(
+      roomId: string,
+      options: {
+        signal?: AbortSignal;
+        offset?: number;
+        limit?: number;
+        minimumCursor?: string;
+      } = {}
+    ) {
+      return client.listPendingInvitees(
+        { roomId, page: { limit: options.limit ?? 50, offset: options.offset ?? 0 } },
+        { signal: options.signal, headers: minimumCursorHeaders(options.minimumCursor) }
       );
     },
     /** Accept and join atomically; repeating acceptance never rejoins after a later leave. */

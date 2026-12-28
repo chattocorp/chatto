@@ -49,7 +49,7 @@ The content view contains these state areas:
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Server presentation and preferences | Server profile, branding, Neighbor records, and client-visible user preferences                                                  |
 | User directory                      | Account and profile state, custom status, verified-email state, bot ownership, and encrypted PII needed for authorized hydration |
-| Rooms                               | Room metadata, membership, bans, Universal-room behavior, Room Groups, and sidebar layout                                        |
+| Rooms                               | Room metadata, membership, bans, room invitations, Universal-room behavior, Room Groups, and sidebar layout                      |
 | Timelines                           | Compact visible room-entry and message-body references, tombstones, channel echoes, pins, and message hydration metadata         |
 | Threads                             | Thread identity, replies, participants, follow state, and interaction relationships                                              |
 | Reactions and calls                 | Current message reactions and active durable room-call state                                                                     |
@@ -60,15 +60,35 @@ The content view contains these state areas:
 Component names and ownership can follow current domain model boundaries. The
 table defines state scope, not one required Go type per row.
 
+### Notification decisions
+
+The internal notification source component keeps recent Badge sources and
+the start sequences of accounts and memberships. Room Timeline supplies
+post metadata and explicit retractions. Threads owns the current followers,
+the start sequence of each follow and the order of posted replies. These
+components share the EVT sequence and snapshot cohort of the room directory,
+group layout, RBAC and configuration. A separate projector could apply a
+departure before the room directory or restore a different membership generation.
+
+Each decision reads these components under one content-view barrier. A nested
+Badge query reuses the caller's read context. The materializer waits for the
+source position before the read and writes occurrences after the read.
+The source index is internal. It adds no client-readable fields.
+
+The Timeline and notification source snapshots have separate payloads.
+Each component can restore without reading another component. Moving post
+metadata to Timeline changes both snapshot contracts. A replica without a
+matching cohort rebuilds the view from EVT.
+
 ### Independent materializations
 
 The following state does not join `ServerContentView`:
 
 - password verifiers, authentication generations, bot API key verifiers,
   incoming-webhook verifiers, external identity subjects, and OAuth consent;
-- OAuth client registration and invitation-capability state;
+- OAuth client registration and server-registration invitation-capability state;
 - presence, sessions, read markers, and other latest-value runtime state;
-- notification-decision state and notification occurrences;
+- notification occurrences and delivery jobs;
 - the disk-backed message search index;
 - runtime-unit-private projections such as the asset-processing projection;
   and
@@ -77,6 +97,21 @@ The following state does not join `ServerContentView`:
 These materializations keep an independent projector when they still need
 ordered replay. The notification occurrence projection keeps its independent
 `NOTIFICATIONS` sequence. Runtime-state indexes do not receive an EVT sequence.
+
+### Room invitations
+
+Room invitations are room content, distinct from server-registration invitation
+capabilities. `RoomInvitationModel` owns the operations. Its projection shares
+the content-view projector, read barrier and snapshot cohort with room membership.
+The snapshot retains terminal and expired rows, the latest invitation selected
+for each room and recipient, and the admission history cutoff. The selection
+follows creation order in EVT, not timestamps. Expiry remains a read-time rule.
+Registration invitation capabilities keep their independent projection.
+
+Adding this component changes the disposable cohort contract. Earlier cohorts
+select a complete cold replay. The durable EVT and public API contracts do not
+change; this addition does not require the exclusive cutover described for the
+initial migration below.
 
 ### Sequence and reads
 

@@ -1,0 +1,150 @@
+---
+title: ModerationService
+description: Report messages and review private moderation cases.
+editUrl: false
+---
+
+{/* Generated from proto/chatto/{auth,discovery,api,admin,realtime}/v1/*.proto. Do not edit directly. */}
+
+Chatto exposes this service below `/api/connect`.
+
+
+
+Shared message and enum definitions are documented in [Shared Types And Enums](/reference/connectrpc-api/types/).
+
+
+
+<a id="chatto-api-v1-ModerationService"></a>
+
+## ModerationService
+
+Submit private reports and review open cases in privileged mode.
+
+<a id="chatto-api-v1-ModerationService-ReportMessage"></a>
+
+### ReportMessage
+
+Report another author's readable message once per version.
+
+```http
+POST /api/connect/chatto.api.v1.ModerationService/ReportMessage
+```
+
+<a id="chatto-api-v1-ReportMessageRequest"></a>
+
+#### Input: ReportMessageRequest
+
+Share one readable message and its attachments with server moderators.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | Room containing the message. |
+| `event_id` | `string` | Original message event ID. |
+| `category` | [`MessageReportCategory`](/reference/connectrpc-api/types/#chatto-api-v1-MessageReportCategory) | Required reason. |
+| `note` | `string` | Optional context for moderators. |
+| `content_version` | `string` | Content version shown when the member opened the dialog. |
+
+
+<a id="chatto-api-v1-ReportMessageResponse"></a>
+
+#### Result: ReportMessageResponse
+
+Confirmation only. Reporters cannot see the queue.
+
+
+<a id="chatto-api-v1-ModerationService-ListCases"></a>
+
+### ListCases
+
+List open cases in privileged moderator mode. Refresh every 30 seconds
+while the inbox is visible. Stop polling and discard private data on exit.
+
+```http
+POST /api/connect/chatto.api.v1.ModerationService/ListCases
+```
+
+<a id="chatto-api-v1-ListCasesRequest"></a>
+
+#### Input: ListCasesRequest
+
+Request open cases in order of first report.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `page` | [`PageRequest`](/reference/connectrpc-api/types/#chatto-api-v1-PageRequest) | Defaults to 20 entries, maximum 50. |
+
+
+<a id="chatto-api-v1-ListCasesResponse"></a>
+
+#### Result: ListCasesResponse
+
+Reviewer-specific inbox.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `cases` | repeated [`ModerationCase`](/reference/connectrpc-api/types/#chatto-api-v1-ModerationCase) | Open cases excluding the caller's own messages. |
+| `page` | [`PageInfo`](/reference/connectrpc-api/types/#chatto-api-v1-PageInfo) | Count and continuation information. |
+
+
+<a id="chatto-api-v1-ModerationService-GetEvidenceAttachment"></a>
+
+### GetEvidenceAttachment
+
+Download evidence as a privileged reviewer.
+
+```http
+POST /api/connect/chatto.api.v1.ModerationService/GetEvidenceAttachment
+```
+
+<a id="chatto-api-v1-GetEvidenceAttachmentRequest"></a>
+
+#### Input: GetEvidenceAttachmentRequest
+
+Stream the bytes of one attachment while the case is open.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Open case ID. |
+| `version_id` | `string` | Reported version in this case. |
+| `index` | `uint32` | Zero-based position in attachments. |
+
+
+<a id="chatto-api-v1-GetEvidenceAttachmentResponse"></a>
+
+#### Result: GetEvidenceAttachmentResponse
+
+Private bytes for download. Do not render active content.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | `bytes` | Next block, at most 512 KiB. |
+
+
+<a id="chatto-api-v1-ModerationService-ResolveCase"></a>
+
+### ResolveCase
+
+Apply one permitted moderation action and close the case.
+
+```http
+POST /api/connect/chatto.api.v1.ModerationService/ResolveCase
+```
+
+<a id="chatto-api-v1-ResolveCaseRequest"></a>
+
+#### Input: ResolveCaseRequest
+
+Apply one decision to an open case.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Open case ID. |
+| `decision` | [`ModerationDecision`](/reference/connectrpc-api/types/#chatto-api-v1-ModerationDecision) | Required decision for this case. |
+| `revision` | `string` | Revision from ListCases. Refresh if another report arrived. |
+
+
+<a id="chatto-api-v1-ResolveCaseResponse"></a>
+
+#### Result: ResolveCaseResponse
+
+The case is closed. A repeat cannot apply another action.

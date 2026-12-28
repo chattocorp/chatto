@@ -92,7 +92,9 @@ type assetCreatedMetadata struct {
 	needsVideoProcessing bool
 }
 
-func (s *AssetModel) recordAssetCreated(ctx context.Context, actorID, ownerID, roomID string, attachment *evtv1.Attachment, deriv *derivativeContext, metadata assetCreatedMetadata) error {
+// newAssetCreatedEvent builds the creation fact of an uploaded asset, or of a
+// derivative when deriv is set.
+func newAssetCreatedEvent(actorID, ownerID, roomID string, attachment *evtv1.Attachment, deriv *derivativeContext, metadata assetCreatedMetadata) *evtv1.Event {
 	created := &evtv1.AssetCreatedEvent{
 		Asset:                   assetFromAttachment(attachment),
 		OriginalBinaryAvailable: true,
@@ -111,9 +113,46 @@ func (s *AssetModel) recordAssetCreated(ctx context.Context, actorID, ownerID, r
 		created.PendingExpiresAt = timestamppb.New(metadata.pendingExpiresAt)
 	}
 	created.NeedsVideoProcessing = metadata.needsVideoProcessing
-	event := newEvent(actorID, &evtv1.Event{
+	return newEvent(actorID, &evtv1.Event{
 		Event: &evtv1.Event_AssetCreated{AssetCreated: created},
 	})
+}
+
+// recordDirectUploadAsset records the pending asset of a direct upload only if
+// its aggregate is empty. If an earlier or concurrent completion recorded the
+// asset, it returns that creation fact. It returns ErrNotFound for a deleted
+// asset, so a late retry cannot restore it. A repeated call is safe after any
+// error (ADR-138).
+func (s *AssetModel) recordDirectUploadAsset(ctx context.Context, ownerID, roomID string, attachment *evtv1.Attachment, metadata assetCreatedMetadata) (*evtv1.AssetCreatedEvent, error) {
+	event := newAssetCreatedEvent(ownerID, ownerID, roomID, attachment, nil, metadata)
+	agg := evtstream.AssetAggregate(attachment.GetId())
+	filter, subject := agg.AllEventsFilter(), agg.SubjectFor(event)
+	seq, appendErr := s.EventPublisher.AppendAt(ctx, subject, event, events.ExpectFilterSeq(filter, 0))
+	position := events.SubjectPosition(subject, seq)
+	if errors.Is(appendErr, events.ErrConflict) {
+		tail, err := s.EventPublisher.LastSubjectPosition(ctx, filter)
+		if err != nil {
+			return nil, err
+		}
+		if !tail.IsZero() {
+			position, appendErr = tail, nil
+		}
+	}
+	if appendErr != nil {
+		return nil, fmt.Errorf("publish asset creation event: %w", appendErr)
+	}
+	if err := s.waitForAssets(ctx, position); err != nil {
+		return nil, err
+	}
+	created, ok := s.AssetCreation(attachment.GetId())
+	if !ok {
+		return nil, ErrNotFound
+	}
+	return created, nil
+}
+
+func (s *AssetModel) recordAssetCreated(ctx context.Context, actorID, ownerID, roomID string, attachment *evtv1.Attachment, deriv *derivativeContext, metadata assetCreatedMetadata) error {
+	event := newAssetCreatedEvent(actorID, ownerID, roomID, attachment, deriv, metadata)
 	if err := s.appendAssetEventEventually(ctx, attachment.GetId(), event); err != nil {
 		if errors.Is(err, errAssetEventCommitted) {
 			return nil
@@ -178,73 +217,38 @@ func (s *AssetModel) DeleteVideoDerivativesForAttachment(ctx context.Context, ac
 	}
 }
 
-// DeleteMessageOwnedAssetsForUser removes every currently projected
-// message-owned asset for userID, including derivative children such as video
-// thumbnails and variants. AssetDeletedEvent is appended before the backing
-// bytes are removed so serving paths stop resolving the asset even if storage
-// cleanup is slow or partially fails.
-func (s *AssetModel) DeleteMessageOwnedAssetsForUser(ctx context.Context, actorID, userID string) int {
-	owned := s.MessageAssetsByAuthor(userID)
-	deleted := 0
-	seen := make(map[string]struct{})
-	type deletionTarget struct {
-		assetID    string
-		roomID     string
-		attachment *evtv1.Attachment
+// A deletion fact hands byte removal to asset_cleanup. Keep every ancestor
+// reachable until the child facts commit. Deleting a parent drops its child
+// index, so a failed subtree must be rediscoverable on the next attempt.
+func (s *AssetModel) deleteMessageOwnedAssetsForUser(ctx context.Context, actorID, userID string, eraseAt *timestamppb.Timestamp) error {
+	if err := s.waitForAssetsCurrent(ctx); err != nil {
+		return err
 	}
-	var targets []deletionTarget
-
-	for _, ref := range owned {
-		subtree := s.AssetSubtreeIDs(ref.AssetID)
-		for _, assetID := range slices.Backward(subtree) {
-			if assetID == "" {
-				continue
-			}
-			if _, ok := seen[assetID]; ok {
-				continue
-			}
-			seen[assetID] = struct{}{}
-
-			declared, ok := s.AssetCreation(assetID)
-			if !ok || declared == nil {
+	var failures []error
+	for _, ref := range s.MessageAssetsByAuthor(userID) {
+		for _, id := range slices.Backward(s.AssetSubtreeIDs(ref.AssetID)) {
+			declared, ok := s.AssetCreation(id)
+			if !ok {
 				continue
 			}
 			roomID := assetCreatedRoomID(declared)
 			if roomID == "" {
 				roomID = ref.RoomID
 			}
-			if roomID == "" {
-				continue
+			if err := s.recordAssetDeleted(ctx, actorID, roomID, id, eraseAt); err != nil {
+				failures = append(failures, err)
+				break
 			}
-			targets = append(targets, deletionTarget{
-				assetID:    assetID,
-				roomID:     roomID,
-				attachment: attachmentFromAsset(declared.GetAsset()),
-			})
-		}
-	}
-
-	for _, target := range targets {
-		if err := s.RecordAssetDeleted(ctx, actorID, target.roomID, target.assetID); err != nil {
-			s.logger.Warn("Failed to publish asset deletion event during user asset cleanup",
-				"asset_id", target.assetID,
-				"room_id", target.roomID,
-				"user_id", userID,
-				"error", err)
-			continue
-		}
-		if target.attachment != nil {
-			if err := s.mediaModel.DeleteAttachmentFromStorage(ctx, target.attachment); err != nil {
-				s.logger.Warn("Failed to delete attachment during user asset cleanup",
-					"asset_id", target.assetID,
-					"room_id", target.roomID,
-					"user_id", userID,
-					"error", err)
+			if !withinGrace(eraseAt) {
+				if attachment := attachmentFromAsset(declared.GetAsset()); attachment != nil {
+					if err := s.mediaModel.DeleteAttachmentFromStorage(ctx, attachment); err != nil {
+						s.logger.Warn("Attachment removal remains pending", "asset_id", id)
+					}
+				}
 			}
 		}
-		deleted++
 	}
-	return deleted
+	return errors.Join(failures...)
 }
 
 // ScheduleVideoProcessingForMessageAttachment durably enqueues processing for
@@ -322,7 +326,10 @@ func (s *AssetModel) UnmanifestedVideoAttachments() []VideoProcessingRequest {
 			continue
 		}
 		contentType := asset.GetContentType()
-		if !strings.HasPrefix(contentType, "video/") && contentType != "image/gif" {
+		// Images share their MIME type with still files. Only recover a conversion
+		// requested at upload or already started by an earlier server.
+		animation := AnimationContentType(contentType) && (declared.GetNeedsVideoProcessing() || (manifest != nil && manifest.Started != nil))
+		if !strings.HasPrefix(contentType, "video/") && !animation {
 			continue
 		}
 		out = append(out, VideoProcessingRequest{
@@ -524,6 +531,9 @@ func (s *AssetModel) DeleteAsset(ctx context.Context, actorID, assetID string) e
 
 // RecordAssetDeleted appends a durable AssetDeletedEvent in the asset aggregate.
 func (s *AssetModel) RecordAssetDeleted(ctx context.Context, actorID string, roomID, assetID string) error {
+	return s.recordAssetDeleted(ctx, actorID, roomID, assetID, nil)
+}
+func (s *AssetModel) recordAssetDeleted(ctx context.Context, actorID string, roomID, assetID string, eraseAt *timestamppb.Timestamp) error {
 	if roomID == "" || assetID == "" {
 		return fmt.Errorf("asset deletion missing room or asset id")
 	}
@@ -535,6 +545,7 @@ func (s *AssetModel) RecordAssetDeleted(ctx context.Context, actorID string, roo
 			AssetDeleted: &evtv1.AssetDeletedEvent{AssetId: assetID},
 		},
 	})
+	event.GetAssetDeleted().EraseAt = eraseAt
 	_, err := retryOnConflict(ctx, "delete asset", nil, func(int) (struct{}, error) {
 		agg := evtstream.AssetAggregate(assetID)
 		filter := agg.AllEventsFilter()
@@ -616,6 +627,7 @@ func (s *AssetModel) RecordMessageAssetDeleted(ctx context.Context, actorID, roo
 	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_AssetDeleted{
 		AssetDeleted: &evtv1.AssetDeletedEvent{AssetId: assetID},
 	}})
+	event.GetAssetDeleted().EraseAt = s.erasureDeadline()
 	return retryOnConflict(ctx, "delete message asset", nil, func(int) (bool, error) {
 		agg := evtstream.AssetAggregate(assetID)
 		filter := agg.AllEventsFilter()
@@ -732,6 +744,13 @@ func (s *AssetModel) appendAssetProcessingEvent(ctx context.Context, assetID str
 		}
 	}
 	return fmt.Errorf("append asset processing event after retries: %w", events.ErrConflict)
+}
+
+// assetRecorded reports whether EVT has any fact of the asset, including a
+// deleted asset. It reads the stream, so it does not depend on the projection.
+func (s *AssetModel) assetRecorded(ctx context.Context, assetID string) (bool, error) {
+	tail, err := s.EventPublisher.LastSubjectPosition(ctx, evtstream.AssetAggregate(assetID).AllEventsFilter())
+	return err == nil && !tail.IsZero(), err
 }
 
 func (s *AssetModel) waitForAssets(ctx context.Context, pos events.StreamPosition) error {

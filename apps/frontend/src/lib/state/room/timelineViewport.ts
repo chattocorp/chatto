@@ -10,7 +10,7 @@ import { ReactiveSet } from '@chatto/client/reactivity';
 import type { MessagesStore } from '@chatto/client/room/messages/MessagesStore';
 
 /** The anchor event and its offset from the top of the viewport. */
-export type TimelineViewport = { eventId: string; offset: number; hasNewer?: boolean };
+export type TimelineViewport = { eventId: string; offset: number };
 
 const offsets = new WeakMap<MessagesStore, number>();
 
@@ -18,10 +18,7 @@ const offsets = new WeakMap<MessagesStore, number>();
  * Record the mounted viewport of a timeline. Null means it follows the latest
  * event. The store ignores the position while it loads or recovers.
  */
-export function setTimelineViewport(
-  store: MessagesStore,
-  position: { eventId: string; offset: number } | null
-): void {
+export function setTimelineViewport(store: MessagesStore, position: TimelineViewport | null): void {
   if (!store.setAnchor(position?.eventId ?? null)) return;
   if (position) offsets.set(store, position.offset);
   else offsets.delete(store);
@@ -36,11 +33,11 @@ export function clearTimelineViewport(store: MessagesStore): void {
 /** The viewport to restore after a reset, or null. Reactive through the store. */
 export function recoveryViewport(store: MessagesStore): TimelineViewport | null {
   const anchor = store.recoveryAnchor;
-  return anchor ? { ...anchor, offset: offsets.get(store) ?? 0 } : null;
+  return anchor ? { eventId: anchor.eventId, offset: offsets.get(store) ?? 0 } : null;
 }
 
 /** Wait for the next animation frame, or the next task outside a browser. */
-function nextFrame(): Promise<void> {
+export function nextFrame(): Promise<void> {
   return new Promise((resolve) => {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
     else setTimeout(resolve, 0);
@@ -63,15 +60,17 @@ export function isLoadingOlder(store: MessagesStore): boolean {
 /**
  * Load the next older page, then wait one frame so a virtualized list can
  * settle before the next page. {@link isLoadingOlder} stays true until then.
+ * Resolves to whether the window moved; see {@link MessagesStore.loadMore}.
  */
-export async function loadOlder(store: MessagesStore): Promise<void> {
-  if (settling.has(store) || store.isLoadingMore) return;
+export async function loadOlder(store: MessagesStore): Promise<boolean> {
+  if (settling.has(store) || store.isLoadingMore) return false;
   // Mark before the read, so the flag stays true from the first prepended
   // row until the list settled.
   settling.add(store);
   try {
-    await store.loadMore();
+    const progressed = await store.loadMore();
     await nextFrame();
+    return progressed;
   } finally {
     settling.delete(store);
   }

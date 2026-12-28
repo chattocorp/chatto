@@ -7,7 +7,7 @@
   import UserAvatar from './UserAvatar.svelte';
 
   const { Story } = defineMeta({
-    title: 'Components/UserAvatar',
+    title: 'Features/Accounts/UserAvatar',
     component: UserAvatar,
     tags: ['autodocs'],
     parameters: {

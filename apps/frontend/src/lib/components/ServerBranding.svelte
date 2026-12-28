@@ -7,6 +7,10 @@ message in a viewport of limited height, so the form stays visible. The window
 bar of a sign-in window shows the server's icon and name (`SignInWindowHeader`).
 -->
 <script lang="ts">
+  import type { ProfileEmojis } from '$lib/markdownCustomEmojis';
+  import { publicEmojiImages } from '$lib/markdownCustomEmojis';
+  import { userPreferences } from '$lib/state/userPreferences.svelte';
+  import ServerDescription from './ServerDescription.svelte';
   import { MarkdownHtml, ScrollFader } from '$lib/ui';
 
   let {
@@ -15,6 +19,8 @@ bar of a sign-in window shows the server's icon and name (`SignInWindowHeader`).
     bannerUrl = null,
     description = null,
     welcomeMessage = null,
+    welcomeEmojis,
+    descriptionEmojis,
     compact = false,
     headingLevel = 3
   }: {
@@ -23,6 +29,8 @@ bar of a sign-in window shows the server's icon and name (`SignInWindowHeader`).
     bannerUrl?: string | null;
     description?: string | null;
     welcomeMessage?: string | null;
+    welcomeEmojis?: ProfileEmojis;
+    descriptionEmojis?: ProfileEmojis;
     compact?: boolean;
     /** Match the containing page's heading hierarchy without changing the visual style. */
     headingLevel?: 2 | 3;
@@ -30,7 +38,11 @@ bar of a sign-in window shows the server's icon and name (`SignInWindowHeader`).
 
   const welcomeHtml = $derived.by(() => {
     const body = welcomeMessage;
-    return body ? import('$lib/markdown').then(({ renderMarkdown }) => renderMarkdown(body)) : null;
+    return body
+      ? import('$lib/markdown').then(({ renderMarkdown }) =>
+          renderMarkdown(body, { customEmojis: true })
+        )
+      : null;
   });
 </script>
 
@@ -67,7 +79,9 @@ bar of a sign-in window shows the server's icon and name (`SignInWindowHeader`).
   {/if}
 
   {#if description}
-    <p class="text-center text-muted">{description}</p>
+    <p class="text-center text-muted">
+      <ServerDescription {description} customEmojis={descriptionEmojis} />
+    </p>
   {/if}
 
   {#if welcomeMessage}
@@ -96,7 +110,11 @@ bar of a sign-in window shows the server's icon and name (`SignInWindowHeader`).
       {#await welcomeHtml}
         <p>{welcomeMessage}</p>
       {:then html}
-        <MarkdownHtml html={html ?? ''} />
+        <MarkdownHtml
+          html={html ?? ''}
+          publicProfile
+          emojiImage={publicEmojiImages(welcomeEmojis, userPreferences.reducedMotion)}
+        />
       {:catch}
         <p>{welcomeMessage}</p>
       {/await}

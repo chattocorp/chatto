@@ -3,7 +3,7 @@
   import FloatingPopover from './FloatingPopover.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/Floating popover',
+    title: 'UI/Overlays/FloatingPopover',
     component: FloatingPopover,
     tags: ['autodocs']
   });

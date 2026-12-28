@@ -2,7 +2,6 @@ import { expect } from '@playwright/test';
 import { createAndLoginTestUser } from './fixtures/testUser';
 import { withBootstrapAdminRequest } from './fixtures/adminRequest';
 import {
-  connectPost,
   createRoomViaConnect,
   getDefaultRoomGroupIdViaConnect,
   getRoomIdByNameViaConnect,
@@ -20,6 +19,70 @@ import { test } from './setup';
 import * as routes from './routes';
 
 test.describe('Notification policy', () => {
+  test('applies room shortcuts and protects custom overrides in the matrix', async ({
+    page,
+    chatPage
+  }) => {
+    await createAndLoginTestUser(page);
+    await chatPage.goto();
+    await chatPage.enterRoom('general');
+    const roomId = await getRoomIdByNameViaConnect(page, 'general');
+    const scope = { roomId };
+    await updateScopedNotificationPolicy(page, scope, { reactions: 'OFF' });
+    const trigger = page.getByRole('button', { name: 'Change notifications', exact: true });
+    const off = page.getByRole('menuitemradio', { name: 'Off', exact: true });
+    await page
+      .getByTestId('server-sidebar')
+      .locator(`a[href="${routes.room(roomId)}"]`)
+      .click({ button: 'right' });
+    const entry = page.getByRole('menuitem', { name: 'Change notifications', exact: true });
+    await expect(entry).toHaveText('Change notifications');
+    await entry.hover();
+    await expect(off).toBeVisible();
+    await expect(entry).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(off).toHaveCount(0);
+    await expect(entry).toBeFocused();
+    await entry.click();
+    await expect(entry).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('menuitem', { name: 'Open details' })).toHaveAttribute(
+      'title',
+      'Custom'
+    );
+    await expect(
+      page.getByRole('menuitemradio', { name: 'Use default', exact: true })
+    ).toHaveAttribute('title', /Server/);
+    await off.click();
+    await page.getByRole('menuitem', { name: 'Cancel', exact: true }).click();
+    await expect(off).toBeVisible();
+    expect((await getScopedNotificationPolicy(page, scope)).overrides.roomMessages).toBeNull();
+
+    await off.click();
+    await page.getByRole('menuitem', { name: 'Replace', exact: true }).click();
+    await expect(off).toHaveCount(0);
+    await expect
+      .poll(async () => (await getScopedNotificationPolicy(page, scope)).overrides)
+      .toMatchObject({
+        roomMessages: 'OFF',
+        directMessages: null,
+        directMentions: 'OFF',
+        reactions: 'OFF'
+      });
+    const actions = page.getByRole('button', { name: 'Actions for #general', exact: true });
+    if (await actions.isVisible()) await actions.click();
+    await trigger.click();
+    await expect(off).toBeChecked();
+    await page.getByRole('menuitemradio', { name: /Use default/ }).click();
+    await expect(off).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    expect((await getScopedNotificationPolicy(page, scope)).overrides.reactions).toBeNull();
+
+    await trigger.click();
+    await page.getByRole('menuitem', { name: 'Open details' }).click();
+    await expect(page.locator(`th[data-notification-scope="room:${roomId}"]`)).toBeVisible();
+    await expect(page.locator('th[data-notification-scope^="room:"]')).toHaveCount(1);
+  });
+
   test('renders every supported cause and persists a server override', async ({
     page,
     chatPage
@@ -65,18 +128,23 @@ test.describe('Notification policy', () => {
         'td[data-notification-scope="server"][data-notification-field="directMessages"] [class~="icon-[uil--link]"]'
       )
     ).toHaveCount(0);
-    const groupDirectMessages = page.locator(
-      'td[data-notification-scope^="roomGroup:"][data-notification-field="directMessages"]'
-    );
+    // Fresh servers have more than one seed group; check the first group row.
+    const groupDirectMessages = page
+      .locator(
+        'td[data-notification-scope^="roomGroup:"][data-notification-field="directMessages"]'
+      )
+      .first();
     await expect(groupDirectMessages.getByRole('button')).toHaveCount(0);
     await expect(groupDirectMessages.getByRole('img')).toHaveAttribute(
       'aria-label',
       /Not applicable/
     );
     await expect(
-      page.locator(
-        'td[data-notification-scope^="roomGroup:"][data-notification-field="roomMessages"] button'
-      )
+      page
+        .locator(
+          'td[data-notification-scope^="roomGroup:"][data-notification-field="roomMessages"] button'
+        )
+        .first()
     ).toBeVisible();
 
     await directMessages.click();
@@ -109,22 +177,13 @@ test.describe('Notification policy', () => {
     await chatPage.goto();
     await chatPage.enterRoom('general');
     const roomId = await getRoomIdByNameViaConnect(page, 'general');
-    const messageEventId = await postMessageViaConnect(
-      page,
-      roomId,
-      `Unread dot reaction target ${Date.now()}`
-    );
+    await postMessageViaConnect(page, roomId, 'Read cursor baseline');
     await waitForRoomReadViaConnect(page, roomId);
-    await updateScopedNotificationPolicy(page, { server: {} }, { reactions: 'UNREAD_BADGE' });
+    await updateScopedNotificationPolicy(page, { server: {} }, { roomMessages: 'UNREAD_BADGE' });
     await chatPage.enterRoom('announcements');
 
-    await withServerUser(browser!, serverURL, async ({ page: actorPage, chatPage: actorChat }) => {
-      await actorChat.enterRoom('general');
-      await connectPost(actorPage, 'chatto.api.v1.MessageService/AddReaction', {
-        roomId,
-        messageEventId,
-        emoji: 'thumbsup'
-      });
+    await withServerUser(browser!, serverURL, async ({ page: actorPage }) => {
+      await postMessageViaConnect(actorPage, roomId, 'Unread dot message');
     });
 
     await waitForRoomUnreadViaConnect(page, roomId, true, 10_000);

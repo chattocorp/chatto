@@ -5,6 +5,7 @@ One public Chatto server profile. Server-supplied content stays inside the
 card. Callers supply trusted badges and actions through explicit props.
 -->
 <script lang="ts" module>
+  import type { ProfileEmojis } from '$lib/markdownCustomEmojis';
   import type { PublicServerInfo } from '@chatto/client/api/server';
   import { serverHost } from '$lib/serverUrl';
 
@@ -12,11 +13,12 @@ card. Callers supply trusted badges and actions through explicit props.
   export type ServerProfileCardProfile = Pick<
     PublicServerInfo,
     'name' | 'description' | 'iconUrl' | 'bannerUrl'
-  >;
+  > & { customEmojis?: ProfileEmojis };
 </script>
 
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import ServerDescription from './ServerDescription.svelte';
   import ServerLogo from '$lib/components/ServerLogo.svelte';
   import { m } from '$lib/i18n/messages';
   import { loadPublicServerImage, publicServerImageURL } from '$lib/publicServerImage';
@@ -47,7 +49,7 @@ card. Callers supply trusted badges and actions through explicit props.
     /** `undefined` means loading; `null` means that discovery failed. */
     profile?: ServerProfileCardProfile | null;
     badge?: string;
-    /** Optional status content in a recessed, centred footer. */
+    /** Optional status content in a centred footer. */
     footer?: Snippet;
     actions?: Snippet;
     /** Makes the whole card perform the caller's existing open or join action. */
@@ -100,7 +102,7 @@ card. Callers supply trusted badges and actions through explicit props.
 <article
   data-press-surface
   class={[
-    '@container/card relative isolate flex h-full min-w-0 flex-col overflow-hidden inset-frame text-start shadow-[var(--depth-shadow-sm)]',
+    '@container/card relative isolate flex h-full min-w-0 flex-col overflow-hidden inset-frame text-start',
     interactive && !disabled && 'shimmer-group hover-lift'
   ]}
   data-testid={testId}
@@ -205,7 +207,12 @@ card. Callers supply trusted badges and actions through explicit props.
     >
       {#if profile?.description}
         <p class="text-xs wrap-anywhere whitespace-pre-wrap text-muted @min-[16rem]/card:text-sm">
-          <bdi dir="auto">{profile.description}</bdi>
+          <bdi dir="auto"
+            ><ServerDescription
+              description={profile.description}
+              customEmojis={profile.customEmojis}
+            /></bdi
+          >
         </p>
       {:else if profile === null}
         <p class="text-text">{m('add_server.directory.profile_unavailable')}</p>

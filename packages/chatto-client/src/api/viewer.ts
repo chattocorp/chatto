@@ -13,7 +13,7 @@ import {
   type ViewerCapabilities as APIViewerCapabilities
 } from '@chatto/api-types/api/v1/viewer_pb';
 import { presenceStatusOrOffline } from './enumDefaults.js';
-import type { CustomUserStatus } from './userSummary.js';
+import { mapCustomStatus, type CustomUserStatus } from './userSummary.js';
 import { timeFormatOrAuto } from './timeFormat.js';
 import {
   usernameChangeAvailabilityFromAPI,
@@ -36,6 +36,9 @@ export type CurrentUser = {
   publicTimezone?: string | null;
   customStatus?: CustomUserStatus | null;
   presenceStatus: PresenceStatus;
+  supportsMessageReports?: boolean;
+  deletionGraceDays?: number;
+  canReviewReports?: boolean;
   hasVerifiedEmail: boolean;
   hasPassword: boolean;
   /** Resource-scoped account action snapshots, absent on older servers. */
@@ -134,6 +137,7 @@ export function createPrivilegedModeAPI(config: ConnectAPIConfig): PrivilegedMod
 }
 
 const capabilityKeys = {
+  reviewReports: 'message.review-reports',
   adminView: 'admin.view',
   dmStart: 'dm.start',
   adminViewUsers: 'admin.view-users',
@@ -188,14 +192,13 @@ export function viewerResponseToState(response: GetViewerResponse): ViewerState 
       avatarUrl: user.avatarUrl ?? null,
       bio: user.bio ?? null,
       publicTimezone: user.timezone ?? null,
-      customStatus: user.customStatus
-        ? {
-            emoji: user.customStatus.emoji,
-            text: user.customStatus.text,
-            expiresAt: user.customStatus.expiresAt?.toDate().toISOString() ?? null
-          }
-        : null,
+      customStatus: mapCustomStatus(user.customStatus),
       presenceStatus: presenceStatusOrOffline(user.presenceStatus),
+      supportsMessageReports: response.user.supportsMessageReports,
+      deletionGraceDays: response.user.deletionGraceDays,
+      canReviewReports: response.capabilities?.grants.some(
+        (grant) => grant.capability === capabilityKeys.reviewReports && grant.granted
+      ),
       hasVerifiedEmail: response.user.hasVerifiedEmail,
       hasPassword: response.user.hasPassword ?? false,
       actions: response.user.actions

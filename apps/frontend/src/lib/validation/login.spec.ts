@@ -1,111 +1,72 @@
 import { describe, it, expect } from 'vitest';
 import {
   validateLogin,
-  normalizeLogin,
   validateAndNormalizeLogin,
   getLoginChangeCooldownRemaining,
   formatCooldownRemaining,
   startsLoginCooldown,
   MAX_LOGIN_LENGTH,
-  MIN_LOGIN_LENGTH,
   LOGIN_CHANGE_COOLDOWN_MS
 } from './login';
 
 describe('validateLogin', () => {
-  describe('valid logins', () => {
-    const validLogins: [string, string][] = [
-      ['simple lowercase', 'alice'],
-      ['with digits', 'alice123'],
-      ['with period', 'alice.bob'],
-      ['with underscore', 'alice_bob'],
-      ['with hyphen', 'alice-bob'],
-      ['starts with digit', '1alice'],
-      ['min length', 'ab'],
-      ['max length', 'a'.repeat(MAX_LOGIN_LENGTH)]
-    ];
+  const formatError =
+    'Start and end with a letter or number. Separate blocks with a single dot, underscore or hyphen.';
+  const characterError = 'Only letters, numbers, dots, dashes, underscores';
 
-    it.each(validLogins)('%s: %s', (_, login) => {
-      expect(validateLogin(login).valid).toBe(true);
-    });
+  it.each([
+    'alice',
+    'alice123',
+    'alice.bob',
+    'alice_bob',
+    'alice-bob',
+    'Alice',
+    'a1234567890',
+    '1alice',
+    'ab',
+    'a.b_c-3',
+    '7-8',
+    'a'.repeat(MAX_LOGIN_LENGTH)
+  ])('accepts %j', (login) => {
+    expect(validateLogin(login)).toEqual({ valid: true });
   });
 
-  describe('invalid logins', () => {
-    it('rejects empty string', () => {
-      const result = validateLogin('');
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain('empty');
-    });
-
-    it('rejects too short', () => {
-      const result = validateLogin('a');
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain(`${MIN_LOGIN_LENGTH}`);
-    });
-
-    it('rejects too long', () => {
-      const result = validateLogin('a'.repeat(MAX_LOGIN_LENGTH + 1));
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain(`${MAX_LOGIN_LENGTH}`);
-    });
-
-    it('rejects starting with period', () => {
-      const result = validateLogin('.alice');
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain('start with');
-    });
-
-    it('rejects starting with underscore', () => {
-      const result = validateLogin('_alice');
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain('start with');
-    });
-
-    it('rejects starting with hyphen', () => {
-      const result = validateLogin('-alice');
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain('start with');
-    });
-
-    it.each(['alice.', 'alice..', 'a.'])('rejects a trailing period in %s', (login) => {
-      const result = validateLogin(login);
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain('end with');
-    });
-
-    it('rejects spaces', () => {
-      const result = validateLogin('alice bob');
-      expect(result.valid).toBe(false);
-    });
-
-    it('rejects special characters', () => {
-      const result = validateLogin('alice@bob');
-      expect(result.valid).toBe(false);
-    });
-
-    it('rejects emoji', () => {
-      const result = validateLogin('alice😀');
-      expect(result.valid).toBe(false);
-    });
-  });
-});
-
-describe('normalizeLogin', () => {
-  it('preserves casing', () => {
-    expect(normalizeLogin('Alice')).toBe('Alice');
-  });
-
-  it('trims whitespace', () => {
-    expect(normalizeLogin('  alice  ')).toBe('alice');
-  });
-
-  it('trims but preserves casing', () => {
-    expect(normalizeLogin('  Alice  ')).toBe('Alice');
+  it.each([
+    ['', 'Must be at least 2 characters'],
+    ['a', 'Must be at least 2 characters'],
+    ['a'.repeat(MAX_LOGIN_LENGTH + 1), 'Must be at most 254 characters'],
+    ['.alice', formatError],
+    ['_alice', formatError],
+    ['-alice', formatError],
+    ['alice.', formatError],
+    ['alice..', formatError],
+    ['a..b', formatError],
+    ['a.', formatError],
+    ['a...b', formatError],
+    ['a--b', formatError],
+    ['a__b', formatError],
+    ['a.-b', formatError],
+    ['a_-b', formatError],
+    ['alice-', formatError],
+    ['alice_', formatError],
+    ['a-_b', formatError],
+    ['alice bob', characterError],
+    ['alice@bob', characterError],
+    ['alice!', characterError],
+    ['alice/bob', characterError],
+    ['alice😀', characterError],
+    ['алиса', characterError],
+    ['álîce', characterError],
+    ['#alice', characterError],
+    ['alice\n', characterError]
+  ])('rejects %j with a localized error', (login, error) => {
+    expect(validateLogin(login)).toEqual({ valid: false, error });
   });
 });
 
 describe('validateAndNormalizeLogin', () => {
   it('returns normalized value on success preserving case', () => {
-    const result = validateAndNormalizeLogin('Alice');
+    const result = validateAndNormalizeLogin('  Alice  ');
     expect(result.valid).toBe(true);
     expect(result.normalized).toBe('Alice');
   });

@@ -344,6 +344,10 @@ Only used when `storage_backend` is set to `s3`. See the [S3 Storage guide](/gui
   Override S3 URL addressing. By default, Chatto uses virtual-hosted addressing for AWS S3 endpoints and path-style addressing for custom S3-compatible endpoints.
 </EnvVar>
 
+<EnvVar name="CHATTO_CORE_ASSETS_S3_DIRECT_UPLOADS" toml="core.assets.s3.direct_uploads" default="false">
+  Let clients upload large files directly to S3. The bucket needs a CORS rule. See [Direct uploads](/guides/infrastructure/media-attachments/#direct-uploads).
+</EnvVar>
+
 ### Image Cache
 
 Chatto always caches resized images and Neighborhood images for seven days.

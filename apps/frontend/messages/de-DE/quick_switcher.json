@@ -16,6 +16,12 @@
       "prompt": "Nach ? eingeben, um Nachrichten auf allen Servern zu suchen",
       "no_results": "Keine Nachrichten gefunden"
     },
-    "start_dm_failed": "DM konnte nicht gestartet werden"
+    "start_dm_failed": "DM konnte nicht gestartet werden",
+    "show_all_in_rooms": "Alle Ergebnisse unter „Räume“ anzeigen",
+    "show_all_in_rooms_server": "Alle Ergebnisse unter „Räume“ anzeigen · {server}",
+    "results_count": {
+      "one": "{count} Ergebnis",
+      "other": "{count} Ergebnisse"
+    }
   }
 }

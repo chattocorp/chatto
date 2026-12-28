@@ -55,6 +55,10 @@ const checks = [
       /(?:text|bg|border|ring|outline|from|via|to|fill|stroke|shadow|divide|placeholder|decoration|caret|accent)-(?:gray|slate|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+/g
   },
   {
+    description: 'neutral-action as a text color; it is a fill, use text-text or text-muted',
+    pattern: /(?<![\w-])text-neutral-action(?![\w-])/g
+  },
+  {
     description:
       'physical corner utility does not exist; use rounded-ss, rounded-se, rounded-es, or rounded-ee',
     pattern: /(?<![\w-])rounded-(?:ts|te|bs|be)(?:-[\w.[\]]+)?(?![\w-])/g
@@ -85,9 +89,9 @@ const checks = [
     // Door arrows and redo point along the reading direction. MenuItem uses
     // its mirrorIconInRtl prop instead of the utility.
     description:
-      'mirror door-arrow and redo icons in right-to-left layouts: add rtl:-scale-x-100, or mirrorIconInRtl on MenuItem',
+      'mirror door-arrow and redo icons in right-to-left layouts: add rtl:-scale-x-100, mirrorInRtl on IconButton, or mirrorIconInRtl on MenuItem',
     pattern:
-      /icon-\[uil--(?:sign-in-alt|sign-out-alt|signin|signout|redo|undo)\](?![^'"`\n]*rtl:-scale-x-100)(?![^>]*mirrorIconInRtl)/g
+      /icon-\[uil--(?:sign-in-alt|sign-out-alt|signin|signout|redo|undo)\](?![^'"`\n]*rtl:-scale-x-100)(?![^>]*mirror(?:Icon)?InRtl)/g
   },
   {
     description:
@@ -195,11 +199,7 @@ for (const [consumer, primitive] of Object.entries(insetConsumers)) {
   if (!applied.includes(primitive)) {
     failures.push(`src/app.css: ${consumer} must compose ${primitive}`);
   }
-  if (
-    applied.some((token) =>
-      /^(?:rounded(?:-|$)|border(?:-|$)|bg-|floating-(?:frame|inset)$)/.test(token)
-    )
-  ) {
+  if (applied.some((token) => /^(?:rounded(?:-|$)|border(?:-|$)|bg-)/.test(token))) {
     failures.push(`src/app.css: ${consumer} must inherit its surface recipe from ${primitive}`);
   }
 }
@@ -503,6 +503,52 @@ for (const index of storyIndexes) {
     failures.push(
       `${component}: public component exported from ${index} has no story; add ${ownStory}`
     );
+  }
+}
+
+// Storybook groups follow DESIGN_SYSTEM.md, "Storybook Contract". A story next to
+// a component of the same name uses that name, so a search finds both.
+const storyGroups = [
+  'Screens',
+  'Foundations',
+  ...['Actions', 'Forms', 'Layout', 'Lists and data', 'Media', 'Overlays', 'Status'].map(
+    (name) => `UI/${name}`
+  ),
+  ...[
+    'Accounts',
+    'Admin',
+    'Composer',
+    'Messages',
+    'Navigation',
+    'Rooms',
+    'Servers',
+    'Settings',
+    'Voice'
+  ].map((name) => `Features/${name}`)
+];
+const allFiles = new Set(await sourceFiles(resolve(frontendRoot, 'src')));
+
+for (const file of allFiles) {
+  if (!file.endsWith('.stories.svelte')) continue;
+  const path = relative(frontendRoot, file);
+  const title = (await readFile(file, 'utf8')).match(
+    /defineMeta\(\{[\s\S]*?\btitle:\s*'([^']+)'/
+  )?.[1];
+
+  const separator = title?.lastIndexOf('/') ?? -1;
+  if (!title || !storyGroups.includes(title.slice(0, separator))) {
+    failures.push(
+      `${path}: story title ${title ?? '(missing)'} is not in a known group; use ${storyGroups.join(', ')}`
+    );
+    continue;
+  }
+  const component = file.replace(/\.stories\.svelte$/, '.svelte');
+  const componentName = component
+    .split('/')
+    .pop()
+    .replace(/\.svelte$/, '');
+  if (allFiles.has(component) && title.slice(separator + 1) !== componentName) {
+    failures.push(`${path}: story title must end with the component name ${componentName}`);
   }
 }
 

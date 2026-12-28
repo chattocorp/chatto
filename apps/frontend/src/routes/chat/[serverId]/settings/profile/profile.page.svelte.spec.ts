@@ -13,10 +13,19 @@ import {
 const avatarDataUrl = 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=';
 
 const mocks = vi.hoisted(() => ({
+  beforeNavigate: vi.fn(),
+  toastSuccess: vi.fn(),
   updateProfile: vi.fn(),
   uploadAvatar: vi.fn(),
   deleteAvatar: vi.fn()
 }));
+
+vi.mock('$app/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/navigation')>()),
+  beforeNavigate: mocks.beforeNavigate
+}));
+
+vi.mock('$lib/ui/toast', () => ({ toast: { success: mocks.toastSuccess, error: vi.fn() } }));
 
 // Page titles are tested separately from this page's partial route/server fixtures.
 vi.mock('$lib/render/pageTitle', () => ({ formatPageTitle: () => 'Chatto' }));
@@ -79,6 +88,7 @@ describe('Profile settings page', () => {
         lastLoginChange: null
       }
     });
+    mocks.toastSuccess.mockReset();
     mocks.updateProfile.mockReset();
     mocks.updateProfile.mockImplementation((_userId, input) =>
       Promise.resolve({
@@ -145,7 +155,9 @@ describe('Profile settings page', () => {
           bio: undefined
         });
       });
-      await expect.element(q(container, 'form')).toHaveTextContent('Profile updated successfully');
+      await vi.waitFor(() =>
+        expect(mocks.toastSuccess).toHaveBeenCalledWith('Profile updated successfully')
+      );
       await expect.element(displayNameInput).toHaveValue('[DEV] 🕹️ Ada  Lovelace');
     }
   );
@@ -323,6 +335,61 @@ describe('Profile settings page', () => {
     await vi.waitFor(() => expect(mocks.updateProfile).toHaveBeenCalledTimes(2));
     await expect.element(save).toBeDisabled();
     expect(container.querySelector('dialog[open]')).toBeNull();
+  });
+
+  it('locks the username after a confirmed change starts the cooldown', async () => {
+    const { container } = render(ProfilePage);
+    await settle();
+    const username = q(container, '[data-testid="settings-username"]') as HTMLInputElement;
+    setInputValue(username, 'alice2');
+    (q(container, 'button[type="submit"]') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(q(container, 'dialog')).not.toBeNull());
+    await expect.element(q(container, 'dialog')).toHaveTextContent('@alice2');
+    (q(container, 'dialog button[type="submit"]') as HTMLButtonElement).click();
+    await expect
+      .element(q(container, 'form'))
+      .toHaveTextContent('You can change your username again in');
+    await expect.element(username).toBeDisabled();
+    await expect.element(username).toHaveValue('alice2');
+  });
+
+  it('discards edits and warns before leaving only while there are edits', async () => {
+    const { container } = render(ProfilePage);
+    await settle();
+    const displayName = q(container, '[data-testid="settings-display-name"]') as HTMLInputElement;
+    const discard = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Discard changes'
+    )!;
+    const navigate = mocks.beforeNavigate.mock.calls.at(-1)![0];
+    const cancel = vi.fn();
+    await expect.element(discard).toBeDisabled();
+    setInputValue(displayName, 'Draft');
+    navigate({ type: 'leave', cancel });
+    expect(cancel).toHaveBeenCalledOnce();
+
+    discard.click();
+    flushSync();
+    expect(displayName.value).toBe('Alice');
+    navigate({ type: 'leave', cancel });
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(mocks.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('keeps an edit and does not send back another field that changed elsewhere', async () => {
+    const { container } = render(ProfilePage);
+    await settle();
+    const displayName = q(container, '[data-testid="settings-display-name"]') as HTMLInputElement;
+    setInputValue(displayName, 'Draft');
+    server.currentUser.update('user-1', () => ({ login: 'alice9' }));
+    flushSync();
+    expect(displayName.value).toBe('Draft');
+    await expect.element(q(container, '[data-testid="settings-username"]')).toHaveValue('alice9');
+    (q(container, 'button[type="submit"]') as HTMLButtonElement).click();
+    await vi.waitFor(() =>
+      expect(mocks.updateProfile).toHaveBeenCalledExactlyOnceWith('user-1', {
+        displayName: 'Draft'
+      })
+    );
   });
 
   it('keeps the username cooldown for a regular user', async () => {

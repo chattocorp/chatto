@@ -100,6 +100,9 @@ const (
 	// RoomServiceGetRoomEventsAroundProcedure is the fully-qualified name of the RoomService's
 	// GetRoomEventsAround RPC.
 	RoomServiceGetRoomEventsAroundProcedure = "/chatto.api.v1.RoomService/GetRoomEventsAround"
+	// RoomServiceMarkServerAsReadProcedure is the fully-qualified name of the RoomService's
+	// MarkServerAsRead RPC.
+	RoomServiceMarkServerAsReadProcedure = "/chatto.api.v1.RoomService/MarkServerAsRead"
 	// RoomServiceMarkRoomAsReadProcedure is the fully-qualified name of the RoomService's
 	// MarkRoomAsRead RPC.
 	RoomServiceMarkRoomAsReadProcedure = "/chatto.api.v1.RoomService/MarkRoomAsRead"
@@ -128,11 +131,16 @@ type RoomServiceClient interface {
 	// Reads up to 100 states under the same authorization as GetRoomReadState.
 	// Missing and inaccessible resources are omitted; duplicates use first-seen order.
 	BatchGetRoomReadStates(context.Context, *connect.Request[v1.BatchGetRoomReadStatesRequest]) (*connect.Response[v1.BatchGetRoomReadStatesResponse], error)
-	// Creates a new channel room in a room group. The caller must be allowed to
-	// create rooms in the target group.
+	// Creates a channel room. The caller needs room.create in the target
+	// group and, for a Universal room, server.manage. The creator receives
+	// direct room.manage and room.invite grants for the new room only.
+	// Invitations also require membership. A human who can start DMs can
+	// create a private conversation without a group or creator grants.
+	// Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
 	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.CreateRoomResponse], error)
-	// Updates a room's editable metadata. The caller must be allowed to manage
-	// rooms. Direct-message rooms cannot be universal.
+	// Updates the selected fields together. The caller needs room.manage
+	// on the room. Changing Universal or Default room also requires server.manage.
+	// A patch that leaves both unchanged needs no extra permission.
 	UpdateRoom(context.Context, *connect.Request[v1.UpdateRoomRequest]) (*connect.Response[v1.UpdateRoomResponse], error)
 	// Archives a room so it is hidden from active room lists. The caller must be
 	// allowed to manage rooms.
@@ -142,8 +150,12 @@ type RoomServiceClient interface {
 	UnarchiveRoom(context.Context, *connect.Request[v1.UnarchiveRoomRequest]) (*connect.Response[v1.UnarchiveRoomResponse], error)
 	// Joins the room as the current user when room permissions allow it.
 	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error)
-	// Joins every unarchived room in a group that the current user can join.
-	// Already-joined and non-joinable rooms are skipped.
+	// Joins each room in the group for which the room directory offers the
+	// current user a Join action. This requires both room.list and room.join.
+	// Skips archived rooms, Universal rooms, rooms the user has already joined,
+	// and rooms where the user has a pending invitation.
+	// Older servers join every unarchived room in the group that the user can
+	// join, even if the room directory does not show it.
 	JoinRoomGroup(context.Context, *connect.Request[v1.JoinRoomGroupRequest]) (*connect.Response[v1.JoinRoomGroupResponse], error)
 	// Starts a direct-message room for the current human user and the requested
 	// participant set, or fetches its existing DM. message.post is required
@@ -153,8 +165,8 @@ type RoomServiceClient interface {
 	// receive INVALID_ARGUMENT; use a channel room instead. Existing group
 	// DMs can still be fetched.
 	StartDM(context.Context, *connect.Request[v1.StartDMRequest]) (*connect.Response[v1.StartDMResponse], error)
-	// Leaves the room as the current user. Direct-message and universal rooms
-	// cannot be left.
+	// Leaves the room as the current user. The server archives a conversation
+	// when its last member leaves. Direct-message and universal rooms cannot be left.
 	LeaveRoom(context.Context, *connect.Request[v1.LeaveRoomRequest]) (*connect.Response[v1.LeaveRoomResponse], error)
 	// Lists effective room member IDs in ascending ID order. Resolve user details
 	// with UserService.BatchGetUsers. Existing members and room.manage holders may
@@ -168,16 +180,22 @@ type RoomServiceClient interface {
 	// Gets effective member rows for the requested accounts. Uses the same
 	// authorization as GetMember; omits unknown accounts and nonmembers.
 	BatchGetMembers(context.Context, *connect.Request[v1.BatchGetMembersRequest]) (*connect.Response[v1.BatchGetMembersResponse], error)
-	// Adds an account as an explicit channel-room member. room.manage for this
+	// Adds an account immediately. In a conversation, active human members
+	// can add other active humans unless room.invite is denied. This takes
+	// precedence over manager access and names the participant in history.
+	// Adding a current member does not change their history access.
+	// For other channel-room adds, room.manage for this
 	// room or user.manage-accounts overrides the target's missing room.join.
 	// Bot owners and bot.manage holders may also add bots, but without either
 	// override the acting human needs effective room.join. The bot's own
 	// room.join is required only when the bot joins itself through JoinRoom.
 	// Preserves permission grants. Suspensions, archived, universal, and DM rooms prevent adding.
 	AddMember(context.Context, *connect.Request[v1.AddMemberRequest]) (*connect.Response[v1.AddMemberResponse], error)
-	// Removes an explicit channel-room member. Requires room.manage for this room,
-	// user.manage-accounts, ownership of the target bot, or bot.manage.
-	// Removal is allowed after room.join is lost and from archived rooms.
+	// Removes an explicit channel-room member without a suspension. A human
+	// member of an active conversation can remove any other member.
+	// Callers with room.manage for this room, user.manage-accounts, ownership
+	// of the target bot, or bot.manage for a bot can also remove members
+	// after room.join is lost and from archived rooms.
 	// Preserves permission grants. Universal and DM membership cannot be edited.
 	RemoveMember(context.Context, *connect.Request[v1.RemoveMemberRequest]) (*connect.Response[v1.RemoveMemberResponse], error)
 	// Lists active channel room suspensions. Requires server-scope
@@ -218,6 +236,10 @@ type RoomServiceClient interface {
 	// timeline. Returns PERMISSION_DENIED when room membership or both read modes
 	// are missing, or when the anchor is in an unrelated thread.
 	GetRoomEventsAround(context.Context, *connect.Request[v1.GetRoomEventsAroundRequest]) (*connect.Response[v1.GetRoomEventsAroundResponse], error)
+	// Marks all existing room and thread messages as read for the authenticated
+	// caller, including messages that become accessible later. This grants no
+	// access and leaves reaction notifications, invitations, and calls unchanged.
+	MarkServerAsRead(context.Context, *connect.Request[v1.MarkServerAsReadRequest]) (*connect.Response[v1.MarkServerAsReadResponse], error)
 	// Marks a room timeline as read through the supplied event. Room membership
 	// is required. Reads also require message.read or
 	// message.read-interactions. If no event
@@ -402,6 +424,12 @@ func NewRoomServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(roomServiceMethods.ByName("GetRoomEventsAround")),
 			connect.WithClientOptions(opts...),
 		),
+		markServerAsRead: connect.NewClient[v1.MarkServerAsReadRequest, v1.MarkServerAsReadResponse](
+			httpClient,
+			baseURL+RoomServiceMarkServerAsReadProcedure,
+			connect.WithSchema(roomServiceMethods.ByName("MarkServerAsRead")),
+			connect.WithClientOptions(opts...),
+		),
 		markRoomAsRead: connect.NewClient[v1.MarkRoomAsReadRequest, v1.MarkRoomAsReadResponse](
 			httpClient,
 			baseURL+RoomServiceMarkRoomAsReadProcedure,
@@ -451,6 +479,7 @@ type roomServiceClient struct {
 	refreshTypingIndicator *connect.Client[v1.RefreshTypingIndicatorRequest, v1.RefreshTypingIndicatorResponse]
 	getRoomEvents          *connect.Client[v1.GetRoomEventsRequest, v1.GetRoomEventsResponse]
 	getRoomEventsAround    *connect.Client[v1.GetRoomEventsAroundRequest, v1.GetRoomEventsAroundResponse]
+	markServerAsRead       *connect.Client[v1.MarkServerAsReadRequest, v1.MarkServerAsReadResponse]
 	markRoomAsRead         *connect.Client[v1.MarkRoomAsReadRequest, v1.MarkRoomAsReadResponse]
 	removeUser             *connect.Client[v1.RemoveUserRequest, v1.RemoveUserResponse]
 	liftSuspension         *connect.Client[v1.LiftSuspensionRequest, v1.LiftSuspensionResponse]
@@ -586,6 +615,11 @@ func (c *roomServiceClient) GetRoomEventsAround(ctx context.Context, req *connec
 	return c.getRoomEventsAround.CallUnary(ctx, req)
 }
 
+// MarkServerAsRead calls chatto.api.v1.RoomService.MarkServerAsRead.
+func (c *roomServiceClient) MarkServerAsRead(ctx context.Context, req *connect.Request[v1.MarkServerAsReadRequest]) (*connect.Response[v1.MarkServerAsReadResponse], error) {
+	return c.markServerAsRead.CallUnary(ctx, req)
+}
+
 // MarkRoomAsRead calls chatto.api.v1.RoomService.MarkRoomAsRead.
 func (c *roomServiceClient) MarkRoomAsRead(ctx context.Context, req *connect.Request[v1.MarkRoomAsReadRequest]) (*connect.Response[v1.MarkRoomAsReadResponse], error) {
 	return c.markRoomAsRead.CallUnary(ctx, req)
@@ -619,11 +653,16 @@ type RoomServiceHandler interface {
 	// Reads up to 100 states under the same authorization as GetRoomReadState.
 	// Missing and inaccessible resources are omitted; duplicates use first-seen order.
 	BatchGetRoomReadStates(context.Context, *connect.Request[v1.BatchGetRoomReadStatesRequest]) (*connect.Response[v1.BatchGetRoomReadStatesResponse], error)
-	// Creates a new channel room in a room group. The caller must be allowed to
-	// create rooms in the target group.
+	// Creates a channel room. The caller needs room.create in the target
+	// group and, for a Universal room, server.manage. The creator receives
+	// direct room.manage and room.invite grants for the new room only.
+	// Invitations also require membership. A human who can start DMs can
+	// create a private conversation without a group or creator grants.
+	// Bots cannot create conversations. Servers before Chatto 0.7.0 require a group.
 	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.CreateRoomResponse], error)
-	// Updates a room's editable metadata. The caller must be allowed to manage
-	// rooms. Direct-message rooms cannot be universal.
+	// Updates the selected fields together. The caller needs room.manage
+	// on the room. Changing Universal or Default room also requires server.manage.
+	// A patch that leaves both unchanged needs no extra permission.
 	UpdateRoom(context.Context, *connect.Request[v1.UpdateRoomRequest]) (*connect.Response[v1.UpdateRoomResponse], error)
 	// Archives a room so it is hidden from active room lists. The caller must be
 	// allowed to manage rooms.
@@ -633,8 +672,12 @@ type RoomServiceHandler interface {
 	UnarchiveRoom(context.Context, *connect.Request[v1.UnarchiveRoomRequest]) (*connect.Response[v1.UnarchiveRoomResponse], error)
 	// Joins the room as the current user when room permissions allow it.
 	JoinRoom(context.Context, *connect.Request[v1.JoinRoomRequest]) (*connect.Response[v1.JoinRoomResponse], error)
-	// Joins every unarchived room in a group that the current user can join.
-	// Already-joined and non-joinable rooms are skipped.
+	// Joins each room in the group for which the room directory offers the
+	// current user a Join action. This requires both room.list and room.join.
+	// Skips archived rooms, Universal rooms, rooms the user has already joined,
+	// and rooms where the user has a pending invitation.
+	// Older servers join every unarchived room in the group that the user can
+	// join, even if the room directory does not show it.
 	JoinRoomGroup(context.Context, *connect.Request[v1.JoinRoomGroupRequest]) (*connect.Response[v1.JoinRoomGroupResponse], error)
 	// Starts a direct-message room for the current human user and the requested
 	// participant set, or fetches its existing DM. message.post is required
@@ -644,8 +687,8 @@ type RoomServiceHandler interface {
 	// receive INVALID_ARGUMENT; use a channel room instead. Existing group
 	// DMs can still be fetched.
 	StartDM(context.Context, *connect.Request[v1.StartDMRequest]) (*connect.Response[v1.StartDMResponse], error)
-	// Leaves the room as the current user. Direct-message and universal rooms
-	// cannot be left.
+	// Leaves the room as the current user. The server archives a conversation
+	// when its last member leaves. Direct-message and universal rooms cannot be left.
 	LeaveRoom(context.Context, *connect.Request[v1.LeaveRoomRequest]) (*connect.Response[v1.LeaveRoomResponse], error)
 	// Lists effective room member IDs in ascending ID order. Resolve user details
 	// with UserService.BatchGetUsers. Existing members and room.manage holders may
@@ -659,16 +702,22 @@ type RoomServiceHandler interface {
 	// Gets effective member rows for the requested accounts. Uses the same
 	// authorization as GetMember; omits unknown accounts and nonmembers.
 	BatchGetMembers(context.Context, *connect.Request[v1.BatchGetMembersRequest]) (*connect.Response[v1.BatchGetMembersResponse], error)
-	// Adds an account as an explicit channel-room member. room.manage for this
+	// Adds an account immediately. In a conversation, active human members
+	// can add other active humans unless room.invite is denied. This takes
+	// precedence over manager access and names the participant in history.
+	// Adding a current member does not change their history access.
+	// For other channel-room adds, room.manage for this
 	// room or user.manage-accounts overrides the target's missing room.join.
 	// Bot owners and bot.manage holders may also add bots, but without either
 	// override the acting human needs effective room.join. The bot's own
 	// room.join is required only when the bot joins itself through JoinRoom.
 	// Preserves permission grants. Suspensions, archived, universal, and DM rooms prevent adding.
 	AddMember(context.Context, *connect.Request[v1.AddMemberRequest]) (*connect.Response[v1.AddMemberResponse], error)
-	// Removes an explicit channel-room member. Requires room.manage for this room,
-	// user.manage-accounts, ownership of the target bot, or bot.manage.
-	// Removal is allowed after room.join is lost and from archived rooms.
+	// Removes an explicit channel-room member without a suspension. A human
+	// member of an active conversation can remove any other member.
+	// Callers with room.manage for this room, user.manage-accounts, ownership
+	// of the target bot, or bot.manage for a bot can also remove members
+	// after room.join is lost and from archived rooms.
 	// Preserves permission grants. Universal and DM membership cannot be edited.
 	RemoveMember(context.Context, *connect.Request[v1.RemoveMemberRequest]) (*connect.Response[v1.RemoveMemberResponse], error)
 	// Lists active channel room suspensions. Requires server-scope
@@ -709,6 +758,10 @@ type RoomServiceHandler interface {
 	// timeline. Returns PERMISSION_DENIED when room membership or both read modes
 	// are missing, or when the anchor is in an unrelated thread.
 	GetRoomEventsAround(context.Context, *connect.Request[v1.GetRoomEventsAroundRequest]) (*connect.Response[v1.GetRoomEventsAroundResponse], error)
+	// Marks all existing room and thread messages as read for the authenticated
+	// caller, including messages that become accessible later. This grants no
+	// access and leaves reaction notifications, invitations, and calls unchanged.
+	MarkServerAsRead(context.Context, *connect.Request[v1.MarkServerAsReadRequest]) (*connect.Response[v1.MarkServerAsReadResponse], error)
 	// Marks a room timeline as read through the supplied event. Room membership
 	// is required. Reads also require message.read or
 	// message.read-interactions. If no event
@@ -889,6 +942,12 @@ func NewRoomServiceHandler(svc RoomServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(roomServiceMethods.ByName("GetRoomEventsAround")),
 		connect.WithHandlerOptions(opts...),
 	)
+	roomServiceMarkServerAsReadHandler := connect.NewUnaryHandler(
+		RoomServiceMarkServerAsReadProcedure,
+		svc.MarkServerAsRead,
+		connect.WithSchema(roomServiceMethods.ByName("MarkServerAsRead")),
+		connect.WithHandlerOptions(opts...),
+	)
 	roomServiceMarkRoomAsReadHandler := connect.NewUnaryHandler(
 		RoomServiceMarkRoomAsReadProcedure,
 		svc.MarkRoomAsRead,
@@ -961,6 +1020,8 @@ func NewRoomServiceHandler(svc RoomServiceHandler, opts ...connect.HandlerOption
 			roomServiceGetRoomEventsHandler.ServeHTTP(w, r)
 		case RoomServiceGetRoomEventsAroundProcedure:
 			roomServiceGetRoomEventsAroundHandler.ServeHTTP(w, r)
+		case RoomServiceMarkServerAsReadProcedure:
+			roomServiceMarkServerAsReadHandler.ServeHTTP(w, r)
 		case RoomServiceMarkRoomAsReadProcedure:
 			roomServiceMarkRoomAsReadHandler.ServeHTTP(w, r)
 		case RoomServiceRemoveUserProcedure:
@@ -1078,6 +1139,10 @@ func (UnimplementedRoomServiceHandler) GetRoomEvents(context.Context, *connect.R
 
 func (UnimplementedRoomServiceHandler) GetRoomEventsAround(context.Context, *connect.Request[v1.GetRoomEventsAroundRequest]) (*connect.Response[v1.GetRoomEventsAroundResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.RoomService.GetRoomEventsAround is not implemented"))
+}
+
+func (UnimplementedRoomServiceHandler) MarkServerAsRead(context.Context, *connect.Request[v1.MarkServerAsReadRequest]) (*connect.Response[v1.MarkServerAsReadResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.RoomService.MarkServerAsRead is not implemented"))
 }
 
 func (UnimplementedRoomServiceHandler) MarkRoomAsRead(context.Context, *connect.Request[v1.MarkRoomAsReadRequest]) (*connect.Response[v1.MarkRoomAsReadResponse], error) {

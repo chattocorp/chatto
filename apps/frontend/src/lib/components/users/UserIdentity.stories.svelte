@@ -4,7 +4,7 @@
   import UserIdentity from './UserIdentity.svelte';
 
   const { Story } = defineMeta({
-    title: 'Components/User identity',
+    title: 'Features/Accounts/UserIdentity',
     component: UserIdentity,
     tags: ['autodocs']
   });

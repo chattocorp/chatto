@@ -3,7 +3,7 @@
   import { hasFormatIcon } from '$lib/render/roomIcon';
   import type { AccountNameIdentity } from '@chatto/client/timeline/accountName';
   import { NotificationSignalKind, type NotificationActor } from '@chatto/client/api/notifications';
-  import { ActivityListRow } from '$lib/ui';
+  import { ActivityListRow, IconButton } from '$lib/ui';
   import ActivityRowText from '$lib/components/ActivityRowText.svelte';
   import ActivityAvatar, { type ActivityServer } from '$lib/components/ActivityAvatar.svelte';
   import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
@@ -11,14 +11,18 @@
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { m } from '$lib/i18n/messages';
 
+  let failedImage = $state<string>();
   let {
     summary,
     summaryAccounts,
     actor,
     signalKind,
     reactionEmoji = null,
+    reactionImage,
     roomName,
     roomFormat,
+    roomIsPrivate = false,
+    roomIsConversation = false,
     time,
     unread,
     important,
@@ -36,8 +40,12 @@
     signalKind: NotificationSignalKind | undefined;
     /** Rendered reaction emoji for the cause badge of a reaction group. */
     reactionEmoji?: string | null;
+    reactionImage?: string;
     roomName: string | null;
     roomFormat?: RoomFormat;
+    /** Private rooms and conversations use distinct icons. */
+    roomIsPrivate?: boolean;
+    roomIsConversation?: boolean;
     /** Relative time for today's activity; local clock time for older days. */
     time: string;
     unread: boolean;
@@ -80,8 +88,14 @@
 </script>
 
 {#snippet location()}
-  {#if roomName && hasFormatIcon(roomFormat)}
-    <RoomName name={roomName} format={roomFormat} truncate />
+  {#if roomName && (hasFormatIcon(roomFormat) || roomIsPrivate)}
+    <RoomName
+      name={roomName}
+      format={roomFormat}
+      isPrivate={roomIsPrivate}
+      isConversation={roomIsConversation}
+      truncate
+    />
   {:else if roomName}
     <bdi dir="auto">#{roomName}</bdi>
   {/if}
@@ -105,7 +119,13 @@
     <span class="shrink-0 self-start">
       <ActivityAvatar {actor} {server} size="sm">
         {#snippet badge()}
-          {#if reactionEmoji}
+          {#if reactionImage && failedImage !== reactionImage}<img
+              onerror={() => (failedImage = reactionImage)}
+              src={reactionImage}
+              alt=""
+              class="size-full object-contain outline-none"
+              referrerpolicy="no-referrer"
+            />{:else if reactionEmoji}
             <!-- Centre the 12px glyph, not its advance width (which can include trailing space).
                  The half-pixel baseline offset balances the visible glyph inside the 16px circle.
                  Keep its coordinate direction fixed when the surrounding layout is RTL. -->
@@ -134,7 +154,6 @@
   {/if}
   <ActivityRowText
     {time}
-    hideTimeOnNarrow
     emphasized={unread}
     overlayActions={1}
     location={roomName ? location : undefined}
@@ -145,15 +164,11 @@
     {/snippet}
   </ActivityRowText>
   {#snippet actions()}
-    <button
-      type="button"
-      class="icon-action"
+    <IconButton
+      icon="icon-[uil--trash-alt]"
       disabled={pending}
-      aria-label={m('common.delete')}
-      title={m('common.delete')}
+      label={m('common.delete')}
       onclick={ondismiss}
-    >
-      <span class="iconify icon-[uil--trash-alt] text-base" aria-hidden="true"></span>
-    </button>
+    />
   {/snippet}
 </ActivityListRow>

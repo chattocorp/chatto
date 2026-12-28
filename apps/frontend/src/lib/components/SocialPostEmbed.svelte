@@ -6,25 +6,18 @@ preview-card styling. Its parent owns shared link-preview actions.
 -->
 <script lang="ts">
   import { m } from '$lib/i18n/messages';
-  import { PreviewToolbar, PreviewAction } from '$lib/ui';
+  import LinkPreviewFrame, { type LinkPreviewFrameActions } from './LinkPreviewFrame.svelte';
   import { renderedLinkTarget, handleRenderedLinkClick } from '$lib/navigation/renderedLink';
   import type { SocialPostPreviewView } from '@chatto/client/timeline/linkPreviews';
 
   let {
     url,
     post,
-    onDismiss,
-    showDismiss = true,
-    onContextMenu,
-    onDelete
+    ...actions
   }: {
     url: string;
     post: SocialPostPreviewView;
-    onDismiss?: () => void;
-    showDismiss?: boolean;
-    onContextMenu?: (event: MouseEvent) => void;
-    onDelete?: () => void;
-  } = $props();
+  } & LinkPreviewFrameActions = $props();
 
   const providerName = $derived(post.provider === 'bluesky' ? 'Bluesky' : post.provider);
   const authorName = $derived(post.author?.displayName || post.author?.handle || providerName);
@@ -58,8 +51,6 @@ preview-card styling. Its parent owns shared link-preview actions.
     return image.width && image.height ? `${image.width} / ${image.height}` : '16 / 9';
   }
 
-  const hasActions = $derived((showDismiss && Boolean(onDismiss)) || Boolean(onDelete));
-
   function showImage(event: Event): void {
     (event.currentTarget as HTMLImageElement).style.visibility = '';
   }
@@ -69,14 +60,7 @@ preview-card styling. Its parent owns shared link-preview actions.
   }
 </script>
 
-<!-- Context menu only. The same actions stay available from the message action menu. -->
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div
-  class="group/preview relative my-1.5 w-full max-w-md preview-frame"
-  data-testid="social-post-embed"
-  data-provider={post.provider}
-  oncontextmenu={onContextMenu}
->
+<LinkPreviewFrame testid="social-post-embed" {...actions}>
   <div class="flex flex-col gap-3 preview-content p-3">
     <a
       {...renderedLinkTarget(url)}
@@ -300,13 +284,4 @@ preview-card styling. Its parent owns shared link-preview actions.
       {/if}
     {/if}
   </div>
-  {#if hasActions}
-    <PreviewToolbar>
-      {#if showDismiss && onDismiss}
-        <PreviewAction label={m('preview.dismiss')} icon="icon-[uil--times]" onclick={onDismiss} />
-      {:else}
-        <PreviewAction label={m('preview.delete')} icon="icon-[uil--times]" onclick={onDelete} />
-      {/if}
-    </PreviewToolbar>
-  {/if}
-</div>
+</LinkPreviewFrame>

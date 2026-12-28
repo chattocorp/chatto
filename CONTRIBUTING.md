@@ -22,6 +22,20 @@ machine-specific settings, and private prompts out of tracked files; use local
 settings such as `.conductor/settings.local.toml` or your tool's user-level
 configuration for those.
 
+## Tooling Rules
+
+- Keep `-trimpath` in Go flags. Do not set user-wide Go flags or use
+  `t.Parallel()`. Let Go run packages with its default concurrency.
+- Each pnpm package needs a `check` script covering source, tests and examples.
+  Use `mise check-workspace` or `mise x -- pnpm turbo run check --filter=...<package>`
+  for a package and its dependents. A trailing `...` selects dependencies
+  instead. Use `pnpm -w turbo` in package scripts.
+  Workspace API types, Translatto and Chatto client exports need a compiling loader.
+- Run `mise codegen-proto` separately from builds, `mise test-cli` and other
+  readers of `packages/api-types`. It replaces the generated files.
+- Start Chatto with `mise dev` or `mise dev-full` for email, LiveKit, Authling
+  or the Runling bot. Stop the stack before handoff.
+
 ## Server Compatibility Threshold Changes
 
 CI requires PR labels for any value change to the client's server compatibility
@@ -188,16 +202,22 @@ the migration steps in [Local Chatto Data](#local-chatto-data).
 
 ### Curated Seed Data
 
-`mise dev` adds a curated dataset on its first start: a server logo and banner,
-profiles for `alice` and `bob`, 24 fictional people with photos, bios, shared
-time zones, and some custom statuses, plus five channels
-with conversations from the last five days. The conversations include threads,
-reactions, Markdown, and mentions. The dataset is in
+On its first start, `mise dev` adds a server logo and banner, profiles for
+`alice` and `bob`, and 24 fictional people with photos, bios, shared time zones,
+and some custom statuses. It also creates six channel rooms and one Call room.
+Five of the six channels have conversations from the last five days, including
+threads, reactions, Markdown, and mentions. The dataset is in
 `tools/fixtures/dev-seed/seed.yaml`, and `[bootstrap].fixture` in
 `cli/chatto.toml` selects it. Chatto applies it once, also to existing
 development data, and skips it when its first login already exists. To apply
-it again, stop the stack and run `mise reset`. Seeded people have no password.
-Sign in as `alice` to browse.
+it again, stop the stack and run `mise reset`. The 24 fictional people have
+no password.
+
+To test room creation as a member, sign in as `bob`. Both `alice` and `bob`
+join the public `community-chat` room so **Community Rooms** appears in their
+sidebar. Select **+** beside the group, then **Create room**. The `everyone`
+role has `room.create` in this group only. Members can manage their own new
+rooms but cannot manage the group or change the Universal setting.
 
 To change the dataset, edit `seed.yaml` and see
 `tools/fixtures/dev-seed/README.md`. Seeding happens before the server accepts
@@ -451,7 +471,7 @@ matches the paths against the filters in `.github/workflows/ci.yml`.
 
 - Sweet notes in any `.sweet/` directory and generated `CHANGELOG.md` files
   do not select product jobs or Authling image builds. Release preparation
-  still runs for Sweet notes on `main`.
+  still runs for Sweet notes on `main` and `release-X.Y`.
 - Chatto checks have two groups. Go sources, protobufs, Docker files, and
   frontend build settings select the server tests and Go lint. Frontend
   sources, workspace packages, protobufs, and Docker files select the
@@ -468,8 +488,8 @@ matches the paths against the filters in `.github/workflows/ci.yml`.
 - Shared build and dependency configuration selects all products. Release
   version files and package manifests still select their product checks.
 - A release pull request that changes only release files selects no product
-  jobs. The checks ran on `main` before, and run again on `main` after the
-  merge, before CI makes a tag. If you push another change to a release
+  jobs. CI runs the checks on the target branch after the merge, before
+  it makes a tag. If you push another change to a release
   branch, CI selects jobs as for an ordinary pull request.
 - `NOTICE`, `LICENSES/`, the Sweet Release configuration, and the workflows
   that do not run product jobs select no product jobs.
@@ -582,9 +602,11 @@ the package's `.sweet/*.md` file with the change. Internal changes do not need
 a release note. Commit titles do not supply release notes.
 
 Changes to Sweet notes, manifests, repository configuration, or the preparation
-workflow on `main` create or update one release PR per package. Run the Prepare
-releases workflow manually to refresh a PR after unrelated changes or retry a
-failure. Correct release content on `main`; generated PR edits can be replaced.
+workflow create or update one release PR per package on `main`. On
+[maintenance branches](docs/RELEASING.md#maintenance-branches), only Chatto
+patches qualify. Run Prepare releases on the target branch to refresh a PR
+or retry a failure. Correct release content on the target branch because a
+refresh can replace edits to the generated PR.
 
 After all selected CI checks pass, CI tags each release commit in the full push
 range. The same CI run then publishes each tagged version. A manual tag push
@@ -601,6 +623,7 @@ This changes files but does not commit or publish them. See
 Write each Sweet note as a changelog entry for the affected reader: a member,
 administrator, operator, or integration author.
 
+- Keep each paragraph and list item on one line.
 - Describe what the reader will notice after the upgrade. Use “Reply now opens
   the existing thread” rather than an implementation instruction such as
   “Route replies into threads”.
@@ -609,9 +632,11 @@ administrator, operator, or integration author.
 - Use one note per meaningful change, usually one or two short sentences.
   Group supporting changes, such as a button label, with the behavior they
   support when that detail is useful.
-- If a change amends an existing unreleased note in the same release unit,
-  you can update that note or combine the notes and remove duplicates. Describe
-  the final behavior. Preserve required upgrade actions and the release type
+- Before you write a note, read the pending notes in `.sweet/`. Each pending
+  note describes a change that no release contains yet. If a change modifies a
+  feature that has a pending note, update that note instead of adding a note. Do not write compatibility, upgrade, or downgrade text about versions
+  that were never released. You can combine unreleased notes and remove
+  duplicates. Describe the final behavior. Preserve required upgrade actions and the release type
   needed for the combined change. Do not rewrite published release notes.
 - Include conditions only when readers need them to understand the change.
   Always state required upgrade actions.

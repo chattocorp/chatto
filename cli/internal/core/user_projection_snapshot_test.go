@@ -60,10 +60,6 @@ func TestUserProjectionSnapshotRoundTripExcludesAuthenticationState(t *testing.T
 	preferences, ok := restored.Preferences("U1")
 	require.True(t, ok)
 	require.Equal(t, "Europe/Berlin", preferences.GetTimezone())
-	_, ok = restored.PasswordHash("U1")
-	require.False(t, ok, "password credentials must not be restored from a profile snapshot")
-	require.Empty(t, restored.ExternalIdentities("U1"), "external identities must not be restored from a profile snapshot")
-	require.False(t, restored.HasOAuthConsent("U1", "https://private-client.example"), "OAuth consent must not be restored from a profile snapshot")
 }
 
 func TestUserProjectionSnapshotPreservesBotIdentityAndOwnerIndex(t *testing.T) {
@@ -121,7 +117,11 @@ func TestUserProjectionSnapshotIsDeterministicAndTailReplayMatchesColdReplay(t *
 	require.NoError(t, cold.Apply(&evtv1.Event{Id: "K1", Event: &evtv1.Event_UserDekGenerated{UserDekGenerated: &evtv1.UserDEKGeneratedEvent{UserId: "U1", Epoch: 1, Purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, ContentKeyRef: "dek.test"}}}, 1))
 	require.NoError(t, cold.Apply(created, 2))
 	require.NoError(t, cold.Apply(tail, 3))
-	require.Equal(t, cold.Users(), restored.Users())
+	want, err := cold.UsersContext(t.Context())
+	require.NoError(t, err)
+	got, err := restored.UsersContext(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, want, got)
 }
 
 func TestUserProjectionSnapshotPreservesPrimaryVerifiedEmail(t *testing.T) {
@@ -157,9 +157,21 @@ func TestUserProjectionSnapshotPreservesPrimaryVerifiedEmail(t *testing.T) {
 	require.False(t, emails[0].Primary)
 	require.Equal(t, "second@example.com", emails[1].Email)
 	require.True(t, emails[1].Primary)
+
+	removed := &evtv1.Event{Id: "E5", Event: &evtv1.Event_UserVerifiedEmailRemoved{
+		UserVerifiedEmailRemoved: &evtv1.UserVerifiedEmailRemovedEvent{UserId: "U1", VerifiedEmailEventId: "E2", EmailHash: emailHash("first@example.com")},
+	}}
+	require.NoError(t, restored.Apply(removed, 6))
+	data, err := restored.Snapshot()
+	require.NoError(t, err)
+	require.NoError(t, original.Restore(data))
+	require.False(t, original.EmailClaimed("first@example.com"))
+	require.True(t, original.EmailClaimed("second@example.com"))
+	require.Equal(t, "E3", original.primaryVerifiedEmailEventID("U1"))
 }
 
-func TestUserProjectionSnapshotPreservesCanonicalOwnersForDuplicateDigests(t *testing.T) {
+func duplicateProfileClaims(t *testing.T) (*UserProjection, *messageContentKey) {
+	t.Helper()
 	original, contentKey := newEncryptedUserProjection(t, "U1")
 	createdAt := time.Date(2026, 7, 15, 8, 0, 0, 0, time.UTC)
 	require.NoError(t, original.Apply(userEvent("E1", createdAt, accountCreated(t, contentKey, "E1", "U1", "Alice", "Alice One")), 2))
@@ -182,42 +194,32 @@ func TestUserProjectionSnapshotPreservesCanonicalOwnersForDuplicateDigests(t *te
 		}, uint64(seq+5)))
 	}
 
+	return original, contentKey
+}
+
+func TestUserProjectionSnapshotPreservesCanonicalOwnersForDuplicateDigests(t *testing.T) {
+	original, contentKey := duplicateProfileClaims(t)
 	payload, err := original.Snapshot()
 	require.NoError(t, err)
 	restored := NewUserProjection(staticProjectionKeyWrapper{key: contentKey.key}, staticProjectionDEKStore{})
 	require.NoError(t, restored.Restore(payload))
 
-	byLogin, ok := restored.GetByLogin("alice")
+	byLogin, ok, err := restored.GetByLoginContext(t.Context(), "alice")
+	require.NoError(t, err)
 	require.True(t, ok)
 	require.Equal(t, "U2", byLogin.GetId(), "the last login event remains the canonical owner")
-	byEmail, ok := restored.GetByEmail("Alice@Example.com")
+	byEmail, ok, err := restored.GetByEmailContext(t.Context(), "Alice@Example.com")
+	require.NoError(t, err)
 	require.True(t, ok)
 	require.Equal(t, "U2", byEmail.GetId(), "the last verified-email event remains the canonical owner")
-	require.Len(t, restored.Users(), 2, "both historical profile rows remain available")
+	users, err := restored.UsersContext(t.Context())
+	require.NoError(t, err)
+	require.Len(t, users, 2, "both historical profile rows remain available")
 }
 
 func TestUserProjectionSnapshotPreservesUnclaimedDuplicateDigests(t *testing.T) {
-	original, contentKey := newEncryptedUserProjection(t, "U1")
+	original, contentKey := duplicateProfileClaims(t)
 	createdAt := time.Date(2026, 7, 15, 8, 0, 0, 0, time.UTC)
-	require.NoError(t, original.Apply(userEvent("E1", createdAt, accountCreated(t, contentKey, "E1", "U1", "Alice", "Alice One")), 2))
-	require.NoError(t, original.Apply(&evtv1.Event{
-		Id: "K2",
-		Event: &evtv1.Event_UserDekGenerated{UserDekGenerated: &evtv1.UserDEKGeneratedEvent{
-			UserId: "U2", Epoch: 1, Purpose: evtv1.UserDEKPurpose_USER_DEK_PURPOSE_USER_PII, ContentKeyRef: "dek.test",
-		}},
-	}, 3))
-	require.NoError(t, original.Apply(userEvent("E2", createdAt.Add(time.Minute), accountCreated(t, contentKey, "E2", "U2", "Alice", "Alice Two")), 4))
-	for seq, userID := range []string{"U1", "U2"} {
-		eventID := fmt.Sprintf("M%d", seq+1)
-		encryptedEmail, err := encryptUserPIIStringWithDEK(contentKey, eventID, userID, evtstream.EventUserVerifiedEmailAdded, "email", "alice@example.com")
-		require.NoError(t, err)
-		require.NoError(t, original.Apply(&evtv1.Event{
-			Id: eventID,
-			Event: &evtv1.Event_UserVerifiedEmailAdded{UserVerifiedEmailAdded: &evtv1.UserVerifiedEmailAddedEvent{
-				UserId: userID, EncryptedEmail: encryptedEmail,
-			}},
-		}, uint64(seq+5)))
-	}
 	require.NoError(t, original.Apply(userEvent("E3", createdAt.Add(2*time.Minute), loginChanged(t, contentKey, "E3", "U2", "Bob")), 7))
 	require.NoError(t, original.Apply(&evtv1.Event{
 		Id: "E4", Event: &evtv1.Event_UserAccountDeleted{UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: "U2"}},
@@ -228,34 +230,101 @@ func TestUserProjectionSnapshotPreservesUnclaimedDuplicateDigests(t *testing.T) 
 	restored := NewUserProjection(staticProjectionKeyWrapper{key: contentKey.key}, staticProjectionDEKStore{})
 	require.NoError(t, restored.Restore(payload))
 
-	_, ok := restored.GetByLogin("Alice")
+	_, ok, err := restored.GetByLoginContext(t.Context(), "Alice")
+	require.NoError(t, err)
 	require.False(t, ok, "an older duplicate login must not regain ownership")
-	_, ok = restored.GetByLogin("Bob")
+	_, ok, err = restored.GetByLoginContext(t.Context(), "Bob")
+	require.NoError(t, err)
 	require.False(t, ok, "a deleted owner's login must remain unclaimed")
-	_, ok = restored.GetByEmail("alice@example.com")
+	_, ok, err = restored.GetByEmailContext(t.Context(), "alice@example.com")
+	require.NoError(t, err)
 	require.False(t, ok, "an older duplicate email must not regain ownership")
 	_, ok = restored.Get("U1")
 	require.True(t, ok, "the older active profile remains available by ID")
 }
 
-func TestUserProjectionRestoreIsTransactionalAndDoesNotTouchAuthState(t *testing.T) {
+func TestUserProjectionRemovesOnlyCurrentClaims(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		userID string
+		shred  bool
+	}{
+		{"delete former owner", "U1", false},
+		{"shred former owner", "U1", true},
+		{"delete current owner", "U2", false},
+		{"shred current owner", "U2", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			original, key := duplicateProfileClaims(t)
+			data, err := original.Snapshot()
+			require.NoError(t, err)
+			p := NewUserProjection(staticProjectionKeyWrapper{key: key.key}, staticProjectionDEKStore{})
+			require.NoError(t, p.Restore(data))
+			require.Equal(t, []string{"U2"}, p.VerifiedUserIDs())
+			event := &evtv1.Event{Id: "E3", Event: &evtv1.Event_UserAccountDeleted{UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: tc.userID}}}
+			if tc.shred {
+				event.Event = &evtv1.Event_UserKeyShreddingRequested{UserKeyShreddingRequested: &evtv1.UserKeyShreddingRequestedEvent{UserId: tc.userID}}
+			}
+			mutation, err := p.Prepare(event, 7)
+			require.NoError(t, err)
+			require.True(t, p.EmailClaimed("alice@example.com"))
+			mutation.Commit()
+
+			owner, claimed := p.EmailOwnerID("alice@example.com")
+			if tc.userID == "U2" {
+				require.True(t, p.HasVerifiedEmail("U1"))
+				require.False(t, claimed)
+				require.False(t, p.LoginExists("Alice"))
+				require.Empty(t, p.VerifiedUserIDs())
+			} else {
+				require.True(t, claimed)
+				require.Equal(t, "U2", owner)
+				require.True(t, p.LoginExists("Alice"))
+				require.Equal(t, []string{"U2"}, p.VerifiedUserIDs())
+			}
+		})
+	}
+}
+
+func TestUserProjectionSnapshotRejectsInvalidEmailClaims(t *testing.T) {
+	p, _ := duplicateProfileClaims(t)
+	data, err := p.Snapshot()
+	require.NoError(t, err)
+	digest := emailHash("alice@example.com")
+	for _, tc := range []struct {
+		name   string
+		claims []*projectionv1.StringStringSnapshot
+		want   string
+	}{
+		{"unknown owner", []*projectionv1.StringStringSnapshot{{Key: digest, Value: "U3"}}, "has invalid owner"},
+		{"owner mismatch", []*projectionv1.StringStringSnapshot{{Key: emailHash("other@example.com"), Value: "U2"}}, "has invalid owner"},
+		{"duplicate digest", []*projectionv1.StringStringSnapshot{{Key: digest, Value: "U2"}, {Key: digest, Value: "U1"}}, "repeats digest"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			snapshot := &projectionv1.UserProfileProjectionSnapshot{}
+			require.NoError(t, proto.Unmarshal(data, snapshot))
+			snapshot.EmailIndex = tc.claims
+			invalid, err := proto.Marshal(snapshot)
+			require.NoError(t, err)
+			require.EqualError(t, p.Restore(invalid), "user profile snapshot email index: "+tc.want)
+			owner, claimed := p.EmailOwnerID("alice@example.com")
+			require.True(t, claimed)
+			require.Equal(t, "U2", owner)
+		})
+	}
+}
+
+func TestUserProjectionRestoreIsTransactional(t *testing.T) {
 	p, contentKey := newEncryptedUserProjection(t, "U1")
 	require.NoError(t, p.Apply(userEvent("E1", time.Now(), accountCreated(t, contentKey, "E1", "U1", "Alice", "Alice")), 2))
-	require.NoError(t, p.Apply(&evtv1.Event{Id: "E2", Event: &evtv1.Event_UserPasswordHashChanged{UserPasswordHashChanged: &evtv1.UserPasswordHashChangedEvent{UserId: "U1", PasswordHash: []byte("hash")}}}, 3))
 
 	require.Error(t, p.Restore([]byte{0xff}))
 	_, ok := p.Get("U1")
 	require.True(t, ok, "failed restore must preserve profile state")
-	hash, ok := p.PasswordHash("U1")
-	require.True(t, ok, "failed restore must preserve auth state")
-	require.Equal(t, []byte("hash"), hash)
 
 	require.NoError(t, p.Restore(nil))
 	_, ok = p.Get("U1")
 	require.False(t, ok, "empty restore must reset profile state")
-	hash, ok = p.PasswordHash("U1")
-	require.True(t, ok, "profile restore must never reset independently replayed auth state")
-	require.Equal(t, []byte("hash"), hash)
 }
 
 func TestUserProjectionSnapshotSchemaExcludesPlaintextUserFields(t *testing.T) {

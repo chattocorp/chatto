@@ -4,13 +4,13 @@
   import Form from './Form.svelte';
 
   const componentDescription = `
-    Use Form for standalone, non-modal forms in pages, panels, and auth flows. It owns vertical
-    rhythm, optional max-width, form-level error placement, and footer alignment without bringing
-    in Dialog or FormDialog.
-  `.trim();
+Use Form for standalone, non-modal forms in pages, panels, and auth flows. It owns vertical
+rhythm, optional max-width, form-level error placement, and footer alignment without bringing
+in Dialog or FormDialog.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'Form/Form',
+    title: 'UI/Forms/Form',
     component: Form,
     tags: ['autodocs'],
     parameters: {

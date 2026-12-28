@@ -1,10 +1,13 @@
 <script lang="ts">
+  import type { Attachment } from 'svelte/attachments';
   import type { Snippet } from 'svelte';
 
   let {
     eventId,
     body,
     echoedToChannel = false,
+    actorMenu,
+    onActorClick,
     oncontextmenu,
     onmousedown,
     onmouseup,
@@ -21,6 +24,8 @@
     eventId: string;
     body?: string | null;
     echoedToChannel?: boolean;
+    actorMenu?: Attachment<HTMLButtonElement>;
+    onActorClick?: (event: MouseEvent) => void;
     oncontextmenu?: (event: MouseEvent) => void;
     onmousedown?: (event: MouseEvent) => void;
     onmouseup?: (event: MouseEvent) => void;
@@ -51,6 +56,7 @@
   {ontouchcancel}
 >
   {@render prelude?.()}
+  <button data-testid="author" onclick={onActorClick} {@attach actorMenu}>Author</button>
   <span data-testid="message-body" bind:this={bodyElement}>{body}</span>
   {#if echoedToChannel}
     <span class="echoed-to-channel-marker" role="img" aria-label="Also sent to channel"></span>

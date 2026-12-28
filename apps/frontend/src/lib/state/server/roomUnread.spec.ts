@@ -47,28 +47,24 @@ describe('RoomUnreadStore', () => {
     expect(store.hasAnyUnread).toBe(false);
   });
 
-  it('initializes room unread state from an authoritative directory snapshot', () => {
-    const store = new RoomUnreadStore();
+  it('finds the next unread room when the first read is pending', () => {
+    const projection = new ServerProjectionStore();
+    for (const id of ['channel', 'dm']) {
+      projection.rooms.set(
+        id,
+        new RoomWithViewerState({
+          room: new Room({ id }),
+          viewerState: new RoomViewerState({ hasUnread: true })
+        })
+      );
+    }
+    const store = new RoomUnreadStore(() => projection);
 
-    store.initRooms([
-      { id: 'read', hasUnread: false },
-      { id: 'unread', hasUnread: true }
-    ]);
-
-    expect(store.roomIsUnread('read')).toBe(false);
-    expect(store.roomIsUnread('unread')).toBe(true);
-    expect(store.getFirstUnreadRoomId()).toBe('unread');
-    expect(store.hasAnyUnread).toBe(true);
-  });
-
-  it('merges partial room snapshots without dropping other known unread rooms', () => {
-    const store = new RoomUnreadStore();
-    store.initRooms([{ id: 'channel', hasUnread: true }]);
-
-    store.updateRooms([{ id: 'dm', hasUnread: true }]);
-
-    expect(store.roomIsUnread('channel')).toBe(true);
-    expect(store.roomIsUnread('dm')).toBe(true);
+    expect(store.getFirstUnreadRoomId()).toBe('channel');
+    const read = store.beginOptimisticRead('channel');
+    expect(store.getFirstUnreadRoomId()).toBe('dm');
+    read.rollback();
+    expect(store.getFirstUnreadRoomId()).toBe('channel');
   });
 
   it('hides unread state immediately and restores it on rollback', () => {
@@ -86,55 +82,47 @@ describe('RoomUnreadStore', () => {
     expect(store.hasAnyUnread).toBe(true);
   });
 
-  it('preserves an optimistic read across a stale directory refresh', () => {
-    const store = new RoomUnreadStore();
-    store.setRoomUnread('room-1', true);
-    const snapshotRevision = store.captureSnapshotRevision();
-
+  it('reveals the latest projected attention when a read fails', () => {
+    const projection = new ServerProjectionStore();
+    const store = new RoomUnreadStore(() => projection);
     const read = store.beginOptimisticRead('room-1');
-    store.initRooms([{ id: 'room-1', hasUnread: true }], false, snapshotRevision);
-
-    expect(store.roomIsUnread('room-1')).toBe(false);
-
-    read.commit();
-
-    expect(store.roomIsUnread('room-1')).toBe(false);
+    projection.rooms.set(
+      'room-1',
+      new RoomWithViewerState({
+        room: new Room({ id: 'room-1' }),
+        viewerState: new RoomViewerState({ hasUnread: true })
+      })
+    );
+    store.acknowledgeRoomProjection('room-1', true);
+    expect(store.hasAnyUnread).toBe(false);
+    read.rollback();
+    expect(store.hasAnyUnread).toBe(true);
   });
 
-  it('reveals refreshed unread state when an optimistic read rolls back', () => {
+  it('ignores a late commit after newer local attention', () => {
     const store = new RoomUnreadStore();
-    const snapshotRevision = store.captureSnapshotRevision();
-
     const read = store.beginOptimisticRead('room-1');
-    store.initRooms([{ id: 'room-1', hasUnread: true }], false, snapshotRevision);
-    read.rollback();
-
+    store.setRoomUnread('room-1', true);
+    read.commit();
     expect(store.roomIsUnread('room-1')).toBe(true);
   });
 
-  it('does not let a stale directory refresh overwrite a successful read', () => {
-    const store = new RoomUnreadStore();
-    store.setRoomUnread('room-1', true);
-    const snapshotRevision = store.captureSnapshotRevision();
-
+  it.each(['remove', 'reset', 'projected read'])('ignores an old read after %s', (action) => {
+    const projection = new ServerProjectionStore();
+    const store = new RoomUnreadStore(() => projection);
     const read = store.beginOptimisticRead('room-1');
+    if (action === 'remove') store.removeRoomProjection('room-1');
+    else if (action === 'projected read') store.acknowledgeRoomProjection('room-1', false);
+    else store.clear();
+    projection.rooms.set(
+      'room-1',
+      new RoomWithViewerState({
+        room: new Room({ id: 'room-1' }),
+        viewerState: new RoomViewerState({ hasUnread: true })
+      })
+    );
     read.commit();
-    store.initRooms([{ id: 'room-1', hasUnread: true }], false, snapshotRevision);
-
-    expect(store.roomIsUnread('room-1')).toBe(false);
-  });
-
-  it('does not let a stale directory refresh overwrite a live read event', () => {
-    const store = new RoomUnreadStore();
-    store.setRoomUnread('room-1', true);
-    const snapshotRevision = store.captureSnapshotRevision();
-
-    const read = store.beginOptimisticRead('room-1');
-    store.setRoomUnread('room-1', false);
-    store.initRooms([{ id: 'room-1', hasUnread: true }], false, snapshotRevision);
-    read.rollback();
-
-    expect(store.roomIsUnread('room-1')).toBe(false);
+    expect(store.roomIsUnread('room-1')).toBe(true);
   });
 
   it('does not let rollback erase a newer unread message', () => {
@@ -176,58 +164,20 @@ describe('RoomUnreadStore', () => {
     expect(store.roomIsUnread('room-1')).toBe(false);
   });
 
-  it('preserves an unrelated unknown unread during a room read', () => {
-    const store = new RoomUnreadStore();
-    store.initRooms([{ id: 'room-1', hasUnread: false }], true);
+  it('uses the viewer fallback until resolved and accepts a new viewer operation', () => {
+    const projection = new ServerProjectionStore();
+    projection.viewer = new GetViewerResponse({
+      viewerState: new ServerViewerState({ hasUnreadRooms: true })
+    });
+    const store = new RoomUnreadStore(() => projection);
 
-    const read = store.beginOptimisticRead('room-1');
-    expect(store.roomIsUnread('room-1')).toBe(false);
     expect(store.hasAnyUnread).toBe(true);
-
-    read.commit();
+    store.beginOptimisticRead('room-1').commit();
     expect(store.hasAnyUnread).toBe(true);
-
     store.resolveUnknownUnread();
     expect(store.hasAnyUnread).toBe(false);
-  });
-
-  it('does not add an unknown sentinel when the aggregate is represented', () => {
-    const store = new RoomUnreadStore();
-    store.initRooms([{ id: 'channel', hasUnread: true }]);
-
-    const read = store.beginOptimisticRead('channel');
-
-    expect(store.roomIsUnread('channel')).toBe(false);
-    expect(store.hasAnyUnread).toBe(false);
-
-    read.commit();
-    expect(store.hasAnyUnread).toBe(false);
-  });
-
-  it('keeps a channel aggregate when only a DM unread is concrete', () => {
-    const store = new RoomUnreadStore();
-    store.initRooms([{ id: 'dm', hasUnread: true }], true);
-
-    const read = store.beginOptimisticRead('dm');
-
-    expect(store.roomIsUnread('dm')).toBe(false);
+    store.acknowledgeViewerProjection();
     expect(store.hasAnyUnread).toBe(true);
-
-    read.commit();
-    expect(store.hasAnyUnread).toBe(true);
-  });
-
-  it('keeps a room read optimistic when a coarse unread signal arrives', () => {
-    const store = new RoomUnreadStore();
-    store.setRoomUnread('room-1', true);
-
-    const read = store.beginOptimisticRead('room-1');
-    store.setServerHasUnread(true);
-
-    expect(store.roomIsUnread('room-1')).toBe(false);
-
-    read.rollback();
-    expect(store.roomIsUnread('room-1')).toBe(true);
   });
 
   it('keeps an optimistic read until the projection confirms the room is read', () => {

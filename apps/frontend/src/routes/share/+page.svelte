@@ -1,5 +1,6 @@
 <!-- @component Choose a writable conversation before adding a device share to its draft. -->
 <script lang="ts">
+  import { roomListName } from '$lib/render/roomName';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -71,7 +72,7 @@
           return [];
         const label = dm
           ? buildDirectMessagePresentation(room.members, viewerId, directMessageLabels()).label
-          : room.name;
+          : roomListName(room, viewerId);
         return [
           {
             value: JSON.stringify([server.id, viewerId, room.id]),
@@ -132,7 +133,7 @@
 <main class="mx-auto w-full max-w-lg px-4 pt-4 pb-8 sm:pt-12">
   <header class="mb-5 flex items-center gap-3">
     <img src="/icons/icon-192.png" alt="" class="size-9 shrink-0 rounded-lg" />
-    <h1 class="flex-1 text-xl font-semibold text-text-top">{m('chat.share_target.title')}</h1>
+    <h1 class="flex-1 title-section">{m('chat.share_target.title')}</h1>
     <Button
       size="icon"
       variant="ghost"

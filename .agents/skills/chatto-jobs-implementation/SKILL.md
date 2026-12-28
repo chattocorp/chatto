@@ -41,7 +41,9 @@ checklist below for the other parts.
 
 1. **Server type.** Add the type constant and add it to `jobTypes()` in
    [`jobs.go`](../../../cli/internal/core/jobs.go). This creates its JOBS
-   consumer and its worker diagnostics row.
+   consumer and its worker diagnostics row. Do not add a type to the shared
+   cleanup pool after a stable release contains that pool: an older version
+   resets the consumer filter when it starts, and jobs can stay queued (ADR-123).
 2. **Handler and pool.** Start a worker for the type in `runJobs`, or in the
    runtime that owns the transport, as `EmailJobs.Run` does.
 3. **Enqueue.** Choose a stable job ID that deduplicates repeated handoffs.

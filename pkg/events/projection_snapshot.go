@@ -291,13 +291,18 @@ func (p *Projector) SnapshotContractID() string {
 
 // CaptureSnapshot serializes every snapshot component, the corresponding
 // applied event sequence, and the stream identity bound to this run at one
-// apply barrier. An empty payload is valid canonical state and still carries
+// apply barrier. It returns the projector's failure without serializing
+// failed state. An empty payload is valid canonical state and still carries
 // the projection's replay cutoff.
 func (p *Projector) CaptureSnapshot(ctx context.Context) (ProjectionSnapshot, error) {
 	snapshots := p.snapshots
 	p.mu.Lock()
 	runIdentity := p.snapshotRunIdentity
+	failedErr := p.failedErr
 	p.mu.Unlock()
+	if failedErr != nil {
+		return ProjectionSnapshot{}, failedErr
+	}
 	state, ok := snapshotStateOf(p.proj)
 	if !ok {
 		return ProjectionSnapshot{}, fmt.Errorf("projection does not support snapshots")
@@ -319,17 +324,14 @@ func (p *Projector) CaptureSnapshot(ctx context.Context) (ProjectionSnapshot, er
 		return ProjectionSnapshot{}, err
 	}
 
-	components, seq, err := func() ([]ProjectionSnapshotComponent, uint64, error) {
-		p.applyMu.Lock()
-		defer p.applyMu.Unlock()
-		components, err := state.SnapshotComponents()
-		if err != nil {
-			return nil, 0, err
-		}
-		p.mu.Lock()
-		defer p.mu.Unlock()
-		return components, p.lastSeq, nil
-	}()
+	var components []ProjectionSnapshotComponent
+	var seq uint64
+	err := p.WithReadBarrier(func(sequence uint64) error {
+		seq = sequence
+		var err error
+		components, err = state.SnapshotComponents()
+		return err
+	})
 	if err != nil {
 		return ProjectionSnapshot{}, err
 	}

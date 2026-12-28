@@ -17,6 +17,7 @@ message RoomViewerState {
   // This state is independent of the user's last-read message cursor.
   bool has_unread = 2;
   // Effective room-scoped permission decisions after room state constraints.
+  // room.invite permits direct additions in conversations and invitations in grouped rooms.
   repeated PermissionGrant permissions = 3;
   // Earliest time the current user may create another root message. Absent when
   // slow mode is disabled, expired, or bypassed by moderation permissions.
@@ -66,21 +67,30 @@ message RoomWithViewerState {
   // State and permission decisions resolved for the current user.
   RoomViewerState viewer_state = 14;
   // Complete participant user IDs for a DM, including participants whose
-  // accounts were deleted. Clients show those as deleted users. Empty for
-  // channel rooms.
+  // accounts were deleted. Clients show those as deleted users. For a private
+  // channel without a name, up to 10 active member user IDs, so that clients
+  // can make a label from them. The IDs are sorted. Present only for members.
+  // Empty for other channel rooms.
   repeated string member_user_ids = 15;
   // Whether this DM has an ordinary root message that the viewer can read.
   // Absent for channel rooms.
   optional bool has_message_history = 16;
-  // Creation time of the latest ordinary DM message that the viewer can read,
-  // including thread replies. Interaction-only access includes related threads.
-  // Edits and retractions do not change this value; historical imports are excluded.
-  // Absent for other room kinds or when no ordinary message is readable.
+  // Creation time of the latest ordinary message the member can read in a DM
+  // or group conversation, including thread replies. Only threads visible in
+  // the member's history count. Interaction-only access limits this to related
+  // threads. Edits, retractions and historical imports do not change the time.
+  // Absent for other rooms, nonmembers or when no ordinary message is readable.
   // Older servers can omit this field. Absence does not prove inactivity.
   google.protobuf.Timestamp last_message_at = 17;
-  // Creation time of the latest ordinary DM root message, excluding thread replies.
+  // Creation time of the latest ordinary root message, excluding thread replies.
   // Uses the same visibility, import, and absence rules as last_message_at.
   google.protobuf.Timestamp last_root_message_at = 18;
+  // Total active members, including the viewer if they are a member.
+  // Only members and viewers who can join directly receive the count.
+  // A pending invitation alone does not qualify. Deleted DM participants
+  // remain in member_user_ids but do not count. Absent for Universal rooms
+  // and on older servers. Zero means the room has no active members.
+  optional int32 member_count = 19;
 }
 
 // Sidebar link metadata for room group navigation.

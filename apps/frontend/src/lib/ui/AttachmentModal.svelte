@@ -12,10 +12,11 @@ Header, gallery controls and download stay outside the preview on all screens.
   import ImageZoomControls from './ImageZoomControls.svelte';
   import { toInlineEndDelta } from '$lib/i18n/direction';
   import { m } from '$lib/i18n/messages';
-  import { getLocale } from '$lib/i18n/runtime';
+  import { formatBytes } from '$lib/utils/formatNumber';
 
   import AttachmentDownload from '$lib/attachments/AttachmentDownload.svelte';
   import Dialog from './Dialog.svelte';
+  import IconButton from './IconButton.svelte';
 
   let {
     filename,
@@ -101,11 +102,7 @@ Header, gallery controls and download stay outside the preview on all screens.
   );
   const formattedSize = $derived.by(() => {
     if (size === null || !Number.isFinite(size) || size < 0) return null;
-    const unit = Math.min(4, Math.floor(Math.log2(Math.max(1, size)) / 10));
-    const value = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }).format(
-      size / 1024 ** unit
-    );
-    return `${value} ${['B', 'KiB', 'MiB', 'GiB', 'TiB'][unit]}`;
+    return formatBytes(size);
   });
 </script>
 
@@ -168,31 +165,23 @@ Header, gallery controls and download stay outside the preview on all screens.
       <div class="flex shrink-0 flex-wrap items-center justify-between gap-3">
         {#if count > 1}
           <nav class="flex items-center gap-1" aria-label={m('ui.image_modal.fallback_alt')}>
-            <button
-              type="button"
-              class="icon-action"
-              aria-label={m('ui.image_modal.previous')}
+            <IconButton
+              icon="icon-[uil--angle-left-b]"
+              iconSize="xl"
+              mirrorInRtl
+              label={m('ui.image_modal.previous')}
               onclick={() => onnavigate?.(-1)}
-            >
-              <span
-                class="iconify icon-[uil--angle-left-b] text-xl rtl:-scale-x-100"
-                aria-hidden="true"
-              ></span>
-            </button>
+            />
             <span class="min-w-12 text-center tabular-nums" aria-live="polite"
               >{index + 1} / {count}</span
             >
-            <button
-              type="button"
-              class="icon-action"
-              aria-label={m('ui.image_modal.next')}
+            <IconButton
+              icon="icon-[uil--angle-right-b]"
+              iconSize="xl"
+              mirrorInRtl
+              label={m('ui.image_modal.next')}
               onclick={() => onnavigate?.(1)}
-            >
-              <span
-                class="iconify icon-[uil--angle-right-b] text-xl rtl:-scale-x-100"
-                aria-hidden="true"
-              ></span>
-            </button>
+            />
           </nav>
         {/if}
         <div bind:this={imageControls} class="flex items-center" data-image-controls>
@@ -276,29 +265,21 @@ Header, gallery controls and download stay outside the preview on all screens.
                 class="flex shrink-0 items-center justify-center gap-3"
                 aria-label={m('ui.image_modal.fallback_alt')}
               >
-                <button
-                  type="button"
-                  class="icon-action"
-                  aria-label={m('ui.image_modal.previous')}
+                <IconButton
+                  icon="icon-[uil--angle-left-b]"
+                  iconSize="xl"
+                  mirrorInRtl
+                  label={m('ui.image_modal.previous')}
                   onclick={() => onnavigate?.(-1)}
-                >
-                  <span
-                    class="iconify icon-[uil--angle-left-b] text-xl rtl:-scale-x-100"
-                    aria-hidden="true"
-                  ></span>
-                </button>
+                />
                 <span class="tabular-nums" aria-live="polite">{index + 1} / {count}</span>
-                <button
-                  type="button"
-                  class="icon-action"
-                  aria-label={m('ui.image_modal.next')}
+                <IconButton
+                  icon="icon-[uil--angle-right-b]"
+                  iconSize="xl"
+                  mirrorInRtl
+                  label={m('ui.image_modal.next')}
                   onclick={() => onnavigate?.(1)}
-                >
-                  <span
-                    class="iconify icon-[uil--angle-right-b] text-xl rtl:-scale-x-100"
-                    aria-hidden="true"
-                  ></span>
-                </button>
+                />
               </nav>
             {/if}
             {#key index}<AttachmentDownload

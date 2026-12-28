@@ -1,7 +1,7 @@
 # FDR-021: Admin Dashboard & System Monitoring
 
 **Status:** Active
-**Last reviewed:** 2026-11-01
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -17,9 +17,22 @@ The server-management section gives owners and admins visibility into the server
   untouched fields. Navigating away with unsaved changes opens an in-app
   confirmation dialog. Closing or reloading the tab uses the browser's native
   warning; drafts do not survive a reload. Loss of permission removes the editor.
+- The name and description of a room group form one form with the same Save and
+  Discard behavior. The settings of a role also form one form: display name,
+  description, privileged mode requirement, and pingability. System roles show only
+  the settings that can change. The `everyone` role has no form.
+- The server name, description and messages on the General page, the account
+  creation choice on the Registration page, and the blocked usernames on the
+  Security page use the same form and the same warning for unsaved changes. The
+  server logo and banner save when a person uploads or removes them. OAuth client policies save immediately.
+- The username, display name and biography on the account page of a member also
+  use this form and this warning. The password of the member is a separate form
+  without a warning. Deletion of the account discards unsaved changes.
+- The profile on the overview page of a bot also uses this form and this warning.
+  Deletion of the bot discards unsaved changes.
 - Management UI lives under `/chat/[serverId]/manage/`. Server-wide pages live below `/manage/server/`; individual room and room-group settings use sibling resource routes.
 - Legacy `/chat/[serverId]/server-admin/...` deep links permanently redirect to their equivalent management routes so bookmarks and shared links continue to work.
-- Every member can open Settings from the primary server navigation. The server sidebar then shows a unified Settings sidebar with three collapsible groups: App preferences, Your account, and Server configuration. It also shows a Back to Server action. App preferences apply to all servers. Your account and Server configuration apply to the server named in the Settings header. Server configuration links to the pages the viewer can use. While Shield Mode is off, it also shows buttons for pages the server says the viewer can unlock. These buttons open the role picker. The gear and Settings entry open Overview. This page lists the available destinations as a grid, in the same groups and order as the sidebar. On narrow screens, cards form one column, with artwork on the left and text on the right. If Shield Mode is available but inactive and the grid has no shield-marked pages, a notice directs the user to the shield button beside their name. The grid updates when effective permissions change.
+- Every member can open Settings from the primary server navigation. The server sidebar then shows a unified Settings sidebar with three collapsible groups: App preferences, Your account, and Server configuration. It also shows a Back to Server action. App preferences apply to all servers. Your account and Server configuration apply to the server named in the Settings header. Server configuration links to the pages the viewer can use. While privileged mode is off, it also shows buttons for pages the server says the viewer can unlock. These buttons open the role picker. The gear and Settings entry open Overview. This page lists the available destinations as a grid, in the same groups and order as the sidebar. On narrow screens, cards form one column, with artwork on the left and text on the right. If privileged mode is available but inactive and the grid has no shield-marked pages, a notice directs the user to the shield button beside their name. The grid updates when effective permissions change.
 - With no authenticated server, the Application Header gear opens Settings Overview with the same sidebar and cards. Only the collapsible App preferences group is available. It contains Appearance, Language, Composer, and Updates when the desktop app provides it. Pages that need a server session are not shown. The sidebar remembers whether the group is collapsed.
 - Delegated managers enter a specific room or room group through its contextual settings action. Resource pages use effective scoped permissions and do not imply access to unrelated server-management pages.
 - **Users page** — paginated list of all server members with login, primary
@@ -28,9 +41,12 @@ The server-management section gives owners and admins visibility into the server
   profiles, assign roles, suspend, or delete users when they hold the relevant
   permission.
 - **Jobs page** — users with `server.manage` can inspect background jobs and retry eligible failures. See [FDR-056](FDR-056-background-jobs.md).
-- **System Info page** — owner-only page showing backing message-broker connection status, storage account limits and current usage, stream/consumer health, known durable-worker queue health, projection health (lag, entry counts, and rough memory estimates), and `AdminDiagnosticsService.GetSystemInfo` stats (user count, channel room count, DM room count).
-- The System Info page has five tabs, each with its own route: Overview, Streams, Projections, Workers, and LiveKit. The LiveKit tab is hidden when the server does not report LiveKit status. All tabs use one diagnostics snapshot. A refresh action in the page header reads a new snapshot.
-- The Overview tab starts with a health summary: one overall status and one row for each check (broker connection, projections, background workers, backlog, account limits, and calls when LiveKit is configured). Below it are the user, room, event, and stored-data counts, account usage against each limit, and the broker connection. A check whose details are on a different tab links to that tab. A tab shows a status dot when one of its checks reports a warning or a problem, so a problem stays visible from every tab.
+- **System Info page** — owner-only page showing backing message-broker connection status, storage account limits and current usage, worker queues, projection health and estimated memory use, and `AdminDiagnosticsService.GetSystemInfo` stats (user count, channel room count, DM room count).
+- The System Info page has an overview and sections for storage, the broker, projections, workers and LiveKit. The header refresh action reads a new snapshot. If a refresh fails, the page shows the error and keeps the last authorised snapshot visible. Loss of access clears the snapshot.
+- The admin query keeps only the latest authorised snapshot. Different replicas can answer successive requests.
+- The overview shows the overall status, users, rooms and stored data. Each section header shows its current check result even when folded.
+- Storage starts open. A bar and a list compare the three largest streams and group the rest. Meters show configured account limits. Saved Streams links redirect here. System omits individual consumer records.
+- Broker, projections, workers and LiveKit use the same expandable sections as storage. Projections shows estimated memory and Workers shows pending work. Warnings and problems open the affected section. Projection cards show failures and stalls first, then lag or memory use. A failure includes the event sequence and reason. When all enabled workers are healthy and idle, the page shows their count. Otherwise cards show active work and problems. Disabled workers have no cards and do not count as running. Asset cleanup shows its status and retry count. LiveKit shows setup checks, current connection status and webhook times. System omits LiveKit when the server does not report it. Former tab URLs redirect to the corresponding section.
 - **Audit log page** — chronological diagnostic event-log view for forensic review, grouped by event creation date. The list view uses `AdminEventLogService.ListEvents`; the detail view uses `AdminEventLogService.GetEvent` to show sanitized payload JSON for human inspection. Password verifiers are omitted.
 - The audit log UI can be filtered by exact event type and exact actor ID. Event type suggestions come from the admin event-log API; the actor field reuses the server member lookup but still accepts synthetic actor IDs such as `system:bootstrap`. The API also supports inclusive created-at bounds for callers, but the server-management page does not expose time-range controls.
 - The audit/event-log API returns `totalCount` as a 64-bit value because it reflects retained stream message counts, which can exceed 32-bit integer range on long-running servers.
@@ -54,13 +70,13 @@ The server-management section gives owners and admins visibility into the server
 
 **Decision:** Admins can see who exists, what rooms exist, who's a member, who has which roles. They cannot see message content, private messages, file contents, or user passwords.
 **Why:** "Operate the system" and "read user conversations" are different jobs. Conflating them would mean every operator needs the trust level of a moderator with access to every conversation. Keeping the boundary explicit lets owners hire operators without granting message visibility.
-**Tradeoff:** Moderation tools that need to read content (rare cases) would need a separate, auditable feature with explicit consent. None exists today.
+**Tradeoff:** The separate Reports tab (FDR-068) lets a member explicitly share one message with reviewers. The audit payload for a completed decision contains only the action. Other report events have an empty audit payload.
 
 ### 4. Live data, not cached
 
-**Decision:** System Info fetches fresh data from NATS and projection diagnostics on every page load. No caching layer.
-**Why:** The data is fundamentally point-in-time ("how much storage are we using right now?"). Caching would mean stale numbers shown to operators making capacity decisions. The fetch cost is low because NATS already has the data internally.
-**Tradeoff:** Refreshing the page hits NATS every time. Not a concern at admin-usage volume.
+**Decision:** Each System Info request reads current NATS and projection diagnostics. The frontend can reuse a recent snapshot in memory under [ADR-062](../adr/ADR-062-tanstack-query-for-snapshot-reads.md).
+**Why:** The data is fundamentally point-in-time ("how much storage are we using right now?"). Owners can request a fresh snapshot from the header. The fetch cost is low because NATS already has the data internally.
+**Tradeoff:** Each refresh also checks the configured LiveKit server. The page does not poll the server.
 
 ### 5. Diagnostic values are operator tooling, not product contracts
 
@@ -73,8 +89,11 @@ broker-derived state. A waiting pull demonstrates availability; unacknowledged
 work with an available worker is working. Ack-pending work without a waiting
 pull is explicitly unconfirmed because broker state cannot distinguish a busy
 handler from a crashed handler awaiting redelivery. A declared consumer with
-neither is stalled. Currently unacknowledged redeliveries remain informational
-and do not by themselves make current health look failed. Core-owned consumers are
+neither is stalled. The notification worker handles one delivery at a time, so
+it is also stalled when one delivery has failed for approximately five minutes:
+all later notifications wait for it. For other workers, currently
+unacknowledged redeliveries remain informational and do not by themselves make
+current health look failed. Core-owned consumers are
 required; asset processing is inactive whenever video uploads are disabled,
 even if its durable consumer remains retained.
 
@@ -105,9 +124,9 @@ even if its durable consumer remains retained.
 - A required durable worker is stalled or missing.
 - JetStream account usage is at or above 75% of a limit (warning) or 90% (critical).
 
-Projection lag, consumer backlog, and unconfirmed workers appear as details of an OK check. When the server does not report the data for a check, the check shows as unknown. Unknown checks do not change the overall status. If JetStream consumer state is not available, the workers check is unknown.
+Projection lag and unconfirmed workers appear as details of an OK check. A transient consumer backlog does not raise an alert. When the server does not report the data for a check, the check shows as unknown. Unknown checks do not change the overall status. If JetStream consumer state is not available, the workers check is unknown.
 
-Account storage usage counts a copy on each stream replica. When a file stream has more than one replica, the page also shows the data size of the file streams.
+Account storage usage counts a copy on each stream replica. When a file storage limit applies and a file stream has more than one replica, the page also shows the data size of the file streams.
 
 **Why:** A snapshot often catches normal, short backlog or lag. If those raised warnings, operators would learn to ignore the summary. Lasting conditions need action, so they are the only ones that change the status.
 **Tradeoff:** Lag that continues for a long time does not raise a warning by itself. Operators must compare snapshots or use metrics to see it. The broker and projection checks describe only the replica that handled the request (see the open question below).
@@ -133,7 +152,7 @@ when the manager leaves the page.
 - `room.manage` — gates general room and room-group settings at the effective resource scope; server-scope grants also gate global room-group creation and ordering.
 - `user.manage-accounts` — gates user creation, cross-user identity edits of humans, password resets, verified-email attachment, and login-cooldown resets.
 
-A protected role grants these permissions when selected in Shield Mode. Owner-only diagnostics require the selected owner role. The server configuration entry remains
+A protected role grants these permissions when selected in privileged mode. Owner-only diagnostics require the selected owner role. The server configuration entry remains
 discoverable from entitlement while protected pages and actions use effective
 permissions.
 

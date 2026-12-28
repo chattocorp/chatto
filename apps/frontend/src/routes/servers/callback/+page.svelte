@@ -3,43 +3,15 @@
   import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
   import {
-    oauthPopupChannelName,
-    oauthPopupResponseFromURL,
-    type OAuthPopupResponse
-  } from '$lib/oauth/popup';
+    deliverOAuthPopupResponse,
+    oauthPopupResponseFromURL
+  } from '@chatto/client/auth/oauthPopup';
   import { m } from '$lib/i18n/messages';
   import { EmptyState, LoadingPage, PageTitle } from '$lib/ui';
   import { Button } from '$lib/ui/form';
 
   let status = $state<'loading' | 'complete' | 'error'>('loading');
   let errorMessage = $state('');
-
-  function returnToOpeningClient(response: OAuthPopupResponse) {
-    let delivered = false;
-
-    if (typeof BroadcastChannel !== 'undefined') {
-      const channel = new BroadcastChannel(oauthPopupChannelName(response.state));
-      channel.postMessage(response);
-      window.setTimeout(() => channel.close(), 100);
-      delivered = true;
-    }
-
-    if (window.opener && !window.opener.closed) {
-      window.opener.postMessage(response, window.location.origin);
-      delivered = true;
-    }
-
-    if (delivered) {
-      // Give BroadcastChannel/postMessage a task boundary before closing the
-      // popup. A browser can refuse window.close, for example in a Firefox for
-      // Android Custom Tab; the window then tells the user to close it.
-      window.setTimeout(() => {
-        window.close();
-        status = 'complete';
-      }, 100);
-    }
-    return delivered;
-  }
 
   // Each registered callback carries a mode. A callback without one has no
   // waiting client, so this page never exchanges a code itself.
@@ -51,10 +23,16 @@
       errorMessage = m('auth.callback.no_code');
       return;
     }
-    if (!returnToOpeningClient(popupResponse)) {
+    if (!deliverOAuthPopupResponse(popupResponse)) {
       status = 'error';
       errorMessage = m('auth.callback.missing_flow');
+      return;
     }
+    // Give delivery a task boundary. A detached tab may refuse to close.
+    window.setTimeout(() => {
+      window.close();
+      status = 'complete';
+    }, 100);
   });
 </script>
 

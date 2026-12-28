@@ -17,7 +17,7 @@ func (c *ChattoCore) configureMessageBodyErasure() error {
 	_, err := c.newEVTEffectJob(jobTypeMessageBodyErasure, []string{
 		evtstream.RoomEventTypeFilter(evtstream.EventMessageEdited),
 		evtstream.RoomEventTypeFilter(evtstream.EventMessageRetracted),
-	}, c.eraseMessageBodies, jobqueue.EffectOptions{
+	}, c.eraseMessageBodies, jobqueue.EffectOptions{NotBefore: erasureNotBefore,
 		MaxAttempts: jobqueue.UnlimitedAttempts,
 		RetryDelay:  assetCleanupRetryDelay,
 	})
@@ -40,6 +40,9 @@ func (c *ChattoCore) eraseMessageBodies(ctx context.Context, delivery events.Dur
 	}
 	if roomID == "" || messageID == "" || delivery.Subject != evtstream.RoomAggregate(roomID).SubjectFor(event) {
 		return events.TerminateDelivery("invalid message change", errors.New("room subject and message change do not match"))
+	}
+	if withinGrace(messageErasure(event).GetEraseAt()) {
+		return errors.New("message body erasure not due")
 	}
 	if err := c.roomModel.waitForTimeline(ctx, events.SubjectPosition(delivery.Subject, delivery.StreamSequence)); err != nil {
 		return err
@@ -72,16 +75,30 @@ func (c *ChattoCore) secureDeleteMessageBodyEvents(ctx context.Context, seqs []u
 		if seq == 0 {
 			continue
 		}
-		if err := secureDeleteStreamMessage(ctx, c.storage.serverEvtStream, seq); err != nil {
+		keep, err := c.protectRetainedBody(ctx, seq)
+		if err != nil {
+			return err
+		}
+		if keep {
+			continue
+		}
+		if err := c.secureDeleteEvent(ctx, seq); err != nil {
 			result = errors.Join(result, fmt.Errorf("erase message body at sequence %d: %w", seq, err))
 			if ctx.Err() != nil {
 				break
 			}
-			continue
 		}
-		c.eventReader.Forget(seq)
 	}
 	return result
+}
+
+// secureDeleteEvent erases one EVT message and its cached copy.
+func (c *ChattoCore) secureDeleteEvent(ctx context.Context, seq uint64) error {
+	if err := secureDeleteStreamMessage(ctx, c.storage.serverEvtStream, seq); err != nil {
+		return err
+	}
+	c.eventReader.Forget(seq)
+	return nil
 }
 
 func (c *ChattoCore) secureDeleteObsoleteProjectedMessageBodyEvents(ctx context.Context) {

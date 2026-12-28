@@ -16,6 +16,13 @@
       "prompt": "Ierakstiet pēc ? lai meklētu ziņojumus savos serveros",
       "no_results": "Nav atrasts neviens ziņojums"
     },
-    "start_dm_failed": "Neizdevās sākt DM"
+    "start_dm_failed": "Neizdevās sākt DM",
+    "show_all_in_rooms": "Rādīt visus rezultātus sadaļā Istabas",
+    "show_all_in_rooms_server": "Rādīt visus rezultātus sadaļā Istabas · {server}",
+    "results_count": {
+      "zero": "{count} rezultātu",
+      "one": "{count} rezultāts",
+      "other": "{count} rezultāti"
+    }
   }
 }

@@ -3,7 +3,11 @@
   import ProgressBar from './ProgressBar.svelte';
   import Button from './form/Button.svelte';
 
-  const { Story } = defineMeta({ title: 'UI/Progress bar', component: ProgressBar });
+  const { Story } = defineMeta({
+    title: 'UI/Status/ProgressBar',
+    tags: ['autodocs'],
+    component: ProgressBar
+  });
 </script>
 
 <script lang="ts">

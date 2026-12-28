@@ -7,15 +7,12 @@ package projectionsnapshot
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"errors"
 	"fmt"
-	"io"
 	"time"
 
 	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 const (
@@ -76,21 +73,9 @@ func (r *Repository) SaveCohort(ctx context.Context, input SaveCohortInput) (Loa
 	if err := validateCohortInput(input, r.maxPayloadSize); err != nil {
 		return LoadedCohort{}, err
 	}
-	pointer, pointerRevision, err := r.loadPointerAtRevision(ctx, input.ProjectionKey, input.ContractID)
-	switch {
-	case err == nil:
-	case errors.Is(err, ErrSnapshotNotFound):
-		pointer = &projectionv1.ProjectionSnapshotPointer{}
-	case errors.Is(err, errInvalidPointer):
-		r.logWarn("Projection snapshot pointer invalid; replacing it", input.ProjectionKey, "pointer_read", err)
-		pointer = &projectionv1.ProjectionSnapshotPointer{}
-	default:
-		return LoadedCohort{}, fmt.Errorf("read snapshot pointer: %w", err)
-	}
-	if pointer.GetCurrentGenerationId() != "" &&
-		pointer.GetCurrentStreamIdentity() == input.StreamIdentity &&
-		input.CutoffSequence < pointer.GetCurrentCutoffSequence() {
-		return LoadedCohort{}, fmt.Errorf("%w: cutoff %d is older than current cutoff %d", ErrSnapshotRegressed, input.CutoffSequence, pointer.GetCurrentCutoffSequence())
+	pointer, pointerRevision, err := r.pointerForSave(ctx, input.ProjectionKey, input.ContractID, input.StreamIdentity, input.CutoffSequence)
+	if err != nil {
+		return LoadedCohort{}, err
 	}
 	if input.RefreshAge > 0 && pointer.GetCurrentGenerationId() != "" &&
 		pointer.GetCurrentStreamIdentity() == input.StreamIdentity &&
@@ -126,7 +111,7 @@ func (r *Repository) SaveCohort(ctx context.Context, input SaveCohortInput) (Loa
 		}
 		partProjectionKey := cohortPartProjectionKey(input.ProjectionKey, component.Key)
 		for _, part := range component.Parts {
-			loaded, objectKey, _, err := r.writeUnpublishedGeneration(ctx, SaveInput{
+			loaded, objectKey, err := r.writeUnpublishedGeneration(ctx, SaveInput{
 				ProjectionKey: partProjectionKey, ContractID: component.ContractID,
 				StreamName: input.StreamName, StreamIdentity: input.StreamIdentity,
 				CutoffSequence: input.CutoffSequence, Payload: part.Payload,
@@ -147,7 +132,7 @@ func (r *Repository) SaveCohort(ctx context.Context, input SaveCohortInput) (Loa
 		cleanupWritten()
 		return LoadedCohort{}, fmt.Errorf("marshal snapshot cohort manifest: %w", err)
 	}
-	manifestGeneration, manifestObjectKey, _, err := r.writeUnpublishedGeneration(ctx, SaveInput{
+	manifestGeneration, manifestObjectKey, err := r.writeUnpublishedGeneration(ctx, SaveInput{
 		ProjectionKey: input.ProjectionKey, ContractID: input.ContractID,
 		StreamName: input.StreamName, StreamIdentity: input.StreamIdentity,
 		CutoffSequence: input.CutoffSequence, Payload: manifestPayload,
@@ -161,16 +146,7 @@ func (r *Repository) SaveCohort(ctx context.Context, input SaveCohortInput) (Loa
 	droppedID := pointer.GetPreviousGenerationId()
 	droppedIdentity := pointer.GetPreviousStreamIdentity()
 	droppedCutoff := pointer.GetPreviousCutoffSequence()
-	pointer.PreviousGenerationId = pointer.GetCurrentGenerationId()
-	pointer.PreviousCutoffSequence = pointer.GetCurrentCutoffSequence()
-	pointer.PreviousStreamIdentity = pointer.GetCurrentStreamIdentity()
-	pointer.PreviousCompatibilityId = pointer.GetCurrentCompatibilityId()
-	pointer.PreviousCreatedAt = pointer.GetCurrentCreatedAt()
-	pointer.CurrentGenerationId = manifestGeneration.GenerationID
-	pointer.CurrentCutoffSequence = input.CutoffSequence
-	pointer.CurrentStreamIdentity = input.StreamIdentity
-	pointer.CurrentCompatibilityId = input.ContractID
-	pointer.CurrentCreatedAt = timestamppb.New(createdAt)
+	rotatePointer(pointer, input.ContractID, manifestGeneration)
 	if err := r.savePointer(ctx, input.ProjectionKey, input.ContractID, pointer, pointerRevision); err != nil {
 		cleanupWritten()
 		return LoadedCohort{}, fmt.Errorf("publish snapshot cohort pointer: %w", err)
@@ -330,54 +306,6 @@ func (r *Repository) loadCohortGeneration(
 		StreamIdentity: manifestGeneration.StreamIdentity, Components: components,
 		CreatedAt: manifestGeneration.CreatedAt, ProducerVersion: manifestGeneration.ProducerVersion,
 	}, nil
-}
-
-func (r *Repository) writeUnpublishedGeneration(ctx context.Context, input SaveInput, createdAt time.Time) (LoadedSnapshot, string, int, error) {
-	if !validProjectionKey(input.ProjectionKey) || !validContractID(input.ContractID) || input.StreamName == "" {
-		return LoadedSnapshot{}, "", 0, fmt.Errorf("snapshot projection key, contract id, and stream name are required")
-	}
-	if input.StreamIdentity == "" {
-		return LoadedSnapshot{}, "", 0, fmt.Errorf("snapshot stream identity is required")
-	}
-	if len(input.Payload) > r.maxPayloadSize {
-		return LoadedSnapshot{}, "", 0, fmt.Errorf("snapshot payload exceeds %d bytes", r.maxPayloadSize)
-	}
-	var generationID [generationIDSize]byte
-	if _, err := io.ReadFull(r.rand, generationID[:]); err != nil {
-		return LoadedSnapshot{}, "", 0, fmt.Errorf("generate snapshot id: %w", err)
-	}
-	id := generationIDString(generationID)
-	payloadHash := sha256.Sum256(input.Payload)
-	generation := &projectionv1.ProjectionSnapshotGeneration{
-		GenerationId: id, StreamName: input.StreamName, CutoffSequence: input.CutoffSequence,
-		ProjectionKey: input.ProjectionKey, CompatibilityId: input.ContractID,
-		ProducerVersion: r.producerVersion, CreatedAt: timestamppb.New(createdAt),
-		Payload: input.Payload, PayloadSize: uint64(len(input.Payload)), PayloadSha256: payloadHash[:],
-		StreamIdentity: input.StreamIdentity,
-	}
-	plain, err := proto.MarshalOptions{Deterministic: true}.Marshal(generation)
-	if err != nil {
-		return LoadedSnapshot{}, "", 0, fmt.Errorf("marshal snapshot generation: %w", err)
-	}
-	compressed, err := compress(plain)
-	if err != nil {
-		return LoadedSnapshot{}, "", 0, err
-	}
-	sealed, err := r.codec.seal(generationID, compressed)
-	if err != nil {
-		return LoadedSnapshot{}, "", 0, fmt.Errorf("encrypt snapshot generation: %w", err)
-	}
-	if len(sealed) > maxEncryptedSize {
-		return LoadedSnapshot{}, "", 0, fmt.Errorf("encrypted snapshot exceeds %d bytes", maxEncryptedSize)
-	}
-	objectKey := r.generationObjectKey(input.ProjectionKey, input.ContractID, id)
-	if err := r.blobs.Put(ctx, objectKey, sealed, contentType); err != nil {
-		return LoadedSnapshot{}, "", 0, fmt.Errorf("write snapshot generation: %w", err)
-	}
-	return LoadedSnapshot{
-		GenerationID: id, CutoffSequence: input.CutoffSequence, StreamIdentity: input.StreamIdentity,
-		Payload: bytes.Clone(input.Payload), CreatedAt: createdAt, ProducerVersion: r.producerVersion,
-	}, objectKey, len(sealed), nil
 }
 
 func (r *Repository) deleteCohortGeneration(ctx context.Context, projectionKey, contractID, streamName, streamIdentity string, cutoff uint64, id string) {

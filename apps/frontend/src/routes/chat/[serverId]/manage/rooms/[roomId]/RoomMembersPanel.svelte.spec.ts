@@ -55,6 +55,7 @@ vi.mock('$lib/state/userProfiles.svelte', () => ({
 }));
 
 vi.mock('$lib/state/server/scope.svelte', () => ({
+  hasServerScope: () => true,
   useServerScope: () => ({
     store: {
       projection: { users: { get: () => undefined } },
@@ -169,6 +170,7 @@ function renderPanel(
     serverId: string;
     roomId: string;
     isUniversal: boolean;
+    memberNames: boolean;
     isPrivate: boolean;
     archived: boolean;
     canManageMembers: boolean;
@@ -178,7 +180,9 @@ function renderPanel(
   return render(RoomMembersPanel, {
     props: {
       roomId: overrides.roomId ?? 'room-1',
-      roomName: 'general',
+      roomName: overrides.memberNames ? 'Alice, Bob' : 'general',
+      memberNames: overrides.memberNames,
+      isConversation: overrides.memberNames,
       isUniversal: overrides.isUniversal ?? false,
       isPrivate: overrides.isPrivate ?? false,
       archived: overrides.archived ?? false,
@@ -202,7 +206,8 @@ async function settleDirectorySearch(): Promise<void> {
 
 function buttonByText(root: ParentNode, text: string): HTMLButtonElement {
   const button = [...root.querySelectorAll('button')].find(
-    (candidate) => candidate.textContent?.trim() === text
+    (candidate) =>
+      candidate.textContent?.trim() === text || candidate.getAttribute('aria-label') === text
   );
   if (!(button instanceof HTMLButtonElement)) throw new Error(`Button not found: ${text}`);
   return button;
@@ -314,6 +319,9 @@ describe('RoomMembersPanel', () => {
 
     await selectRecipient('Bob');
     const history = container.querySelector<HTMLInputElement>('#room-add-member-history')!;
+    expect(container.textContent).toContain(
+      'Leave unchecked to share only conversations started after each person joins.'
+    );
     expect(history.checked).toBe(false);
     history.click();
     flushSync();
@@ -322,6 +330,17 @@ describe('RoomMembersPanel', () => {
     buttonByText(container, 'Add member').click();
     await settle();
     expect(addMember).toHaveBeenCalledWith({ roomId: 'room-1', userId: 'carol' });
+  });
+
+  it('names the conversation when confirming removal from an unnamed conversation', async () => {
+    setup();
+    const { container } = renderPanel({ memberNames: true, isPrivate: true });
+    await settle();
+    buttonByText(container, 'Remove member').click();
+    flushSync();
+    expect(document.querySelector('dialog')?.textContent).toContain(
+      'Remove Alice from the conversation with Alice, Bob?'
+    );
   });
 
   it('requires confirmation before removing a member', async () => {
@@ -404,7 +423,7 @@ describe('RoomMembersPanel', () => {
 
     expect(container.textContent).toContain('Membership is automatic in Universal rooms.');
     expect(container.querySelector('#room-member-picker')).toBeNull();
-    expect(container.textContent).not.toContain('Remove member');
+    expect(container.querySelector('button[aria-label="Remove member"]')).toBeNull();
   });
 
   it('keeps archived room membership read-only', async () => {
@@ -416,7 +435,7 @@ describe('RoomMembersPanel', () => {
       'Membership cannot be changed while this room is archived.'
     );
     expect(container.querySelector('#room-member-picker')).toBeNull();
-    expect(container.textContent).not.toContain('Remove member');
+    expect(container.querySelector('button[aria-label="Remove member"]')).toBeNull();
   });
 
   it('keeps identities dormant after room removal until an authorized remount', async () => {

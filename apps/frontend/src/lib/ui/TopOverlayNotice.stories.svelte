@@ -3,13 +3,13 @@
   import TopOverlayNotice from './TopOverlayNotice.svelte';
 
   const componentDescription = `
-    Use TopOverlayNotice for temporary, high-priority prompts that sit above the current pane
-    content, such as permission prompts. It should remain concise and offer no more than one primary
-    and one secondary action.
-  `.trim();
+Use TopOverlayNotice for temporary, high-priority prompts that sit above the current pane
+content, such as permission prompts. It should remain concise and offer no more than one primary
+and one secondary action.
+`.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/TopOverlayNotice',
+    title: 'UI/Overlays/TopOverlayNotice',
     component: TopOverlayNotice,
     tags: ['autodocs'],
     parameters: {

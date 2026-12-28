@@ -1,12 +1,13 @@
 # FDR-015: Quick Switcher (Cmd-K)
 
 **Status:** Active
-**Last reviewed:** 2026-10-28
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
 A keyboard-driven palette for moving between registered servers, joined rooms,
-visible DMs, and Notifications. It also searches messages.
+visible DMs, and Notifications. It also suggests rooms to join and searches
+messages.
 Users open it with `Cmd+K` on macOS or `Ctrl+K` on other platforms. It supports
 fuzzy matching and remembers recent destinations on the device.
 
@@ -29,7 +30,7 @@ fuzzy matching and remembers recent destinations on the device.
   20,000 users or fewer. For a larger server of that type,
   and for a server that was not in view in this session, the known users are
   those from rooms, DMs, and loaded messages.
-- Known users appear in a separate section after matching destinations, only
+- Known users appear in a separate section after all other results, only
   while typing and where the viewer can start DMs. Selecting a user opens the
   DM-start destination. A visible one-to-one or self-DM replaces the duplicate
   user result; a group DM does not. Identities remain separate across servers.
@@ -37,8 +38,36 @@ fuzzy matching and remembers recent destinations on the device.
   remains while an authenticated server's initial catalogue is incomplete.
   Catalogue updates preserve the selected destination when it is still present.
 - Typing filters results with a fuzzy matcher. Items match on both label and
-  detail, such as the server name. Label matches score higher.
-- Typing `#` as the first character restricts results to rooms only. The `#` is stripped before matching the rest.
+  detail, such as the server name. Label matches score higher. Case and accents do
+  not matter: `cafe` finds a joined room `Café crew`.
+- For the user's own destinations and known users, only spaces separate search
+  words. Each word can match in any order. A name typed with hyphens or
+  underscores is one word: `design-critique` finds `design-critique` as an
+  exact match and does not find `critique-design`. `design critique` is two
+  words and can find both.
+- While the user types, **Rooms to join** shows at most five rooms after the
+  user's own matches. They come from all servers whose initial catalogue is
+  complete. The user is not a member and can join the room or has a pending
+  invitation. Archived, Universal and restricted rooms are not in this section.
+  A row shows the room group, the member count if it is known or **Invited**,
+  and the server name when there is more than one server. The matching text is
+  underlined.
+- **Rooms to join** uses the search rules of the room directory for the room
+  name and the group name (FDR-017). There, hyphens, underscores and spaces are
+  equal, so `design-critique` and `design critique` give the same rooms. It has
+  no fuzzy match and does not search descriptions. The best match comes first.
+  Rooms of the server in view come first at the same rank, then the order is by
+  name.
+- Enter or a click on a room to join opens its join preview, or the invitation
+  screen for an invited room. It never joins the room and never starts a call.
+- **Show all results in Rooms** follows the rooms to join. It shows only when
+  the room directory of the target server has a match that the palette does not
+  list, for example a match in a description or a restricted room. The target
+  is the server in view. On a page without a server, such as Notifications, it
+  is the server of the first room to join. If there is no room to join, it is
+  the first server, in server order, that has such a match. The row opens the
+  room directory with the search text as a new visit (FDR-017).
+- Typing `#` as the first character restricts results to rooms, rooms to join, and **Show all results in Rooms**. The `#` is stripped before matching the rest. `#` alone shows only joined rooms.
 - Typing `?` as the first character switches to message search. The client asks every registered server whose Search feature is supported and ready or degraded for its top results, then combines them by the provider relevance score. A failed or unavailable server does not hide results from the others.
 - Message results identify their author, room, and server. Selecting one opens that message in its room or thread context; message results are not recorded as recent destinations.
 - When the search field is empty, results group as: a "Recent" section first
@@ -55,8 +84,12 @@ fuzzy matching and remembers recent destinations on the device.
   show the server logo.
 - Multi-server setups show the server name as a detail label so destinations with similar names disambiguate.
 - Arrow keys move selection; Enter navigates; the selected item scrolls into view.
+- Focus stays in the search field. Assistive technology gets a combobox with a
+  listbox of options. Sections with a visible heading are named groups. The
+  number of results, or the empty text, is announced 500 ms after the user
+  stops typing.
 - Hovering a result selects it; clicking navigates.
-- The 15 most recent destinations are remembered (per device) and surfaced in the "Recent" section. When searching, recent destinations get a score boost so they outrank otherwise-equivalent matches.
+- The 15 most recent destinations are remembered (per device) and surfaced in the "Recent" section. When searching, recent destinations get a score boost so they outrank otherwise-equivalent matches. A room to join that the user opens is also remembered, but **Recent** shows it only after the user joins it. **Show all results in Rooms** is not remembered.
 
 ## Design Decisions
 
@@ -86,9 +119,9 @@ missing users. See ADR-101.
 
 ### 2. Fuzzy match with prefix-bias and recent-boost
 
-**Decision:** Matches on label and detail strings; label matches outrank detail matches; the user's recent destinations get an additional score boost.
-**Why:** Three tiers of relevance: exact label match > label substring > detail match. Recent boost layers on top because users who just visited a room are likely to want to go back. Without it, the user's most-likely target can be buried under alphabetical noise.
-**Tradeoff:** The scoring is opinionated and not easily tunable per user. Worth it for the speed wins.
+**Decision:** The user's own destinations match on label and detail strings; label matches outrank detail matches; recent destinations get an additional score boost. The palette first splits the query at spaces. Then it normalizes each word and the strings as in the room directory. Rooms to join use the complete search rules of the room directory instead (Decision 7).
+**Why:** Three tiers of relevance: exact label match > label substring > detail match. Recent boost layers on top because users who just visited a room are likely to want to go back. Without it, the user's most-likely target can be buried under alphabetical noise. Normalization keeps a room that the user finds before joining easy to find after joining. The split comes first because normalization changes hyphens and underscores to spaces. Otherwise, a complete name such as `project-nova` would become two words and lose its exact match. An exact name must come before a longer recent name, so that Enter opens the expected room.
+**Tradeoff:** A name typed with hyphens can find different rooms in the user's own matches and in the rooms to join. The scoring is opinionated and not easily tunable per user. Worth it for the speed wins.
 
 ### 3. `#` prefix as a room filter
 
@@ -114,13 +147,32 @@ missing users. See ADR-101.
 open server Overview pages. Visible DMs appear as their rooms.
 **Why:** Each current destination has a concrete target. Separate browsing and
 DM landing pages no longer exist.
-**Tradeoff:** Users discover new rooms through server navigation rather than a
-dedicated switcher destination.
+**Tradeoff:** The empty palette shows no way to discover rooms. Users find new
+rooms when they type (Decision 7) or in the room directory.
+
+### 7. Suggest rooms to join from local data
+
+**Decision:** The palette suggests at most five rooms to join from the
+navigation state that the client already has. Opening one shows its preview.
+A conditional row leads to the complete results in the room directory. The
+search text goes there in the navigation state, not in the URL. The room
+directory removes it from the history entry when it arrives.
+**Why:** A user who types a room name often does not know if they joined the
+room. Local data sends no typed text to a server (Decision 1). The limit keeps
+the user's own destinations and known users easy to reach. A row has no space
+to show why a description matched. A fuzzy match over many unknown rooms gives
+random results. Enter usually means "go there", so it must not change
+membership or start a call. The row for all results shows only when it leads
+to more rooms. A search text in the URL could stay in the browser history or
+in server logs.
+**Tradeoff:** A typing error finds a joined room but not a room to join. A
+match in a description needs one more step.
 
 ## Permissions
 
 No dedicated permission. The palette uses each server's projected navigation
-visibility. Opening an existing DM does not require permission to start a new
+visibility. A room to join needs `room.list` and `room.join`, or a pending
+invitation. Opening an existing DM does not require permission to start a new
 DM. Known-user actions require an authenticated session, usable server state,
 and permission to start DMs. Message search uses the server's Search
 availability and normal read boundary.
@@ -128,4 +180,4 @@ availability and normal read boundary.
 ## Related
 
 - **ADRs:** ADR-025 (multi-instance client architecture), ADR-101 (shared client user profiles)
-- **FDRs:** FDR-007 (Direct Messages), FDR-012 (Notifications)
+- **FDRs:** FDR-007 (Direct Messages), FDR-012 (Notifications), FDR-017 (Room Groups & Sidebar Layout), FDR-051 (Room Invitations)

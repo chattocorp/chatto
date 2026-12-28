@@ -301,7 +301,7 @@ describe('server route authentication privacy', () => {
     expect(container.querySelector('[data-testid="server-chrome"]')).toBeNull();
     expect(container.querySelector('[data-testid="private-route"]')).toBeNull();
 
-    await page.getByRole('button', { name: 'Check Again' }).click();
+    await page.getByRole('button', { name: 'Check again' }).click();
     expect(mocks.recoverServer).toHaveBeenCalledWith('origin');
 
     // A supported result after the retry shows the normal server chrome.

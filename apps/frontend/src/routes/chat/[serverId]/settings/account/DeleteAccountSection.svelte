@@ -10,9 +10,11 @@
   import { Button, TextInput } from '$lib/ui/form';
 
   let {
+    days = 0,
     canDeleteAccount,
     getAccountAPI
   }: {
+    days?: number;
     canDeleteAccount: boolean;
     getAccountAPI: () => AccountAPI;
   } = $props();
@@ -112,6 +114,7 @@
       <li>{m('settings.account.delete_modal.delete_messages')}</li>
       <li>{m('settings.account.delete_modal.delete_profile')}</li>
     </ul>
+    {#if days > 0}<p>{m('room.moderation.retention', { days })}</p>{/if}
   </div>
 
   <TextInput

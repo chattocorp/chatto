@@ -21,7 +21,10 @@
   })}
 />
 <div class="pane-page">
-  <PaneHeader title={m('chat.management_nav.registration')} />
+  <PaneHeader
+    title={m('chat.management_nav.registration')}
+    subtitle={m('settings.overview.descriptions.registration')}
+  />
   <PaneContent>
     <div class="flex flex-col gap-6">
       <SignupMethods />

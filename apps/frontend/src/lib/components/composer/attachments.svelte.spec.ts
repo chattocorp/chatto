@@ -182,6 +182,15 @@ describe('AttachmentsState', () => {
     expect(prepareFilesMock).not.toHaveBeenCalled();
   });
 
+  it('uses exact byte counts when rounding hides the difference from the upload limit', async () => {
+    limits.maxUploadSize = 1024;
+
+    await state.stageFiles([imageFile('too-large.png', 1025)]);
+
+    expect(getToasts().at(-1)?.message).toContain('(1,025 B). Maximum is 1,024 B.');
+    expect(state.selectedFiles).toEqual([]);
+  });
+
   it('starts compression automatically and replaces the file in the same tile', async () => {
     limits.videoProcessingEnabled = true;
     limits.maxUploadSize = 1;

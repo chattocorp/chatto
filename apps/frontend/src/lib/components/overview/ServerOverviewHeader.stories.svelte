@@ -4,7 +4,8 @@
   import ServerOverviewHeader from './ServerOverviewHeader.svelte';
 
   const { Story } = defineMeta({
-    title: 'Overview/ServerOverviewHeader',
+    title: 'Features/Servers/ServerOverviewHeader',
+    tags: ['autodocs'],
     component: ServerOverviewHeader,
     parameters: { layout: 'fullscreen' }
   });

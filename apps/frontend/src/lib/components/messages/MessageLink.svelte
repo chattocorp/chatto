@@ -7,6 +7,7 @@
   import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
   import { m } from '$lib/i18n/messages';
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
+  import { roomListName } from '$lib/render/roomName';
   import LinkHover from './LinkHover.svelte';
   import MessageLinkPill from './MessageLinkPill.svelte';
 
@@ -24,7 +25,8 @@
   const serverName = $derived(
     (store ? serverDisplayName(store.serverInfo, server?.name) : server?.name) ?? ''
   );
-  const context = $derived(room?.name ?? serverName);
+  const roomName = $derived(room ? roomListName(room, store?.projectionViewerId) : undefined);
+  const context = $derived(roomName ?? serverName);
   const body = $derived(isMessagePostedEvent(event?.event) ? event.event.body : undefined);
 </script>
 
@@ -32,7 +34,7 @@
   {href}
   local={{
     name,
-    server: room ? `${room.name} · ${serverName}` : serverName,
+    server: roomName ? `${roomName} · ${serverName}` : serverName,
     description: body,
     timestamp: event?.createdAt
       ? formatDateTime(event.createdAt, timeFormatSettingsFor(store?.currentUser.user?.settings))

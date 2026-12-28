@@ -458,6 +458,13 @@ export class RoomCreatedEvent extends Message<RoomCreatedEvent> {
    */
   format = RoomFormat.UNSPECIFIED;
 
+  /**
+   * New eligible human accounts join this channel unless it is universal.
+   *
+   * @generated from field: bool default_room = 9;
+   */
+  defaultRoom = false;
+
   constructor(data?: PartialMessage<RoomCreatedEvent>) {
     super();
     proto3.util.initPartial(data, this);
@@ -474,6 +481,7 @@ export class RoomCreatedEvent extends Message<RoomCreatedEvent> {
     { no: 6, name: "threading_mode", kind: "enum", T: proto3.getEnumType(RoomThreadingMode) },
     { no: 7, name: "private", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 8, name: "format", kind: "enum", T: proto3.getEnumType(RoomFormat) },
+    { no: 9, name: "default_room", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomCreatedEvent {
@@ -937,7 +945,7 @@ export class RoomThreadingModeChangedEvent extends Message<RoomThreadingModeChan
 
 /**
  * RoomMembershipEventsVisibilityChangedEvent changes how clients display room
- * join/leave activity, including history. Clients must still process membership
+ * invitations, joins and departures, including history. Clients must still process membership
  * events when this setting is false.
  * Values come from the source fact, not a current room read.
  * Read RoomDirectoryService for current room metadata and viewer state.
@@ -2811,6 +2819,9 @@ export class ViewerPresencePreferenceChangedEvent extends Message<ViewerPresence
 /**
  * NotificationOccurrencesChangedEvent reports that the caller's current
  * notification occurrences changed and requests an authoritative resource read.
+ * It does not report access changes. A role, permission, room layout, or
+ * universal room event can also hide or show occurrences, so read them again
+ * after such an event.
  *
  * @generated from message chatto.realtime.v1.NotificationOccurrencesChangedEvent
  */
@@ -2916,11 +2927,25 @@ export class NotificationUnreadStateChangedEvent extends Message<NotificationUnr
  */
 export class RoomReadStateChangedEvent extends Message<RoomReadStateChangedEvent> {
   /**
-   * ID of the affected room.
+   * ID of the affected room. Empty for a server-wide read.
    *
    * @generated from field: string room_id = 1;
    */
   roomId = "";
+
+  /**
+   * Refresh thread read states as well.
+   *
+   * @generated from field: bool includes_threads = 2;
+   */
+  includesThreads = false;
+
+  /**
+   * Refresh all rooms and threads for this viewer on this server.
+   *
+   * @generated from field: bool server_wide = 3;
+   */
+  serverWide = false;
 
   constructor(data?: PartialMessage<RoomReadStateChangedEvent>) {
     super();
@@ -2931,6 +2956,8 @@ export class RoomReadStateChangedEvent extends Message<RoomReadStateChangedEvent
   static readonly typeName = "chatto.realtime.v1.RoomReadStateChangedEvent";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "includes_threads", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "server_wide", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomReadStateChangedEvent {
@@ -3100,5 +3127,228 @@ export class RoomInvitationDeclinedEvent extends Message<RoomInvitationDeclinedE
 
   static equals(a: RoomInvitationDeclinedEvent | PlainMessage<RoomInvitationDeclinedEvent> | undefined, b: RoomInvitationDeclinedEvent | PlainMessage<RoomInvitationDeclinedEvent> | undefined): boolean {
     return proto3.util.equals(RoomInvitationDeclinedEvent, a, b);
+  }
+}
+
+/**
+ * Refresh ListPendingInvitees for this room using the event cursor.
+ * Members other than the sender and recipient receive this event without
+ * an actor. Participants receive the corresponding invitation event instead.
+ *
+ * @generated from message chatto.realtime.v1.PendingInviteesChangedEvent
+ */
+export class PendingInviteesChangedEvent extends Message<PendingInviteesChangedEvent> {
+  /**
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  constructor(data?: PartialMessage<PendingInviteesChangedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.PendingInviteesChangedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PendingInviteesChangedEvent {
+    return new PendingInviteesChangedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PendingInviteesChangedEvent {
+    return new PendingInviteesChangedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PendingInviteesChangedEvent {
+    return new PendingInviteesChangedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: PendingInviteesChangedEvent | PlainMessage<PendingInviteesChangedEvent> | undefined, b: PendingInviteesChangedEvent | PlainMessage<PendingInviteesChangedEvent> | undefined): boolean {
+    return proto3.util.equals(PendingInviteesChangedEvent, a, b);
+  }
+}
+
+/**
+ * Read the new entry at this cursor. Refetch loaded messages with matching
+ * reactions because previously distinct groups can merge.
+ *
+ * @generated from message chatto.realtime.v1.CustomEmojiCreatedEvent
+ */
+export class CustomEmojiCreatedEvent extends Message<CustomEmojiCreatedEvent> {
+  /**
+   * Stable server emoji ID.
+   *
+   * @generated from field: string custom_emoji_id = 1;
+   */
+  customEmojiId = "";
+
+  constructor(data?: PartialMessage<CustomEmojiCreatedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.CustomEmojiCreatedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "custom_emoji_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CustomEmojiCreatedEvent {
+    return new CustomEmojiCreatedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CustomEmojiCreatedEvent {
+    return new CustomEmojiCreatedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CustomEmojiCreatedEvent {
+    return new CustomEmojiCreatedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CustomEmojiCreatedEvent | PlainMessage<CustomEmojiCreatedEvent> | undefined, b: CustomEmojiCreatedEvent | PlainMessage<CustomEmojiCreatedEvent> | undefined): boolean {
+    return proto3.util.equals(CustomEmojiCreatedEvent, a, b);
+  }
+}
+
+/**
+ * Refresh the image URLs. Apply in cursor order.
+ *
+ * @generated from message chatto.realtime.v1.CustomEmojiImageReplacedEvent
+ */
+export class CustomEmojiImageReplacedEvent extends Message<CustomEmojiImageReplacedEvent> {
+  /**
+   * Stable server emoji ID.
+   *
+   * @generated from field: string custom_emoji_id = 1;
+   */
+  customEmojiId = "";
+
+  constructor(data?: PartialMessage<CustomEmojiImageReplacedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.CustomEmojiImageReplacedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "custom_emoji_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CustomEmojiImageReplacedEvent {
+    return new CustomEmojiImageReplacedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CustomEmojiImageReplacedEvent {
+    return new CustomEmojiImageReplacedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CustomEmojiImageReplacedEvent {
+    return new CustomEmojiImageReplacedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CustomEmojiImageReplacedEvent | PlainMessage<CustomEmojiImageReplacedEvent> | undefined, b: CustomEmojiImageReplacedEvent | PlainMessage<CustomEmojiImageReplacedEvent> | undefined): boolean {
+    return proto3.util.equals(CustomEmojiImageReplacedEvent, a, b);
+  }
+}
+
+/**
+ * Refetch loaded messages with matching reactions because the group can split.
+ * A reused name has a new ID.
+ *
+ * @generated from message chatto.realtime.v1.CustomEmojiDeletedEvent
+ */
+export class CustomEmojiDeletedEvent extends Message<CustomEmojiDeletedEvent> {
+  /**
+   * Stable server emoji ID.
+   *
+   * @generated from field: string custom_emoji_id = 1;
+   */
+  customEmojiId = "";
+
+  /**
+   * Registered spelling. Match reaction names case-insensitively even during initial sync.
+   *
+   * @generated from field: string name = 2;
+   */
+  name = "";
+
+  constructor(data?: PartialMessage<CustomEmojiDeletedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.CustomEmojiDeletedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "custom_emoji_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CustomEmojiDeletedEvent {
+    return new CustomEmojiDeletedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CustomEmojiDeletedEvent {
+    return new CustomEmojiDeletedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CustomEmojiDeletedEvent {
+    return new CustomEmojiDeletedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CustomEmojiDeletedEvent | PlainMessage<CustomEmojiDeletedEvent> | undefined, b: CustomEmojiDeletedEvent | PlainMessage<CustomEmojiDeletedEvent> | undefined): boolean {
+    return proto3.util.equals(CustomEmojiDeletedEvent, a, b);
+  }
+}
+
+/**
+ * RoomDefaultChangedEvent changes automatic joins for future accounts only.
+ *
+ * @generated from message chatto.realtime.v1.RoomDefaultChangedEvent
+ */
+export class RoomDefaultChangedEvent extends Message<RoomDefaultChangedEvent> {
+  /**
+   * ID of the public channel.
+   *
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  /**
+   * Universal membership takes precedence while enabled.
+   *
+   * @generated from field: bool default_room = 2;
+   */
+  defaultRoom = false;
+
+  constructor(data?: PartialMessage<RoomDefaultChangedEvent>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.realtime.v1.RoomDefaultChangedEvent";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "default_room", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoomDefaultChangedEvent {
+    return new RoomDefaultChangedEvent().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RoomDefaultChangedEvent {
+    return new RoomDefaultChangedEvent().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RoomDefaultChangedEvent {
+    return new RoomDefaultChangedEvent().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RoomDefaultChangedEvent | PlainMessage<RoomDefaultChangedEvent> | undefined, b: RoomDefaultChangedEvent | PlainMessage<RoomDefaultChangedEvent> | undefined): boolean {
+    return proto3.util.equals(RoomDefaultChangedEvent, a, b);
   }
 }

@@ -22,7 +22,6 @@
       "role_manage": "Créer, modifier, supprimer et réorganiser les rôles et leurs autorisations accordées",
       "role_assign": "Attribuer et révoquer des rôles pour les utilisateurs",
       "admin_view_users": "Afficher la page des utilisateurs dans l'administration",
-      "admin_view_system": "Afficher les diagnostics de projection dans l'administrateur",
       "admin_view_audit": "Afficher le journal d'audit dans l'administrateur",
       "user_delete_any": "Supprimer le compte d'un autre utilisateur",
       "user_delete_self": "Supprimez votre propre compte",
@@ -30,6 +29,8 @@
       "user_invite": "Créer et gérer vos propres codes d’invitation.",
       "user_manage_accounts": "Créez des utilisateurs, modifiez l'identité du compte, réinitialisez les mots de passe, joignez des e-mails vérifiés et effacez les délais de connexion.",
       "user_manage_permissions": "Modifier les remplacements d'autorisations directes par utilisateur",
+      "emoji_create": "Importer des émojis personnalisés",
+      "emoji_manage": "Gérer tous les émojis personnalisés",
       "bot_create": "Créer des comptes de bot",
       "bot_manage": "Voir et gérer tous les comptes de bot",
       "call_start": "Démarrer un appel (nécessite aussi call.join)",
@@ -37,7 +38,7 @@
       "call_voice": "Utiliser le microphone pendant les appels",
       "call_camera": "Utiliser la caméra pendant les appels",
       "call_screenshare": "Partager un écran ou une application, y compris le son capturé",
-      "room_invite": "Inviter des membres du serveur dans les salons que vous avez rejoints"
+      "room_invite": "Invitez des personnes dans vos salons ou ajoutez-les à vos conversations."
     }
   }
 }

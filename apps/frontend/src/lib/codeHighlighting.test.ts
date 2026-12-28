@@ -61,5 +61,8 @@ describe('code language guesses', () => {
     expect(await detectCodeLanguage('')).toBeNull();
     expect(await detectCodeLanguage('   ')).toBeNull();
     expect(await detectCodeLanguage('xyzzy')).toBeNull();
+    expect(await detectCodeLanguage('just some notes for the meeting')).toBeNull();
+    expect(await detectCodeLanguage('total 12\ndrwxr-xr-x 5 user')).toBeNull();
+    expect(await detectCodeLanguage('Error: connection refused at 10:22')).toBeNull();
   });
 });

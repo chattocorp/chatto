@@ -98,13 +98,13 @@ describe('DataTable.hoverable', () => {
   it('applies hover bg by default', async () => {
     const { container } = renderTable();
     const tr = container.querySelector('tbody tr') as HTMLElement;
-    expect(tr.className).toContain('hover:bg-surface/70');
+    expect(tr.className).toContain('hover:bg-surface-hover/70');
   });
 
   it('omits hover bg when hoverable=false', async () => {
     const { container } = renderTable({ hoverable: false });
     const tr = container.querySelector('tbody tr') as HTMLElement;
-    expect(tr.className).not.toContain('hover:bg-surface/70');
+    expect(tr.className).not.toContain('hover:bg-surface-hover/70');
   });
 
   it('renders rich empty content instead of the fallback message', () => {
@@ -246,6 +246,7 @@ describe('DataTable keyboard scrolling', () => {
       props: {
         items: [{ id: '1' }],
         columns: 1,
+        label: 'Records',
         header: testSnippet('<th><div style="width: 800px">Wide</div></th>'),
         row: testSnippet('<td>cell</td>')
       }
@@ -253,6 +254,7 @@ describe('DataTable keyboard scrolling', () => {
     const viewport = () => wide.container.querySelector('.data-table-viewport') as HTMLElement;
     await vi.waitFor(() => expect(viewport().getAttribute('tabindex')).toBe('0'));
     expect(viewport().getAttribute('role')).toBe('region');
+    expect(viewport().getAttribute('aria-label')).toBe('Records');
 
     host.style.width = '1200px';
     await vi.waitFor(() => expect(viewport().hasAttribute('tabindex')).toBe(false));

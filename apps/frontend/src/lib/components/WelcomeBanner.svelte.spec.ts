@@ -16,7 +16,10 @@ vi.mock('$app/paths', () => ({
   resolve: (path: string) => '/community' + path
 }));
 vi.mock('$app/navigation', () => ({ replaceState: mocks.replaceState }));
-vi.mock('$lib/ui', async () => ({ Hint: (await import('$lib/ui/Hint.svelte')).default }));
+vi.mock('$lib/ui', async () => ({
+  Hint: (await import('$lib/ui/Hint.svelte')).default,
+  IconButton: (await import('$lib/ui/IconButton.svelte')).default
+}));
 vi.mock('$lib/i18n/messages', () => ({ m: (key: string) => key }));
 
 import WelcomeBanner from './WelcomeBanner.svelte';

@@ -3,7 +3,6 @@
     "in_threads": "搜尋我的討論串",
     "no_threads": "沒有符合的討論串",
     "title": "搜尋訊息",
-    "open": "搜尋訊息",
     "in_room": "在此聊天室中搜尋",
     "action": "搜尋",
     "checking": "正在檢查搜尋功能...",
@@ -18,9 +17,7 @@
       "placeholder": "輸入字詞、片語或篩選條件..."
     },
     "scope": {
-      "all_rooms": "所有聊天室",
-      "room": "聊天室",
-      "clear": "搜尋所有聊天室"
+      "room": "聊天室"
     },
     "order": {
       "label": "結果排序",

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { CompactActionButton, ContextMenu } from '$lib/ui';
   import { tick } from 'svelte';
-  import { Button, FormField, Select, TextInput } from '$lib/ui/form';
+  import { Button, FormError, FormField, Select, TextInput } from '$lib/ui/form';
   import { m } from '$lib/i18n/messages';
   import { createMessageTimestampToken } from '@chatto/client/messaging/timestampTokens';
   import { dateToDatetimeLocalValue, localDatetimeToEpochSeconds } from '$lib/messageTimestamps';
@@ -41,7 +41,6 @@
   let triggerElement = $state<HTMLButtonElement>();
   let dateInput = $state<HTMLInputElement>();
   let pickerOpen = $state(false);
-  let pickerAnchor = $state<{ top: number; bottom: number; left: number } | null>(null);
   let dateValue = $state('');
   let hourValue = $state('00');
   let minuteValue = $state('00');
@@ -87,13 +86,11 @@
   function openPicker(event: MouseEvent): void {
     if (disabled) return;
     const button = event.currentTarget as HTMLButtonElement;
-    const rect = button.getBoundingClientRect();
     const timezone = preferredTimeZone();
     triggerElement = button;
     timezoneSearch = timezone;
     const now = dateToDatetimeLocalValue(new Date(), timezone);
     [dateValue, hourValue, minuteValue] = now.split(/[T:]/);
-    pickerAnchor = { top: rect.top, bottom: rect.bottom, left: rect.left };
     pickerOpen = true;
     tick().then(() => {
       if (!pickerOpen) return;
@@ -103,7 +100,6 @@
 
   function closePicker({ restoreFocus = true }: { restoreFocus?: boolean } = {}): void {
     pickerOpen = false;
-    pickerAnchor = null;
     if (restoreFocus) triggerElement?.focus();
   }
 
@@ -132,83 +128,98 @@
   <span aria-hidden="true" class="iconify icon-[uil--clock] text-[15px]"></span>
 </CompactActionButton>
 
+{#snippet cancelAction(sheet = false)}
+  <Button size={sheet ? 'md' : 'sm'} variant="secondary" onclick={() => closePicker()}>
+    {m('common.cancel')}
+  </Button>
+{/snippet}
+
 {#if pickerOpen}
   <ContextMenu
-    anchor={pickerAnchor}
+    anchor={triggerElement}
     role="dialog"
     ariaLabel={m('composer.timestamp.title')}
     class="w-[min(22rem,calc(100vw-1rem))]"
     onclose={closePicker}
   >
-    <form class="flex flex-col gap-1" onsubmit={insertTimestamp}>
-      <header class="flex items-center gap-2 menu-section px-3 py-2 text-sm font-medium">
-        <span aria-hidden="true" class="iconify icon-[uil--clock] text-muted"></span>
-        <span>{m('composer.timestamp.title')}</span>
-      </header>
+    {#snippet children({ sheet })}
+      <form class="flex flex-col gap-1" onsubmit={insertTimestamp}>
+        <header
+          class={[
+            'flex items-center gap-2 menu-section px-3 py-2',
+            sheet ? 'title-section' : 'text-sm font-medium'
+          ]}
+        >
+          {#if !sheet}
+            <span aria-hidden="true" class="iconify icon-[uil--clock] text-muted"></span>
+          {/if}
+          <span>{m('composer.timestamp.title')}</span>
+        </header>
 
-      <section class="flex flex-col gap-3 menu-section px-3 py-2">
-        <TextInput
-          id={dateInputId}
-          type="date"
-          name="timestamp-date"
-          label={m('composer.timestamp.date')}
-          bind:element={dateInput}
-          bind:value={dateValue}
-          required
-        />
-
-        <div class="grid grid-cols-2 gap-2">
-          <Select
-            id={hourSelectId}
-            name="timestamp-hour"
-            label={m('composer.timestamp.hour')}
-            options={hourOptions}
-            bind:value={hourValue}
+        <section class="flex flex-col gap-3 menu-section px-3 py-2">
+          <TextInput
+            id={dateInputId}
+            type="date"
+            name="timestamp-date"
+            label={m('composer.timestamp.date')}
+            bind:element={dateInput}
+            bind:value={dateValue}
             required
           />
-          <Select
-            id={minuteSelectId}
-            name="timestamp-minute"
-            label={m('composer.timestamp.minute')}
-            options={minuteOptions}
-            bind:value={minuteValue}
-            required
-          />
-        </div>
 
-        <!-- A native datalist keeps the time zone suggestions inside this popover.
+          <div class="grid grid-cols-2 gap-2">
+            <Select
+              id={hourSelectId}
+              name="timestamp-hour"
+              label={m('composer.timestamp.hour')}
+              options={hourOptions}
+              bind:value={hourValue}
+              required
+            />
+            <Select
+              id={minuteSelectId}
+              name="timestamp-minute"
+              label={m('composer.timestamp.minute')}
+              options={minuteOptions}
+              bind:value={minuteValue}
+              required
+            />
+          </div>
+
+          <!-- A native datalist keeps the time zone suggestions inside this popover.
              Combobox would open a second floating layer above the context menu. -->
-        <FormField id={timezoneInputId} label={m('composer.timestamp.timezone')} required>
-          <input
-            id={timezoneInputId}
-            class="input"
-            name="timestamp-timezone"
-            list={timezoneListId}
-            bind:value={timezoneSearch}
-            autocomplete="off"
-            spellcheck="false"
-            required
-          />
-          <datalist id={timezoneListId}>
-            {#each timezoneSuggestions as timezone (timezone)}
-              <option value={timezone}></option>
-            {/each}
-          </datalist>
-        </FormField>
+          <FormField id={timezoneInputId} label={m('composer.timestamp.timezone')} required>
+            <input
+              id={timezoneInputId}
+              class="input"
+              name="timestamp-timezone"
+              list={timezoneListId}
+              bind:value={timezoneSearch}
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+            <datalist id={timezoneListId}>
+              {#each timezoneSuggestions as timezone (timezone)}
+                <option value={timezone}></option>
+              {/each}
+            </datalist>
+          </FormField>
 
-        {#if pickerError}
-          <p class="form-error">{pickerError}</p>
-        {/if}
-      </section>
+          <FormError error={pickerError} />
+        </section>
 
-      <footer class="flex justify-end gap-2 menu-section px-3 py-2">
-        <Button size="sm" variant="secondary" onclick={() => closePicker()}>
-          {m('common.cancel')}
-        </Button>
-        <Button type="submit" size="sm" disabled={pickerError !== null}>
-          {m('composer.timestamp.insert')}
-        </Button>
-      </footer>
-    </form>
+        <!-- A sheet stacks the actions like a dialog does, with the main action first. -->
+        <footer
+          class={['flex justify-end gap-2 menu-section px-3 py-2', sheet && 'dialog-actions-sheet']}
+        >
+          {#if !sheet}{@render cancelAction()}{/if}
+          <Button type="submit" size={sheet ? 'md' : 'sm'} disabled={pickerError !== null}>
+            {m('composer.timestamp.insert')}
+          </Button>
+          {#if sheet}{@render cancelAction(true)}{/if}
+        </footer>
+      </form>
+    {/snippet}
   </ContextMenu>
 {/if}

@@ -24,7 +24,7 @@ test('shares origin discovery on first visit and authenticated reload', async ({
   page.on('pageerror', (error) => errors.push(error.message));
 
   await page.goto('/login');
-  await expect(page.getByRole('heading', { name: 'Sign In' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   expect(discoveryRequests).toBe(1);
 
   await createAndLoginTestUser(page);

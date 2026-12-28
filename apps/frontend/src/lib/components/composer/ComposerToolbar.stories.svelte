@@ -3,7 +3,8 @@
   import ComposerToolbar from './ComposerToolbar.svelte';
 
   const { Story } = defineMeta({
-    title: 'Composer/Action toolbar',
+    title: 'Features/Composer/ComposerToolbar',
+    tags: ['autodocs'],
     component: ComposerToolbar,
     parameters: {
       docs: {

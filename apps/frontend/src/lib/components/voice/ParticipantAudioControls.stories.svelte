@@ -4,7 +4,7 @@
   import ParticipantAudioControls from './ParticipantAudioControls.svelte';
 
   const { Story } = defineMeta({
-    title: 'Voice/Participant audio',
+    title: 'Features/Voice/ParticipantAudioControls',
     component: ParticipantAudioControls,
     tags: ['autodocs']
   });

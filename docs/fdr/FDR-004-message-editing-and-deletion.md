@@ -1,7 +1,7 @@
 # FDR-004: Message Editing & Deletion
 
 **Status:** Active
-**Last reviewed:** 2026-10-12
+**Last reviewed:** 2026-12-22
 
 ## Overview
 
@@ -98,7 +98,7 @@ body from EVT.
 
 ### 6. Delete physically removes the body payload, not just hides it
 
-**Decision:** Message body content is stored in private body payload events separate from public post/edit facts. Delete appends the public retraction fact. An edit or retraction starts a durable job to erase obsolete body payloads. The new message state is visible before physical erasure finishes. The job retries storage failures and can resume on another replica. Attachment removal requires proof that the asset belongs to that exact message. Only the placeholder rendering remains.
+**Decision:** Message body content is stored in private body payload events separate from public post/edit facts. Delete appends the public retraction fact. An edit or retraction starts a durable job to erase obsolete body payloads. The new message state is visible before physical erasure finishes. The shared delay in FDR-069 applies to obsolete versions and removed attachments. Only an authorized review of the exact reported version can read it during this delay (FDR-068). The job retries storage failures and can resume on another replica. Attachment removal requires proof that the asset belongs to that exact message. Only the placeholder rendering remains.
 **Why:** GDPR. Soft-delete leaves user-generated content in the database, which is the wrong default for an open-source chat app where users expect "delete" to mean delete. Separating public message facts from body payloads preserves the conversation audit trail while allowing body material to be removed. See ADR-007.
 **Tradeoff:** No undo. Moderators can't restore a deleted message. Older embedded-body EVT histories remain readable for compatibility but cannot be physically shredded at body granularity.
 

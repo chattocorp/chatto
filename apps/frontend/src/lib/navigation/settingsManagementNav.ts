@@ -19,6 +19,7 @@ export function useSettingsManagementNav() {
     return getAdminNavItems({
       serverSegment,
       permissions: store.permissions,
+      ownsEmoji: store.customEmojis?.hasCreator(store.viewerId),
       limitedFeatures: store.serverInfo.limitedFeatures,
       preview: preview && { ...preview, requestAccess }
     });

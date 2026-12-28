@@ -1,6 +1,6 @@
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import type { ServerPresence } from '../server/presence.js';
-import { Code, isConnectCode } from '../api/connect.js';
+import { isDeniedOrMissing } from '../api/connect.js';
 import { ReactiveMap, ReactiveSet, computed, signal } from '../reactivity/index.js';
 
 import {
@@ -27,7 +27,8 @@ type MemberSearchCacheEntry = {
 
 type StandaloneProfile = { member: RoomMember; fromRealtime: boolean };
 
-function memberMatchesSearch(member: RoomMember, search: string): boolean {
+/** Match a directory profile against the member panel search. */
+export function memberMatchesSearch(member: RoomMember, search: string): boolean {
   const query = search.trim().toLowerCase();
   if (!query) return true;
   return (
@@ -104,6 +105,16 @@ export class RoomMembersStore {
     this.#mentions.invalidate({ retainResults: true });
     this.#mentions.resume();
   }
+  /** Membership IDs include members whose profiles have not loaded yet. @internal */
+  get loadedMemberIds(): readonly string[] {
+    return this.#projected ?? this.#memberIds;
+  }
+
+  /** Membership can arrive before the corresponding shared profile. */
+  needsProfile(id: string): boolean {
+    return this.loadedMemberIds.includes(id) || this.#mentions.ids.includes(id);
+  }
+
   #listRequested = false;
   /** A full list was requested, independently of bounded mention searches. Survives recovery. */
   get hasRequestedList(): boolean {
@@ -286,8 +297,7 @@ export class RoomMembersStore {
       } catch (error) {
         // An access denial removes a retained match. A transport failure keeps
         // the last authorized result until the next recovery can recheck it.
-        if (isConnectCode(error, Code.PermissionDenied) || isConnectCode(error, Code.NotFound))
-          return null;
+        if (isDeniedOrMissing(error)) return null;
         throw error;
       }
       signal.throwIfAborted();
@@ -400,11 +410,7 @@ export class RoomMembersStore {
     } catch (error) {
       if (loadId === this.#loadId) {
         this.#loadError = error;
-        if (
-          reauthorize ||
-          isConnectCode(error, Code.PermissionDenied) ||
-          isConnectCode(error, Code.NotFound)
-        ) {
+        if (reauthorize || isDeniedOrMissing(error)) {
           this.#memberIds = [];
           this.#standaloneProfiles.clear();
           this.#totalCount = 0;

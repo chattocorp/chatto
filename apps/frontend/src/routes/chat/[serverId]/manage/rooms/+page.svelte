@@ -1,6 +1,6 @@
 <script lang="ts">
   import { serverIdToSegment } from '$lib/navigation';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { adminRoomLayout } from '$lib/query/adminRoomLayout.svelte';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { PageTitle } from '$lib/ui';
   import AdminRoomLayoutEditor from './AdminRoomLayoutEditor.svelte';
@@ -10,14 +10,15 @@
   const activeServerId = serverScope.serverId;
   const serverSegment = $derived(serverIdToSegment(activeServerId));
   const stores = serverScope.store;
-  const layout = $derived(serverUi(stores).adminRoomLayout);
-
-  // The effect owns an external realtime subscription for this mounted route.
-  $effect(() => serverUi(stores).activateAdminRoomLayout());
+  const layout = adminRoomLayout(serverScope);
 </script>
 
 <PageTitle
-  title={m('admin.common.server_admin_page_title', { title: m('admin.rooms_admin.title') })}
+  title={m('admin.common.server_admin_page_title', { title: m('chat.management_nav.rooms') })}
 />
 
-<AdminRoomLayoutEditor {layout} {serverSegment} />
+<AdminRoomLayoutEditor
+  canSave={() => serverScope.isCurrent() && stores.permissions.canManageRooms}
+  {layout}
+  {serverSegment}
+/>

@@ -16,6 +16,11 @@
       "prompt": "在 ? 后输入内容，搜索所有服务器中的消息",
       "no_results": "未找到消息"
     },
-    "start_dm_failed": "发起私信失败"
+    "start_dm_failed": "发起私信失败",
+    "show_all_in_rooms": "在聊天室中显示所有结果",
+    "show_all_in_rooms_server": "在聊天室中显示所有结果 · {server}",
+    "results_count": {
+      "other": "{count} 个结果"
+    }
   }
 }

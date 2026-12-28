@@ -396,7 +396,7 @@ documentation must tell provider authors to obey the flag and set the field.
 - **ADRs:** ADR-041 (runtime units), ADR-045 (public API stability tiers),
   ADR-053 (versioned NATS service namespaces), ADR-054 (optional projection
   persistence), ADR-055 (pluggable message search over NATS), ADR-088
-  (componentized projections behind one apply barrier).
+  (componentized projections behind one apply barrier), ADR-141.
 - **FDRs:** FDR-033 (Message Search), FDR-044 (My Threads).
 
 ## Open Questions

@@ -21,6 +21,29 @@
   -webkit-touch-callout: none;
 }
 
+/* Keep small status labels readable even at the soft end of the contrast slider. */
+@utility pill-neutral {
+  @apply bg-surface-emphasized;
+  color: color-mix(
+    in srgb,
+    var(--pill-text, var(--contrast-base-text)),
+    var(--contrast-strong-text) var(--contrast-strong-mix)
+  );
+}
+
+@utility pill-muted {
+  --pill-text: color-mix(in srgb, var(--contrast-base-muted) 65%, var(--contrast-base-text));
+}
+
+/* An opaque tint keeps the contrast independent of the parent surface. */
+@utility pill-tint {
+  background-color: color-mix(in srgb, currentColor 10%, var(--color-background));
+}
+
+@utility pill-action {
+  color: color-mix(in srgb, var(--color-action) 90%, var(--contrast-strong-text));
+}
+
 /* Inline actions share geometry across native links, buttons, and generated DOM. */
 @utility inline-pill {
   --inline-pill-radius: 6px;
@@ -28,7 +51,7 @@
   --inline-pill-surface: var(--color-surface-emphasized);
   @apply inline-flex max-w-full cursor-pointer items-baseline overflow-hidden align-baseline leading-[1.25] font-normal text-text no-underline transition-[background-color,color] feedback-quick;
   border-radius: var(--inline-pill-radius);
-  /* One dark backing makes all four corners of the raised label visible. */
+  /* A darker backing separates the metadata from the label. */
   background-color: color-mix(in srgb, var(--inline-pill-surface), black var(--inline-pill-shade));
 
   &:hover {
@@ -45,9 +68,6 @@
 @utility inline-pill-main {
   @apply relative inline-flex min-w-0 items-baseline gap-1.5 rounded-[var(--inline-pill-radius)] px-1.5 py-px;
   background-color: var(--inline-pill-surface);
-  box-shadow:
-    0 0 2px 1px rgb(0 0 0 / 45%),
-    0 1px 4px rgb(0 0 0 / 35%);
 
   &:has(> .inline-pill-icon:not(.inline-pill-icon-image)) {
     padding-inline-start: 4px;
@@ -81,13 +101,7 @@
 /* Inset Frame: the shared shell for menus, palettes, and previews.
  * Layout, clipping, elevation, and interactions belong to its consumers. */
 @utility inset-frame {
-  @apply rounded-lg border floating-frame text-text;
-  /* Keep the filled rim at Flat, but fade its outer stroke with depth. */
-  border-color: color-mix(
-    in srgb,
-    var(--color-text) calc(10% * min(1, var(--depth-strength) / 0.75)),
-    transparent
-  );
+  @apply rounded-lg border border-transparent bg-surface text-text;
   /* A default rim must not override a row's attachment-card or p-* spacing. */
   :where(&) {
     @apply p-1;
@@ -95,15 +109,13 @@
 }
 
 @utility inset-content {
-  @apply rounded-md bg-background floating-inset;
+  @apply rounded-md bg-background;
+  outline: 1px solid var(--color-contrast-border);
+  outline-offset: -1px;
 }
 
-/* Preview rims stay filled at Flat; the border and lighting follow depth. */
 @utility preview-frame {
-  @apply overflow-hidden inset-frame shadow-[var(--preview-shadow)];
-  --preview-shadow:
-    0 1px 3px rgb(0 0 0 / calc(0.1 * var(--depth-strength))),
-    0 1px 2px -1px rgb(0 0 0 / calc(0.1 * var(--depth-strength)));
+  @apply overflow-hidden inset-frame;
 }
 
 @utility preview-content {
@@ -148,7 +160,7 @@
  * is hovered or holds keyboard focus; touch input always shows it. It must not
  * cover text: a text row below it uses preview-actions-clearance. */
 @utility preview-actions {
-  @apply absolute end-2 top-2 z-10 flex items-center gap-0.5 rounded-lg bg-surface/80 p-0.5 shadow-sm backdrop-blur-sm transition-opacity duration-150;
+  @apply absolute end-2 top-2 z-10 flex items-center gap-0.5 rounded-lg bg-surface p-0.5 shadow-sm transition-opacity duration-150;
 
   @variant hover-actions {
     @variant compact-input {
@@ -242,8 +254,9 @@
   @apply attachment-media-frame max-w-full min-w-0;
 }
 
+/* Hit area for an unread or mention marker. */
 @utility notification-dot {
-  @apply transition-colors;
+  @apply flex h-6 min-w-6 cursor-pointer items-center justify-center transition-colors;
 }
 
 /* Lift a surface directly, or when its enclosing hover-lift-group is hovered. */
@@ -269,11 +282,11 @@
   @apply flex w-fit max-w-full flex-wrap items-center gap-x-6 gap-y-3;
 
   & > [role='radiogroup'] {
-    @apply grid w-max flex-auto auto-cols-fr grid-flow-col;
+    @apply grid w-max flex-auto auto-cols-auto grid-flow-col;
   }
 
   & > [role='radiogroup'] > label > span {
-    @apply w-full;
+    @apply w-full max-sm:px-2;
   }
 }
 
@@ -362,4 +375,18 @@
  * letter, such as a placeholder initial, centres optically. */
 @utility cap-centered {
   text-box: trim-both cap alphabetic;
+}
+
+/* Keep normal line spacing when labels wrap. Trim only the outer line
+ * next to the surrounding layout. */
+@utility trim-label-start {
+  text-box: trim-start cap alphabetic;
+}
+
+@utility trim-label-end {
+  text-box: trim-end cap alphabetic;
+}
+
+@utility search-match {
+  @apply bg-transparent text-inherit underline decoration-action decoration-2 underline-offset-2;
 }

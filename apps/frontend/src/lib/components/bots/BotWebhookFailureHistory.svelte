@@ -2,6 +2,7 @@
 <script lang="ts">
   import { createBotAPI } from '@chatto/client/api/bots';
   import { m } from '$lib/i18n/messages';
+  import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { createInfiniteQuery } from '$lib/query/client';
   import { settingsQueryKeys } from '$lib/query/settings';
   import { useServerScope } from '$lib/state/server/scope.svelte';
@@ -11,6 +12,7 @@
 
   let { botId, webhookId }: { botId: string; webhookId: string } = $props();
   const scope = useServerScope();
+  const timeSettings = $derived(timeFormatSettingsFor(scope.store.currentUser.user?.settings));
   const query = createInfiniteQuery(() => ({
     queryKey: [...settingsQueryKeys.bot(scope, botId), 'failures', webhookId],
     initialPageParam: '',
@@ -39,7 +41,7 @@
   {#each failures as failure (failure.id)}
     <div class="space-y-1">
       {#if failure.completedAt}
-        <p>{failure.completedAt.toDate().toLocaleString()}</p>
+        <p>{formatDateTime(failure.completedAt.toDate(), timeSettings)}</p>
       {/if}
       <BotWebhookFailureDetails {failure} />
     </div>

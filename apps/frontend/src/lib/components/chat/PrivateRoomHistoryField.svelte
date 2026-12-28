@@ -6,12 +6,14 @@
 
   let {
     id,
+    invitation = false,
     includeHistory = $bindable(false),
     supported,
     canShareHistory,
     disabled = false
   }: {
     id: string;
+    invitation?: boolean;
     includeHistory?: boolean;
     supported: boolean;
     canShareHistory: boolean;
@@ -27,8 +29,10 @@
     bind:checked={includeHistory}
     {disabled}
     label={m('room.history.include')}
-    description={m('room.history.include_description')}
+    description={invitation
+      ? m('room.history.invitation_description')
+      : m('room.history.include_description')}
   />
 {:else}
-  <Hint>{m('room.history.new_only')}</Hint>
+  <Hint>{invitation ? m('room.history.invitation_only') : m('room.history.new_only')}</Hint>
 {/if}

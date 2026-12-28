@@ -13,8 +13,8 @@
       "confirmation": "15分間、このサーバーで割り当てられている追加の権限を有効にします。"
     },
     "notifications": {
-      "all_notifications": "すべての通知",
-      "all_types": "すべての種類",
+      "all_notifications": "すべて",
+      "all_types": "すべて",
       "filter_status": "状態",
       "filter_type": "種類",
       "reactions": "リアクション",
@@ -23,7 +23,6 @@
       "next_unread_source": "次の未読の通知元に移動",
       "no_unread": "未読の通知はありません",
       "title": "通知",
-      "subtitle": "新機能はこちら",
       "clear_read": "既読を削除",
       "empty_title": "通知はありません",
       "empty_body": "みんなも追いつきました！",
@@ -70,26 +69,45 @@
           "description": "説明",
           "welcome_message": "ウェルカムメッセージ"
         }
-      }
+      },
+      "rooms_to_join": "参加できるルーム",
+      "show_all_rooms": "すべてのルームを表示"
     },
     "server_nav": {
-      "back_to_server": "サーバーに戻る",
-      "server_fallback": "サーバー",
-      "administration": "サーバー管理"
+      "back_to_server": "サーバーに戻る"
     },
     "user_menu": {
       "edit_profile": "プロフィールを編集",
       "profile": "ユーザープロフィール",
       "send_message": "会話を開く",
       "view_profile": "プロフィールを見る",
-      "profile_requires_direct_message": "このプロフィールを表示するにはダイレクトメッセージが必要です。",
       "manage_bot": "ボットを管理",
       "view_in_admin": "サーバー管理で表示",
       "copy_user_id": "ユーザーIDをコピー"
     },
     "server_info": {
       "title": "サーバー情報",
-      "details": "サーバーの詳細"
+      "details": "サーバーの詳細",
+      "features": "機能",
+      "search_features": "機能を検索",
+      "client_only": "クライアントのみ",
+      "maturity": "成熟度",
+      "all_maturities": "すべての成熟度",
+      "hide_client_only": "クライアントのみの機能を非表示",
+      "since_version": "バージョン {version} 以降",
+      "capabilities_count": {
+        "other": "{count} 件のサブ機能"
+      },
+      "category": "カテゴリー",
+      "all_categories": "すべてのカテゴリー",
+      "categories": {
+        "accounts": "アカウント",
+        "administration": "管理",
+        "apps": "アプリ",
+        "integrations": "連携",
+        "messaging": "メッセージ",
+        "notifications": "通知"
+      }
     },
     "compatibility": {
       "older_frontend": "このアプリはサーバーのすべての機能には対応していません",
@@ -108,6 +126,8 @@
       "upgrade": "完全なサポートを得るには、サーバー管理者に {version} 以降へのアップグレードを依頼してください。",
       "background_jobs_title": "バックグラウンドジョブは利用できません",
       "background_jobs_description": "このサーバーでは、サーバー設定でバックグラウンドジョブを表示または再試行できません。",
+      "custom_status_title": "個人ステータス",
+      "custom_status_description": "このサーバーでは、このアプリで個人ステータスを表示したり保存したりできません。",
       "shield_role_selection_title": "特権モードのロール選択",
       "shield_role_selection_description": "このサーバーでは利用可能なすべての権限が一度に有効になります。"
     },
@@ -151,10 +171,6 @@
       "required_version_value": "{version} 以降",
       "check_again": "もう一度確認"
     },
-    "server_signed_out": {
-      "title": "このサーバーからログアウトしています",
-      "body": "このサーバーでメッセージを読んだり送信したりするには、ログインしてください。"
-    },
     "threads": {
       "sort_label": "スレッドの並び順",
       "sort_activity": "アクティビティ",
@@ -172,11 +188,8 @@
       "empty_title": "フォローされているスレッドはありません",
       "empty_body": "あなたがフォローしているスレッドがここに表示されます。参加しているスレッドを自動的にフォローします。",
       "all_caught_up": "みんな追いつきました",
-      "load_more": "もっと読み込む",
       "no_unread": "現在、未読のスレッドはありません。",
       "message_missing": "メッセージは利用できなくなりました",
-      "in_room": "で",
-      "in_room_capitalized": "で",
       "load_failed": "スレッドの読み込みに失敗しました",
       "notifications_count": {
         "one": "{count} 件の通知",
@@ -186,9 +199,7 @@
     "profile": {
       "verified_identities": "確認済みのID",
       "title": "プロフィール",
-      "fallback_title": "プロフィール",
       "not_found": "ユーザーが見つかりません",
-      "bot": "ボット",
       "local_time": "現地時間 {time}",
       "permissions": {
         "title": "できること",
@@ -243,8 +254,8 @@
     "owner_welcome": {
       "title": "サーバーの準備ができました",
       "intro": "あなたはこのサーバーのオーナーです。アカウントを保護するため、通常の利用中はオーナー権限が無効になっています。",
-      "shield_active": "特権モードは今後15分間有効です。今すぐサーバーを設定できます。後で再び有効にするには、名前の横にある盾のボタンを使用してください。",
-      "shield_inactive": "サーバーを設定するには、名前の横にある盾のボタンで特権モードを有効にしてください。15分間有効なままになります。",
+      "shield_active": "特権モードは今後15分間有効です。今すぐサーバーを設定できます。後で再び有効にするには、名前の横にある南京錠のボタンを使用してください。",
+      "shield_inactive": "サーバーを設定するには、名前の横にある南京錠のボタンで特権モードを有効にしてください。15分間有効なままになります。",
       "shield_failed": "特権モードを有効にできませんでした。",
       "next_steps": "次のステップ",
       "continue_setup": "設定を続ける"

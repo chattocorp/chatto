@@ -79,7 +79,7 @@ test.describe('Multi-Instance Identity', () => {
     });
     await page.goto(routes.chat);
     await page.getByTestId('current-user-presence-menu').click();
-    await page.getByRole('menuitemradio', { name: 'Do Not Disturb', exact: true }).click();
+    await page.getByRole('menuitemradio', { name: 'Do not disturb', exact: true }).click();
     await expect(
       page.getByTestId('current-user-presence-menu').getByTestId('presence-dot')
     ).toHaveClass(/bg-presence-do-not-disturb/);

@@ -4,7 +4,7 @@
   import LinkPreviewCard from './LinkPreviewCard.svelte';
 
   const { Story } = defineMeta({
-    title: 'Components/LinkPreviewCard',
+    title: 'Features/Messages/LinkPreviewCard',
     component: LinkPreviewCard,
     tags: ['autodocs'],
     parameters: {
@@ -73,14 +73,13 @@
       siteName: 'Chatto Preview Next',
       imageUrl: null
     },
-    showDismiss: false,
     canDelete: true
   }}
 />
 
 <Story name="Bluesky post" asChild>
   <div class="max-w-2xl p-4">
-    <LinkPreviewCard preview={socialPost} showDismiss={false} />
+    <LinkPreviewCard preview={socialPost} />
   </div>
 </Story>
 
@@ -95,7 +94,6 @@
       imageUrl: null,
       embedType: 'generic'
     },
-    showDismiss: false,
     canDelete: true
   }}
 />

@@ -19,11 +19,13 @@
   import { errorMessage } from '$lib/utils/errorMessage';
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import RoomName from '$lib/components/chat/RoomName.svelte';
+  import { roomListName } from '$lib/render/roomName';
 
   let { room, serverSegment }: { room: RoomsListItem; serverSegment: string } = $props();
   const showsFormatIcon = $derived(hasFormatIcon(room.format));
-  const title = $derived(showsFormatIcon ? room.name : `#${room.name}`);
   const scope = useServerScope();
+  const name = $derived(roomListName(room, scope.store.projectionViewerId));
+  const title = $derived(room.isPrivate || showsFormatIcon ? name : `#${name}`);
   const session = createSessionGuard(scope);
   const invitation = $derived(room.viewerInvitation);
   let answering = $state(false);
@@ -77,14 +79,14 @@
   class="flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-y-auto bg-background px-4 py-8 sm:px-6 sm:py-10"
 >
   <div
-    class="flex w-full max-w-lg flex-col items-center panel-shell p-6 text-center panel-shell-raised sm:p-8"
+    class="flex w-full max-w-lg flex-col items-center panel-shell p-6 text-center sm:p-8"
     data-testid="room-invitation-preview"
   >
     <span class="iconify mb-4 icon-[uil--envelope-alt] text-3xl text-action" aria-hidden="true"
     ></span>
-    <h1 class="text-2xl font-semibold text-text-top">
+    <h1 class="title-page">
       {#if room.isPrivate || showsFormatIcon}
-        <RoomName {...room} />
+        <RoomName {...room} {name} />
       {:else}
         <bdi>{title}</bdi>
       {/if}
@@ -112,13 +114,6 @@
           )
         })}
       </p>
-      {#if room.isPrivate}
-        <p class="mt-2 text-muted">
-          {m(
-            invitation.includeHistory === false ? 'room.history.new_only' : 'room.history.included'
-          )}
-        </p>
-      {/if}
       {#if !invitation.viewerCanAccept}
         <p class="mt-4 text-muted">{m('room.invitation.unavailable')}</p>
       {/if}
@@ -143,7 +138,7 @@
 {#if confirmingDecline}
   <ConfirmDialog
     title={m('room.invitation.decline_title')}
-    actionLabel={m('room.invitation.decline')}
+    actionLabel={m('room.invitation.decline_title')}
     loading={answering}
     onconfirm={() => void answer(false)}
     onclose={() => (declineInvitationId = null)}

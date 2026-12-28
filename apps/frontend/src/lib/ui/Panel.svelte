@@ -6,6 +6,14 @@ plane for forms, summaries, record tables, and dense matrices. Inside
 PaneContent, it becomes a flat section below 768px. Standalone panels keep
 their frames.
 -->
+<script module lang="ts">
+  const insetClasses = {
+    form: 'p-5',
+    options: 'panel-inset-options',
+    flush: 'panel-inset-flush'
+  };
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
@@ -17,49 +25,43 @@ their frames.
     count,
     children,
     actions,
-    noPadding = false,
-    fillHeight = false,
-    titleHiddenOnNarrow = false
+    compactActions = false,
+    layout = 'form',
+    fillHeight = false
   }: {
     title?: string;
     /** Optional rich title content, with title kept as a plain-text fallback. */
     titleContent?: Snippet;
-    /** Follows the title and wraps below it when the available width is too small. */
+    /** Muted text below the title. */
     subtitle?: string | Snippet;
     icon?: string;
     count?: number;
     children: Snippet;
     actions?: Snippet;
-    noPadding?: boolean;
+    /** Use the natural title width and keep actions end-aligned, even if they wrap. */
+    compactActions?: boolean;
+    /** Use options for option rows alone or flush when the child supplies its own spacing. */
+    layout?: keyof typeof insetClasses;
     /** Let a dense child, such as a matrix, fill a flex page's remaining height. */
     fillHeight?: boolean;
-    /** Visually hide the title below 768px while retaining its accessible heading. */
-    titleHiddenOnNarrow?: boolean;
   } = $props();
 </script>
 
 <div
   data-panel
-  class={[
-    'overflow-hidden panel-shell panel-shell-raised',
-    fillHeight ? 'flex min-h-0 flex-1 flex-col' : 'shrink-0'
-  ]}
+  class={['overflow-hidden panel-shell', fillHeight ? 'flex min-h-0 flex-1 flex-col' : 'shrink-0']}
 >
   {#if title}
     <div
       class={[
         'flex flex-wrap items-center justify-between gap-x-4 gap-y-3 panel-header px-6 py-3',
-        titleHiddenOnNarrow && !subtitle && !actions && 'max-md:py-0'
+        compactActions && 'max-md:gap-x-1'
       ]}
     >
-      <!-- The 18rem basis moves the actions below the title when the panel, not the viewport, is too narrow. -->
-      <div class="flex min-w-0 flex-[1_1_18rem] flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2
-          class={[
-            'flex items-center gap-2 text-base font-semibold text-text-top',
-            titleHiddenOnNarrow && 'max-md:sr-only'
-          ]}
-        >
+      <div
+        class={['flex min-w-0 flex-col gap-1', compactActions ? 'flex-auto' : 'flex-[1_1_18rem]']}
+      >
+        <h2 class="flex items-center gap-2 text-base font-semibold text-text-top">
           {#if icon}
             <span aria-hidden="true" class={icon}></span>
           {/if}
@@ -79,7 +81,12 @@ their frames.
         {/if}
       </div>
       {#if actions}
-        <div class="flex items-center gap-2">
+        <div
+          class={[
+            'flex max-w-full flex-wrap items-center gap-2 max-md:has-[input]:w-full',
+            compactActions && 'ms-auto'
+          ]}
+        >
           {@render actions()}
         </div>
       {/if}
@@ -87,14 +94,13 @@ their frames.
   {/if}
   <div
     data-panel-frame
-    class={[title || noPadding ? 'px-1 pb-1' : 'p-1', fillHeight && 'flex min-h-0 flex-1 flex-col']}
+    class={[
+      title || layout === 'flush' ? 'px-1 pb-1' : 'p-1',
+      fillHeight && 'flex min-h-0 flex-1 flex-col'
+    ]}
   >
     <div
-      class={[
-        'panel-inset',
-        noPadding ? 'panel-inset-flush' : 'p-5',
-        fillHeight && 'flex min-h-0 flex-1 flex-col'
-      ]}
+      class={['panel-inset', insetClasses[layout], fillHeight && 'flex min-h-0 flex-1 flex-col']}
     >
       {@render children()}
     </div>

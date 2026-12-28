@@ -8,6 +8,7 @@
  * crossed the boundary, after it updated its own state.
  */
 
+import type { ReadStateChange } from './readState.js';
 import type { RealtimeProjectionUpdate } from '../realtime/eventBus.js';
 
 /** A projection reset; see `ServerStateStore.onReset`. */
@@ -92,6 +93,7 @@ export class StoreEvents {
   readonly userDeleted = new StoreEvent<[userId: string]>();
   readonly authorityChanged = new StoreEvent<[AuthorityChange]>();
   readonly permissionsChanged = new StoreEvent<[], void | Promise<unknown>>();
+  readonly readStateChanged = new StoreEvent<[ReadStateChange]>();
   readonly update = new StoreEvent<[RealtimeProjectionUpdate]>();
   readonly sessionEnded = new StoreEvent<[]>();
   readonly dispose = new StoreEvent<[]>();
@@ -105,6 +107,7 @@ export class StoreEvents {
       this.userDeleted,
       this.authorityChanged,
       this.permissionsChanged,
+      this.readStateChanged,
       this.update,
       this.sessionEnded,
       this.dispose

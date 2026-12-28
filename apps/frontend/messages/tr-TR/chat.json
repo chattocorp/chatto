@@ -13,8 +13,8 @@
       "confirmation": "Bu işlem, bu sunucuda sana atanmış ek izinleri 15 dakika boyunca etkinleştirir."
     },
     "notifications": {
-      "all_notifications": "Tüm bildirimler",
-      "all_types": "Tüm türler",
+      "all_notifications": "Tümü",
+      "all_types": "Tümü",
       "filter_status": "Durum",
       "filter_type": "Tür",
       "reactions": "Tepkiler",
@@ -23,7 +23,6 @@
       "next_unread_source": "Sonraki okunmamış kaynağa gidin",
       "no_unread": "Okunmamış bildirim yok",
       "title": "Bildirimler",
-      "subtitle": "İşte yenilikler",
       "clear_read": "Okunanları temizle",
       "empty_title": "Bildirim yok",
       "empty_body": "Hepiniz yakalandınız!",
@@ -70,26 +69,46 @@
           "description": "açıklama",
           "welcome_message": "karşılama mesajı"
         }
-      }
+      },
+      "rooms_to_join": "Katılabileceğiniz odalar",
+      "show_all_rooms": "Tüm odaları göster"
     },
     "server_nav": {
-      "back_to_server": "Sunucuya Geri Dön",
-      "server_fallback": "Sunucu",
-      "administration": "Sunucu yönetimi"
+      "back_to_server": "Sunucuya Geri Dön"
     },
     "user_menu": {
       "edit_profile": "Profili düzenleyin",
       "profile": "Kullanıcı profili",
       "send_message": "Sohbeti açın",
       "view_profile": "Profili görüntüleyin",
-      "profile_requires_direct_message": "Bu profili görüntülemek için doğrudan mesaj gerekir.",
       "manage_bot": "Botu yönetin",
       "view_in_admin": "Sunucu yönetiminde görüntüleyin",
       "copy_user_id": "Kullanıcı kimliğini kopyalayın"
     },
     "server_info": {
       "title": "Sunucu bilgileri",
-      "details": "Sunucu ayrıntıları"
+      "details": "Sunucu ayrıntıları",
+      "features": "Özellikler",
+      "search_features": "Özelliklerde ara",
+      "client_only": "Yalnızca istemcide",
+      "maturity": "Olgunluk düzeyi",
+      "all_maturities": "Tüm olgunluk düzeyleri",
+      "hide_client_only": "Yalnızca istemcide çalışan özellikleri gizle",
+      "since_version": "{version} sürümünden beri",
+      "capabilities_count": {
+        "one": "{count} alt özellik",
+        "other": "{count} alt özellik"
+      },
+      "category": "Kategori",
+      "all_categories": "Tüm kategoriler",
+      "categories": {
+        "accounts": "Hesaplar",
+        "administration": "Yönetim",
+        "apps": "Uygulamalar",
+        "integrations": "Entegrasyonlar",
+        "messaging": "Mesajlaşma",
+        "notifications": "Bildirimler"
+      }
     },
     "compatibility": {
       "older_frontend": "Uygulamanız bu sunucudaki tüm özellikleri desteklemiyor",
@@ -108,6 +127,8 @@
       "upgrade": "Tam destek için sunucu yöneticisinden {version} veya daha yeni bir sürüme yükseltmesini isteyin.",
       "background_jobs_title": "Arka plan işleri kullanılamıyor",
       "background_jobs_description": "Bu sunucu, sunucu ayarlarında arka plan işlerini gösteremez veya yeniden deneyemez.",
+      "custom_status_title": "Kişisel durum",
+      "custom_status_description": "Bu uygulama bu sunucuda kişisel durumları gösteremez veya kaydedemez.",
       "shield_role_selection_title": "Ayrıcalıklı modda rol seçimi",
       "shield_role_selection_description": "Bu sunucu kullanılabilir tüm ayrıcalıkları aynı anda etkinleştirir."
     },
@@ -151,10 +172,6 @@
       "required_version_value": "{version} veya daha yeni",
       "check_again": "Tekrar Kontrol Edin"
     },
-    "server_signed_out": {
-      "title": "Bu sunucudaki oturumunuz kapalı",
-      "body": "Bu sunucuda mesaj okumak ve göndermek için oturum açın."
-    },
     "threads": {
       "sort_label": "Konuları sırala",
       "sort_activity": "Etkinlik",
@@ -172,11 +189,8 @@
       "empty_title": "Takip edilen konu yok",
       "empty_body": "Takip ettiğiniz konular burada görünecek. Katıldığınız konuları otomatik olarak takip edersiniz.",
       "all_caught_up": "Hepsi yakalandı",
-      "load_more": "Daha fazlasını yükle",
       "no_unread": "Şu anda okunmamış konu yok.",
       "message_missing": "Mesaj artık kullanılamıyor",
-      "in_room": "içinde",
-      "in_room_capitalized": "içinde",
       "load_failed": "Konular yüklenemedi",
       "notifications_count": {
         "one": "{count} bildirim",
@@ -186,9 +200,7 @@
     "profile": {
       "verified_identities": "Doğrulanmış kimlikler",
       "title": "Profil",
-      "fallback_title": "Profil",
       "not_found": "Kullanıcı bulunamadı",
-      "bot": "Bot",
       "local_time": "{time} yerel saat",
       "permissions": {
         "title": "Yapabilecekleri",
@@ -243,8 +255,8 @@
     "owner_welcome": {
       "title": "Sunucunuz hazır",
       "intro": "Bu sunucunun sahibisiniz. Hesabınızı korumak için sahip izinleriniz normal kullanım sırasında kapalı kalır.",
-      "shield_active": "Ayrıcalıklı mod sonraki 15 dakika boyunca açık, bu nedenle sunucunuzu şimdi kurabilirsiniz. Daha sonra yeniden açmak için adınızın yanındaki kalkan düğmesini kullanın.",
-      "shield_inactive": "Sunucunuzu kurmak için adınızın yanındaki kalkan düğmesiyle ayrıcalıklı modu etkinleştirin. 15 dakika boyunca açık kalır.",
+      "shield_active": "Ayrıcalıklı mod sonraki 15 dakika boyunca açık, bu nedenle sunucunuzu şimdi kurabilirsiniz. Daha sonra yeniden açmak için adınızın yanındaki kilit düğmesini kullanın.",
+      "shield_inactive": "Sunucunuzu kurmak için adınızın yanındaki kilit düğmesiyle ayrıcalıklı modu etkinleştirin. 15 dakika boyunca açık kalır.",
       "shield_failed": "Ayrıcalıklı mod etkinleştirilemedi.",
       "next_steps": "Sonraki adımlar",
       "continue_setup": "Kuruluma devam edin"

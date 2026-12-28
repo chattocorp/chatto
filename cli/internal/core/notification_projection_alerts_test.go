@@ -81,10 +81,10 @@ func TestNotificationProjectionDueAlertOccurrences(t *testing.T) {
 	signal("full_future", timestamppb.New(now.Add(time.Minute)), testUnsupportedNotificationSignal())
 	// An invalid deadline gives a zero NotificationAlertDeadline, which is due.
 	signal("full_invalid_deadline", &timestamppb.Timestamp{Seconds: 1, Nanos: -1}, message("full_invalid_deadline"))
-	if row := projection.rows.byID["full_past"]; row == nil || row.full == nil {
+	if row, ok := projection.rows.byID.Get("full_past"); !ok || row.full == nil {
 		t.Fatal("unsupported signal is not a full row")
 	}
-	if row := projection.rows.byID["full_invalid_deadline"]; row == nil || row.full == nil {
+	if row, ok := projection.rows.byID.Get("full_invalid_deadline"); !ok || row.full == nil {
 		t.Fatal("invalid alert deadline is not a full row")
 	}
 
@@ -94,7 +94,7 @@ func TestNotificationProjectionDueAlertOccurrences(t *testing.T) {
 		t.Fatalf("due alerts = %v, want %v", ids, want)
 	}
 	for _, occurrence := range got {
-		if row := projection.rows.byID[occurrence.GetId()]; !proto.Equal(occurrence, projection.rows.occurrence(row)) {
+		if row, _ := projection.rows.byID.Get(occurrence.GetId()); !proto.Equal(occurrence, projection.rows.occurrence(row)) {
 			t.Fatalf("due alert %s is not the stored occurrence: %v", occurrence.GetId(), occurrence)
 		}
 	}
@@ -127,9 +127,9 @@ func TestNotificationProjectionDueAlertOccurrencesMatchFullCopy(t *testing.T) {
 			if !slices.Equal(sortedNotificationIDs(got), sortedNotificationIDs(want)) {
 				t.Fatalf("due alerts differ: got %d, want %d", len(got), len(want))
 			}
-			if len(left.rows.byID) != len(right.rows.byID) || len(left.tombstones) != len(right.tombstones) {
+			if left.rows.byID.Len() != right.rows.byID.Len() || len(left.tombstones) != len(right.tombstones) {
 				t.Fatalf("pruning differs: rows %d/%d, tombstones %d/%d",
-					len(left.rows.byID), len(right.rows.byID), len(left.tombstones), len(right.tombstones))
+					left.rows.byID.Len(), right.rows.byID.Len(), len(left.tombstones), len(right.tombstones))
 			}
 		})
 	}

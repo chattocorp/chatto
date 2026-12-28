@@ -85,9 +85,44 @@ Room group metadata and the caller's management capabilities.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `group` | [`AdminRoomLayoutGroup`](/reference/connectrpc-api/types/#chatto-admin-v1-AdminRoomLayoutGroup) | Requested room group metadata. Ordered room and link entries are omitted so role permission managers do not gain visibility into private room names. |
+| `group` | [`AdminRoomLayoutGroup`](/reference/connectrpc-api/types/#chatto-admin-v1-AdminRoomLayoutGroup) | The group without its ordered room and link entries. This lets callers with only role.manage read group settings without receiving the layout. |
 | `viewer_can_manage_group` | `bool` | Whether the caller can update the room group's general settings. |
 | `viewer_can_manage_permissions` | `bool` | Whether the caller can configure role permissions for the room group. |
+
+
+<a id="chatto-admin-v1-AdminRoomLayoutService-GetRoomGroupLayout"></a>
+
+### GetRoomGroupLayout
+
+Gets one complete layout. Requires effective room.manage in the group.
+A deny on a room prevents managing that room but leaves it in the layout
+for reordering and moves. Omits stale entries for rooms that no longer exist.
+Returns NOT_FOUND only if the caller has access but the group is missing.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminRoomLayoutService/GetRoomGroupLayout
+```
+
+<a id="chatto-admin-v1-GetRoomGroupLayoutRequest"></a>
+
+#### Input: GetRoomGroupLayoutRequest
+
+Request for the complete layout of one room group.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `group_id` | `string` | Required room group ID. |
+
+
+<a id="chatto-admin-v1-GetRoomGroupLayoutResponse"></a>
+
+#### Result: GetRoomGroupLayoutResponse
+
+The requested group and its complete ordered layout.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `group` | [`AdminRoomLayoutGroup`](/reference/connectrpc-api/types/#chatto-admin-v1-AdminRoomLayoutGroup) | All rooms, including private and archived rooms, and sidebar links. |
 
 
 <a id="chatto-admin-v1-AdminRoomLayoutService-ListRoomGroups"></a>
@@ -287,7 +322,9 @@ Result of moving one room group.
 ### MoveRoomToGroup
 
 Moves a channel room to another room group. Requires room.manage in both
-source and destination groups.
+source and destination groups. A conversation, a private room without a
+group, has no source group: moving it requires room.manage in the room and
+in the destination group (ADR-134).
 
 ```http
 POST /api/connect/chatto.admin.v1.AdminRoomLayoutService/MoveRoomToGroup

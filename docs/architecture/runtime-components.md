@@ -9,11 +9,15 @@ background components that
 [`backgroundComponents`](../../cli/internal/core/background_components.go)
 lists.
 
+Core and the Bleve search unit each use
+[`kms.NewProviders`](../../cli/internal/kms/builtin.go) to select their key
+providers (ADR-141).
+
 ## Process and runtime units
 
 - `chatto run` ([`run.go`](../../cli/cmd/run.go)): starts core, the HTTP
   server, and the optional units of `runtimeUnitRegistrations`. The
-  [runtime-unit supervisor](../../cli/internal/runtimeunit/runtimeunit.go)
+  [runtime-unit supervisor](../../cli/cmd/run.go)
   restarts a failed embedded unit with capped backoff (ADR-041).
 - [`exporter.Unit`](../../cli/internal/exporter/unit.go): optional export
   runtime. Enabled by `[exporter].enabled`, or run as `chatto exporter`.
@@ -69,7 +73,7 @@ ownership in its Go doc comment.
 - [`ServerContentView`](../../cli/internal/core/server_content_view.go): one
   apply barrier for the client-readable `EVT` components.
 - [`ConfigModel`](../../cli/internal/core/config_model.go): server and user
-  configuration and Neighbors.
+  configuration, Neighbors and the [custom emoji catalogue](../../cli/internal/core/custom_emojis.go).
 - [`NotificationPolicyModel`](../../cli/internal/core/notification_policy.go):
   notification policy for each signal class.
 - [`NotificationOccurrenceModel`](../../cli/internal/core/notification_occurrence_model.go):
@@ -123,7 +127,8 @@ ownership in its Go doc comment.
   URLs, and transforms.
 - [`AssetModel`](../../cli/internal/core/asset_model.go): asset lifecycle facts.
 - [`AssetUploadModel`](../../cli/internal/core/asset_uploads.go): chunked
-  upload sessions.
+  upload sessions and [direct S3 uploads](../../cli/internal/core/asset_uploads_direct.go)
+  (ADR-138).
 - [`RoomInvitationModel`](../../cli/internal/core/room_invitations.go): room
   invitations (FDR-051).
 
@@ -142,8 +147,8 @@ defines which workers stay outside the job queue. These run next to the job
 pools:
 
 - [Notification materializer](../../cli/internal/core/notification_materializer.go):
-  durable `EVT` consumers for messages and policy, calls, invitations, role
-  protection, and configured DID owners.
+  one durable `EVT` consumer for messages, reactions, calls, invitations, and
+  the facts that end them.
 - [Notification occurrence maintenance](../../cli/internal/core/notification_occurrence_model.go):
   read-boundary reconciliation and expiry.
 - [Alert expiry loop](../../cli/internal/core/notification_alert_delivery.go):

@@ -16,6 +16,13 @@
       "prompt": "Digitare dopo? per cercare messaggi sui tuoi server",
       "no_results": "Nessun messaggio trovato"
     },
-    "start_dm_failed": "Impossibile avviare il DM"
+    "start_dm_failed": "Impossibile avviare il DM",
+    "show_all_in_rooms": "Mostra tutti i risultati in Camere",
+    "show_all_in_rooms_server": "Mostra tutti i risultati in Camere · {server}",
+    "results_count": {
+      "one": "{count} risultato",
+      "many": "{count} risultati",
+      "other": "{count} risultati"
+    }
   }
 }

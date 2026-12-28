@@ -94,7 +94,7 @@ describe('HTML viewer', () => {
     expect(view.container.querySelector('iframe')).toBeNull();
     expect(mocks.refreshUrls).not.toHaveBeenCalled();
     await expect.element(view.getByText('HTML document', { exact: true })).toBeVisible();
-    await expect.element(view.getByText('1.5 KiB', { exact: true })).toBeVisible();
+    await expect.element(view.getByText('1.5 KB', { exact: true })).toBeVisible();
     await expect
       .element(view.getByRole('link', { name: 'Download', exact: true }))
       .toHaveAttribute('href', 'https://remote.example/assets/files/html?access=ticket&download=1');
@@ -320,7 +320,7 @@ describe('Native PDF previews', () => {
     const view = mount(pdfModal(true));
     await expect.element(view.getByRole('alert')).toHaveTextContent('Could not load preview');
     expect(view.container.querySelector('iframe')).toBeNull();
-    await view.getByRole('button', { name: 'Try Again', exact: true }).click();
+    await view.getByRole('button', { name: 'Try again', exact: true }).click();
     await expect.element(view.getByTitle('Preview of report.pdf')).toBeVisible();
   });
 
@@ -406,7 +406,7 @@ describe.each(['Markdown', 'text'])('%s attachment previews', (format) => {
         .element(view.getByRole('link', { name: 'Reference' }))
         .toHaveAttribute('rel', 'noopener noreferrer');
       await expect.element(view.getByText('Notes from the author.')).toBeVisible();
-      await expect.element(view.getByText('1.5 KiB', { exact: true })).toBeVisible();
+      await expect.element(view.getByText('1.5 KB', { exact: true })).toBeVisible();
       await expect
         .element(view.getByRole('link', { name: 'Download', exact: true }))
         .toHaveAttribute(
@@ -565,7 +565,7 @@ describe.each(['Markdown', 'text'])('%s attachment previews', (format) => {
     expect(fetchDocument).toHaveBeenCalledTimes(2);
     expect(mocks.refreshUrls).toHaveBeenCalledTimes(1);
     fetchDocument.mockResolvedValue(new Response('# Recovered'));
-    await view.getByRole('button', { name: 'Try Again', exact: true }).click();
+    await view.getByRole('button', { name: 'Try again', exact: true }).click();
     await expect
       .element(
         format === 'Markdown'
@@ -662,10 +662,10 @@ describe('shared attachment previews', () => {
     await expect.element(view.getByAltText('first.gif')).toHaveAttribute('src', pixel);
     await view.getByRole('button', { name: 'Details' }).click();
     await expect.element(view.getByText('File type')).toBeVisible();
-    await expect.element(view.getByText('1 KiB', { exact: true })).toBeVisible();
+    await expect.element(view.getByText('1 KB', { exact: true })).toBeVisible();
     await view.getByRole('button', { name: 'Next image' }).click();
     await expect.element(view.getByAltText('second.gif')).toBeVisible();
-    await expect.element(view.getByText('2 KiB', { exact: true })).toBeVisible();
+    await expect.element(view.getByText('2 KB', { exact: true })).toBeVisible();
     await expect
       .element(view.getByRole('link', { name: 'Download', exact: true }))
       .toHaveAttribute(
@@ -723,7 +723,7 @@ describe('shared attachment previews', () => {
     await expect.element(view.getByRole('alert')).toBeVisible();
     expect(increase.element()).toBe(button);
     await expect.element(increase).toBeDisabled();
-    await view.getByRole('button', { name: 'Try Again', exact: true }).click();
+    await view.getByRole('button', { name: 'Try again', exact: true }).click();
     await expect.element(view.getByAltText('second.gif')).toBeVisible();
     expect(increase.element()).toBe(button);
     await increase.click();
@@ -822,9 +822,9 @@ describe('shared attachment previews', () => {
     await expect.element(view.getByRole('alert')).toBeVisible();
     expect(mocks.refreshUrls).toHaveBeenCalledTimes(2);
     await expect
-      .element(view.getByRole('button', { name: 'Try Again', exact: true }))
+      .element(view.getByRole('button', { name: 'Try again', exact: true }))
       .toBeVisible();
-    await view.getByRole('button', { name: 'Try Again', exact: true }).click();
+    await view.getByRole('button', { name: 'Try again', exact: true }).click();
     await expect.poll(() => mocks.refreshUrls.mock.calls.length).toBe(3);
   });
 

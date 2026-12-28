@@ -5,6 +5,7 @@
  *   adds a server with an API key; the server's `run()` handles the messages
  *   addressed to it. `client.server(id)` returns a server that the client
  *   has, the same type.
+ * - {@link createOnDemandClient} loads optional server resources on demand.
  * - {@link createApi} makes stateless requests, for example in a webhook
  *   handler.
  * - `@chatto/client/types` re-exports the protocol messages and services.
@@ -13,7 +14,7 @@
  * `@chatto/client/svelte`.
  */
 
-export { createClient, ChattoClient, type ClientOptions } from './client.js';
+export { createClient, createOnDemandClient, ChattoClient, type ClientOptions } from './client.js';
 export {
   Server,
   type ConnectOptions,
@@ -66,3 +67,4 @@ export { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 export { passwordLogin, PasswordLoginError } from './auth/passwordLogin.js';
 
 export type { ServerRegistryPersistence, ServerAuthentication } from './server/registry.js';
+export type { ReadStateChange, ReadStateStore } from './server/readState.js';

@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"fmt"
+	"sync"
 
 	"github.com/charmbracelet/log"
 	"github.com/nats-io/nats.go"
@@ -59,17 +60,33 @@ func assembleCore(
 		eventReader:      infra.eventReader,
 		configModel:      configModel,
 		roomModel:        roomModel,
+		reports:          projections.reports,
 		timelineHydrator: newRoomTimelineHydrator(infra.eventReader),
 		userModel:        userModel,
 		rbacModel:        newRBACModel(projections.rbac),
 		mentionables:     newMentionablesModel(projections.mentionables),
 		invitationModel:  newInvitationModel(projections.invitations, cfg.SecretKey),
 		oauthClientModel: newOAuthClientModel(projections.oauthClients),
-		s3Client:         infra.s3Client,
-		serverOrigins:    serverOrigins,
-		EventPublisher:   infra.eventPublisher,
-		projections:      projections.registrations,
-		bootDone:         make(chan struct{}),
+		// A switch to NATS can leave emoji and direct uploads in S3. Open the
+		// former backend only when a record needs it, without creating a bucket.
+		configuredS3: sync.OnceValues(func() (*S3Client, error) {
+			if infra.s3Client != nil {
+				return infra.s3Client, nil
+			}
+			client, err := NewS3Client(cfg.Assets.S3)
+			if err != nil {
+				return nil, fmt.Errorf("open previous S3 storage: %w", err)
+			}
+			if client == nil {
+				return nil, fmt.Errorf("S3 client not configured")
+			}
+			return client, nil
+		}),
+		s3Client:       infra.s3Client,
+		serverOrigins:  serverOrigins,
+		EventPublisher: infra.eventPublisher,
+		projections:    projections.registrations,
+		bootDone:       make(chan struct{}),
 	}
 }
 
@@ -105,11 +122,17 @@ func initializeCoreServices(
 	if err := core.configureRuntimeCredentialCleanup(); err != nil {
 		return fmt.Errorf("configure runtime credential cleanup: %w", err)
 	}
+	if err := core.configureReportErasure(); err != nil {
+		return err
+	}
 	if err := core.configureMessageBodyErasure(); err != nil {
 		return fmt.Errorf("configure message body erasure: %w", err)
 	}
 	if err := core.configureThreadTitleErasure(); err != nil {
 		return fmt.Errorf("configure thread title erasure: %w", err)
+	}
+	if err := core.configureEmojiCleanup(); err != nil {
+		return fmt.Errorf("configure emoji cleanup: %w", err)
 	}
 	if err := core.configureBrandingCleanup(); err != nil {
 		return fmt.Errorf("configure branding cleanup: %w", err)
@@ -169,20 +192,20 @@ func initializeCoreServices(
 	)
 	core.roomMemberships = newRoomMembershipModel(
 		core.roomModel, core.userModel, core.EventPublisher, core.authorization,
-		core.readStateModel, core.callModel, core.notificationMaterializer, core.logger,
+		core.readStateModel, core.callModel, core.logger,
 	)
 	core.roomLayout = newRoomLayoutModel(core.roomModel, core.EventPublisher, core.authorization, core.logger)
-	core.roomCommands = newRoomCommandModel(
-		core.roomModel, core.permissionResolver, infra.eventPublisher, core.userModel,
-		core.rbacModel, core.readStateModel, core.authorization, core.roomMemberships,
-		core, core.logger,
-	)
 	core.messageModel = &MessageModel{core: core}
 	core.roomInvitations = &RoomInvitationModel{core: core, projection: projections.roomInvitations}
 	core.userDirectoryChanges = projections.userDirectoryChanges
 	core.roomDirectoryReads = newRoomDirectoryReadModel(
 		core.roomModel, core.permissionResolver, core.messageModel,
 		core.authorization, core.roomMemberships, core.readStateModel, core.roomInvitations,
+	)
+	core.roomCommands = newRoomCommandModel(
+		core.roomModel, core.roomDirectoryReads, core.permissionResolver, infra.eventPublisher, core.userModel,
+		core.rbacModel, core.readStateModel, core.authorization, core.roomMemberships,
+		core, core.logger,
 	)
 	core.notificationPolicy = &NotificationPolicyModel{core: core}
 	core.roomTimelineReads = newRoomTimelineReadModel(core, core.roomModel)
@@ -219,6 +242,9 @@ func initializeCoreServices(
 	core.keyShredding, err = newUserKeyShreddingModel(ctx, core, logger.WithPrefix("core.UserKeyShredding"))
 	if err != nil {
 		return fmt.Errorf("failed to initialize user-key shredding: %w", err)
+	}
+	if err := core.configureAccountDeletionCleanup(); err != nil {
+		return fmt.Errorf("configure account deletion cleanup: %w", err)
 	}
 	// Every EVT effect job is registered now.
 	if err := core.configureEffectHandoff(ctx); err != nil {

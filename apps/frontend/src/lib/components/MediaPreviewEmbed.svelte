@@ -11,29 +11,22 @@ message text and the context menu still open the original site. The parent owns 
 <script lang="ts">
   import type { MediaPreviewView } from '@chatto/client/timeline/linkPreviews';
   import { m } from '$lib/i18n/messages';
-  import { PreviewToolbar, PreviewAction } from '$lib/ui';
   import { pushState } from '$app/navigation';
   import { videoFrameStyle } from '$lib/media/videoFrame';
   import LoopVideo from '$lib/media/LoopVideo.svelte';
+  import LinkPreviewFrame, { type LinkPreviewFrameActions } from './LinkPreviewFrame.svelte';
 
   let {
     url,
     media,
     title,
-    onDismiss,
-    showDismiss = true,
-    onContextMenu,
-    onDelete
+    ...actions
   }: {
     /** The previewed link. */
     url: string;
     media: MediaPreviewView;
     title?: string | null;
-    onDismiss?: () => void;
-    showDismiss?: boolean;
-    onContextMenu?: (event: MouseEvent) => void;
-    onDelete?: () => void;
-  } = $props();
+  } & LinkPreviewFrameActions = $props();
 
   const frameStyle = $derived(videoFrameStyle(media.width, media.height, true));
   /** The last path segment of the link, for the viewer title and downloads. */
@@ -60,15 +53,10 @@ message text and the context menu still open the original site. The parent owns 
   }
 </script>
 
-<div
-  class="group/preview preview-media-frame relative my-1.5 preview-frame"
-  style={frameStyle}
-  data-testid="link-preview-media"
->
+<LinkPreviewFrame testid="link-preview-media" mediaStyle={frameStyle} {...actions}>
   <button
     type="button"
     onclick={openViewer}
-    oncontextmenu={onContextMenu}
     aria-label={m('room.attachment.view_label', { filename: title || filename })}
     class="block h-full w-full cursor-pointer preview-content"
   >
@@ -82,13 +70,4 @@ message text and the context menu still open the original site. The parent owns 
       <img src={media.url} alt="" loading="lazy" class="block h-full w-full object-contain" />
     {/if}
   </button>
-  {#if (showDismiss && onDismiss) || onDelete}
-    <PreviewToolbar>
-      {#if showDismiss && onDismiss}
-        <PreviewAction label={m('preview.dismiss')} icon="icon-[uil--times]" onclick={onDismiss} />
-      {:else}
-        <PreviewAction label={m('preview.delete')} icon="icon-[uil--times]" onclick={onDelete} />
-      {/if}
-    </PreviewToolbar>
-  {/if}
-</div>
+</LinkPreviewFrame>

@@ -30,7 +30,7 @@ func BlockedAddress(address netip.Addr) bool {
 // This conservative policy also excludes special-purpose anycast services.
 // Sources: https://www.iana.org/assignments/iana-ipv4-special-registry/
 // and https://www.iana.org/assignments/iana-ipv6-special-registry/.
-// Keep it shared by preview fetches and Web Push delivery.
+// Keep it shared by preview fetches, Web Push delivery, and OAuth client metadata.
 var specialUsePrefixes = []netip.Prefix{
 	netip.MustParsePrefix("0.0.0.0/8"), netip.MustParsePrefix("100.64.0.0/10"),
 	netip.MustParsePrefix("192.0.0.0/24"), netip.MustParsePrefix("192.0.2.0/24"),

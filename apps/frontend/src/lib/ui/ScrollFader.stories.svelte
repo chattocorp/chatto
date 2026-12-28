@@ -58,7 +58,7 @@ fades use \`transition-opacity\` so the show/hide is animated.
 `.trim();
 
   const { Story } = defineMeta({
-    title: 'UI/ScrollFader',
+    title: 'UI/Layout/ScrollFader',
     component: ScrollFader,
     tags: ['autodocs'],
     parameters: {

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -695,7 +696,7 @@ func testNativeOAuthConsent(t *testing.T, mobile bool) {
 		t.Fatalf("redirectOrigin = %q", response["redirectOrigin"])
 	}
 
-	approveReq := httptest.NewRequest(http.MethodPost, "/oauth/consent/approve", nil)
+	approveReq := httptest.NewRequest(http.MethodPost, "/oauth/consent/approve", shownConsentRequest(t, s, cookies))
 	addCookies(approveReq, cookies)
 	approveW := httptest.NewRecorder()
 	s.router.ServeHTTP(approveW, approveReq)
@@ -957,7 +958,7 @@ func TestOAuthAuthorize_FreshRequestOverwritesPendingConsent(t *testing.T) {
 		t.Fatalf("redirectUri = %q, want second callback", requestResp["redirectUri"])
 	}
 
-	approveReq := httptest.NewRequest("POST", "/oauth/consent/approve", nil)
+	approveReq := httptest.NewRequest("POST", "/oauth/consent/approve", shownConsentRequest(t, s, cookies))
 	addCookies(approveReq, cookies)
 	approveW := httptest.NewRecorder()
 	s.router.ServeHTTP(approveW, approveReq)
@@ -1117,7 +1118,7 @@ func TestOAuthConsentApproveMintsCodeAndSkipsFuturePrompts(t *testing.T) {
 		t.Fatalf("redirectOrigin = %q", requestResp["redirectOrigin"])
 	}
 
-	approveReq := httptest.NewRequest("POST", "/oauth/consent/approve", nil)
+	approveReq := httptest.NewRequest("POST", "/oauth/consent/approve", shownConsentRequest(t, s, cookies))
 	addCookies(approveReq, cookies)
 	approveW := httptest.NewRecorder()
 	s.router.ServeHTTP(approveW, approveReq)
@@ -1267,7 +1268,7 @@ func TestOAuthBuiltInLoopbackClientRequiresConsentAndRecordsBuiltInSource(t *tes
 		t.Fatalf("loopback consent details = %#v", consent)
 	}
 
-	approveReq := httptest.NewRequest(http.MethodPost, "/oauth/consent/approve", nil)
+	approveReq := httptest.NewRequest(http.MethodPost, "/oauth/consent/approve", shownConsentRequest(t, s, cookies))
 	addCookies(approveReq, cookies)
 	approveW := httptest.NewRecorder()
 	s.router.ServeHTTP(approveW, approveReq)
@@ -1404,7 +1405,7 @@ func testOAuthMCPGrant(t *testing.T, scopes []string) {
 		t.Fatalf("consent grant = resource %q, scopes %v", consent.Resource, consent.Scopes)
 	}
 
-	approveReq := httptest.NewRequest(http.MethodPost, "/oauth/consent/approve", nil)
+	approveReq := httptest.NewRequest(http.MethodPost, "/oauth/consent/approve", shownConsentRequest(t, s, cookies))
 	addCookies(approveReq, cookies)
 	approveW := httptest.NewRecorder()
 	s.router.ServeHTTP(approveW, approveReq)
@@ -1565,7 +1566,7 @@ func TestOfficialMCPClientCompletesChattoOAuthAndDiscoversTools(t *testing.T) {
 			}
 			browserCookies = mergeCookies(browserCookies, authorizeW.Result().Cookies())
 
-			approveReq := httptest.NewRequest(http.MethodPost, "/oauth/consent/approve", nil).WithContext(ctx)
+			approveReq := httptest.NewRequest(http.MethodPost, "/oauth/consent/approve", shownConsentRequest(t, s, browserCookies)).WithContext(ctx)
 			addCookies(approveReq, browserCookies)
 			approveW := httptest.NewRecorder()
 			s.router.ServeHTTP(approveW, approveReq)
@@ -1652,6 +1653,89 @@ func TestOfficialMCPClientCompletesChattoOAuthAndDiscoversTools(t *testing.T) {
 	}
 }
 
+// shownConsentRequest reads the pending request as the consent page does and
+// returns the body that the page sends with the person's decision.
+func shownConsentRequest(t *testing.T, s *HTTPServer, cookies []*http.Cookie) io.Reader {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, "/oauth/consent/request", nil)
+	addCookies(req, cookies)
+	w := httptest.NewRecorder()
+	s.router.ServeHTTP(w, req)
+	var shown struct {
+		RequestID string `json:"requestId"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &shown); err != nil || w.Code != http.StatusOK || shown.RequestID == "" {
+		t.Fatalf("consent request = %d, id %q, err %v", w.Code, shown.RequestID, err)
+	}
+	body, err := json.Marshal(shown)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return bytes.NewReader(body)
+}
+
+func TestOAuthConsentAppliesOnlyToTheShownRequest(t *testing.T) {
+	s := setupOAuthServer(t)
+	cookies, user := loginOAuthTestUser(t, s, "oauth-consent-shown")
+	authorize := func(redirectURI string) {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, "/oauth/authorize?"+url.Values{
+			"response_type":         {"code"},
+			"client_id":             {testOAuthClientID},
+			"redirect_uri":          {redirectURI},
+			"code_challenge":        {"E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"},
+			"code_challenge_method": {"S256"},
+		}.Encode(), nil)
+		addCookies(req, cookies)
+		w := httptest.NewRecorder()
+		s.router.ServeHTTP(w, req)
+		if w.Code != http.StatusTemporaryRedirect || w.Header().Get("Location") != "/oauth/consent" {
+			t.Fatalf("authorize status/location = %d/%q", w.Code, w.Header().Get("Location"))
+		}
+		cookies = mergeCookies(cookies, w.Result().Cookies())
+	}
+	decide := func(decision string, body io.Reader) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodPost, "/oauth/consent/"+decision, body)
+		addCookies(req, cookies)
+		w := httptest.NewRecorder()
+		s.router.ServeHTTP(w, req)
+		return w
+	}
+
+	authorize("https://first.example/servers/callback")
+	first, err := io.ReadAll(shownConsentRequest(t, s, cookies))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Another tab starts a second request while the page still shows the first.
+	authorize("https://second.example/servers/callback")
+
+	for name, body := range map[string]io.Reader{
+		"approve first": bytes.NewReader(first), "approve without an id": nil,
+	} {
+		if w := decide("approve", body); w.Code != http.StatusConflict || strings.Contains(w.Body.String(), "redirectUrl") {
+			t.Fatalf("%s: status = %d: %s", name, w.Code, w.Body.String())
+		}
+	}
+	if w := decide("deny", bytes.NewReader(first)); w.Code != http.StatusConflict {
+		t.Fatalf("deny first: status = %d: %s", w.Code, w.Body.String())
+	}
+	if consented, err := s.core.HasOAuthClientConsent(context.Background(), user.Id, testOAuthClientID, "https://second.example"); err != nil || consented {
+		t.Fatalf("second request consented = %v, err %v", consented, err)
+	}
+
+	// The second request is still there for the page that shows it.
+	w := decide("approve", shownConsentRequest(t, s, cookies))
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "https://second.example/servers/callback?") {
+		t.Fatalf("approve second: status = %d: %s", w.Code, w.Body.String())
+	}
+	cookies = mergeCookies(cookies, w.Result().Cookies())
+	if w := decide("approve", bytes.NewReader(first)); w.Code != http.StatusBadRequest {
+		t.Fatalf("approve after the decision: status = %d: %s", w.Code, w.Body.String())
+	}
+}
+
 func TestOAuthConsentDenyRedirectsAccessDenied(t *testing.T) {
 	s := setupOAuthServer(t)
 	cookies, user := loginOAuthTestUser(t, s, "oauth-consent-deny")
@@ -1673,7 +1757,7 @@ func TestOAuthConsentDenyRedirectsAccessDenied(t *testing.T) {
 	}
 	cookies = mergeCookies(cookies, w.Result().Cookies())
 
-	denyReq := httptest.NewRequest("POST", "/oauth/consent/deny", nil)
+	denyReq := httptest.NewRequest("POST", "/oauth/consent/deny", shownConsentRequest(t, s, cookies))
 	addCookies(denyReq, cookies)
 	denyW := httptest.NewRecorder()
 	s.router.ServeHTTP(denyW, denyReq)

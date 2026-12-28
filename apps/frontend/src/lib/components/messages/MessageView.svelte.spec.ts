@@ -142,7 +142,10 @@ describe('message author custom status', () => {
       new DirectoryMember({
         user: {
           id: actor.id,
-          customStatus: { emoji: '🍜', text: 'chatto:status:out_for_lunch' }
+          customStatus: {
+            emojiRef: { value: { case: 'unicode', value: '🍜' } },
+            text: 'chatto:status:out_for_lunch'
+          }
         }
       })
     );
@@ -152,7 +155,7 @@ describe('message author custom status', () => {
       new DirectoryMember({
         user: {
           id: actor.id,
-          customStatus: { emoji: '🎯', text: 'Focusing' }
+          customStatus: { emojiRef: { value: { case: 'unicode', value: '🎯' } }, text: 'Focusing' }
         }
       })
     );

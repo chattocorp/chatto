@@ -9,6 +9,8 @@ export interface RoomLinkSource {
   /** Whether this is the server where the message is being composed. */
   isCurrent: boolean;
   rooms: readonly RoomListItem[];
+  /** The viewer on this server, for the labels of rooms without a name. */
+  viewerId: string | null;
 }
 
 /** Read current client state so privacy resets and catalogue changes remove suggestions. */
@@ -20,7 +22,8 @@ export function roomLinkSources(currentServerId: string): RoomLinkSource[] {
       name: server.profile.name,
       logoUrl: server.profile.iconUrl,
       isCurrent: false,
-      rooms: []
+      rooms: [],
+      viewerId: null
     });
   }
   for (const server of serverRegistry.servers) {
@@ -31,7 +34,8 @@ export function roomLinkSources(currentServerId: string): RoomLinkSource[] {
       name: server.name,
       logoUrl: store?.serverInfo.iconUrl ?? server.iconUrl,
       isCurrent: server.id === currentServerId,
-      rooms: store?.roomList.rooms ?? []
+      rooms: store?.roomList.rooms ?? [],
+      viewerId: store?.projectionViewerId ?? null
     });
   }
   return [...sources.values()];

@@ -10,7 +10,7 @@ reverse proxy, the secrets, and the backups. This page describes both parts.
 
 ## Operator checklist
 
-- Serve Chatto over HTTPS and add HSTS at your reverse proxy.
+- Serve Chatto over HTTPS and add [HSTS](#http-strict-transport-security) at your reverse proxy.
 - Set `webserver.url` to the public HTTPS address.
 - Set `webserver.trusted_proxies` to the address of your reverse proxy only.
 - Add general rate limits at your reverse proxy or firewall. Chatto limits
@@ -79,7 +79,7 @@ authorizations and makes the client's tokens invalid.
 
 ## Authorization
 
-Every API request goes through the permission system. Grants from a protected role become effective when the user selects that role in Shield Mode. The activation lasts 15 minutes. Bot API keys do not use privileged mode.
+Every API request goes through the permission system. Grants from a protected role become effective when the user selects that role in privileged mode. The activation lasts 15 minutes. Bot API keys do not use privileged mode.
 
 The first owner comes from `owners.emails`. Chatto matches only verified email
 addresses, so a user cannot claim ownership with an address that they do not
@@ -129,23 +129,51 @@ Encryption does not protect them from:
 
 ### Account deletion
 
-A member deletes their account in **Account Settings**. This needs
+A member deletes their account in **Account settings**. This needs
 `user.delete-self`. An administrator with `admin.view-users` and
 `user.delete-any` deletes other members on the member page in **Server
 Administration**. The administrator confirms the login of the account but does not
 enter a password again.
 
-Deletion destroys the keys of the account (crypto-shredding). After that,
+Deletion immediately blocks normal access. Once cleanup destroys the account keys (crypto-shredding),
 Chatto cannot read the message text or protected profile fields of the member,
 and it shows their messages as unavailable. Chatto also deletes their
 attachments, avatar, settings, and memberships. The user ID, timestamps, room
 relationships, and other metadata stay in the event history.
 
 <Aside type="caution">
-  Key and file cleanup can fail and try again later. A successful deletion
-  does not prove that all cleanup is complete. Monitor the server log for
-  account-deletion warnings.
+  A successful deletion can still have pending work. In **Jobs**, select
+  **Queued** and look for **Account deletion cleanup**. A retry shows the first
+  step that failed. Search the server log for the job ID to find the deletion
+  request sequence. Check key deletion and file cleanup jobs separately. They
+  can wait for the configured delay. An upgrade does not add jobs for deletion
+  requests that the server already processed.
 </Aside>
+
+Chatto excludes the deleted account from reaction counts, reactor lists, and
+reaction notifications. Event history, snapshots, and backups can still
+contain the user ID, emoji, and reaction time. Destroying the account keys
+does not erase this metadata.
+
+Chatto never starts LiveKit recordings. If you record calls directly in
+LiveKit, deleting a Chatto account does not delete those recordings.
+
+### Allow time to review reported messages
+
+Set `deletion_grace_days` in the `[core]` section of your server configuration or set
+`CHATTO_CORE_DELETION_GRACE_DAYS`. Upgrade all replicas before you enable a delay. Older workers can erase content early. Use the same value on all replicas. The default
+is `0` for immediate cleanup. Set `7` for one week. The maximum is `30` days.
+
+This setting keeps account keys, replaced message versions and removed message
+attachments longer, even for messages that nobody reported. Members lose access
+immediately. Reviewers can still read the exact version in an open report until
+the first applicable deadline. Each day is 24 hours from the edit or deletion.
+Reports never extend the deadline.
+
+Closing a case ends access to its reports immediately. The same delay starts
+at closure for the key that protects reporter identities, categories, notes
+and version references. Changes to the setting affect only future deletions,
+edits and case closures. Inform members before you enable a delay.
 
 ### Backups and keys
 
@@ -155,6 +183,17 @@ objects and retention after account deletion.
 
 An old backup with keys can make deleted data readable again. Apply your deletion
 policy to data archives, key exports, object versions, and storage snapshots.
+
+## Removing a verified email address
+
+Upgrade all server replicas before you use `RemoveVerifiedEmail`. Older
+servers ignore the removal event and can still accept the old address for
+sign-in and password resets. Rolling back to such a server can restore a
+removed address on that server.
+
+The account must keep a primary address. A member can select another verified
+address as primary before removing the old one. Check `owners.emails` before
+you transfer an address that grants the owner role.
 
 ## HTTPS and reverse proxies
 
@@ -190,6 +229,21 @@ overwrite `X-Forwarded-For`, `X-Real-IP`, and `X-Forwarded-Host`. Without
 all users behind the proxy as one network. For example, password attempts for
 the same login name or email address share one per-network allowance.
 
+### HTTP Strict Transport Security
+
+Configure HTTP Strict Transport Security (HSTS) at the reverse proxy that
+terminates TLS. Chatto does not send the `Strict-Transport-Security` header,
+even when you use its built-in TLS or set an HTTPS address in `webserver.url`.
+
+Set `max-age` to the number of seconds that browsers must use HTTPS for
+the entire host. Start with a short interval and verify that all services
+on the host work over HTTPS before you increase it. Use `includeSubDomains`
+only if all subdomains also support HTTPS.
+
+Check the response headers in your browser's Network tab. Each HTTPS response,
+including an error response from the proxy, should have exactly one
+`Strict-Transport-Security` header.
+
 ## Browser protections
 
 Chatto sends these headers with every page:
@@ -206,6 +260,10 @@ scripts. Other sites cannot show Chatto in a frame. All uploaded files are
 served with a sandbox policy, except passive types: PNG, JPEG, GIF, WebP, AVIF,
 video, audio, plain text, and PDF. HTML previews open only after the
 member agrees, in a frame without permissions.
+
+Chatto checks the [file type of some uploads](/guides/infrastructure/media-attachments/#active-document-safety).
+It does not scan uploads for malware. As the server operator, you are responsible
+for malware scanning.
 
 Requests from other origins cannot use session cookies. They must send a bearer
 token.

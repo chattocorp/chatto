@@ -79,14 +79,14 @@
     viewer?: boolean;
     /**
      * Report playback until pause, end, failure, source clearing, or player removal.
-     * Picture-in-picture keeps playback active until it ends. GIF loops are excluded.
+     * Picture-in-picture keeps playback active until it ends. Image loops are excluded.
      */
     onPlaybackChange?: (active: boolean) => void;
     onMediaError?: () => void | Promise<string | null>;
     onPosterError?: () => void;
     /** Permission-gated management actions below the player. */
     actions?: Snippet;
-    /** Open a converted GIF in the attachment viewer from its preview canvas. */
+    /** Open a converted image in the attachment viewer from its preview canvas. */
     onOpen?: () => void;
   } = $props();
 
@@ -114,7 +114,8 @@
 
   const playbackSource = $derived.by(() => {
     const effectiveHlsUrl = hlsRetryUrl ?? hlsUrl;
-    if (!autoLoop && effectiveHlsUrl && effectiveHlsUrl !== failedHlsUrl) {
+    // An older worker can publish only HLS for an APNG during a rolling upgrade.
+    if ((!autoLoop || !selectedVariant) && effectiveHlsUrl && effectiveHlsUrl !== failedHlsUrl) {
       return { src: effectiveHlsUrl, type: 'application/vnd.apple.mpegurl' as const };
     }
     return fallbackSource;
@@ -238,6 +239,13 @@
     };
   }
 
+  function attachHLSLoop(node: HTMLElement) {
+    // Vidstack reads the initial mute setting from the attribute when media becomes ready.
+    // The muted property only queues a volume change that this setup can overwrite.
+    node.setAttribute('muted', '');
+    return attachMediaPlayer(node);
+  }
+
   function attachMediaPlayer(node: HTMLElement) {
     let hlsRecoveryInProgress = false;
 
@@ -309,18 +317,40 @@
     ]}
     style={frameStyle}
   >
-    {#if status === 'COMPLETED' && selectedVariant && autoLoop}
+    {#if status === 'COMPLETED' && autoLoop}
       {#snippet loopPreview()}
-        <!-- Converted GIFs use native video for reliable autoplay and looping. -->
-        <LoopVideo
-          src={selectedVariant.url}
-          onsourceerror={onMediaError}
-          onerror={handlePlayerError}
-          onloadedmetadata={handleVideoMetadata}
-          style={autoLoop && actions ? 'max-width: var(--preview-media-width)' : undefined}
-          class="mx-auto block h-full w-full preview-content object-contain"
-          aria-describedby={describedBy}
-        />
+        {#if selectedVariant}
+          <LoopVideo
+            src={selectedVariant.url}
+            onsourceerror={onMediaError}
+            onerror={handlePlayerError}
+            onloadedmetadata={handleVideoMetadata}
+            style={actions ? 'max-width: var(--preview-media-width)' : undefined}
+            class="mx-auto block h-full w-full preview-content object-contain"
+            aria-describedby={describedBy}
+          />
+        {:else if playbackSource?.type === 'application/vnd.apple.mpegurl'}
+          {#if elementsReady}
+            <media-player
+              {@attach attachHLSLoop}
+              src={playbackSource}
+              stream-type="on-demand"
+              autoPlay={true}
+              loop={true}
+              playsInline={true}
+              keyDisabled={true}
+              class="pointer-events-none block h-full w-full preview-content"
+              aria-describedby={describedBy}
+              onerror={handlePlayerError}
+            >
+              <media-provider></media-provider>
+            </media-player>
+          {:else}
+            <LoadingFog class="h-full w-full" />
+          {/if}
+        {:else if fallbackUrl}
+          <img src={fallbackUrl} alt={filename} class="h-full w-full object-contain" />
+        {/if}
       {/snippet}
       {#if onOpen}
         <button

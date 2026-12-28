@@ -551,7 +551,7 @@ export async function connectRemoteInstance(
   if (!/\/chat\//.test(page.url())) {
     await page.goto('/chat/-');
   }
-  await page.getByTitle('Add Server').click();
+  await page.getByTitle('Add server').click();
   await page.getByRole('button', { name: 'Connect by address', exact: true }).click();
   await page.getByLabel('Server URL').fill(hostname);
   await page.getByRole('button', { name: 'Find server' }).click();

@@ -26,7 +26,7 @@
  * geometry for forms, tables, and dense lists.
  */
 @utility panel-shell {
-  @apply rounded-lg border border-border floating-frame;
+  @apply rounded-lg border border-border bg-surface;
 
   /* The title is part of this continuous frame, not a separate solid band. */
   & > .panel-header {
@@ -35,15 +35,11 @@
   }
 }
 
-@utility panel-shell-raised {
-  @apply shadow-sm;
-}
-
 /* Page sections are flat below 768px, for both mouse and touch input.
  * PaneContent keeps one gutter for free-standing controls. Panel sections
  * extend across that gutter, then give their titles and padded content the
  * same inset. Only Panel's own frame changes; controls and standalone panels
- * retain their borders and depth. Native dialogs form a separate surface,
+ * retain their borders. Native dialogs form a separate surface,
  * even when their DOM remains inside the page. */
 @utility pane-content {
   @variant max-md {
@@ -52,7 +48,6 @@
       border-radius: 0;
       border-width: 0 0 1px;
       background: none;
-      box-shadow: none;
 
       & > .panel-header {
         @apply flex-row flex-wrap items-center justify-between px-4;
@@ -67,11 +62,15 @@
         border-radius: 0;
         background: none;
         outline: none;
-        box-shadow: none;
       }
 
       & > [data-panel-frame] > .panel-inset:not(.panel-inset-flush) {
         @apply p-4;
+      }
+
+      /* The title band already spaces the content below it. */
+      & > .panel-header + [data-panel-frame] > .panel-inset:not(.panel-inset-flush) {
+        @apply pt-1;
       }
     }
   }
@@ -84,6 +83,13 @@
   @apply inset-content;
 }
 
+/* Inset for a panel that contains only option rows. With the row's own border
+ * and padding, its indicator starts below the panel icon and its label below
+ * the panel title. Flat page sections below 768px use their normal gutter. */
+@utility panel-inset-options {
+  padding: calc(var(--spacing) * 2 - 1px);
+}
+
 /* Edge-to-edge panel content is clipped to the work plane's outer radius.
  * Nested table viewports become square so controls, notices, and table headers
  * meet at a clean internal boundary instead of stacking rounded corners.
@@ -92,22 +98,27 @@
   @apply overflow-hidden;
 }
 
-/* A flat, borderless card for one item in a grid, such as a room in the
- * room directory. It shares the panel frame's surface and corners but has no
- * border and no depth lighting: repeated bevels on many small cards look
- * like texture, so tiles stay flat at every depth setting. A tile holds its
- * own padding and content; it is not a Panel and has no title band. */
-@utility tile {
-  @apply rounded-lg bg-surface;
-}
-
-/* A tile that opens something. It takes the hover fill of selectable rows. */
-@utility tile-interactive {
-  @apply transition-colors feedback-quick hover:bg-surface-emphasized;
+/* Padded block inside a panel without its own padding, such as a form above a
+ * table. Its content starts below the panel title, also when the panel is flat. */
+@utility panel-section {
+  @apply p-5 max-md:px-4;
 }
 
 /* Small uppercase label that names a group of items, such as a room group in
  * the sidebar or a section of the server Overview. Callers set the colour. */
+/* Titles outside a pane header or Panel. See "Titles" in DESIGN_SYSTEM.md. */
+@utility title-hero {
+  @apply text-4xl font-bold tracking-tight text-balance text-text-top sm:text-5xl;
+}
+
+@utility title-page {
+  @apply text-2xl font-semibold text-balance wrap-anywhere text-text-top;
+}
+
+@utility title-section {
+  @apply text-xl font-semibold text-balance text-text-top;
+}
+
 @utility section-label {
   @apply text-xs font-semibold tracking-wider uppercase;
 }
@@ -152,12 +163,22 @@
  * exactly one level. A current record, such as the topic that the thread pane
  * shows, uses the flat action fill of a current sidebar item.
  */
+/* Controls above a list or table: the search field comes first and takes the
+ * free width. Filters and actions follow, and wrap when they do not fit. */
+@utility list-toolbar {
+  @apply flex flex-wrap items-center gap-3;
+
+  & > :first-child {
+    @apply min-w-[min(100%,16rem)] flex-1;
+  }
+}
+
 @utility selectable-list {
   @apply flex flex-col gap-1 p-1;
 }
 
 @utility selectable-list-item {
-  @apply rounded-md transition-colors feedback-quick hover:bg-surface focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-action;
+  @apply rounded-md transition-colors feedback-quick hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-2 focus-visible:outline-action;
 
   &[aria-current='page'] {
     @apply bg-action/10 hover:bg-action/15 focus-visible:bg-action/10 active:bg-action/20;

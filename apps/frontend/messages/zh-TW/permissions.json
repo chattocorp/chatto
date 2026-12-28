@@ -22,7 +22,6 @@
       "role_manage": "建立、編輯、刪除及重新排序角色與其授予的權限",
       "role_assign": "為使用者指派及撤銷角色",
       "admin_view_users": "在管理後台查看使用者頁面",
-      "admin_view_system": "在管理後台查看投影診斷",
       "admin_view_audit": "在管理後台查看稽核記錄",
       "user_delete_any": "刪除其他使用者的帳號",
       "user_delete_self": "刪除自己的帳號",
@@ -30,6 +29,8 @@
       "user_invite": "建立和管理自己的邀請碼。",
       "user_manage_accounts": "建立使用者、編輯帳號身分、重設密碼、附加已驗證的電子郵件地址，以及清除登入冷卻時間",
       "user_manage_permissions": "編輯個別使用者的權限覆寫",
+      "emoji_create": "上傳自訂表情符號",
+      "emoji_manage": "管理所有自訂表情符號",
       "bot_create": "建立機器人帳號",
       "bot_manage": "檢視及管理所有機器人帳號",
       "call_start": "開始通話（也需要 call.join）",
@@ -37,7 +38,7 @@
       "call_voice": "在通話中使用麥克風",
       "call_camera": "在通話中使用攝影機",
       "call_screenshare": "分享螢幕或應用程式，包括擷取的音訊",
-      "room_invite": "邀請伺服器成員加入你已加入的聊天室"
+      "room_invite": "邀請其他人加入你所在的房間，或將他們新增至你的對話中。"
     }
   }
 }

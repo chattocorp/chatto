@@ -200,6 +200,43 @@ Verified email addresses after the primary address changes.
 | `verified_emails` | repeated [`VerifiedEmail`](/reference/connectrpc-api/types/#chatto-api-v1-VerifiedEmail) | No field description provided. |
 
 
+<a id="chatto-api-v1-MyAccountService-RemoveVerifiedEmail"></a>
+
+### RemoveVerifiedEmail
+
+Releases a secondary verified address for verification by another account.
+Requires fresh authentication. Returns NOT_FOUND for an unverified address
+and FAILED_PRECONDITION for a primary address, stale authentication or an
+unexpected account. The last verified address is always primary.
+
+```http
+POST /api/connect/chatto.api.v1.MyAccountService/RemoveVerifiedEmail
+```
+
+<a id="chatto-api-v1-RemoveVerifiedEmailRequest"></a>
+
+#### Input: RemoveVerifiedEmailRequest
+
+Remove one secondary verified address from the authenticated account.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `email` | `string` | Address to remove. Select a different primary address first. |
+| `expected_user_id` | `string` | User ID that the client expects to be authenticated. |
+| `current_password` | `string` | Optional password proof when the session is no longer fresh and the server permits password sign-in. |
+
+
+<a id="chatto-api-v1-RemoveVerifiedEmailResponse"></a>
+
+#### Result: RemoveVerifiedEmailResponse
+
+Verified addresses that remain after removal.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `verified_emails` | repeated [`VerifiedEmail`](/reference/connectrpc-api/types/#chatto-api-v1-VerifiedEmail) | No field description provided. |
+
+
 <a id="chatto-api-v1-MyAccountService-GetSettings"></a>
 
 ### GetSettings
@@ -493,7 +530,7 @@ Current private choice after refreshing liveness.
 
 ### SetCustomStatus
 
-Sets the current user's complete custom status. Emoji and text are required.
+Sets the current user's complete custom status. Provide text and exactly one Unicode emoji or active custom emoji ID.
 Omit expires_at for no expiry, or supply a future time.
 
 ```http
@@ -504,15 +541,14 @@ POST /api/connect/chatto.api.v1.MyAccountService/SetCustomStatus
 
 #### Input: SetCustomStatusRequest
 
-Request to replace the current user's complete custom status. Emoji and text
-are required. Omitted expires_at removes any previous expiry. Use
-DeleteCustomStatus to clear the status.
+Replace the complete status. Omit expires_at to remove expiry.
+Use DeleteCustomStatus to clear the status.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `emoji` | `string` | Short emoji marker displayed with the status. |
 | `text` | `string` | User-written status text. |
 | `expires_at` | `google.protobuf.Timestamp` | Optional future time after which clients should stop showing the status. |
+| `emoji_ref` | [`EmojiRef`](/reference/connectrpc-api/types/#chatto-api-v1-EmojiRef) | Choose Unicode or an existing custom emoji available for selection. |
 
 
 <a id="chatto-api-v1-SetCustomStatusResponse"></a>

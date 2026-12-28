@@ -95,9 +95,10 @@ type MessageUpdateInput struct {
 
 // MessageDeleteInput describes one user-facing message retraction operation.
 type MessageDeleteInput struct {
-	ActorID string
-	RoomID  string
-	EventID string
+	decision *caseDecision
+	ActorID  string
+	RoomID   string
+	EventID  string
 }
 
 // MessageAttachmentDeleteInput describes removal of one attachment from a
@@ -770,7 +771,7 @@ func (s *MessageModel) DeleteMessage(ctx context.Context, input MessageDeleteInp
 		}
 	}
 
-	return s.core.DeleteMessage(ctx, input.ActorID, kind, room.Id, input.EventID,
+	return s.core.DeleteMessage(ctx, input.ActorID, kind, room.Id, input.EventID, withCaseDecision(input.decision),
 		withDeleteMessageCommitAuthorization(func(attemptCtx context.Context) error {
 			return s.core.authorizeMessageMutation(attemptCtx, input.ActorID, kind, room.Id, input.EventID, messageMutationAuthorization{}, time.Now())
 		}),
@@ -864,7 +865,7 @@ func (s *MessageModel) videoProcessingAssetIDsForPost(input MessagePostInput) []
 	}
 
 	// Explicit IDs are still needed for upload-byte-derived decisions such as
-	// animated GIF conversion. Transports that only submit attachment asset IDs
+	// animated image conversion. Transports that only submit attachment asset IDs
 	// can infer ordinary video/* assets from durable asset metadata.
 	for _, assetID := range input.VideoProcessingAssetIDs {
 		add(assetID)

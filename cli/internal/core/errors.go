@@ -10,6 +10,9 @@ import (
 
 // Sentinel errors for common error conditions in ChattoCore.
 var (
+	// ErrReportedVersionChanged means the displayed version is no longer current.
+	ErrReportedVersionChanged = errors.New("reported message version changed")
+
 	// ErrMessageIdempotencyConflict means a caller reused a live send key with
 	// a different room or request. The new request has not been applied.
 	ErrMessageIdempotencyConflict = errors.New("message send key was reused with different arguments")
@@ -161,6 +164,9 @@ var (
 	// outside the allowed set (letters, digits, periods, underscores, hyphens).
 	ErrLoginInvalidCharacter = errors.New("username can only contain letters, numbers, periods, underscores, and hyphens")
 
+	// ErrLoginInvalidFormat reports a misplaced period, underscore, or hyphen.
+	ErrLoginInvalidFormat = errors.New("username must start and end with a letter or number, with single periods, underscores, or hyphens in between")
+
 	// ErrHumanAccountRequired is returned when a human-only operation targets a bot.
 	ErrHumanAccountRequired = errors.New("operation requires a human account")
 	// ErrPrivilegedModeUnavailable means the current user has no
@@ -190,6 +196,10 @@ var (
 	// ErrServerNotBootstrapped is returned by API-layer helpers that need
 	// server state before the server bootstrap has run.
 	ErrServerNotBootstrapped = errors.New("instance not bootstrapped")
+
+	// ErrUploadRouteMismatch is returned when a client sends chunks to a direct
+	// upload or requests part URLs for a chunked upload.
+	ErrUploadRouteMismatch = errors.New("upload uses a different route")
 
 	// ErrRoomArchived is returned when an operation is rejected because the
 	// room is archived. Archived rooms are read-only: no posting, editing,

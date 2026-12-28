@@ -44,3 +44,11 @@ manual tag push cannot start a build, and publication needs no personal token.
 CI also tags pushes to `release-*` branches. Release preparation stays on
 `main`. The tag and publication jobs are in `release-gate.yml`, which `ci.yml`
 calls after all checks. See [the release guide](../RELEASING.md).
+
+## Amendment: maintenance release PRs (2026-12-23)
+
+Prepare Chatto patch PRs on `release-X.Y` as well. Other units still prepare
+releases only on `main`. Sweet 0.5.0 derives the PR branch from the package
+path alone. Each maintenance line therefore uses a separate PR branch to
+avoid replacing a pending release for another line. Tagging and publication
+still require a release commit on the target branch.

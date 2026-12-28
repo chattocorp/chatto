@@ -39,8 +39,8 @@ the API to integrate code issuance with an external system.
   notes through the app or API; the event log omits them. A note does not restrict
   who can redeem the code. Existing codes have no note.
 - **Server Admin → Registration**, directly below General, contains the admission
-  setting. Radio options select **Open Registration** or
-  **Invite Code Required** and save immediately. The page lists enabled signup
+  setting. Radio options select **Open registration** or
+  **Invite code required** and save immediately. The page lists enabled signup
   methods: email/password registration and providers that can create accounts.
   Registration requires `server.manage`.
 - **Server Admin → Invites** contains code management. Members with `user.invite`

@@ -21,7 +21,14 @@ function room(id: string, name: string, type = RoomKind.CHANNEL): RoomListItem {
 
 function sources(rooms: readonly RoomListItem[]): RoomLinkSource[] {
   return [
-    { origin: 'https://rooms.test', name: 'Workspace', logoUrl: null, isCurrent: true, rooms }
+    {
+      origin: 'https://rooms.test',
+      name: 'Workspace',
+      logoUrl: null,
+      isCurrent: true,
+      rooms,
+      viewerId: null
+    }
   ];
 }
 
@@ -128,14 +135,16 @@ describe('RoomAutocomplete', () => {
           name: 'Alpha',
           logoUrl: null,
           isCurrent: true,
-          rooms: [room('same', 'general')]
+          rooms: [room('same', 'general')],
+          viewerId: null
         },
         {
           origin: 'https://beta.test',
           name: 'Beta',
           logoUrl: null,
           isCurrent: false,
-          rooms: [room('same', 'general')]
+          rooms: [room('same', 'general')],
+          viewerId: null
         }
       ],
       onSelect,

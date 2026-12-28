@@ -30,12 +30,16 @@ func TestNotificationDeliveryModesPatchSetClearAndValidation(t *testing.T) {
 	if current.DirectMessages != nil || current.Reactions == nil {
 		t.Fatalf("patch mutated source modes: %+v", current)
 	}
-	badge, err := applyNotificationDeliveryModesPatch(current,
+	_, err = applyNotificationDeliveryModesPatch(current,
 		&evtv1.NotificationDeliveryModes{Reactions: evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE.Enum()},
 		&fieldmaskpb.FieldMask{Paths: []string{"reactions"}},
 	)
-	if err != nil || badge.GetReactions() != evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE {
-		t.Fatalf("Badge patch = (%+v, %v)", badge, err)
+	if err == nil {
+		t.Fatal("accepted a reaction dot")
+	}
+	legacy := &evtv1.NotificationDeliveryModes{Reactions: evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE.Enum()}
+	if storedNotificationModes(legacy).GetReactions() != evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_OFF {
+		t.Fatal("legacy reaction dot must map to off")
 	}
 
 	invalidMode := evtv1.NotificationDeliveryMode(99)

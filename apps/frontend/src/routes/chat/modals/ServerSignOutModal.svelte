@@ -2,7 +2,7 @@
 <script lang="ts">
   import { serverRegistry } from '$lib/client';
   import { m } from '$lib/i18n/messages';
-  import { FormDialog, ChoiceRow } from '$lib/ui';
+  import { FormDialog, ChoiceGroup } from '$lib/ui';
   import { isSigningOut, signOutOfServer } from '$lib/auth/serverSignOut.svelte';
 
   let { serverId, onclose }: { serverId: string; onclose: () => void } = $props();
@@ -27,20 +27,16 @@
   {onclose}
 >
   {#if supportsAll}
-    <div class="grid gap-2" role="radiogroup" aria-label={m('chat.server_gutter.sign_out')}>
-      <ChoiceRow
-        label={m('chat.server_gutter.sign_out_this_device')}
-        selected={!signOutAll}
-        disabled={loading}
-        onclick={() => (allSessions = false)}
-      />
-      <ChoiceRow
-        label={m('chat.server_gutter.sign_out_all_devices')}
-        selected={signOutAll}
-        disabled={loading}
-        onclick={() => (allSessions = true)}
-      />
-    </div>
+    <ChoiceGroup
+      label={m('chat.server_gutter.sign_out')}
+      options={[
+        { value: 'this', label: m('chat.server_gutter.sign_out_this_device') },
+        { value: 'all', label: m('chat.server_gutter.sign_out_all_devices') }
+      ]}
+      value={signOutAll ? 'all' : 'this'}
+      disabled={loading}
+      onchange={(value) => (allSessions = value === 'all')}
+    />
   {/if}
   <p class="text-muted">
     {m(

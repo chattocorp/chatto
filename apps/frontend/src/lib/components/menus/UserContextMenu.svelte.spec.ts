@@ -40,6 +40,7 @@ vi.mock('$lib/navigation', () => ({
 }));
 
 vi.mock('$lib/state/server/scope.svelte', () => ({
+  hasServerScope: () => true,
   useServerScope: () => ({
     serverId: serverScopeMock.serverId,
     connection: {
@@ -100,7 +101,7 @@ function renderMenu(props: Record<string, unknown> = {}) {
   return render(UserContextMenu, {
     props: {
       user,
-      anchorRect: { top: 10, bottom: 30, left: 20 },
+      anchor: document.body,
       onClose: vi.fn(),
       ...props
     }
@@ -399,6 +400,30 @@ describe('UserContextMenu', () => {
       onClose.mock.invocationCallOrder[0]!
     );
     expect(getToasts().map((item) => item.message)).toContain('Copied to clipboard');
+  });
+
+  it('closes before a pending user ID write fails and reports the failure', async () => {
+    const write = Promise.withResolvers<void>();
+    writeClipboardText.mockReturnValueOnce(write.promise);
+    const onClose = vi.fn();
+    const { container } = renderMenu({ onClose });
+    const copyUserId = q(container, '[data-testid="copy-user-id"]') as HTMLButtonElement;
+
+    copyUserId.click();
+
+    expect(writeClipboardText).toHaveBeenCalledWith('user-1');
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(getToasts()).toHaveLength(0);
+
+    write.reject(new Error('denied'));
+    await vi.waitFor(() =>
+      expect(getToasts()).toMatchObject([
+        {
+          tone: 'error',
+          message: 'Could not copy to clipboard. Select the text and copy it manually.'
+        }
+      ])
+    );
   });
 
   it('calls send and close callbacks when sending a message', () => {

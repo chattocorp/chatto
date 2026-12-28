@@ -1,7 +1,7 @@
 # FDR-070: Forum Rooms
 
 **Status:** Active
-**Last reviewed:** 2026-12-10
+**Last reviewed:** 2026-12-28
 
 ## Overview
 
@@ -116,8 +116,8 @@ The bundled frontend shows the forum view when the server advertises
   the back arrow to the topics. The room has no other path to that timeline. The chat
   timeline does not accept new posts.
 - **Settings.** A room manager can select Forum when they create a room or in
-  the room settings. A confirmation dialog shows before an existing room
-  becomes Forum. While the room is Forum, the settings show Threading Mode
+  the room settings. When the manager saves the format, a confirmation dialog
+  shows before an existing room becomes Forum. While the room is Forum, the settings show Threading Mode
   Required without a choice, with an explanation.
 
 ## Design Decisions
@@ -155,9 +155,12 @@ are not part of the room timeline projection.
 
 **Decision:** The durable job `thread_title_erasure` erases title facts that
 a newer title replaced. When the root message is deleted, the job erases
-all title facts of the thread.
+all title facts of the thread. The deletion grace period (FDR-069) does not apply
+to titles.
 **Why:** This mirrors the erasure of edited and deleted message bodies, so a
-replaced title does not stay readable in the event log.
+replaced title does not stay readable in the event log. The grace
+period keeps message bodies for reviewers of reports. A report shows no title,
+so a retained title has no reader.
 **Tradeoff:** Until the job runs, the old ciphertext stays in EVT. Reads use
 only the current title.
 

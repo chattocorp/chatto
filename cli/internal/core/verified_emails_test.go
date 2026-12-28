@@ -1,13 +1,17 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"sync"
 	"testing"
-	"time"
+
+	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 )
 
@@ -360,7 +364,7 @@ func TestChattoCore_ApplyConfigOwners(t *testing.T) {
 	}
 }
 
-func TestConfiguredOwnerVerificationWaitsForDurableRole(t *testing.T) {
+func TestConfiguredOwnerVerificationAssignsRole(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 	core.config.Owners = config.OwnersConfig{Emails: []string{"owner@example.com"}}
@@ -379,87 +383,37 @@ func TestConfiguredOwnerVerificationWaitsForDurableRole(t *testing.T) {
 	}
 }
 
-func TestConfiguredOwnerVerificationFencesServingReplicaRBAC(t *testing.T) {
-	ns, _ := testutil.StartNATS(t)
-	ctx := testContext(t)
-	cfg := config.CoreConfig{
-		SecretKey: "configured-owner-replica-fence-secret",
-		Assets:    config.AssetsConfig{SigningSecret: "configured-owner-replica-fence-signing-secret"},
-		Owners:    config.OwnersConfig{Emails: []string{"owner@example.com"}},
-	}
-	worker := startReplica(t, ns, cfg)
+// TestConfiguredOwnerRepair covers an owner whose email was stored without the
+// role, as after an interrupted verification.
+func TestConfiguredOwnerRepair(t *testing.T) {
+	for name, repair := range map[string]func(*ChattoCore, context.Context, string) error{
+		"sign-in": func(c *ChattoCore, ctx context.Context, userID string) error {
+			c.RepairConfiguredOwnerAtSignIn(ctx, userID)
+			return nil
+		},
+		"repeated verification": func(c *ChattoCore, ctx context.Context, userID string) error {
+			return c.AddVerifiedEmailDirect(ctx, userID, "owner@example.com")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			core, _ := setupTestCore(t)
+			ctx := testContext(t)
+			owner, err := core.CreateVerifiedUser(ctx, SystemActorID, "config-owner", "Config Owner", "password123", "owner@example.com")
+			require.NoError(t, err)
+			regular, err := core.CreateVerifiedUser(ctx, SystemActorID, "config-regular", "Config Regular", "password123", "regular@example.com")
+			require.NoError(t, err)
+			core.config.Owners = config.OwnersConfig{Emails: []string{"owner@example.com"}}
+			require.False(t, core.rbacModel.hasRole(owner.Id, RoleOwner))
 
-	serving, err := NewChattoCore(ctx, newReplicaConn(t, ns), cfg)
-	if err != nil {
-		t.Fatalf("NewChattoCore serving: %v", err)
-	}
-	projectorCtx, cancelProjectors := context.WithCancel(context.Background())
-	var projectorWG sync.WaitGroup
-	for _, registration := range serving.projections {
-		projectorWG.Go(func() {
-			_ = registration.projector.Run(projectorCtx)
+			require.NoError(t, repair(core, ctx, owner.Id))
+			require.True(t, core.rbacModel.hasRole(owner.Id, RoleOwner))
+			core.RepairConfiguredOwnerAtSignIn(ctx, regular.Id)
+			require.False(t, core.rbacModel.hasRole(regular.Id, RoleOwner))
+
+			before := eventStreamMsgCount(t, core)
+			core.RepairConfiguredOwnerAtSignIn(ctx, owner.Id)
+			require.Equal(t, before, eventStreamMsgCount(t, core))
 		})
-	}
-	t.Cleanup(func() {
-		cancelProjectors()
-		projectorWG.Wait()
-	})
-	if err := serving.waitForProjectorsStarted(ctx, 5*time.Second); err != nil {
-		t.Fatalf("wait for serving projectors: %v", err)
-	}
-	if err := serving.WaitForProjectionsCurrent(ctx); err != nil {
-		t.Fatalf("wait for serving projections current: %v", err)
-	}
-
-	user, err := worker.CreateUser(ctx, SystemActorID, "replica-fenced-config-owner", "Replica Fenced Config Owner", "password123")
-	if err != nil {
-		t.Fatalf("CreateUser: %v", err)
-	}
-	if err := serving.WaitForProjectionsCurrent(ctx); err != nil {
-		t.Fatalf("wait for serving user: %v", err)
-	}
-
-	// Hold only the serving replica's RBAC projection. The other replica can
-	// commit and acknowledge the owner assignment, but this request must not
-	// return until its own later RBAC fact is visible.
-	servingRBAC := serving.rbacModel.rbac.Projection()
-	servingRBAC.Lock()
-	locked := true
-	defer func() {
-		if locked {
-			servingRBAC.Unlock()
-		}
-	}()
-	done := make(chan error, 1)
-	go func() { done <- serving.AddVerifiedEmailDirect(ctx, user.Id, "owner@example.com") }()
-
-	deadline := time.NewTimer(5 * time.Second)
-	defer deadline.Stop()
-	roleAssigned := time.NewTicker(5 * time.Millisecond)
-	defer roleAssigned.Stop()
-	for !worker.rbacModel.hasRole(user.Id, RoleOwner) {
-		select {
-		case err := <-done:
-			t.Fatalf("verification returned before worker assignment: %v", err)
-		case <-deadline.C:
-			t.Fatal("worker did not materialize configured-owner role")
-		case <-roleAssigned.C:
-		}
-	}
-	select {
-	case err := <-done:
-		t.Fatalf("verification returned before serving RBAC caught up: %v", err)
-	case <-time.After(50 * time.Millisecond):
-	}
-	servingRBAC.Unlock()
-	locked = false
-	select {
-	case err := <-done:
-		if err != nil {
-			t.Fatalf("AddVerifiedEmailDirect: %v", err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("verification did not finish after serving RBAC caught up")
 	}
 }
 
@@ -646,4 +600,92 @@ func TestChattoCore_GetUserByVerifiedEmail(t *testing.T) {
 			t.Errorf("Expected user ID %s, got %s", user.Id, found.Id)
 		}
 	})
+}
+
+func TestRemoveVerifiedEmail(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	c := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	u := mustCreateUser(t, ctx, c, SystemActorID, "remove-email", "Remove", "password123")
+	const primary, secondary = "first@example.com", "second@example.com"
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, u.Id, primary))
+	require.ErrorIs(t, c.RemoveVerifiedEmail(ctx, u.Id, primary), ErrPrimaryEmailRemoval)
+	require.ErrorIs(t, c.RemoveVerifiedEmail(ctx, u.Id, secondary), ErrNotFound)
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, u.Id, secondary))
+	require.ErrorIs(t, c.RemoveVerifiedEmail(ctx, u.Id, primary), ErrPrimaryEmailRemoval)
+	token, err := c.CreatePasswordResetToken(ctx, secondary)
+	require.NoError(t, err)
+	require.NotEmpty(t, token)
+	require.NoError(t, c.RemoveVerifiedEmail(ctx, u.Id, " Second@EXAMPLE.COM "))
+	_, err = c.ValidatePasswordResetToken(ctx, token)
+	require.ErrorIs(t, err, ErrPasswordResetTokenNotFound)
+	link, err := c.CreatePasswordResetToken(ctx, secondary)
+	require.NoError(t, err)
+	require.Empty(t, link)
+	_, _, err = c.LoginWithPassword(ctx, secondary, "password123", "")
+	require.Error(t, err)
+	for _, id := range []string{primary, "remove-email"} {
+		_, _, err := c.LoginWithPassword(ctx, id, "password123", "")
+		require.NoError(t, err)
+	}
+
+	facts, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.UserAggregate(u.Id).Subject(evtstream.EventUserVerifiedEmailRemoved))
+	require.NoError(t, err)
+	require.Len(t, facts, 1)
+	require.Equal(t, emailHash(secondary), facts[0].GetUserVerifiedEmailRemoved().GetEmailHash())
+	raw, err := proto.Marshal(facts[0])
+	require.NoError(t, err)
+	require.False(t, bytes.Contains(raw, []byte(secondary)))
+
+	// A later verification must not revive the link, even for the same user.
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, u.Id, secondary))
+	require.ErrorIs(t, c.ResetPassword(ctx, token, "unused"), ErrPasswordResetTokenNotFound)
+	require.NoError(t, c.RemoveVerifiedEmail(ctx, u.Id, secondary))
+	other := mustCreateUser(t, ctx, c, SystemActorID, "next-owner", "Next", "password123")
+	code, err := c.CreateEmailVerificationCode(ctx, other.Id, secondary)
+	require.NoError(t, err)
+	_, err = c.VerifyEmailCode(ctx, other.Id, secondary, code)
+	require.NoError(t, err)
+	require.NoError(t, c.DeleteUser(ctx, SystemActorID, u.Id))
+	for _, replica := range []*ChattoCore{c, startReplica(t, ns, testCoreConfig())} {
+		owner, err := replica.GetUserByVerifiedEmail(ctx, secondary)
+		require.NoError(t, err)
+		require.Equal(t, other.Id, owner.Id)
+	}
+}
+
+func TestRemoveVerifiedEmailRacesPrimarySelection(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	c := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	u := mustCreateUser(t, ctx, c, SystemActorID, "email-race", "Race", "password123")
+	const first, second = "first@example.com", "second@example.com"
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, u.Id, first))
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, u.Id, second))
+	peer := startReplica(t, ns, testCoreConfig())
+	done := make(chan error, 1)
+	go func() { done <- peer.SetPrimaryVerifiedEmail(ctx, u.Id, second) }()
+	removed := c.RemoveVerifiedEmail(ctx, u.Id, second)
+	selected := <-done
+	if removed == nil {
+		require.ErrorIs(t, selected, ErrNotFound)
+	} else {
+		require.ErrorIs(t, removed, ErrPrimaryEmailRemoval)
+		require.NoError(t, selected)
+	}
+}
+
+func TestRemoveVerifiedEmailKeepsGrantedOwnerRole(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	u := mustCreateUser(t, ctx, c, SystemActorID, "configured-owner", "Owner", "password123")
+	const owner = "owner@example.com"
+	c.config.Owners = config.OwnersConfig{Emails: []string{owner}}
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, u.Id, "first@example.com"))
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, u.Id, owner))
+	require.NoError(t, c.RemoveVerifiedEmail(ctx, u.Id, owner))
+	configured, err := c.isConfiguredOwner(ctx, u.Id)
+	require.NoError(t, err)
+	require.False(t, configured)
+	require.True(t, c.rbacModel.hasRole(u.Id, RoleOwner))
 }

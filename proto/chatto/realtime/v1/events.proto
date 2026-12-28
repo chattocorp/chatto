@@ -91,6 +91,8 @@ message RoomCreatedEvent {
   bool private = 7;
   // Format of the new channel.
   chatto.api.v1.RoomFormat format = 8;
+  // New eligible human accounts join this channel unless it is universal.
+  bool default_room = 9;
 }
 
 // RoomFormatChangedEvent reports a change to the format of a channel.
@@ -179,7 +181,7 @@ message RoomThreadingModeChangedEvent {
 }
 
 // RoomMembershipEventsVisibilityChangedEvent changes how clients display room
-// join/leave activity, including history. Clients must still process membership
+// invitations, joins and departures, including history. Clients must still process membership
 // events when this setting is false.
 // Values come from the source fact, not a current room read.
 // Read RoomDirectoryService for current room metadata and viewer state.
@@ -551,6 +553,9 @@ message ViewerPresencePreferenceChangedEvent {}
 
 // NotificationOccurrencesChangedEvent reports that the caller's current
 // notification occurrences changed and requests an authoritative resource read.
+// It does not report access changes. A role, permission, room layout, or
+// universal room event can also hide or show occurrences, so read them again
+// after such an event.
 message NotificationOccurrencesChangedEvent {
   // ID of a newly created notification, including read notifications and
   // creations during Do Not Disturb. Absent for updates and removals.
@@ -576,8 +581,12 @@ message NotificationUnreadStateChangedEvent {
 // IDs identify the affected resources; this is not their current state.
 // Read RoomService.GetRoomReadState for the current read boundary.
 message RoomReadStateChangedEvent {
-  // ID of the affected room.
+  // ID of the affected room. Empty for a server-wide read.
   string room_id = 1;
+  // Refresh thread read states as well.
+  bool includes_threads = 2;
+  // Refresh all rooms and threads for this viewer on this server.
+  bool server_wide = 3;
 }
 
 // An invitation created. Delivered only to its sender and recipient.
@@ -608,4 +617,41 @@ message RoomInvitationDeclinedEvent {
   string room_id = 1;
   // ID of the affected invitation.
   string invitation_id = 2;
+}
+
+// Refresh ListPendingInvitees for this room using the event cursor.
+// Members other than the sender and recipient receive this event without
+// an actor. Participants receive the corresponding invitation event instead.
+message PendingInviteesChangedEvent {
+  string room_id = 1;
+}
+
+// Read the new entry at this cursor. Refetch loaded messages with matching
+// reactions because previously distinct groups can merge.
+message CustomEmojiCreatedEvent {
+  // Stable server emoji ID.
+  string custom_emoji_id = 1;
+}
+
+// Refresh the image URLs. Apply in cursor order.
+message CustomEmojiImageReplacedEvent {
+  // Stable server emoji ID.
+  string custom_emoji_id = 1;
+}
+
+// Refetch loaded messages with matching reactions because the group can split.
+// A reused name has a new ID.
+message CustomEmojiDeletedEvent {
+  // Stable server emoji ID.
+  string custom_emoji_id = 1;
+  // Registered spelling. Match reaction names case-insensitively even during initial sync.
+  string name = 2;
+}
+
+// RoomDefaultChangedEvent changes automatic joins for future accounts only.
+message RoomDefaultChangedEvent {
+  // ID of the public channel.
+  string room_id = 1;
+  // Universal membership takes precedence while enabled.
+  bool default_room = 2;
 }

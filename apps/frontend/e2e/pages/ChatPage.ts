@@ -131,14 +131,14 @@ export class ChatPage {
 
   /** The room name input field in the admin room creation modal */
   get roomNameInput(): Locator {
-    return this.page.getByLabel('Room Name');
+    return this.page.getByLabel('Room name');
   }
 
   /** The submit button in the room creation dialog footer. */
   get roomFormSubmitButton(): Locator {
     return this.page
-      .getByRole('dialog', { name: 'Create room' })
-      .getByRole('button', { name: 'Create and configure' });
+      .getByRole('dialog', { name: 'New room' })
+      .getByRole('button', { name: 'Create room' });
   }
 
   /** The main-pane room header (visible after navigating to a room). */
@@ -150,7 +150,7 @@ export class ChatPage {
 
   /**
    * Open the room creation modal on the admin rooms page.
-   * Navigates to the admin rooms page and clicks "Create room".
+   * Opens the layout of the default room group.
    *
    * Issue #330 / ADR-027: with auto-join, the test user lands as a regular
    * member of the bootstrap server and the admin route 403s. Logout then
@@ -163,7 +163,8 @@ export class ChatPage {
     await loginAsAdmin(this.page);
     await this.page.goto(routes.serverAdminRooms);
     await expect(this.page).toHaveURL(/\/manage\/rooms/);
-    await this.page.getByRole('button', { name: 'Create room' }).click();
+    await this.page.getByRole('link', { name: 'Lobby', exact: true }).click();
+    await this.page.getByRole('button', { name: 'New room', exact: true }).click();
     await expect(this.roomNameInput).toBeVisible();
   }
 

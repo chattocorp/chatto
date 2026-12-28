@@ -9,13 +9,11 @@
     showShieldSetting = false,
     requiresShieldMode = $bindable(false),
     pingable = $bindable(false),
-    nameEditable = true,
     saving = false,
-    submitLabel = m('rbac.role_form.save'),
-    submitIcon = 'iconify icon-[uil--check]',
-    savingLabel = m('rbac.role_form.saving'),
-    onSubmit,
-    onCancel
+    submitLabel,
+    savingLabel,
+    hint,
+    onSubmit
   }: {
     name?: string;
     displayName?: string;
@@ -23,13 +21,12 @@
     showShieldSetting?: boolean;
     requiresShieldMode?: boolean;
     pingable?: boolean;
-    nameEditable?: boolean;
     saving?: boolean;
-    submitLabel?: string;
-    submitIcon?: string;
-    savingLabel?: string;
+    submitLabel: string;
+    savingLabel: string;
+    /** Note above the submit button. */
+    hint?: string;
     onSubmit: () => void;
-    onCancel?: () => void;
   } = $props();
 
   let nameError = $derived.by(() => {
@@ -61,26 +58,18 @@
   }
 </script>
 
-<Form onsubmit={handleSubmit}>
-  {#if nameEditable}
-    <TextInput
-      id="name"
-      testid="role-form-name"
-      label={m('rbac.role_form.name')}
-      bind:value={name}
-      required
-      disabled={saving}
-      error={nameError}
-      placeholder={m('rbac.role_form.name_placeholder')}
-      description={m('rbac.role_form.name_description')}
-    />
-  {:else}
-    <div>
-      <div class="mb-1 text-sm font-medium">{m('rbac.role_form.name')}</div>
-      <code class="rounded bg-surface px-2 py-1">{name}</code>
-      <p class="mt-1 text-xs text-muted">{m('rbac.role_form.name_locked')}</p>
-    </div>
-  {/if}
+<Form onsubmit={handleSubmit} maxWidth="max-w-2xl">
+  <TextInput
+    id="name"
+    testid="role-form-name"
+    label={m('rbac.role_form.name')}
+    bind:value={name}
+    required
+    disabled={saving}
+    error={nameError}
+    placeholder={m('rbac.role_form.name_placeholder')}
+    description={m('rbac.role_form.name_description')}
+  />
 
   <TextInput
     id="displayName"
@@ -120,16 +109,21 @@
     />
   {/if}
 
+  {#if hint}
+    <p class="text-sm text-muted">{hint}</p>
+  {/if}
+
   {#snippet footer()}
-    <Button type="submit" disabled={!isValid || saving} loading={saving} loadingText={savingLabel}>
-      {#if submitIcon}<span aria-hidden="true" class={submitIcon}></span>{/if}
-      {submitLabel}
-    </Button>
-    {#if onCancel}
-      <Button type="button" variant="secondary" onclick={onCancel} disabled={saving}>
-        <span aria-hidden="true" class="iconify icon-[uil--times]"></span>
-        {m('common.cancel')}
+    <div class="flex w-full justify-end gap-2">
+      <Button
+        type="submit"
+        disabled={!isValid || saving}
+        loading={saving}
+        loadingText={savingLabel}
+      >
+        <span aria-hidden="true" class="iconify icon-[uil--check]"></span>
+        {submitLabel}
       </Button>
-    {/if}
+    </div>
   {/snippet}
 </Form>

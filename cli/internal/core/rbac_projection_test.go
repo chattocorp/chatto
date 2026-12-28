@@ -282,3 +282,23 @@ func applyRBACProjectionEvent(t *testing.T, p *RBACProjection, event *evtv1.Even
 		t.Fatalf("apply event: %v", err)
 	}
 }
+
+func rbacRolePermissionGrantedEvent(scope PermissionScope, scopeID, roleName string, perm Permission) *evtv1.RbacPermissionGrantedEvent {
+	return rbacPermissionGrantedEvent(scope, scopeID, evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_ROLE, roleName, perm)
+}
+
+func rbacRolePermissionDeniedEvent(scope PermissionScope, scopeID, roleName string, perm Permission) *evtv1.RbacPermissionDeniedEvent {
+	return rbacPermissionDeniedEvent(scope, scopeID, evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_ROLE, roleName, perm)
+}
+
+func rbacUserPermissionGrantedEvent(scope PermissionScope, scopeID, userID string, perm Permission) *evtv1.RbacPermissionGrantedEvent {
+	return rbacPermissionGrantedEvent(scope, scopeID, evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_USER, userID, perm)
+}
+
+func rbacUserPermissionDeniedEvent(scope PermissionScope, scopeID, userID string, perm Permission) *evtv1.RbacPermissionDeniedEvent {
+	return rbacPermissionDeniedEvent(scope, scopeID, evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_USER, userID, perm)
+}
+
+func rbacUserPermissionClearedEvent(scope PermissionScope, scopeID, userID string, perm Permission) *evtv1.RbacPermissionClearedEvent {
+	return rbacPermissionClearedEvent(scope, scopeID, evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_USER, userID, perm)
+}

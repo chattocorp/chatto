@@ -3,6 +3,7 @@ package video
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"os"
 	"testing"
@@ -19,6 +20,28 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 )
+
+func TestUnitReportsCanceledConsumerWithLiveParent(t *testing.T) {
+	_, nc := testutil.StartNATS(t)
+	js, err := jetstream.New(nc)
+	require.NoError(t, err)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	_, err = js.CreateStream(ctx, jetstream.StreamConfig{
+		Name: "EVT", Subjects: []string{"evt.>"},
+	})
+	require.NoError(t, err)
+	failure := fmt.Errorf("consumer request: %w", context.Canceled)
+	env := runtimeunit.Env{NC: nc, JS: testutil.FailOrderedConsumer(js, failure), Logger: log.New(io.Discard)}
+	_, err = js.CreateObjectStore(ctx, jetstream.ObjectStoreConfig{Bucket: "SERVER_ASSETS"})
+	require.NoError(t, err)
+	env.Config.AssetProcessing.FFmpegPath, err = os.Executable()
+	require.NoError(t, err)
+	env.Config.AssetProcessing.FFprobePath = env.Config.AssetProcessing.FFmpegPath
+
+	require.ErrorIs(t, (Unit{}).Run(ctx, env), failure)
+	require.NoError(t, ctx.Err())
+}
 
 func TestStandaloneMediaWorkerRunsOnlyMediaJobs(t *testing.T) {
 	_, nc := testutil.StartNATS(t)

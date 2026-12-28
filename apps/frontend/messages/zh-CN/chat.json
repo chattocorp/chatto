@@ -13,8 +13,8 @@
       "confirmation": "这会在 15 分钟内启用你在此服务器上获得的额外权限。"
     },
     "notifications": {
-      "all_notifications": "所有通知",
-      "all_types": "所有类型",
+      "all_notifications": "全部",
+      "all_types": "全部",
       "filter_status": "状态",
       "filter_type": "类型",
       "reactions": "表情回应",
@@ -23,7 +23,6 @@
       "next_unread_source": "前往下一个未读通知来源",
       "no_unread": "没有未读通知",
       "title": "通知",
-      "subtitle": "最新动态",
       "clear_read": "清除已读",
       "empty_title": "暂无通知",
       "empty_body": "你已查看所有通知！",
@@ -69,26 +68,45 @@
           "description": "描述",
           "welcome_message": "欢迎消息"
         }
-      }
+      },
+      "rooms_to_join": "可加入的聊天室",
+      "show_all_rooms": "显示所有聊天室"
     },
     "server_nav": {
-      "back_to_server": "返回服务器",
-      "server_fallback": "服务器",
-      "administration": "服务器管理"
+      "back_to_server": "返回服务器"
     },
     "user_menu": {
       "edit_profile": "编辑个人资料",
       "profile": "用户个人资料",
       "send_message": "打开会话",
       "view_profile": "查看个人资料",
-      "profile_requires_direct_message": "查看此个人资料需要有私信会话。",
       "manage_bot": "管理机器人",
       "view_in_admin": "在服务器管理中查看",
       "copy_user_id": "复制用户 ID"
     },
     "server_info": {
       "title": "服务器信息",
-      "details": "服务器详细信息"
+      "details": "服务器详细信息",
+      "features": "功能",
+      "search_features": "搜索功能",
+      "client_only": "仅客户端",
+      "maturity": "成熟度",
+      "all_maturities": "所有成熟度",
+      "hide_client_only": "隐藏仅限客户端的功能",
+      "since_version": "自 {version} 版本起",
+      "capabilities_count": {
+        "other": "{count} 项子功能"
+      },
+      "category": "类别",
+      "all_categories": "所有类别",
+      "categories": {
+        "accounts": "账号",
+        "administration": "管理",
+        "apps": "应用",
+        "integrations": "集成",
+        "messaging": "消息",
+        "notifications": "通知"
+      }
     },
     "compatibility": {
       "older_frontend": "你的应用不支持此服务器的所有功能",
@@ -107,6 +125,8 @@
       "upgrade": "如需完整支持，请要求服务器管理员升级到 {version} 或更新版本。",
       "background_jobs_title": "后台任务不可用",
       "background_jobs_description": "此服务器无法在服务器设置中显示或重试后台任务。",
+      "custom_status_title": "个人状态",
+      "custom_status_description": "此应用无法在此服务器上显示或保存个人状态。",
       "shield_role_selection_title": "特权模式角色选择",
       "shield_role_selection_description": "此服务器会同时启用所有可用权限。"
     },
@@ -150,10 +170,6 @@
       "required_version_value": "{version} 或更高版本",
       "check_again": "重新检查"
     },
-    "server_signed_out": {
-      "title": "你已退出此服务器",
-      "body": "登录后即可在此服务器上阅读和发送消息。"
-    },
     "threads": {
       "sort_label": "话题排序",
       "sort_activity": "活动",
@@ -171,11 +187,8 @@
       "empty_title": "暂无关注的话题串",
       "empty_body": "你关注的话题串会显示在这里。参与话题串后，你会自动关注它。",
       "all_caught_up": "已全部读完",
-      "load_more": "加载更多",
       "no_unread": "目前没有未读话题串。",
       "message_missing": "消息已不可用",
-      "in_room": "位于",
-      "in_room_capitalized": "位于",
       "load_failed": "加载话题串失败",
       "notifications_count": {
         "one": "{count} 条通知",
@@ -185,9 +198,7 @@
     "profile": {
       "verified_identities": "已验证的身份",
       "title": "个人资料",
-      "fallback_title": "个人资料",
       "not_found": "未找到该用户",
-      "bot": "机器人",
       "local_time": "当地时间 {time}",
       "permissions": {
         "title": "它能做什么",
@@ -242,8 +253,8 @@
     "owner_welcome": {
       "title": "你的服务器已准备就绪",
       "intro": "你是此服务器的所有者。为保护你的账户，日常使用时所有者权限保持关闭。",
-      "shield_active": "特权模式将在接下来的 15 分钟内保持开启，你现在就可以设置服务器。之后要再次开启，请使用名称旁的盾牌按钮。",
-      "shield_inactive": "要设置服务器，请使用名称旁的盾牌按钮启用特权模式。它会保持开启 15 分钟。",
+      "shield_active": "特权模式将在接下来的 15 分钟内保持开启，你现在就可以设置服务器。之后要再次开启，请使用名称旁的挂锁按钮。",
+      "shield_inactive": "要设置服务器，请使用名称旁的挂锁按钮启用特权模式。它会保持开启 15 分钟。",
       "shield_failed": "无法启用特权模式。",
       "next_steps": "后续步骤",
       "continue_setup": "继续设置"

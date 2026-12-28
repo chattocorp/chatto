@@ -95,10 +95,15 @@
   }
 </script>
 
-<PageTitle title={m('admin.common.page_title', { title: m('admin.members.title') })} />
+<PageTitle
+  title={m('admin.common.server_admin_page_title', { title: m('chat.management_nav.members') })}
+/>
 
 <div class="pane-page">
-  <PaneHeader title={m('admin.members.title')} subtitle={m('admin.members.subtitle')} />
+  <PaneHeader
+    title={m('chat.management_nav.members')}
+    subtitle={m('settings.overview.descriptions.members')}
+  />
 
   <PaneContent bind:scrollContainer>
     <div class="flex flex-col gap-6">
@@ -106,24 +111,24 @@
         <Hint tone="danger">{error}</Hint>
       {/if}
 
+      <div class="list-toolbar">
+        <TextInput
+          label={m('admin.members.search')}
+          labelHidden
+          leadingIcon="iconify icon-[uil--search]"
+          placeholder={m('common.user_search_placeholder')}
+          bind:value={searchInput}
+          oninput={scheduleSearch}
+        />
+      </div>
+
       <Panel
-        title={m('admin.members.title')}
+        title={m('chat.management_nav.members')}
         count={initialLoading ? undefined : totalCount}
-        noPadding
+        layout="flush"
       >
-        {#snippet actions()}
-          <div class="w-48 sm:w-64">
-            <TextInput
-              label={m('admin.members.search')}
-              labelHidden
-              leadingIcon="iconify icon-[uil--search]"
-              placeholder={m('common.user_search_placeholder')}
-              bind:value={searchInput}
-              oninput={scheduleSearch}
-            />
-          </div>
-        {/snippet}
         <DataTable
+          label={m('chat.management_nav.members')}
           items={users}
           columns={5}
           loading={initialLoading}
@@ -137,7 +142,7 @@
         >
           {#snippet header()}
             <th class="table-header-cell">{m('admin.common.user')}</th>
-            <th class="table-header-cell">{m('admin.users.login')}</th>
+            <th class="table-header-cell">{m('common.username')}</th>
             <th class="table-header-cell">{m('admin.users.email')}</th>
             <th class="table-header-cell">{m('admin.common.joined')}</th>
             <th class="table-header-cell">{m('admin.common.roles')}</th>
@@ -173,7 +178,7 @@
                 —
               {/if}
             </td>
-            <td class="px-4 py-3 text-muted">{formatDate(user.createdAt)}</td>
+            <td class="px-4 py-3 whitespace-nowrap text-muted">{formatDate(user.createdAt)}</td>
             <td class="px-4 py-3">
               <div class="flex flex-wrap gap-1">
                 {#each getDisplayRoles(user) as roleName (roleName)}

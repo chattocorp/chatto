@@ -3,6 +3,7 @@ import { MessagesStore } from '../room/messages/MessagesStore.js';
 import { RoomFilesStore } from '../room/files.js';
 import { RoomMembersStore } from '../room/members.js';
 import { RoomPinsStore } from '../room/pins.js';
+import { PendingInviteesStore } from '../room/pendingInvitees.js';
 import { RoomNoticeStore } from '../room/notice.js';
 import { RoomThreadsStore } from '../room/roomThreads.js';
 import { clearRoomPinsSeenMarker } from '../room/pins.js';
@@ -14,6 +15,7 @@ export type LoadedRoomStores = {
   readonly messages?: MessagesStore;
   readonly files?: RoomFilesStore;
   readonly pins?: RoomPinsStore;
+  readonly pendingInvitees?: PendingInviteesStore;
   readonly notice?: RoomNoticeStore;
   readonly members?: RoomMembersStore;
   /** The list of the room's threads, for example the topics of a Forum room. */
@@ -22,7 +24,8 @@ export type LoadedRoomStores = {
   readonly threads: Readonly<Record<string, MessagesStore>>;
 };
 
-type StoreKind = 'messages' | 'files' | 'pins' | 'members' | 'notice' | 'roomThreads';
+type StoreKind =
+  'messages' | 'files' | 'pins' | 'members' | 'notice' | 'roomThreads' | 'pendingInvitees';
 
 /**
  * The number of most recently used rooms whose stores a registry keeps. The
@@ -68,11 +71,22 @@ type ThreadLocation = { roomId: string; threadRootEventId: string };
 /** The part of {@link RoomStores} that components use: the store accessors. */
 export type RoomStoreAccess = Pick<
   RoomStores,
-  'messages' | 'thread' | 'files' | 'pins' | 'members' | 'notice' | 'roomThreads'
+  | 'messages'
+  | 'thread'
+  | 'files'
+  | 'pins'
+  | 'members'
+  | 'notice'
+  | 'roomThreads'
+  | 'pendingInvitees'
 >;
 
 /** What {@link RoomStores} needs from its server. */
 export type RoomStoresOptions = {
+  /** Acquire room access on first use or retry a failed lookup. */
+  onUse?: (roomId: string, first: boolean) => void;
+  /** The last store, including any threads, left the cache. */
+  onEvict?: (roomId: string) => void;
   serverId: string;
   connection: ServerConnection;
   presence: ServerPresence;
@@ -134,6 +148,7 @@ export class RoomStores {
   }
 
   #entry(roomId: string): RoomEntry {
+    this.#options.onUse?.(roomId, !this.#rooms[roomId]);
     return (this.#rooms[roomId] ??= { threads: Object.create(null) });
   }
 
@@ -205,7 +220,10 @@ export class RoomStores {
     const entry = this.#rooms[roomId];
     if (entry?.threads[threadRootEventId] !== store) return;
     delete entry.threads[threadRootEventId];
-    if (this.#isEmpty(entry)) delete this.#rooms[roomId];
+    if (this.#isEmpty(entry)) {
+      delete this.#rooms[roomId];
+      this.#options.onEvict?.(roomId);
+    }
   }
 
   #isEmpty(entry: RoomEntry): boolean {
@@ -213,6 +231,7 @@ export class RoomStores {
       !entry.messages &&
       !entry.files &&
       !entry.pins &&
+      !entry.pendingInvitees &&
       !entry.notice &&
       !entry.members &&
       !entry.roomThreads &&
@@ -236,7 +255,12 @@ export class RoomStores {
     entry.notice = undefined;
     entry.roomThreads?.dispose();
     entry.roomThreads = undefined;
-    if (this.#isEmpty(entry)) delete this.#rooms[roomId];
+    entry.pendingInvitees?.dispose();
+    entry.pendingInvitees = undefined;
+    if (this.#isEmpty(entry)) {
+      delete this.#rooms[roomId];
+      this.#options.onEvict?.(roomId);
+    }
   }
 
   /** The file list of one room. It loads when a consumer calls its `retain()`. */
@@ -266,6 +290,15 @@ export class RoomStores {
   notice(roomId: string): RoomNoticeStore {
     return (this.#usedRoom(roomId).notice ??= new RoomNoticeStore(
       this.#options.connection,
+      roomId
+    ));
+  }
+
+  /** Pending invitees load only while a consumer retains the list. */
+  pendingInvitees(roomId: string): PendingInviteesStore {
+    return (this.#usedRoom(roomId).pendingInvitees ??= new PendingInviteesStore(
+      this.#options.connection,
+      this.#options.serverId,
       roomId
     ));
   }
@@ -352,6 +385,7 @@ export class RoomStores {
       entry.files?.dispose();
       entry.notice?.dispose();
       entry.roomThreads?.dispose();
+      entry.pendingInvitees?.dispose();
     }
     this.#rooms = Object.create(null);
     this.#recentRooms.clear();

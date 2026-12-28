@@ -8,7 +8,8 @@
   import MessageReplyAttribution from '../../routes/chat/[serverId]/[roomId]/messages/MessageReplyAttribution.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/Press feedback',
+    title: 'Foundations/TouchPressFeedback',
+    tags: ['autodocs'],
     component: TouchPressFeedback,
     parameters: { layout: 'fullscreen' }
   });

@@ -77,6 +77,27 @@ beforeEach(() => {
 });
 
 describe('Room invitation welcome screen', () => {
+  it.each([undefined, false, true])(
+    'keeps the history choice private even if the server sends includeHistory=%s',
+    async (includeHistory) => {
+      const base = room();
+      const privateRoom = {
+        ...base,
+        isPrivate: true,
+        viewerInvitation: { ...base.viewerInvitation!, includeHistory }
+      };
+      render(RoomInvitationScreen, { room: privateRoom, serverSegment: '-' });
+      const preview = page.getByTestId('room-invitation-preview');
+      await expect.element(preview).toHaveTextContent('Expires on');
+      await expect
+        .element(preview)
+        .not.toHaveTextContent('New members can read conversations started after you invite them.');
+      await expect
+        .element(preview)
+        .not.toHaveTextContent('This invitation includes earlier conversations.');
+    }
+  );
+
   it('shows the inviter and accepts without requiring the ordinary join permission', async () => {
     render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
     await expect.element(page.getByTestId('user-identity')).toBeVisible();
@@ -147,7 +168,10 @@ describe('Room invitation welcome screen', () => {
       .toBeVisible();
     await page.getByRole('button', { name: 'Decline', exact: true }).click();
     expect(invitations.declineRoomInvitation).not.toHaveBeenCalled();
-    await page.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Decline invitation', exact: true })
+      .click();
     await vi.waitFor(() => expect(invitations.declineRoomInvitation).toHaveBeenCalledOnce());
     expect(receivedRequest(invitations.declineRoomInvitation)).toMatchObject({
       invitationId: 'invite-1'
@@ -162,10 +186,15 @@ describe('Room invitation welcome screen', () => {
     render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
     await page.getByRole('button', { name: 'Decline', exact: true }).click();
     expect(invitations.declineRoomInvitation).not.toHaveBeenCalled();
-    await page.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Decline invitation', exact: true })
+      .click();
     await expect.element(page.getByRole('alert')).toBeVisible();
     await expect
-      .element(page.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }))
+      .element(
+        page.getByRole('dialog').getByRole('button', { name: 'Decline invitation', exact: true })
+      )
       .toBeEnabled();
     expect(goto).not.toHaveBeenCalled();
   });
@@ -187,7 +216,10 @@ describe('Room invitation welcome screen', () => {
     render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
     await page.getByRole('button', { name: 'Decline', exact: true }).click();
     expect(invitations.declineRoomInvitation).not.toHaveBeenCalled();
-    await page.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Decline invitation', exact: true })
+      .click();
     await vi.waitFor(() => expect(invitations.declineRoomInvitation).toHaveBeenCalledOnce());
     scope.current = false;
     finish();

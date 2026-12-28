@@ -43,7 +43,6 @@ const test = base.extend<{ browserErrors: string[] }>({
 /** Click the actual shield and its confirmation; wait until the operation finishes. */
 async function activate(page: Page): Promise<void> {
   await page.getByTestId('privileged-mode-toggle').click();
-  await page.getByRole('dialog').getByText('owner', { exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Enable privileged mode' })
     .getByRole('button', { name: 'Enable privileged mode' })
@@ -89,7 +88,7 @@ async function expectRestrictedAccessDenied(page: Page, roomId: string): Promise
   }
 }
 
-test('Settings offers Shield Mode from the sidebar and Overview and opens the requested page', async ({
+test('Settings offers privileged mode from the sidebar and Overview and opens the requested page', async ({
   page
 }) => {
   await page.goto(routes.root);
@@ -106,7 +105,6 @@ test('Settings offers Shield Mode from the sidebar and Overview and opens the re
   await expect(dialog).not.toBeVisible();
   await expect(page).toHaveURL(new RegExp(routes.settingsOverview + '$'));
   await overview.getByRole('button', button).click();
-  await dialog.getByText('owner', { exact: true }).click();
   await dialog.getByRole('button', { name: 'Enable privileged mode' }).click();
   await expect(page).toHaveURL(/\/manage\/server\/general$/);
   await expect(sidebar.getByRole('link', { name: 'General', exact: true })).toHaveAttribute(
@@ -125,13 +123,13 @@ test('Settings offers Shield Mode from the sidebar and Overview and opens the re
   ).toHaveCount(0);
   await page.goto(routes.settingsOverview);
   const card = overview.getByRole('link', button);
-  await expect(card).toHaveAccessibleDescription(/Shield Mode active/);
+  await expect(card).toHaveAccessibleDescription(/Privileged mode active/);
   await expect(
     overview.getByText('General', { exact: true }).locator('.iconify.text-warning')
   ).toHaveCSS('color', activeColor);
   await expect(
     overview.getByRole('link', { name: 'Bots', exact: true })
-  ).not.toHaveAccessibleDescription(/Shield Mode active/);
+  ).not.toHaveAccessibleDescription(/Privileged mode active/);
   await deactivate(page);
   await expect(overview.getByRole('button', button)).toBeVisible();
 });
@@ -157,11 +155,12 @@ test('confirmation can be cancelled and pending activation prevents duplicate re
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   expect(calls).toBe(0);
-  await expect(page.getByRole('button', { name: 'New Group' })).not.toBeVisible();
+  await expect(
+    page.getByTestId('server-sidebar').getByRole('button', { name: 'New room in Lobby' })
+  ).not.toBeVisible();
 
   try {
     await shield.click();
-    await dialog.getByText('owner', { exact: true }).click();
     const confirm = dialog.getByRole('button', { name: 'Enable privileged mode' });
     await confirm.click();
     await expect.poll(() => calls).toBe(1);
@@ -173,7 +172,9 @@ test('confirmation can be cancelled and pending activation prevents duplicate re
     release!();
     await expect(dialog).not.toBeVisible();
     await expect(page.getByRole('button', { name: 'Disable privileged mode' })).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'New Group' })).toBeVisible();
+    await expect(
+      page.getByTestId('server-sidebar').getByRole('button', { name: 'New room in Lobby' })
+    ).toBeVisible();
     expect(calls).toBe(1);
   } finally {
     release!();
@@ -199,7 +200,6 @@ test('a replica without role selection cannot activate the owner role through th
   );
   await page.getByTestId('privileged-mode-toggle').click();
   const dialog = page.getByRole('dialog', { name: 'Enable privileged mode' });
-  await dialog.getByText('owner', { exact: true }).click();
   await dialog.getByRole('button', { name: 'Enable privileged mode' }).click();
   await expect(page.getByText('Something went wrong', { exact: true })).toBeVisible();
   await expect(dialog).toBeVisible();
@@ -227,7 +227,6 @@ for (const active of [true, false]) {
     await page.getByTestId('privileged-mode-toggle').click();
     const dialog = page.getByRole('dialog', { name: 'Enable privileged mode' });
     if (active) {
-      await dialog.getByText('owner', { exact: true }).click();
       await dialog.getByRole('button', { name: 'Enable privileged mode' }).click();
     }
     await expect(page.getByText('Something went wrong', { exact: true })).toBeVisible();
@@ -237,17 +236,21 @@ for (const active of [true, false]) {
       `${viewerService}/GetViewer`
     );
     expect(viewer.privilegedMode?.active ?? false).toBe(!active);
-    await expect(page.getByRole('button', { name: 'New Group' })).toBeVisible({ visible: !active });
+    await expect(
+      page.getByTestId('server-sidebar').getByRole('button', { name: 'New room in Lobby' })
+    ).toBeVisible({ visible: !active });
     if (active) {
       await dialog.getByRole('button', { name: 'Enable privileged mode' }).click();
       await expect(page.getByRole('button', { name: 'Disable privileged mode' })).toBeEnabled();
     } else await deactivate(page);
-    await expect(page.getByRole('button', { name: 'New Group' })).toBeVisible({ visible: active });
+    await expect(
+      page.getByTestId('server-sidebar').getByRole('button', { name: 'New room in Lobby' })
+    ).toBeVisible({ visible: active });
     expect(failures).toBe(2);
   });
 }
 
-for (const recovery of ['resume', 'snapshot', 'interrupted resume'] as const) {
+for (const recovery of ['resume', 'expired cursor', 'interrupted resume'] as const) {
   test(`open restricted room loses and regains read/post access through ${recovery}`, async ({
     page,
     roomPage
@@ -263,7 +266,7 @@ for (const recovery of ['resume', 'snapshot', 'interrupted resume'] as const) {
           observing = true;
           const subscribe = RealtimeSubscribe.fromBinary(message);
           expect(subscribe.resumeCursor).toBeTruthy();
-          if (recovery === 'snapshot') subscribe.resumeCursor = 'expired-shield-test';
+          if (recovery === 'expired cursor') subscribe.resumeCursor = 'expired-shield-test';
           server.send(Buffer.from(subscribe.toBinary()));
         } else server.send(message);
       });
@@ -305,7 +308,7 @@ for (const recovery of ['resume', 'snapshot', 'interrupted resume'] as const) {
     await roomPage.sendMessage(`Posting restored after ${recovery}`);
     expect(await shell!.evaluate((node) => node.isConnected)).toBe(true);
     expect(recoveries).toContain(
-      recovery === 'snapshot' ? RealtimeRecovery.SNAPSHOT : RealtimeRecovery.RESUMED
+      recovery === 'expired cursor' ? RealtimeRecovery.LIVE_ONLY : RealtimeRecovery.RESUMED
     );
     expect(recoveries.length).toBeGreaterThanOrEqual(2);
     if (recovery === 'interrupted resume') expect(interrupted).toBe(true);
@@ -327,7 +330,9 @@ test('shield resumes do not reload cached profiles or unrelated resources', asyn
   const author = seeded.users.find((user) => user.id === lastMessage.authorId)!;
   await expect(page.getByText(author.displayName, { exact: true }).first()).toBeVisible();
   await page.getByRole('link', { name: 'Overview', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'New Group' })).not.toBeVisible();
+  await expect(
+    page.getByTestId('server-sidebar').getByRole('button', { name: 'New room in Lobby' })
+  ).not.toBeVisible();
   const requests: string[] = [];
   page.on('request', (request) => {
     if (request.method() === 'POST' && request.url().includes('/api/connect/')) {
@@ -345,6 +350,7 @@ test('shield resumes do not reload cached profiles or unrelated resources', asyn
     for (const procedure of [
       'GetViewer',
       'BatchGetUsers',
+      'ListActiveCalls',
       'GetMotd',
       'GetRuntimeConfig',
       'ListNotificationOccurrences'
@@ -388,7 +394,7 @@ for (const serverDriven of [false, true]) {
     await loginAsAdminAndUsePrimaryServer(page);
     const room = await restrictedRoom(page);
     // Shorten actual stored authority, then load a socket and UI that both accept
-    // that deadline. Ten seconds leaves room for snapshot hydration on CI.
+    // that deadline. Ten seconds leaves room for catch-up on CI.
     const response = await page.request.post('/auth/test/privileged-mode-deadline', {
       data: { remainingMs: 10_000 }
     });

@@ -1,4 +1,8 @@
-import { copyMessageLinkToClipboard, copyRoomLinkToClipboard } from './copyChatLink';
+import {
+  copyMessageLinkToClipboard,
+  copyRoomLinkToClipboard,
+  copyServerLinkToClipboard
+} from './copyChatLink';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { getToasts, toast } from '$lib/ui/toast';
 import { serverRegistry } from '$lib/client';
@@ -142,6 +146,24 @@ describe('copyMessageLinkToClipboard', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
+  it('copies the public root URL for a server', async () => {
+    writeText.mockResolvedValue(undefined);
+
+    await copyServerLinkToClipboard('remote');
+
+    expect(writeText).toHaveBeenCalledWith(`${remoteServer.url}/`);
+    expect(getToasts()).toMatchObject([{ tone: 'success', message: 'Link copied' }]);
+  });
+
+  it('reports an invalid server URL before writing to the clipboard', async () => {
+    vi.mocked(serverRegistry.getServer).mockReturnValue({ ...remoteServer, url: 'invalid' });
+
+    await copyServerLinkToClipboard('remote');
+
+    expect(writeText).not.toHaveBeenCalled();
+    expect(getToasts()).toMatchObject([{ tone: 'error', message: 'Failed to copy link' }]);
+  });
+
   it('copies a room link on the owning server', async () => {
     await copyRoomLinkToClipboard('remote', channelRoomId);
     expect(writeText).toHaveBeenCalledWith(`${remoteServer.url}/chat/-/${channelRoomId}`);
@@ -156,10 +178,11 @@ describe('copyMessageLinkToClipboard', () => {
 
   it('reports a missing owning server without copying a fallback URL', async () => {
     vi.mocked(serverRegistry.getServer).mockReturnValue(undefined);
+    await copyServerLinkToClipboard('missing');
     await copyRoomLinkToClipboard('missing', channelRoomId);
     await copyMessageLinkToClipboard('missing', channelRoomId, messageId);
     expect(writeText).not.toHaveBeenCalled();
-    expect(getToasts().map((t) => t.message)).toContain('Failed to copy link');
+    expect(getToasts().map((t) => t.message)).toEqual(Array(3).fill('Failed to copy link'));
   });
 
   it('copies the message link and shows a success toast', async () => {

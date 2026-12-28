@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"strings"
 	"sync"
@@ -47,6 +48,29 @@ func (b *synchronizedBuffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.buffer.String()
+}
+
+func TestUnitReportsCanceledConsumerWithLiveParent(t *testing.T) {
+	_, nc := testutil.StartNATS(t)
+	js, err := jetstream.New(nc)
+	require.NoError(t, err)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	_, err = js.CreateStream(ctx, jetstream.StreamConfig{
+		Name: "EVT", Subjects: []string{"evt.>"},
+		Metadata: map[string]string{evtstream.IdentityMetadataKey: "evt-incarnation-v1:dddddddddddddddddddddddddddddddd"},
+	})
+	require.NoError(t, err)
+	failure := fmt.Errorf("consumer request: %w", context.Canceled)
+	env := runtimeunit.Env{NC: nc, JS: testutil.FailOrderedConsumer(js, failure), Logger: log.New(io.Discard)}
+	for _, bucket := range []string{"ENCRYPTION_KEYS", "RUNTIME_STATE"} {
+		_, err = js.CreateKeyValue(ctx, jetstream.KeyValueConfig{Bucket: bucket})
+		require.NoError(t, err)
+	}
+	env.Config.SearchProvider.Directory = t.TempDir() + "/index"
+
+	require.ErrorIs(t, (Unit{}).Run(ctx, env), failure)
+	require.NoError(t, ctx.Err())
 }
 
 func TestUnitName(t *testing.T) {

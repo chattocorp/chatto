@@ -3,7 +3,7 @@
   import FormField from './FormField.svelte';
 
   const { Story } = defineMeta({
-    title: 'Form/FormField',
+    title: 'UI/Forms/FormField',
     component: FormField,
     tags: ['autodocs']
   });

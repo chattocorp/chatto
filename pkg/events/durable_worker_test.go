@@ -124,6 +124,15 @@ func TestDurableWorkerRejectsRepeatedRun(t *testing.T) {
 }
 
 func TestDurableWorkerRetriesFailedDelivery(t *testing.T) {
+	testDurableWorkerRetry(t, errors.New("temporarily unavailable"), true)
+}
+
+func TestDurableWorkerDefersDeliveryWithoutWarning(t *testing.T) {
+	testDurableWorkerRetry(t, nil, false)
+}
+
+func testDurableWorkerRetry(t *testing.T, cause error, wantWarning bool) {
+	t.Helper()
 	js, stream := setupTestStream(t)
 	ctx := testContext(t)
 	consumer := createDurableWorkerTestConsumer(t, ctx, stream, "worker-retry", time.Second)
@@ -143,7 +152,7 @@ func TestDurableWorkerRetriesFailedDelivery(t *testing.T) {
 		attempt := len(deliveries)
 		mu.Unlock()
 		if attempt == 1 {
-			return events.RetryDeliveryAfter(errors.New("temporarily unavailable"), 10*time.Millisecond)
+			return events.RetryDeliveryAfter(cause, 10*time.Millisecond)
 		}
 		close(completed)
 		return nil
@@ -165,8 +174,8 @@ func TestDurableWorkerRetriesFailedDelivery(t *testing.T) {
 	if len(deliveries) != 2 || deliveries[0] != 1 || deliveries[1] < 2 {
 		t.Fatalf("delivery attempts = %v, want first and redelivery", deliveries)
 	}
-	if !logger.containsWarning("Durable delivery failed; retrying") {
-		t.Fatal("retryable handler failure was not logged")
+	if logged := logger.containsWarning("Durable delivery failed; retrying"); logged != wantWarning {
+		t.Fatalf("failure warning logged = %v, want %v", logged, wantWarning)
 	}
 }
 

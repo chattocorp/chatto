@@ -4,7 +4,7 @@
   import Panel from './Panel.svelte';
 
   const { Story } = defineMeta({
-    title: 'UI/JsonCode',
+    title: 'UI/Lists and data/JsonCode',
     component: JsonCode,
     tags: ['autodocs']
   });

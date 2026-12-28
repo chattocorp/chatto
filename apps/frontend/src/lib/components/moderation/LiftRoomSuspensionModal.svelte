@@ -1,5 +1,6 @@
 <script lang="ts">
   import { hasFormatIcon } from '$lib/render/roomIcon';
+  import { roomReference } from '$lib/render/roomWording';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import type { RoomIconInput } from '$lib/render/roomIcon';
   import { accountNameToken } from '@chatto/client/timeline/accountName';
@@ -92,10 +93,16 @@
     <div class="min-w-0 flex-1">
       <AccountName name={displayName} identity={user} class="font-medium text-text" />
       <div class="truncate text-sm text-muted">
-        {#if room && hasFormatIcon(room.format)}
-          <RoomName name={room.name} format={room.format} truncate />
+        {#if room && (hasFormatIcon(room.format) || room.isPrivate)}
+          <RoomName
+            name={room.name || m('common.group_conversation')}
+            format={room.format}
+            isPrivate={room.isPrivate}
+            isConversation={room.isConversation}
+            truncate
+          />
         {:else}
-          {room ? `#${room.name}` : roomId}
+          {room ? roomReference(room.name, room.isConversation) : roomId}
         {/if}
       </div>
     </div>

@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{users} tarafından {emoji}",
+    "skin_tone": "Emoji ten rengi",
     "tone_default": "Varsayılan sarı",
     "tone_light": "Açık",
     "tone_medium_light": "Orta açık",
@@ -9,6 +10,19 @@
     "tone_dark": "Koyu",
     "search_placeholder": "Emoji ara...",
     "no_results": "Hiçbir emoji bulunamadı",
-    "recently_used": "Son kullanılanlar"
+    "custom": "Özel emojiler",
+    "recently_used": "Son kullanılanlar",
+    "add": "Emoji ekle",
+    "manage": "Sunucu emojilerini yönet",
+    "replace": "Görseli değiştir",
+    "name": "Ad",
+    "taken": "Ad zaten kullanımda",
+    "choose": "Görsel seçin, bırakın veya yapıştırın",
+    "crop": "Kırp",
+    "zoom": "Yakınlaştır",
+    "sample": "Merhaba!",
+    "remove": ":{name}: silinsin mi?",
+    "delete": "Emojiyi sil",
+    "wait": "{seconds} sn sonra tekrar deneyin"
   }
 }

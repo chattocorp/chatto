@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MAX_LOGIN_LENGTH } from '$lib/validation/login';
+  import { validateLogin } from '$lib/validation/login';
   import { errorMessage } from '$lib/utils/errorMessage';
   import {
     DisplayNameChoiceAvailability,
@@ -22,7 +22,7 @@
   import { m } from '$lib/i18n/messages';
   import { MAX_DISPLAY_NAME_LENGTH, validateDisplayName } from '$lib/validation/displayName';
   import { Hint, PageTitle } from '$lib/ui';
-  import { TextInput, FormError, Button, z, validate } from '$lib/ui/form';
+  import { TextInput, FormError, Button } from '$lib/ui/form';
 
   const { data } = $props();
   const getServerInfo = getAuthServerInfo();
@@ -55,16 +55,8 @@
   const fallbackName = $derived(previewLogin.slice(0, MAX_DISPLAY_NAME_LENGTH));
   const previewName = $derived(displayName.trim() || fallbackName);
 
-  const loginSchema = z
-    .string()
-    .min(2, m('common.validation.username_min'))
-    .max(MAX_LOGIN_LENGTH, m('common.validation.username_max', { max: MAX_LOGIN_LENGTH }))
-    .regex(/^[a-zA-Z0-9._-]+$/, m('common.validation.username_charset'))
-    .refine((val) => !val.endsWith('.'), m('common.validation.username_end_alphanumeric'))
-    .refine((val) => !val.includes('..'), m('common.validation.username_no_consecutive_periods'));
-
   // Managed names are assigned and validated by the server; this field is a preview.
-  const loginError = $derived(!usernameManaged && login ? validate(loginSchema, login) : undefined);
+  const loginError = $derived(!usernameManaged && login ? validateLogin(login).error : undefined);
   const displayNameError = $derived.by(() => {
     if (!displayName) return undefined;
     return validateDisplayName(displayName).valid

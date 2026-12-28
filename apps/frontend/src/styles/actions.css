@@ -4,30 +4,22 @@
 /* Chat message row primitives. These keep the hover-highlight shell and its
    child content stack aligned across the app and Storybook fixtures. */
 @utility message-row {
-  @apply relative flex gap-4 px-2 pt-1 pb-1 select-none hover:bg-surface desktop-presentation:mx-2 desktop-presentation:rounded-md desktop-presentation:pe-8;
+  @apply relative flex gap-4 px-2 pt-1 pb-1 select-none hover:bg-surface-hover desktop-presentation:mx-2 desktop-presentation:rounded-md desktop-presentation:pe-8;
 }
 
 @utility inline-end-overlay-shadow {
   box-shadow: calc(-4px * var(--inline-direction)) 0 12px rgb(0 0 0 / 0.15);
 }
 
-@utility message-row-footer {
-  @apply pb-0.5;
-}
-
 @utility message-content-stack {
   @apply min-w-0 flex-1 space-y-1;
 }
 
-/* Shared foreground feedback for quiet and filled icon controls. */
-@utility icon-action-emphasis {
-  @apply not-disabled:hover:text-text-top not-disabled:focus-visible:text-text-top;
-}
-
 /* Quiet icon feedback follows the surface beneath it instead of adding a solid tile. */
 @utility icon-action-feedback {
-  @apply rounded-lg icon-action-emphasis text-muted transition-[background-color,color] feedback-quick;
-  @apply not-disabled:hover:bg-text/5 not-disabled:active:bg-text/10;
+  @apply rounded-lg text-muted transition-[background-color,color] feedback-quick;
+  @apply not-disabled:hover:bg-text/5 not-disabled:hover:text-text-top not-disabled:active:bg-text/10;
+  @apply not-disabled:focus-visible:text-text-top;
   @apply focus-visible:bg-text/5 focus-visible:outline-2 focus-visible:outline-action;
 }
 
@@ -68,8 +60,8 @@
 
 @utility sidebar-item {
   @apply relative flex w-full shrink-0 cursor-pointer items-center gap-2 overflow-hidden rounded-md px-1 py-1 text-text;
-  @apply transition-[background-color,color] feedback-quick hover:bg-surface hover:text-text active:bg-surface-emphasized;
-  @apply focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-action;
+  @apply transition-[background-color,color] feedback-quick hover:bg-surface-hover hover:text-text active:bg-surface-emphasized;
+  @apply focus-visible:bg-surface-hover focus-visible:outline-2 focus-visible:outline-action;
 
   /* A current route declares itself semantically. The shared item then gives
    * every sidebar navigation surface the same quiet action-coloured treatment. */
@@ -181,8 +173,10 @@
   }
 }
 
+/* `iconify` glyphs are 1.2em wide and override a fixed size here. Use the same
+ * size for boxes that wrap a glyph or text, so that all icons share one centre. */
 @utility sidebar-icon {
-  @apply inline-flex h-5 w-5 shrink-0 items-center justify-center text-base;
+  @apply inline-flex size-[1.2em] shrink-0 items-center justify-center text-base;
 }
 
 /* Header actions highlight their glyph or text, keeping the 44px hit area. */
@@ -245,9 +239,9 @@
   }
 }
 
-/* Compact inline icon-only action for row/input affordances such as dismiss
- * and clear. Larger toolbar icons should use HeaderIconButton or
- * pane-header-icon-button instead.
+/* Sizes of `IconButton`: `icon-action` (md), `field-action` (sm), and
+ * `pane-header-icon-button` (header). Render the component instead of
+ * applying these utilities to a raw button.
  */
 @utility icon-action {
   @apply inline-flex h-10 w-10 cursor-pointer items-center justify-center icon-action-feedback;
@@ -256,7 +250,7 @@
 
 /* Persistent mode toggle in a user card, such as privileged mode. A 36 px
  * square with a large icon. At rest it is muted and unfilled. The active
- * state has a warning-tinted raised fill so that the mode stays visible while
+ * state has a warning-tinted fill so that the mode stays visible while
  * it is on. Pair with user-card-toggle-active.
  */
 @utility user-card-toggle {
@@ -264,23 +258,23 @@
 }
 
 @utility user-card-toggle-active {
-  @apply bg-warning/15 control-raised text-warning hover:bg-warning/25 hover:text-warning;
+  @apply bg-warning/15 text-warning hover:bg-warning/25 hover:text-warning;
 }
 
-/* Destructive tone for icon-action and field-action. Hover and keyboard focus
+/* Destructive tone for `IconButton`. Hover and keyboard focus
  * show the danger colour instead of the neutral emphasis. Scoping the rule to
  * the base utilities gives it a higher specificity than their shared hover
  * colour, independent of rule order.
  */
 @utility icon-action-danger {
   @media (hover: hover) {
-    &:is(.icon-action, .field-action):not(:disabled):hover {
+    &:is(.icon-action, .field-action, .pane-header-icon-button):not(:disabled):hover {
       color: var(--color-danger);
     }
   }
 
   @variant keyboard-modality {
-    &:is(.icon-action, .field-action):focus-visible {
+    &:is(.icon-action, .field-action, .pane-header-icon-button):focus-visible {
       color: var(--color-danger);
     }
   }
@@ -409,10 +403,6 @@
   animation: backdrop-enter 100ms ease-out;
 }
 
-.image-modal[open] {
-  animation: backdrop-enter 150ms ease-out;
-}
-
 @keyframes quick-switcher-enter {
   from {
     opacity: 0;
@@ -437,8 +427,7 @@
   .typing-dot,
   .loading-dot,
   .quick-switcher[open],
-  .quick-switcher[open]::backdrop,
-  .image-modal[open] {
+  .quick-switcher[open]::backdrop {
     animation: none;
   }
 

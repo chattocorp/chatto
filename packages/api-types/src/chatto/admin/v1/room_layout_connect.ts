@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CreateRoomGroupRequest, CreateRoomGroupResponse, CreateSidebarLinkRequest, CreateSidebarLinkResponse, DeleteRoomGroupRequest, DeleteRoomGroupResponse, DeleteSidebarLinkRequest, DeleteSidebarLinkResponse, GetRoomGroupRequest, GetRoomGroupResponse, GetRoomRequest, GetRoomResponse, ListRoomGroupsRequest, ListRoomGroupsResponse, MoveRoomGroupRequest, MoveRoomGroupResponse, MoveRoomToGroupRequest, MoveRoomToGroupResponse, MoveSidebarItemRequest, MoveSidebarItemResponse, MoveSidebarLinkToGroupRequest, MoveSidebarLinkToGroupResponse, ReorderRoomGroupsRequest, ReorderRoomGroupsResponse, ReorderSidebarItemsInGroupRequest, ReorderSidebarItemsInGroupResponse, UpdateRoomGroupRequest, UpdateRoomGroupResponse, UpdateSidebarLinkRequest, UpdateSidebarLinkResponse } from "./room_layout_pb.js";
+import { CreateRoomGroupRequest, CreateRoomGroupResponse, CreateSidebarLinkRequest, CreateSidebarLinkResponse, DeleteRoomGroupRequest, DeleteRoomGroupResponse, DeleteSidebarLinkRequest, DeleteSidebarLinkResponse, GetRoomGroupLayoutRequest, GetRoomGroupLayoutResponse, GetRoomGroupRequest, GetRoomGroupResponse, GetRoomRequest, GetRoomResponse, ListRoomGroupsRequest, ListRoomGroupsResponse, MoveRoomGroupRequest, MoveRoomGroupResponse, MoveRoomToGroupRequest, MoveRoomToGroupResponse, MoveSidebarItemRequest, MoveSidebarItemResponse, MoveSidebarLinkToGroupRequest, MoveSidebarLinkToGroupResponse, ReorderRoomGroupsRequest, ReorderRoomGroupsResponse, ReorderSidebarItemsInGroupRequest, ReorderSidebarItemsInGroupResponse, UpdateRoomGroupRequest, UpdateRoomGroupResponse, UpdateSidebarLinkRequest, UpdateSidebarLinkResponse } from "./room_layout_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -36,6 +36,20 @@ export const AdminRoomLayoutService = {
       name: "GetRoomGroup",
       I: GetRoomGroupRequest,
       O: GetRoomGroupResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Gets one complete layout. Requires effective room.manage in the group.
+     * A deny on a room prevents managing that room but leaves it in the layout
+     * for reordering and moves. Omits stale entries for rooms that no longer exist.
+     * Returns NOT_FOUND only if the caller has access but the group is missing.
+     *
+     * @generated from rpc chatto.admin.v1.AdminRoomLayoutService.GetRoomGroupLayout
+     */
+    getRoomGroupLayout: {
+      name: "GetRoomGroupLayout",
+      I: GetRoomGroupLayoutRequest,
+      O: GetRoomGroupLayoutResponse,
       kind: MethodKind.Unary,
     },
     /**
@@ -108,7 +122,9 @@ export const AdminRoomLayoutService = {
     },
     /**
      * Moves a channel room to another room group. Requires room.manage in both
-     * source and destination groups.
+     * source and destination groups. A conversation, a private room without a
+     * group, has no source group: moving it requires room.manage in the room and
+     * in the destination group (ADR-134).
      *
      * @generated from rpc chatto.admin.v1.AdminRoomLayoutService.MoveRoomToGroup
      */

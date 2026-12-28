@@ -41,6 +41,8 @@ message CustomUserStatus {
   string emoji = 1;
   string text = 2;
   google.protobuf.Timestamp expires_at = 3;
+  // A custom selection sets this ID instead of emoji. Retain the ID after deletion.
+  optional string custom_emoji_id = 4;
 }
 
 // AuditRequestMetadata captures request details that are safe to persist in
@@ -318,4 +320,21 @@ message SidebarGroupEntry {
 
   Kind kind = 1;
   string id = 2; // Room ID for ROOM, SidebarLink ID for SIDEBAR_LINK
+}
+
+// EncryptedData pairs an authenticated ciphertext with its nonce.
+// The owning event defines the encryption key and associated data.
+message EncryptedData {
+  bytes ciphertext = 1;
+  bytes nonce = 2;
+}
+
+// WrappedContentKey stores the opaque KMS result and the reference needed
+// to unwrap it. The owning event defines the associated data and key lifetime.
+message WrappedContentKey {
+  string wrapping_key_ref = 1;
+  bytes encrypted_content_key = 2;
+  bytes nonce = 3;
+  string algorithm = 4;
+  bytes metadata = 5;
 }

@@ -145,3 +145,11 @@ rollout decision whose implementation and cleanup are finished.
 | [ADR-129](ADR-129-server-texts-use-the-frontend-catalogs.md)             | Server Texts Use the Frontend Translation Catalogs               | Accepted             | 2026-11-27 |
 | [ADR-130](ADR-130-sync-the-user-directory-by-changes.md)                 | Sync the User Directory by Changes and Keep a Device Copy        | Accepted             | 2026-12-01 |
 | [ADR-131](ADR-131-shared-rate-limiter.md)                                | One Rate Limiter With Named Buckets                              | Accepted             | 2026-12-02 |
+| [ADR-132](ADR-132-room-group-assignment-replacement.md)                  | Apply Room-Group Assignments as Replacements                     | Accepted             | 2026-12-10 |
+| [ADR-134](ADR-134-conversations-are-private-rooms-without-a-group.md)    | Conversations Are Private Rooms Without a Room Group             | Accepted             | 2026-12-16 |
+| [ADR-135](ADR-135-custom-emoji-catalogue.md)                             | Project the Custom Emoji Catalogue from EVT                      | Proposed             | 2026-12-22 |
+| [ADR-136](ADR-136-in-memory-sqlite-for-server-state.md)                  | Keep Server State in an In-Memory SQLite Database                | Rejected             | 2026-12-23 |
+| [ADR-137](ADR-137-indexed-tables-for-projections.md)                     | Indexed Tables for Projections                                   | Accepted             | 2026-12-23 |
+| [ADR-138](ADR-138-direct-uploads-to-object-storage.md)                   | Optional Direct Uploads to Object Storage                        | Accepted             | 2026-12-23 |
+| [ADR-140](ADR-140-hsts-at-the-reverse-proxy.md)                          | Configure HSTS at the Reverse Proxy                              | Accepted             | 2026-12-26 |
+| [ADR-141](ADR-141-key-management-providers.md)                           | Select Key Providers for Core and Search                         | Accepted             | 2026-12-26 |

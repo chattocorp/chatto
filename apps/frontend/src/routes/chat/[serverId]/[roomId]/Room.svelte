@@ -1,5 +1,7 @@
 <script lang="ts">
   import { hasFormatIcon } from '$lib/render/roomIcon';
+  import { sidebarNav } from '$lib/state/globals.svelte';
+  import { provideRoomWording } from '$lib/render/roomWording';
   import { eventChord, shortcutPreferences } from '$lib/state/shortcutPreferences.svelte';
   import RoomCallHeader from '$lib/components/voice/RoomCallHeader.svelte';
   import RoomNoticeBanner from './RoomNoticeBanner.svelte';
@@ -35,7 +37,7 @@
   import { serverIdToSegment } from '$lib/navigation';
   import { clearLastRoom, setLastRoom } from '$lib/storage/lastRoom';
   import type { RoomSidebarPanel } from '$lib/storage/roomSidebarPanel';
-  import { PageTitle, PaneHeader, HeaderIconButton } from '$lib/ui';
+  import { PageTitle, PaneHeader, IconButton } from '$lib/ui';
   import { tick } from 'svelte';
   import ChatRoomView from './formats/chat/ChatRoomView.svelte';
   import ForumRoomView from './formats/forum/ForumRoomView.svelte';
@@ -55,6 +57,8 @@
   } from './sidebar/roomSidebarBehavior';
   import { RoomNavigationState } from './roomNavigationState.svelte';
   import { buildRoomPresentation } from './roomPresentation';
+  import RoomNotificationButton from '$lib/components/menus/RoomNotificationButton.svelte';
+  import { roomNameById, listedRoom } from '$lib/render/roomName';
   import type { ThreadOpenOptions } from './thread/threadOpenOptions';
 
   let {
@@ -131,7 +135,9 @@
   }
 
   function closeThread() {
-    goto(conversationPath(activeServerId, roomId, { store: stores, view: callRoom.chatView }));
+    return goto(
+      conversationPath(activeServerId, roomId, { store: stores, view: callRoom.chatView })
+    );
   }
 
   // Create context-based state (must be synchronous, before children render)
@@ -144,8 +150,9 @@
     if (!data?.room.isPrivate || !data.canInvite || data.room.id !== roomId) return null;
     return {
       id: data.room.id,
-      name: data.room.name,
+      name: roomName,
       isPrivate: true,
+      isConversation: data.room.isConversation,
       viewerCanShareHistory: data.canShareHistory
     };
   });
@@ -158,11 +165,10 @@
   const roomPinsStore = $derived(
     room.roomData && canReadMessages && !room.isDM ? stores.rooms.pins(roomId) : null
   );
-  const roomNoticeStore = $derived(
+  const isChannelMember = $derived(
     room.roomData && !room.isDM && stores.projection.rooms.get(roomId)?.viewerState?.isMember
-      ? stores.rooms.notice(roomId)
-      : null
   );
+  const roomNoticeStore = $derived(isChannelMember ? stores.rooms.notice(roomId) : null);
   const retainNotice: Attachment = () => {
     const notice = roomNoticeStore;
     // The subscription owns its reads; the attachment tracks only its room/store.
@@ -180,6 +186,7 @@
   // Room permissions — derived reactively, no $effect needed
   let permissions = $derived({
     ...(room.roomData ?? DEFAULT_ROOM_PERMISSIONS),
+    isConversation: room.roomData?.room.isConversation,
     canViewPinnedMessages: Boolean(roomPinsStore),
     canPinMessages:
       Boolean(room.roomData) &&
@@ -191,6 +198,7 @@
   let composerCanAttach = $derived(room.roomData === undefined ? true : permissions.canAttach);
 
   createRoomPermissions(() => permissions);
+  const wording = provideRoomWording(() => permissions.isConversation);
 
   // roomData === null means the ready projection contains no visible room
   // (deleted, archived, or no access), so reaching this branch is genuine — clear
@@ -203,9 +211,14 @@
     }
   });
 
+  /** The label of the room for the viewer: its name, or its members when a private room has no name. */
+  const roomName = $derived(
+    roomNameById(serverUi(stores).navigation, roomId, room.roomData?.room.name, getLiveDisplayName)
+  );
   const presentation = $derived(
     buildRoomPresentation({
       roomData: room.roomData,
+      roomName,
       isDM: room.isDM,
       dmData: room.dmData,
       directMessageLabel: m('room.title.direct_message'),
@@ -340,6 +353,33 @@
       ? participantIds[0]
       : null;
   });
+  // Opening the picker must never change the DM or carry its history across.
+  let inviteFromDM = $state<string | null>(null);
+  const dmPartner = $derived.by(() => {
+    if (
+      !room.isDM ||
+      !directMessageProfileUserId ||
+      directMessageProfileUserId === room.dmData?.currentUserId ||
+      !serverInfo.supportsPrivateRooms ||
+      !serverInfo.supportsPrivateRoomHistory ||
+      !stores.permissions.canStartDMs
+    )
+      return;
+    const person = room.dmData?.participants.find((user) => user.id === directMessageProfileUserId);
+    if (
+      person &&
+      !person.deleted &&
+      !person.isBot &&
+      !stores.projection.users.get(person.id)?.user?.deactivated
+    )
+      return person;
+  });
+
+  function openNewConversation(id: string) {
+    inviteFromDM = null;
+    void goto(resolve('/chat/[serverId]/[roomId]', { serverId: serverSegment, roomId: id }));
+  }
+
   const activeRoomSidebarProfileUserId = $derived(
     desktopRoomLayout.current
       ? appUi.desktopRoomSidebarProfileUserId(room.isDM ? directMessageProfileUserId : null)
@@ -384,7 +424,7 @@
   );
   const sharedRoomSidebarProps = $derived({
     roomId,
-    roomName: room.roomData?.room.name ?? '',
+    roomName,
     roomDescription: room.roomData?.room.description ?? '',
     roomCreatedAt: room.roomData?.room.createdAt ?? null,
     postingRules: room.roomData?.room ?? null,
@@ -394,9 +434,17 @@
     filesStore: roomFilesStore,
     pinsStore: roomPinsStore ?? undefined,
     noticeStore: roomNoticeStore ?? undefined,
+    pendingInviteesStore:
+      isChannelMember &&
+      !room.roomData?.room.isConversation &&
+      !room.roomData?.room.isUniversal &&
+      !room.roomData?.room.archived
+        ? stores.rooms.pendingInvitees(roomId)
+        : undefined,
     canManageNotice: room.roomData?.canManageNotice ?? false,
     noticeMentions,
     livekitUrl: serverInfo.livekitUrl ?? undefined,
+    isConversationMember: room.roomData?.isConversationMember,
     canBanRoomMembers: canBanMembersFromRoomSidebar(room.isDM, room.roomData?.canBanRoomMembers),
     isUniversal: room.roomData?.room.isUniversal ?? false,
     isPrivate: room.roomData?.room.isPrivate ?? false,
@@ -439,6 +487,7 @@
 
   beforeNavigate(({ to }) => {
     inviteMembersOpen = false;
+    inviteFromDM = null;
     focusSearchOnOpen = null;
     const highlight = navigation.highlight;
     // A click can queue the next room's request before navigation starts.
@@ -586,8 +635,8 @@
 
 <svelte:window
   onkeydown={(e) => {
-    // The modal owns keyboard actions while the room remains visible behind it.
-    if (page.state.modal) return;
+    // The topmost surface owns keyboard actions.
+    if (page.state.modal || sidebarNav.drawerOpen) return;
     // An open menu or sheet consumes Escape before the underlying room panels.
     if (e.key === 'Escape' && document.querySelector(':popover-open, dialog[open]')) return;
     handleWindowKeydown(e);
@@ -605,6 +654,13 @@
     }
   }}
   onpointerdowncapture={(e) => {
+    // A drawer press may become a scroll. Only a completed link activation navigates.
+    if (
+      sidebarNav.isMobile &&
+      e.target instanceof Element &&
+      e.target.closest('[data-app-sidebar]')
+    )
+      return;
     // Check before the menu's outside-pointer handler removes it. One press
     // dismisses only the menu, not the room overlay underneath it.
     if (document.querySelector(':popover-open')) return;
@@ -702,7 +758,7 @@ the subtitle. -->
   {/snippet}
   {#snippet channelRoomTitle()}
     {#if room.roomData}
-      <RoomName {...room.roomData.room} truncate />
+      <RoomName {...room.roomData.room} name={roomName} truncate />
     {/if}
   {/snippet}
   <PaneHeader
@@ -722,22 +778,38 @@ the subtitle. -->
     hideOnKeyboard
     backHref={topicsBackHref}
     backLabel={topicsBackHref ? m('room.forum.back_to_topics') : undefined}
-    actionsLabel={m('room_list.room_actions', { room: room.roomData?.room.name ?? '' })}
+    actionsLabel={wording.actions(roomName)}
   >
     {#snippet actions()}
       {@render roomPanelActions(roomSidebarTogglePanels)}
+      {#if dmPartner}
+        <IconButton
+          size="header"
+          icon="icon-[uil--user-plus]"
+          label={m('room.create.add_people')}
+          onclick={() => (inviteFromDM = roomId)}
+        />
+      {/if}
       {#if room.isDM && directMessageProfileUserId}
-        <HeaderIconButton
+        <IconButton
+          size="header"
           icon="icon-[uil--info-circle]"
           label={m('chat.profile.title')}
           tone={activeRoomSidebarProfileUserId ? 'active' : 'default'}
           onclick={() => openDirectMessageProfile(directMessageProfileUserId)}
         />
       {/if}
+      {@const notificationRoom = listedRoom(serverUi(stores).navigation, roomId)}
+      {#if notificationRoom?.viewerIsMember}
+        {#key roomId}
+          <RoomNotificationButton room={notificationRoom} />
+        {/key}
+      {/if}
       {#if showLeaveRoom}
-        <HeaderIconButton
+        <IconButton
+          size="header"
           icon="icon-[uil--sign-out-alt] rtl:-scale-x-100"
-          label={m('room.leave.title')}
+          label={wording.leave}
           disabled={leavingRoom}
           onclick={() =>
             pushState('', {
@@ -745,7 +817,7 @@ the subtitle. -->
                 type: 'leaveRoom',
                 serverId: activeServerId,
                 roomId,
-                roomName: room.roomData!.room.name
+                roomName
               }
             })}
         />
@@ -823,7 +895,7 @@ the subtitle. -->
           {threadId}
           roomData={room.roomData}
           isDirectMessage={room.isDM}
-          roomTitle={room.isDM ? presentation.title : (room.roomData?.room.name ?? '')}
+          roomTitle={room.isDM ? presentation.title : roomName}
           permissions={forumRoom ? { ...permissions, canPostMessage: false } : permissions}
           {canReadMessages}
           {composerCanAttach}
@@ -885,5 +957,15 @@ the subtitle. -->
 {#if inviteMembersOpen && invitationRoom}
   {#await import('$lib/components/chat/InviteRoomMemberDialog.svelte') then { default: InviteRoomMemberDialog }}
     <InviteRoomMemberDialog room={invitationRoom} onclose={() => (inviteMembersOpen = false)} />
+  {/await}
+{/if}
+
+{#if inviteFromDM === roomId && dmPartner}
+  {#await import('$lib/CreateConversation.svelte') then { default: CreateConversation }}
+    <CreateConversation
+      {dmPartner}
+      onclose={() => (inviteFromDM = null)}
+      onroomcreated={openNewConversation}
+    />
   {/await}
 {/if}

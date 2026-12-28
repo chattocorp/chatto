@@ -324,7 +324,7 @@ func enumerateStreams(ctx context.Context, js jetstream.JetStream) ([]string, er
 
 // orderBackupStreams preserves notification materialization across independently
 // captured snapshots. EVT captures the durable consumer floor first,
-// RUNTIME_STATE captures read/visibility boundaries, and NOTIFICATIONS captures
+// RUNTIME_STATE captures read boundaries, and NOTIFICATIONS captures
 // deterministic derived lifecycle facts last. A handoff racing the snapshots
 // is therefore either present or replayable after restore. JOBS follows the
 // same rule for job handoffs from EVT and NOTIFICATIONS: it is captured after

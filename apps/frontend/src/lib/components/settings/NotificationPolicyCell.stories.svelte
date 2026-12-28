@@ -12,7 +12,7 @@
   `.trim();
 
   const { Story } = defineMeta({
-    title: 'Settings/Notification policy cell',
+    title: 'Features/Settings/NotificationPolicyCell',
     component: NotificationPolicyCell,
     tags: ['autodocs'],
     parameters: {
