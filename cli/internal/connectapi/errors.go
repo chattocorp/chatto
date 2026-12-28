@@ -113,6 +113,7 @@ var connectErrorCodes = []struct {
 		core.ErrUploadRouteMismatch,
 		core.ErrRoomThreadingPolicy,
 		core.ErrEditWindowExpired,
+		core.ErrPrimaryEmailRemoval,
 		core.ErrFreshAuthRequired,
 		core.ErrPasswordAlreadySet,
 		core.ErrLoginChangeCooldown,

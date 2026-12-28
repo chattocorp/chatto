@@ -89,7 +89,7 @@ handles viewport-clamped positioning.
   }
 
   function handleViewportChange() {
-    if (open) updateAnchor();
+    if (open && !pinned) updateAnchor();
   }
 
   function handleDocumentKeydown(e: KeyboardEvent) {
@@ -134,7 +134,8 @@ handles viewport-clamped positioning.
 
 {#if open && anchorRect}
   <FloatingPopover
-    anchor={anchorRect}
+    anchor={pinned ? trigger : anchorRect}
+    scrollDismissal={pinned ? 'user' : 'all'}
     role="tooltip"
     id={tooltipId}
     class="max-w-xs menu"

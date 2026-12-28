@@ -18,6 +18,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/chattocorp/chatto/pkg/events"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/crypto/chacha20poly1305"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -75,6 +76,28 @@ func userDEKEventByPurpose(t *testing.T, eventList []*evtv1.Event, purpose evtv1
 	}
 	require.FailNowf(t, "missing DEK event", "purpose %s not found", purpose.String())
 	return nil
+}
+
+func TestCoreReadsLegacyDirectKeyBody(t *testing.T) {
+	core := setupTestCoreWithEncryption(t)
+	ctx := testContext(t)
+
+	// Before envelopes, the raw user key encrypted the body directly.
+	key, err := encryption.GenerateKey()
+	require.NoError(t, err)
+	_, err = core.storage.encryptionKV.Create(ctx, kms.LegacyUserKeyRef("U1"), key)
+	require.NoError(t, err)
+	cipher, err := chacha20poly1305.New(key)
+	require.NoError(t, err)
+	nonce := bytes.Repeat([]byte{0x22}, cipher.NonceSize())
+	body := &evtv1.MessageBody{
+		AuthorId:        "U1",
+		EncryptedBody:   cipher.Seal(nil, nonce, []byte("historical message"), nil),
+		EncryptionNonce: nonce,
+	}
+	got, err := core.decryptMessageBody(ctx, "E1", "R1", body)
+	require.NoError(t, err)
+	require.Equal(t, "historical message", string(got))
 }
 
 func TestPostMessage_EncryptsMessageBody(t *testing.T) {

@@ -46,3 +46,21 @@
     />
   </div>
 </Story>
+
+<Story name="Compact metrics" asChild>
+  <div class="grid max-w-sm gap-2 sm:grid-cols-2">
+    <StatCard
+      compact
+      icon="iconify icon-[uil--building]"
+      label="Rooms"
+      value={9}
+      subtitle="2 direct messages"
+    />
+    <StatCard
+      compact
+      icon="iconify icon-[uil--message]"
+      label="Background workers · Pending"
+      value={0}
+    />
+  </div>
+</Story>

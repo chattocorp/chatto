@@ -60,14 +60,14 @@ type AssetUploadPartURL struct {
 }
 
 // canUploadDirectly checks the conditions that do not need a request to S3.
-// Chatto inspects images, so they always use the chunked route.
+// Files that Chatto inspects always use the chunked route.
 func (m *AssetUploadModel) canUploadDirectly(session *AssetUploadSession) bool {
 	return !session.Operator &&
 		m.core.config.Assets.S3.DirectUploads &&
 		m.core.ShouldUseS3() &&
 		m.core.s3Client.https &&
 		session.Size > DefaultAssetUploadChunkSize &&
-		!strings.HasPrefix(session.ContentType, "image/")
+		!strings.HasPrefix(session.ContentType, "image/") && !inspectedDocument(session.ContentType)
 }
 
 // startDirectUpload changes a new session to the direct route. If S3 does not

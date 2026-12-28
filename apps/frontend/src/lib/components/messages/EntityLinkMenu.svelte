@@ -1,4 +1,11 @@
 <!-- @component Entity actions in the target server's scope. Loaded only when a link menu opens. -->
+<script module lang="ts">
+  import type { ContextMenuTriggerDetails } from '$lib/ui';
+
+  export type EntityMenuPlacement =
+    ContextMenuTriggerDetails | { anchor: HTMLElement; presentation: 'auto' };
+</script>
+
 <script lang="ts">
   import { roomActionsLabel, archiveRoomLabel, archiveRoomPrompt } from '$lib/render/roomWording';
   import type { Snippet } from 'svelte';
@@ -27,13 +34,7 @@
   import { copyToClipboard } from '$lib/utils/copyToClipboard';
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
-  import {
-    ContextMenu,
-    MenuItem,
-    MenuSection,
-    ConfirmDialog,
-    type ContextMenuTriggerDetails
-  } from '$lib/ui';
+  import { ContextMenu, MenuItem, MenuSection, ConfirmDialog } from '$lib/ui';
   import UserContextMenu from '$lib/components/menus/UserContextMenu.svelte';
   import RoomContextMenu from '$lib/components/menus/RoomContextMenu.svelte';
   import InviteRoomMemberDialog from '$lib/components/chat/InviteRoomMemberDialog.svelte';
@@ -51,7 +52,7 @@
     user?: UserAvatarUserView;
     room?: RoomListItem;
     name: string;
-    menu: ContextMenuTriggerDetails;
+    menu: EntityMenuPlacement;
     onclose: () => void;
     sheetPreview?: Snippet<[() => void]>;
   } = $props();
@@ -91,8 +92,7 @@
 {#if user}
   <UserContextMenu
     {user}
-    position={menu.position}
-    presentation={menu.presentation}
+    {...menu}
     canSendMessage={store.permissions.canStartDMs}
     onSendMessage={() => {
       void goto(userPath(serverId, user.id));
@@ -118,8 +118,7 @@
 {:else}
   <ContextMenu
     role={menu.presentation === 'sheet' ? 'dialog' : 'menu'}
-    position={menu.position}
-    presentation={menu.presentation}
+    {...menu}
     ariaLabel={room
       ? roomActionsLabel(name, room.isConversation)
       : m('room_list.server_actions', { server: name })}

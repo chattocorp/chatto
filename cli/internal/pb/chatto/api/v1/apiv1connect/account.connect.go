@@ -48,6 +48,9 @@ const (
 	// MyAccountServiceSetPrimaryEmailProcedure is the fully-qualified name of the MyAccountService's
 	// SetPrimaryEmail RPC.
 	MyAccountServiceSetPrimaryEmailProcedure = "/chatto.api.v1.MyAccountService/SetPrimaryEmail"
+	// MyAccountServiceRemoveVerifiedEmailProcedure is the fully-qualified name of the
+	// MyAccountService's RemoveVerifiedEmail RPC.
+	MyAccountServiceRemoveVerifiedEmailProcedure = "/chatto.api.v1.MyAccountService/RemoveVerifiedEmail"
 	// MyAccountServiceGetSettingsProcedure is the fully-qualified name of the MyAccountService's
 	// GetSettings RPC.
 	MyAccountServiceGetSettingsProcedure = "/chatto.api.v1.MyAccountService/GetSettings"
@@ -116,6 +119,11 @@ type MyAccountServiceClient interface {
 	// FAILED_PRECONDITION when the authenticated account does not match
 	// expected_user_id.
 	SetPrimaryEmail(context.Context, *connect.Request[v1.SetPrimaryEmailRequest]) (*connect.Response[v1.SetPrimaryEmailResponse], error)
+	// Releases a secondary verified address for verification by another account.
+	// Requires fresh authentication. Returns NOT_FOUND for an unverified address
+	// and FAILED_PRECONDITION for a primary address, stale authentication or an
+	// unexpected account. The last verified address is always primary.
+	RemoveVerifiedEmail(context.Context, *connect.Request[v1.RemoveVerifiedEmailRequest]) (*connect.Response[v1.RemoveVerifiedEmailResponse], error)
 	// Reads the authenticated user's display preferences without changing them.
 	// Returns default settings when none have been saved.
 	GetSettings(context.Context, *connect.Request[v1.GetSettingsRequest]) (*connect.Response[v1.GetSettingsResponse], error)
@@ -198,6 +206,12 @@ func NewMyAccountServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			httpClient,
 			baseURL+MyAccountServiceSetPrimaryEmailProcedure,
 			connect.WithSchema(myAccountServiceMethods.ByName("SetPrimaryEmail")),
+			connect.WithClientOptions(opts...),
+		),
+		removeVerifiedEmail: connect.NewClient[v1.RemoveVerifiedEmailRequest, v1.RemoveVerifiedEmailResponse](
+			httpClient,
+			baseURL+MyAccountServiceRemoveVerifiedEmailProcedure,
+			connect.WithSchema(myAccountServiceMethods.ByName("RemoveVerifiedEmail")),
 			connect.WithClientOptions(opts...),
 		),
 		getSettings: connect.NewClient[v1.GetSettingsRequest, v1.GetSettingsResponse](
@@ -289,6 +303,7 @@ type myAccountServiceClient struct {
 	requestEmailVerification   *connect.Client[v1.RequestEmailVerificationRequest, v1.RequestEmailVerificationResponse]
 	confirmEmailVerification   *connect.Client[v1.ConfirmEmailVerificationRequest, v1.ConfirmEmailVerificationResponse]
 	setPrimaryEmail            *connect.Client[v1.SetPrimaryEmailRequest, v1.SetPrimaryEmailResponse]
+	removeVerifiedEmail        *connect.Client[v1.RemoveVerifiedEmailRequest, v1.RemoveVerifiedEmailResponse]
 	getSettings                *connect.Client[v1.GetSettingsRequest, v1.GetSettingsResponse]
 	updateSettings             *connect.Client[v1.UpdateSettingsRequest, v1.UpdateSettingsResponse]
 	listExternalIdentities     *connect.Client[v1.ListExternalIdentitiesRequest, v1.ListExternalIdentitiesResponse]
@@ -327,6 +342,11 @@ func (c *myAccountServiceClient) ConfirmEmailVerification(ctx context.Context, r
 // SetPrimaryEmail calls chatto.api.v1.MyAccountService.SetPrimaryEmail.
 func (c *myAccountServiceClient) SetPrimaryEmail(ctx context.Context, req *connect.Request[v1.SetPrimaryEmailRequest]) (*connect.Response[v1.SetPrimaryEmailResponse], error) {
 	return c.setPrimaryEmail.CallUnary(ctx, req)
+}
+
+// RemoveVerifiedEmail calls chatto.api.v1.MyAccountService.RemoveVerifiedEmail.
+func (c *myAccountServiceClient) RemoveVerifiedEmail(ctx context.Context, req *connect.Request[v1.RemoveVerifiedEmailRequest]) (*connect.Response[v1.RemoveVerifiedEmailResponse], error) {
+	return c.removeVerifiedEmail.CallUnary(ctx, req)
 }
 
 // GetSettings calls chatto.api.v1.MyAccountService.GetSettings.
@@ -421,6 +441,11 @@ type MyAccountServiceHandler interface {
 	// FAILED_PRECONDITION when the authenticated account does not match
 	// expected_user_id.
 	SetPrimaryEmail(context.Context, *connect.Request[v1.SetPrimaryEmailRequest]) (*connect.Response[v1.SetPrimaryEmailResponse], error)
+	// Releases a secondary verified address for verification by another account.
+	// Requires fresh authentication. Returns NOT_FOUND for an unverified address
+	// and FAILED_PRECONDITION for a primary address, stale authentication or an
+	// unexpected account. The last verified address is always primary.
+	RemoveVerifiedEmail(context.Context, *connect.Request[v1.RemoveVerifiedEmailRequest]) (*connect.Response[v1.RemoveVerifiedEmailResponse], error)
 	// Reads the authenticated user's display preferences without changing them.
 	// Returns default settings when none have been saved.
 	GetSettings(context.Context, *connect.Request[v1.GetSettingsRequest]) (*connect.Response[v1.GetSettingsResponse], error)
@@ -499,6 +524,12 @@ func NewMyAccountServiceHandler(svc MyAccountServiceHandler, opts ...connect.Han
 		MyAccountServiceSetPrimaryEmailProcedure,
 		svc.SetPrimaryEmail,
 		connect.WithSchema(myAccountServiceMethods.ByName("SetPrimaryEmail")),
+		connect.WithHandlerOptions(opts...),
+	)
+	myAccountServiceRemoveVerifiedEmailHandler := connect.NewUnaryHandler(
+		MyAccountServiceRemoveVerifiedEmailProcedure,
+		svc.RemoveVerifiedEmail,
+		connect.WithSchema(myAccountServiceMethods.ByName("RemoveVerifiedEmail")),
 		connect.WithHandlerOptions(opts...),
 	)
 	myAccountServiceGetSettingsHandler := connect.NewUnaryHandler(
@@ -592,6 +623,8 @@ func NewMyAccountServiceHandler(svc MyAccountServiceHandler, opts ...connect.Han
 			myAccountServiceConfirmEmailVerificationHandler.ServeHTTP(w, r)
 		case MyAccountServiceSetPrimaryEmailProcedure:
 			myAccountServiceSetPrimaryEmailHandler.ServeHTTP(w, r)
+		case MyAccountServiceRemoveVerifiedEmailProcedure:
+			myAccountServiceRemoveVerifiedEmailHandler.ServeHTTP(w, r)
 		case MyAccountServiceGetSettingsProcedure:
 			myAccountServiceGetSettingsHandler.ServeHTTP(w, r)
 		case MyAccountServiceUpdateSettingsProcedure:
@@ -645,6 +678,10 @@ func (UnimplementedMyAccountServiceHandler) ConfirmEmailVerification(context.Con
 
 func (UnimplementedMyAccountServiceHandler) SetPrimaryEmail(context.Context, *connect.Request[v1.SetPrimaryEmailRequest]) (*connect.Response[v1.SetPrimaryEmailResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.MyAccountService.SetPrimaryEmail is not implemented"))
+}
+
+func (UnimplementedMyAccountServiceHandler) RemoveVerifiedEmail(context.Context, *connect.Request[v1.RemoveVerifiedEmailRequest]) (*connect.Response[v1.RemoveVerifiedEmailResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.MyAccountService.RemoveVerifiedEmail is not implemented"))
 }
 
 func (UnimplementedMyAccountServiceHandler) GetSettings(context.Context, *connect.Request[v1.GetSettingsRequest]) (*connect.Response[v1.GetSettingsResponse], error) {

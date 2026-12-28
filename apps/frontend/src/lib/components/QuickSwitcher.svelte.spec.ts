@@ -1097,13 +1097,10 @@ describe('QuickSwitcher', () => {
     setSearch(container, '? missing');
 
     await vi.waitFor(() => expect(mocks.searchMessages).toHaveBeenCalledTimes(2));
-    await vi.waitFor(
-      () => {
-        expect(container.textContent).toContain('No messages found');
-        expect(container.querySelector('[class~="icon-[uil--spinner-alt]"]')).toBeNull();
-      },
-      { timeout: 4_000 }
-    );
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain('No messages found');
+      expect(container.querySelector('[class~="icon-[uil--spinner-alt]"]')).toBeNull();
+    });
   });
 
   it('purges message plaintext when the server raises a privacy fence', async () => {

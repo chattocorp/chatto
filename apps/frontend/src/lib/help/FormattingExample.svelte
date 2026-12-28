@@ -84,7 +84,7 @@
           onclick={() => {
             draft = example.source;
           }}
-          class="flex min-w-0 cursor-pointer flex-col items-stretch gap-4 rounded-lg border border-border p-5 text-start hover:bg-surface focus-visible:outline-2 focus-visible:outline-action"
+          class="flex min-w-0 cursor-pointer flex-col items-stretch gap-4 rounded-lg border border-border p-5 text-start hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-action"
         >
           <span class="font-semibold text-text-top">{m(`composer.format.${example.key}`)}</span>
           <code dir="ltr" class="break-words text-action">{example.source}</code>

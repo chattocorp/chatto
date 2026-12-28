@@ -67,7 +67,12 @@
             }}
           />
           {#if menu?.id === row.id}
-            <ContextMenu anchor={menu.anchor} ariaLabel={name} onclose={close}>
+            <ContextMenu
+              scrollDismissal="all"
+              anchor={menu.anchor}
+              ariaLabel={name}
+              onclose={close}
+            >
               <MenuSection>
                 {#if replace}<MenuItem
                     onclick={() => {

@@ -3,6 +3,7 @@ package core
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 
@@ -319,7 +320,65 @@ func (c *ChattoCore) DeleteUserAvatar(ctx context.Context, userID string) error 
 	return nil
 }
 
-func (c *ChattoCore) RecordUserAssetDeleted(ctx context.Context, actorID, userID, assetID string) error {
+// The account and asset tombstones both clear the projected avatar. Recover
+// storage references from immutable user facts, including replaced images
+// that an earlier best-effort deletion may have left behind.
+func (c *ChattoCore) cleanupAccountAvatars(ctx context.Context, actorID, userID string, before uint64) error {
+	agg := evtstream.UserAggregate(userID)
+	var current *evtv1.AssetRecord
+	var failures []error
+	var after uint64
+history:
+	for {
+		page, err := c.EventPublisher.SubjectRecordsAfterPage(ctx, agg.AllEventsFilter(), after, 128, 1<<20)
+		if err != nil {
+			return err
+		}
+		for _, record := range page.Records {
+			if record.Sequence >= before {
+				break history
+			}
+			switch record.Subject {
+			case agg.Subject(evtstream.EventUserAvatarCleared):
+				current = nil
+			case agg.Subject(evtstream.EventAssetCreated), agg.Subject(evtstream.EventUserAvatarSet):
+				event, err := decodeDurableCoreDelivery(events.DurableDelivery{Data: record.Data})
+				if err != nil {
+					failures = append(failures, err)
+					continue
+				}
+				var image *evtv1.AssetRecord
+				if created := event.GetAssetCreated(); created != nil && created.GetUserId() == userID {
+					image = created.GetAsset()
+				} else if set := event.GetUserAvatarSet(); set != nil && set.GetUserId() == userID {
+					image = assetFromDeprecatedAsset(set.GetAvatar(), "avatar.webp", "image/webp")
+				} else {
+					failures = append(failures, errors.New("invalid account avatar"))
+					continue
+				}
+				if image == nil {
+					continue
+				}
+				current = image
+				if err := c.removeServerImage(ctx, current); err != nil {
+					failures = append(failures, err)
+				}
+			}
+		}
+		if !page.More {
+			return errors.New("avatar history did not reach deletion")
+		}
+		after = page.LastSequence
+	}
+	if current != nil {
+		failures = append(failures, c.recordUserAssetDeleted(ctx, actorID, userID, current.GetId()))
+	}
+	return errors.Join(failures...)
+}
+
+var errAvatarAlreadyDeleted = errors.New("avatar deletion already recorded")
+
+func (c *ChattoCore) recordUserAssetDeleted(ctx context.Context, actorID, userID, assetID string) error {
 	if userID == "" || assetID == "" {
 		return fmt.Errorf("user asset deletion missing user or asset id")
 	}
@@ -328,10 +387,22 @@ func (c *ChattoCore) RecordUserAssetDeleted(ctx context.Context, actorID, userID
 			AssetDeleted: &evtv1.AssetDeletedEvent{AssetId: assetID},
 		},
 	})
-	if _, err := c.appendUserEvent(ctx, userID, event, "", nil); err != nil {
-		return fmt.Errorf("failed to record user asset deletion: %w", err)
+	_, err := c.appendUserEvent(ctx, userID, event, "", func() error {
+		facts, _, err := c.EventPublisher.SubjectEvents(ctx, evtstream.UserAggregate(userID).Subject(evtstream.EventAssetDeleted))
+		if err != nil {
+			return err
+		}
+		for _, fact := range facts {
+			if fact.GetAssetDeleted().GetAssetId() == assetID {
+				return errAvatarAlreadyDeleted
+			}
+		}
+		return nil
+	})
+	if errors.Is(err, errAvatarAlreadyDeleted) {
+		return nil
 	}
-	return nil
+	return err
 }
 
 // GetUserAvatarURL returns the server-relative URL for a user's avatar.

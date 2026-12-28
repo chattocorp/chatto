@@ -27,6 +27,7 @@ three for a text-only entry.
     tone = 'default',
     selected = false,
     disabled = false,
+    ariaDisabled = false,
     busy = false,
     role,
     checked,
@@ -49,6 +50,8 @@ three for a text-only entry.
     tone?: MenuItemTone;
     selected?: boolean;
     disabled?: boolean;
+    /** Skip the command in tab order but keep current focus when it becomes unavailable. */
+    ariaDisabled?: boolean;
     /** Keep focus while handleClick prevents duplicate submissions. */
     busy?: boolean;
     role?: MenuItemRole;
@@ -74,7 +77,7 @@ three for a text-only entry.
   const effectiveRole = $derived<MenuItemRole | undefined>(
     role ?? (menuContext.containerRole() === 'menu' ? 'menuitem' : undefined)
   );
-  const unavailable = $derived(disabled || busy);
+  const unavailable = $derived(disabled || ariaDisabled || busy);
   const itemClasses = $derived([
     'menu-entry',
     isSheet && 'menu-entry-sheet',
@@ -124,7 +127,8 @@ three for a text-only entry.
     aria-pressed={pressed}
     aria-expanded={menuExpanded}
     aria-haspopup={menuExpanded === undefined ? undefined : 'menu'}
-    aria-disabled={busy || undefined}
+    aria-disabled={ariaDisabled || busy || undefined}
+    tabindex={ariaDisabled ? -1 : undefined}
     aria-busy={busy || undefined}
     aria-label={ariaLabel}
     {title}

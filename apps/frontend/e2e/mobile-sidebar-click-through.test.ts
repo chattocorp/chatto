@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { getRoomIdByNameViaConnect, postMessagesViaConnect } from './fixtures/connectHelpers';
 import { test } from './setup';
 import { createAndLoginTestUser } from './fixtures/testUser';
 
@@ -25,15 +26,18 @@ test.describe('Mobile sidebar click-through', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await createAndLoginTestUser(page);
     await chatPage.goto();
-    await chatPage.createRoom('overlap-a');
-    await roomPage.sendAttachment('e2e/fixtures/brighton.jpg', 'Image in overlap-a');
-    // Later messages move the image up to the channel rows without CSS or DOM changes.
-    for (let i = 0; i < 8; i++) await roomPage.sendMessage('After image a ' + i);
-    const firstURL = page.url();
-    await chatPage.createRoom('overlap-b');
-    await roomPage.sendAttachment('e2e/fixtures/brighton.jpg', 'Image in overlap-b');
-    for (let i = 0; i < 8; i++) await roomPage.sendMessage('After image b ' + i);
-    const secondURL = page.url();
+    async function prepareRoom(name: string) {
+      await chatPage.createRoom(name);
+      await roomPage.sendAttachment('e2e/fixtures/brighton.jpg', 'Image in ' + name);
+      // Position the image under the touch rows without racing the attachment composer reset.
+      const id = await getRoomIdByNameViaConnect(page, name);
+      const messages = Array.from({ length: 8 }, (_, i) => 'After image ' + name + ' ' + i);
+      await postMessagesViaConnect(page, id, messages);
+      await roomPage.expectMessageVisible(messages.at(-1)!);
+      return page.url();
+    }
+    const firstURL = await prepareRoom('overlap-a');
+    const secondURL = await prepareRoom('overlap-b');
     await page.setViewportSize({ width: 390, height: 844 });
 
     const toggle = page.getByTitle('Toggle sidebar', { exact: true });

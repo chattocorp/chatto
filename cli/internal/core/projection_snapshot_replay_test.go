@@ -248,9 +248,13 @@ func snapshotHistory(t *testing.T, key *messageContentKey) ([]evtstream.BatchEnt
 	user(&evtv1.UserAvatarSetEvent{UserId: "U1", Avatar: &evtv1.DeprecatedAsset{Asset: &evtv1.DeprecatedAsset_Nats{Nats: &evtv1.NATSAsset{Key: "avatar"}}}})
 	user(&evtv1.UserCustomStatusSetEvent{UserId: "U1", Status: &evtv1.CustomUserStatus{Emoji: "wave"}})
 	user(&evtv1.UserLoginCooldownStartedEvent{UserId: "U1"})
-	email, err := encryptUserPIIStringWithDEK(key, "mail", "U1", evtstream.EventUserVerifiedEmailAdded, "email", "fixture")
-	require.NoError(t, err)
-	emit(u, "mail", "U1", &evtv1.Event{Event: &evtv1.Event_UserVerifiedEmailAdded{UserVerifiedEmailAdded: &evtv1.UserVerifiedEmailAddedEvent{UserId: "U1", EncryptedEmail: email}}})
+	addEmail := func(id, address string) {
+		email, err := encryptUserPIIStringWithDEK(key, id, "U1", evtstream.EventUserVerifiedEmailAdded, "email", address)
+		require.NoError(t, err)
+		emit(u, id, "U1", &evtv1.Event{Event: &evtv1.Event_UserVerifiedEmailAdded{UserVerifiedEmailAdded: &evtv1.UserVerifiedEmailAddedEvent{UserId: "U1", EncryptedEmail: email}}})
+	}
+	addEmail("mail", "fixture")
+	addEmail("secondary", "second@example.com")
 	user(&evtv1.UserPrimaryEmailChangedEvent{UserId: "U1", VerifiedEmailEventId: "mail"})
 
 	config := on(evtstream.ConfigSubjectAggregate(ConfigSubjectServer))
@@ -274,6 +278,7 @@ func snapshotHistory(t *testing.T, key *messageContentKey) ([]evtstream.BatchEnt
 	modes := &evtv1.NotificationDeliveryModes{RoomMessages: evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE.Enum()}
 	settings(&evtv1.UserNotificationPolicyChangedEvent{UserId: "U1", Overrides: modes})
 	cuts = append(cuts, snapshotCut{len(history), 1})
+	user(&evtv1.UserVerifiedEmailRemovedEvent{UserId: "U1", VerifiedEmailEventId: "secondary", EmailHash: emailHash("second@example.com")})
 
 	emit(u, "rename", "U1", loginChanged(t, key, "rename", "U1", "updated"))
 	emit(u, "display", "U1", displayNameChanged(t, key, "display", "U1", "updated"))

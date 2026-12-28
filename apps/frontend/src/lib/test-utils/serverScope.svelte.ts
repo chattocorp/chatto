@@ -199,7 +199,10 @@ function buildStore(
       },
       // No known feature limitations unless a spec supplies `limitedFeatures`.
       serverInfo: withMembers(
-        withMembers({ directLoginEnabled: true, limitedFeatures: [] }, serverInfo),
+        withMembers(
+          { directLoginEnabled: true, limitedFeatures: [], featureMaturity: () => undefined },
+          serverInfo
+        ),
         {
           get canConnect() {
             return t.canConnect;

@@ -240,6 +240,9 @@ func initializeCoreServices(
 	if err != nil {
 		return fmt.Errorf("failed to initialize user-key shredding: %w", err)
 	}
+	if err := core.configureAccountDeletionCleanup(); err != nil {
+		return fmt.Errorf("configure account deletion cleanup: %w", err)
+	}
 	// Every EVT effect job is registered now.
 	if err := core.configureEffectHandoff(ctx); err != nil {
 		return fmt.Errorf("configure effect handoff: %w", err)

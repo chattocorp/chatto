@@ -654,7 +654,7 @@ describe('identity link popup', () => {
       // The window handle reports closed while the native window stays open.
       popup.closed = true;
       mocks.list.mockClear();
-      await vi.waitFor(() => expect(mocks.list).toHaveBeenCalled(), { timeout: 5000 });
+      await vi.waitFor(() => expect(mocks.list).toHaveBeenCalled());
       mocks.list.mockResolvedValue(linkedIdentityList());
       await expect
         .element(browserPage.getByRole('button', { name: 'Disconnect', exact: true }), {
@@ -676,7 +676,7 @@ describe('identity link popup', () => {
       linkedIdentities: []
     });
     mocks.list.mockClear();
-    await vi.waitFor(() => expect(mocks.list).toHaveBeenCalled(), { timeout: 5000 });
+    await vi.waitFor(() => expect(mocks.list).toHaveBeenCalled());
     await settle();
     expect(popup.close).not.toHaveBeenCalled();
   });

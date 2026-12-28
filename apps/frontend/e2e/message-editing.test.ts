@@ -529,8 +529,7 @@ test.describe('Message editing', () => {
     // composer state (paragraph count, height, rendered text) because every
     // round-trip through plainTextToHtml + getText doubled the blank lines.
     for (let i = 0; i < 2; i++) {
-      // Reopen from the composer while the timeline settles after the save.
-      await roomPage.pressUpArrow();
+      await message.startEdit();
       const state = await snapshotAndSave();
       expect(state).toEqual(firstEditState);
     }

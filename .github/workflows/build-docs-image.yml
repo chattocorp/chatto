@@ -6,6 +6,7 @@ on:
     paths:
       - 'apps/docs-website/**'
       - 'CHANGELOG.md'
+      - 'features.json'
       - 'mise.toml'
       - '.sweet.yml'
       - '.sweet.config.yml'

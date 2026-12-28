@@ -44,6 +44,12 @@ surface-specific sizing and menu semantics.
   } = $props();
 
   const isSheet = $derived(presentation === 'sheet');
+  const reactionButtonClass = $derived([
+    'flex h-10 w-10 cursor-pointer items-center justify-center',
+    isSheet
+      ? 'rounded-full text-xl active:bg-surface-hover'
+      : 'rounded text-base transition-[background-color,scale] feedback-quick hover:bg-surface-hover active:scale-[0.96]'
+  ]);
   const recentEmojis = $derived(getRecentEmojis(action.serverId));
   const source = usePickerSource();
   const quickReactions = $derived(
@@ -61,8 +67,8 @@ surface-specific sizing and menu semantics.
   }
 
   function handleOpenReactionDetails() {
-    onClose();
     onOpenReactionDetails?.();
+    onClose();
   }
 
   function handleReply() {
@@ -131,12 +137,7 @@ surface-specific sizing and menu semantics.
   {#each quickReactions as entry (entry.name)}
     {@const emoji = entry.name}
     <button
-      class={[
-        'flex h-10 w-10 cursor-pointer items-center justify-center',
-        isSheet
-          ? 'rounded-full text-xl active:bg-surface'
-          : 'rounded text-base transition-[background-color,scale] feedback-quick hover:bg-surface active:scale-[0.96]'
-      ]}
+      class={reactionButtonClass}
       onclick={() => handleReaction(emoji)}
       aria-label={m('room.message.actions.react_with', { emoji })}
       role={isSheet ? undefined : 'menuitem'}
@@ -149,12 +150,7 @@ surface-specific sizing and menu semantics.
   {/each}
   {#if onOpenEmojiPicker}
     <button
-      class={[
-        'flex h-10 w-10 cursor-pointer items-center justify-center text-muted',
-        isSheet
-          ? 'rounded-full text-xl active:bg-surface'
-          : 'rounded text-base transition-[background-color,scale] feedback-quick hover:bg-surface active:scale-[0.96]'
-      ]}
+      class={[reactionButtonClass, 'text-muted']}
       onclick={() => {
         onOpenEmojiPicker();
         onClose();
@@ -203,7 +199,7 @@ surface-specific sizing and menu semantics.
     {/if}
   {/if}
 
-  {#if hasReactions && onOpenReactionDetails}
+  {#if onOpenReactionDetails}
     {@render actionGroup(reactionDetailsAction)}
   {/if}
 
@@ -226,11 +222,13 @@ surface-specific sizing and menu semantics.
 {/snippet}
 
 {#snippet reactionDetailsAction()}
-  {@render actionButton(
-    m('room.message.actions.view_reactions'),
-    'icon-[uil--smile]',
-    handleOpenReactionDetails
-  )}
+  <MenuItem
+    icon="icon-[uil--smile]"
+    ariaDisabled={!hasReactions}
+    onclick={handleOpenReactionDetails}
+  >
+    {m('room.message.actions.view_reactions')}
+  </MenuItem>
 {/snippet}
 
 {#snippet pinAction()}

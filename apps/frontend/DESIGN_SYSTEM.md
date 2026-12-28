@@ -150,7 +150,7 @@ Below the `md` breakpoint, the drawer leaves a 3rem strip of the client visible
 at the inline end. The existing dark backdrop covers this strip; tap it to
 close the drawer. The server gutter keeps its width and the navigation pane
 fills the remaining space. Both panes inherit one animation state through `sidebar-drawer`.
-Mouse drawers use the thread overlay's 300 px slide and fade. Touch drawers
+Mouse drawers use a 300 px slide and fade. Touch drawers
 move the full frame width to follow a finger. Select a destination, use the app-header toggle, or swipe towards
 the inline start to close the drawer. Desktop sidebar sizing is unchanged.
 
@@ -250,6 +250,7 @@ rows without handles, for example for archived rooms.
 
 | Title outside a pane header or `Panel` | `title-hero`, `title-page`, or `title-section` | Repeating text size and weight recipes |
 | Name for a group of items | `section-label` with a text colour | Repeating `text-xs` uppercase recipes |
+| Toggle a filter on a card | `FilterPill` | Wrapping a static `Pill` in a button |
 | Status or scope label | `Pill` | One-off colored badges |
 | Inline contextual notice | `Hint` | A panel used as an alert |
 | Short note below a form or action | `Hint` with `plain` | A boxed `Hint` or hand-styled muted paragraph |
@@ -483,6 +484,8 @@ lifecycle, focus restoration, backdrop handling, animation, and handle gestures.
 
 Use `PaneSection` for groups within a pane, such as profile details, a room notice, or the active call row. Set `label` to show a heading that expands and collapses the section. Put the date and controls such as Edit and Dismiss in `headerActions` so they stay available when the content is collapsed. Supply a stable `persistKey` to remember the choice on this device. Omit the label for an always-expanded row and put its actions in the content.
 
+For sections without `persistKey`, set `autoExpand` to a boolean condition such as a warning. The section opens when the condition becomes true. Users can still fold it. When the condition clears, the section returns to `defaultCollapsed`.
+
 Use `items` and the `item` snippet for a list. For free-form content, pass `items={[]}` and a `content` snippet. Set `separated` for a divider above the section or `backgroundClass` for a themed background. For an example, see **UI/Layout/PaneSection** in Storybook.
 
 Set `maxHeight` to keep long content in a keyboard-focusable scroll area beneath the heading. Short content uses its natural height. The scroll area of a titled section supplies its named region. A surrounding region with the same label would announce the section twice.
@@ -534,6 +537,9 @@ Follow these defaults:
   padding. Do not reproduce those constraints in each route. Set `wide` for a
   browsing page, such as the room directory, to use `max-w-pane-wide`.
   Set `fluid` for server-card grids that fill the available pane width.
+  Set `edgeToEdge` for a column of `PaneSection` rows that supply their own gutters.
+- Use `StatCard` for dashboard metrics. Set `compact` for dense grids with
+  long labels. On phones the value moves beside the label when space permits.
 - Stack peer sections with `flex flex-col gap-6`. Use a tighter gap only for a
   deliberately dense surface, not as a page-by-page styling choice.
 - When a list or table has a search field, put it with the filters and page
@@ -959,7 +965,8 @@ and the hover shimmer on server and accent artwork.
 
 | Utility              | Use                                                                                                                                                            |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `control-frame`      | Border and corners of inputs, segmented tracks, and progress rails.                                                                                            |
+| `control-frame`      | Border and corners of inputs, option rows, segmented tracks and progress rails.                                                                                |
+| `field-frame`        | Shared frame, minimum height and default padding for inputs, selects and option rows.                                                                          |
 | `option-row`         | Checkbox and radio rows. `option-indicator` supplies the box or circle. `option-description` supplies the help or error text below the label.                  |
 | `shell-surface`      | User card and call participant cards.                                                                                                                          |
 | `shell-action`       | Standalone native buttons in the bottom row, such as Start call. Uses the shell surface and the 48 px minimum height of the composer and user card.            |
@@ -1014,8 +1021,13 @@ track scrolls sideways and keeps the selected option in view. Use short labels,
 so that people rarely need to scroll. The accessible name of the group gives the
 context, for example "All" in the notification type filter.
 
-Form inputs and `SegmentedControl` share the `control-frame` utility. It owns
-their rounded corners, and one-pixel border. `segmented-track` softens the track
+Form inputs, option rows and `SegmentedControl` share the rounded corners and
+one-pixel border of `control-frame`. Inputs, selects, checkboxes and radio rows
+use `field-frame` for a 40 px minimum height. Unselected option rows use a
+quieter border. Rows with help or error text have 12 px of vertical padding
+on each side. The indicator stays beside the first line when text wraps.
+
+`segmented-track` softens the track
 fill and border, with space around every option. `segmented-selection` gives
 the selected pill a fill that contrasts with its track. Buttons do
 not use `control-frame`.
@@ -1057,6 +1069,9 @@ Surfaces form a small semantic ladder:
 - `surface-emphasized` separates hover states and nested rows from their
   surrounding surface.
 - `surface-strong` provides firmer contrast for compact framed UI.
+- `surface-hover` fills hovered, focused and keyboard-selected rows. It is equal
+  to `surface` up to 50% contrast and becomes firmer above. Do not use `surface`
+  for these states, because it is equal to `background` at 100%.
 - `surface-selected` is reserved for persistent selection. Pair it with an
   action-colored indicator when selection must be obvious at a glance.
 - In light mode, reserve white for form fields or an explicitly reviewed
@@ -1155,7 +1170,10 @@ themes. Action colours keep their separate contrast.
 At 100%, light uses black text on a white background with dark boundaries.
 Dark uses white text on a black background with light boundaries. The app frame
 and inset panel edges use the same clear boundary. Range rails use the
-shared input boundary.
+shared input boundary. Fills are then almost equal, so a control must not
+depend on its fill alone. Secondary buttons, the selected segment, and
+`shell-surface` gain an edge from `--color-contrast-border`, which is
+transparent up to 50%.
 
 `RangeField` draws its slider from control primitives instead of native
 browser chrome: a slim rail, a fill in the primary action colour,
@@ -1258,14 +1276,83 @@ context-specific primitive.
 Context-menu commands use `MenuItem` inside sibling `MenuSection` components.
 `ContextMenu` supplies the compact or touch-safe density. `MenuItem` supplies
 button and link semantics, optional leading and trailing content, disabled and
-selected states, and danger tone. It also aligns an icon with the first line of
-a wrapped label. Leading icons are muted, so the label carries the emphasis; a
+selected states, and danger tone. Use `ariaDisabled` for a command that can
+become unavailable while the menu is open (focus stays on it) and `disabled`
+otherwise.
+`MenuItem` also aligns an icon with the first line of a wrapped label.
+Leading icons are muted, so the label carries the emphasis; a
 danger command keeps its icon in the danger colour. Use `sidebar-item` only for
 sidebar navigation.
 
 Let the `ContextMenu` gap separate sibling sections. Do not draw a hairline
 divider inside a section because it conflicts with the standard surface-gap
 separator.
+
+### Floating placement and dismissal
+
+A timeline can scroll without user input, for example when a message arrives or
+an image loads. This movement must not close a menu that the user is using.
+Select the placement of a floating surface first. The placement decides the
+`scrollDismissal` mode:
+
+| Placement                         | Use                                                                       | Mode     |
+| --------------------------------- | ------------------------------------------------------------------------- | -------- |
+| `anchor` with the trigger element | Default for a surface that a button or other visible element opens.       | `"user"` |
+| `position` with a point           | Right-click. The surface stays at that point when the content moves.      | `"user"` |
+| `anchor` with a saved rectangle   | Static layouts and hover surfaces. The surface cannot follow its trigger. | `"all"`  |
+
+`ContextMenu` uses `"user"` by default. Set `"all"` when you pass a saved
+rectangle. `FloatingPopover` uses `"all"` by default, for hover surfaces and
+other temporary hints. Set `"user"` when the user opens the surface by click or
+types in its trigger, as `Combobox` and a pinned `HelpTooltip` do.
+
+The input selects the placement when one element opens the same menu in more than
+one way. User menus follow this rule, also while the menu loads or shows an
+error:
+
+- A click, the context-menu key and Shift+F10 use the trigger element.
+- A right-click uses the pointer position.
+
+`userMenuTrigger` handles the menu keys and the native `contextmenu` event. Handle
+the click on the element. By default, it has no long-press timer, so on touch it
+opens a menu only when the browser sends `contextmenu`. Names and avatars in the
+timeline use this default. `UserMenuState` has methods for the click and for the
+other inputs. Its `trigger` method sets `longPress`, so a long press on touch
+opens a sheet. The action menu of an entity link has the same placement rule, but
+a click opens the entity.
+
+These rules apply to a floating surface that has an `onclose` callback:
+
+- A pointer press outside closes it in each mode. This includes the scrollbar.
+- `"all"` also closes it on each scroll outside, with or without user input.
+- `"user"` ignores automatic scrolling. It closes the surface on a wheel or a
+  scroll key outside, on navigation, and when a dialog opens over it. Keys in
+  the surface, or in the input that is its trigger, do not close it. Space on
+  another trigger element is not a scroll key: it activates the trigger, which
+  can close the surface itself.
+- A surface with a trigger element follows that element. It keeps the side,
+  above or below, that it had when it opened. When that side has no more room,
+  the surface stops at the viewport edge and can cover the element. It does not
+  change sides. Only a surface on a text input can change sides, so that the
+  typed text stays visible.
+- A surface with a trigger element closes at once when the element is removed or
+  becomes inert.
+- The trigger element can be out of view when its surface opens, for example
+  after keyboard activation. The surface then opens inside the viewport and stays
+  open. After the element has been visible once, the surface closes when the
+  element moves out of view.
+- A surface at a point does not know its target. The owner must close it when the
+  target disappears, for example when a message is deleted.
+- `ContextMenu` closes on Escape. A caller of `FloatingPopover` must handle
+  Escape itself.
+
+If focus entered a floating `ContextMenu` and falls to the document body on
+close, the menu returns focus to the control that had it at open, without
+scrolling. Navigation cancels the return. The menu skips it if the control is
+gone or another control or dialog took focus. Add focus handling in a caller
+only for a different target or to keep a virtualized row mounted.
+
+Sheets keep the dismissal and focus rules of `BottomSheet`.
 
 ### Detail lists
 

@@ -159,6 +159,8 @@ vi.mock('$lib/hooks', async () => {
         unreadMarkerEventId: mocks.unreadMarkerEventId,
         markAsRead: (targetId: string, upToEventId?: string) =>
           options.markAsRead(targetId, upToEventId, new AbortController().signal),
+        markArrivalAsRead: (targetId: string, eventId: string) =>
+          options.markAsRead(targetId, eventId, new AbortController().signal),
         clearUnreadMarker: mocks.clearUnreadMarker,
         markArrivalWhileAway: mocks.markArrivalWhileAway
       };

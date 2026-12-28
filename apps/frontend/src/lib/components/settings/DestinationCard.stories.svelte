@@ -17,6 +17,18 @@
 </script>
 
 <Story
+  name="Server feature maturity"
+  args={{
+    href: '/chat/example/manage/server/bots',
+    icon: 'iconify icon-[uil--robot]',
+    label: 'Bots',
+    feature: 'botAccounts',
+    serverMaturity: 'beta',
+    description: 'Manage bot accounts.'
+  }}
+/>
+
+<Story
   name="Help and settings"
   asChild
   play={async ({ canvasElement }) => {

@@ -35,7 +35,7 @@
   {#each emojiTones as option, index (option.tone)}
     <button
       type="button"
-      class="menu-item focus:bg-surface focus:outline-none"
+      class="menu-item focus:bg-surface-hover focus:outline-none"
       data-emoji-tone={option.tone}
       {@attach (node) => {
         if (option.tone === emojiPreferences.tone) node.focus();

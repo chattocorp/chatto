@@ -288,16 +288,13 @@ describe('ModalContainer About Chatto modal', () => {
       container.querySelector('a[href="https://github.com/chattocorp/chatto"]')
     ).not.toBeNull();
     expect(container.querySelector('a[href="https://docs.chatto.run"]')).not.toBeNull();
-    await vi.waitFor(
-      () => {
-        const wordmarkButton = container.querySelector<HTMLButtonElement>(
-          'button[aria-label="Fire a ready laser at Chatto"]'
-        );
-        expect(wordmarkButton).not.toBeNull();
-        expect(wordmarkButton?.querySelector('canvas')).not.toBeNull();
-      },
-      { timeout: 10_000 }
-    );
+    await vi.waitFor(() => {
+      const wordmarkButton = container.querySelector<HTMLButtonElement>(
+        'button[aria-label="Fire a ready laser at Chatto"]'
+      );
+      expect(wordmarkButton).not.toBeNull();
+      expect(wordmarkButton?.querySelector('canvas')).not.toBeNull();
+    });
   });
 });
 

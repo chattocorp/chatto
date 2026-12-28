@@ -185,7 +185,7 @@ describe('SystemEventGroup', () => {
 
     expect(renderedCopy(container)).toBe('Alice and Bob joined the room');
     await page.getByRole('button', { name: 'Bob', exact: true }).click();
-    expect(onOpenUser).toHaveBeenCalledExactlyOnceWith(events[1].actor, expect.any(DOMRect));
+    expect(onOpenUser).toHaveBeenCalledExactlyOnceWith(events[1].actor, expect.any(HTMLElement));
   });
 
   it('keeps the overlapping actor avatars static', () => {

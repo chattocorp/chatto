@@ -6,6 +6,7 @@ import {
   listNeighborhoodServers
 } from '../server.js';
 import {
+  FeatureMaturity,
   GetServerResponse,
   ListFeaturesResponse,
   ListNeighborhoodServersResponse
@@ -186,6 +187,57 @@ describe('public server discovery', () => {
     respondWith(new ListFeaturesResponse({ features: [feature] }));
     expect(await listServerFeatures('https://chat.example.test')).toMatchObject([feature]);
     expect(sentRequest().url).toContain('ServerDiscoveryService/ListFeatures');
+  });
+
+  it('distinguishes products, client-only features and legacy entries', async () => {
+    respondWith(
+      new ListFeaturesResponse({
+        features: [
+          { id: 'quickSwitcher', productId: 'quickSwitcher', clientOnly: true },
+          { id: 'markServerRead', productId: 'notifications', clientOnly: false },
+          { id: 'legacy' }
+        ]
+      })
+    );
+    expect(await listServerFeatures('https://chat.example.test')).toMatchObject([
+      { id: 'quickSwitcher', productId: 'quickSwitcher', clientOnly: true, introducedVersion: '' },
+      { id: 'markServerRead', productId: 'notifications', clientOnly: false },
+      { id: 'legacy', productId: undefined, clientOnly: undefined }
+    ]);
+  });
+
+  it('normalizes known maturity values and keeps entries from older and newer servers', async () => {
+    const values = [
+      FeatureMaturity.STABLE,
+      FeatureMaturity.BETA,
+      FeatureMaturity.EXPERIMENTAL,
+      FeatureMaturity.DEPRECATED,
+      FeatureMaturity.UNSPECIFIED,
+      99
+    ];
+    browserFetch.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          features: [
+            ...values.map((maturity, index) => ({ id: String(index), maturity })),
+            { id: 'legacy' },
+            { id: 'future', maturity: 'FEATURE_MATURITY_FUTURE' }
+          ]
+        }),
+        { headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    const features = await listServerFeatures('https://chat.example.test');
+    expect(features.map((feature) => feature.maturity)).toEqual([
+      'stable',
+      'beta',
+      'experimental',
+      'deprecated',
+      undefined,
+      undefined,
+      undefined,
+      undefined
+    ]);
   });
 
   it('sends optional catalog filters without ambient credentials or locale headers', async () => {

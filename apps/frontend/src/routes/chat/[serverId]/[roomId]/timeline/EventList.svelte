@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { afterNavigate } from '$app/navigation';
   import { timelineShiftsFromEnd } from '$lib/state/room/timelineShift';
   import { onDestroy, tick, untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
@@ -18,11 +19,13 @@
     isMessagePostedEvent,
     type TimelineEventView
   } from '@chatto/client/timeline/timelineEvents';
-  import type { MessagesStore, RoomMember } from '$lib/state/room';
+  import type { MessagesStore } from '$lib/state/room';
   import { getComposerContext, getRoomMentionMembers, getRoomPermissions } from '$lib/state/room';
-  import type { UserAvatarUserView } from '@chatto/client/timeline/users';
   import MessageUserOverlays from '../messages/MessageUserOverlays.svelte';
-  import { MessageUserInteractionState } from '../messages/messageUserInteractions.svelte';
+  import {
+    MessageUserInteractionState,
+    type OpenMessageUser
+  } from '../messages/messageUserInteractions.svelte';
   import MessageActionOverlays from '../messages/MessageActionOverlays.svelte';
   import { MessageActionOverlayState } from '../messages/messageActionOverlayState.svelte';
   import { isDeletedMessage } from '../messages/messageEventModel';
@@ -36,7 +39,7 @@
     findReadPosition,
     findViewportAnchor
   } from './virtualItemPositions';
-  import { TIMELINE_ITEM_KEY_ATTRIBUTE } from './timelineSelection';
+  import { TIMELINE_ITEM_KEY_ATTRIBUTE, timelineItemKey } from './timelineSelection';
   import { TimelineRowRetention } from './TimelineRowRetention.svelte';
   import { findLastEditableMessage } from '../messages/lastEditableMessage';
   import { LoadingDots, LoadRetry, ScrollFader } from '$lib/ui';
@@ -164,7 +167,8 @@
   const currentUser = $derived(stores.currentUser);
   const serverInfo = $derived(stores.serverInfo);
   const roomMembers = $derived(getRoomMentionMembers());
-  const userInteractions = new MessageUserInteractionState(() => roomMembers);
+  const rowRetention = new TimelineRowRetention(() => scrollContainer);
+  const userInteractions = new MessageUserInteractionState(() => roomMembers, rowRetention.users);
   const grouped = $derived(!!stores.projection?.rooms?.get(roomId)?.room?.groupId);
   const isUniversal = $derived(stores.projection?.rooms?.get(roomId)?.room?.universal ?? false);
   const showMembershipEvents = $derived(
@@ -173,8 +177,8 @@
   const canStartDMs = $derived(stores.permissions?.canStartDMs ?? false);
   // Message action overlays live outside the virtualized rows, so they stay open when
   // the row of their message unmounts.
-  const actionOverlays = new MessageActionOverlayState();
-  function openUserMenu(user: UserAvatarUserView | RoomMember, anchorRect: DOMRect | null) {
+  const actionOverlays = new MessageActionOverlayState(rowRetention.actions);
+  const openUserMenu: OpenMessageUser = (user, trigger) => {
     // On small screens the member list may never have opened. Check the
     // author's current membership before offering a participant removal.
     if (
@@ -185,8 +189,8 @@
     ) {
       stores.loadRoomMembers(roomId);
     }
-    userInteractions.showUser(user, anchorRect);
-  }
+    userInteractions.showUser(user, trigger);
+  };
   const userSettings = $derived(timeFormatSettingsFor(currentUser.user?.settings));
   const activeLocale = $derived(getLocale());
   const firstVisibleDate = $derived(
@@ -225,6 +229,7 @@
   });
 
   // Build flat array for the virtualizer (events + interleaved separators)
+  let renderedGroupKeys: ReadonlySet<string> | undefined;
   let virtualItems = $derived(
     buildVirtualItems(
       eventsWithMeta,
@@ -232,9 +237,17 @@
       hasReachedStart,
       showStartMarker,
       !!messageStore.olderPageError,
-      permalinkThreadRootEventId
+      permalinkThreadRootEventId,
+      renderedGroupKeys
     )
   );
+
+  // reactive-escape-hatch: Remember Virtua's committed keys for the next window only.
+  $effect(() => {
+    renderedGroupKeys = new Set(
+      virtualItems.filter((item) => item.type === 'system-group').map((item) => item.key)
+    );
+  });
 
   // `shift` describes a data change, not an in-flight request. A live append
   // during an older-page read must still be measured from the start.
@@ -268,6 +281,13 @@
     })
   );
 
+  // The room timeline stays mounted behind a thread. Its overlays must not
+  // float over the new view after a shortcut or history navigation.
+  afterNavigate(() => {
+    rowRetention.clearOverlays();
+    actionOverlays.close();
+  });
+
   // Feed projection/component inputs into the controller in one ordered
   // transition. DOM and virtualizer state are deliberately excluded.
   // A thread pane keeps this component when the user opens another thread.
@@ -287,6 +307,7 @@
       if (entered || loading) pager.reset();
       if (entered) {
         expandedSystemEventIds.clear();
+        rowRetention.clearOverlays();
         userInteractions.close();
         actionOverlays.close();
         lastReadPosition = null;
@@ -466,7 +487,6 @@
   let scrollContainer = $state<HTMLDivElement>();
   let virtualizerHandle = $state<VirtualizerHandle>();
 
-  const rowRetention = new TimelineRowRetention();
   const keepMounted = $derived(rowRetention.keepMounted(virtualItems));
 
   // Build a DOM command only after fresh authority and the virtualizer are ready.
@@ -656,6 +676,7 @@
   }
 
   function handleJumpToPresentClick() {
+    actionOverlays.close();
     goToPresent();
     onReachedBottom?.();
   }
@@ -828,8 +849,16 @@
     onpointerdown={markUserScrollIntent}
     {@attach anchorTimelineBottom}
   >
+    <!-- Tab can flush updates before focusin. On window blur the active element can stay in the row. -->
     <div
       class="mt-auto mobile-presentation:px-1"
+      onfocusin={(event) =>
+        (rowRetention.focusedKey = timelineItemKey(event.target, event.currentTarget))}
+      onfocusout={(event) =>
+        (rowRetention.focusedKey = timelineItemKey(
+          event.relatedTarget ?? document.activeElement,
+          event.currentTarget
+        ))}
       {@attach restoreViewport(recoveryTarget)}
       {@attach landOnUnreadEntry(unreadEntryLanding)}
       {@attach scrollToMessage(scrollTarget)}
@@ -903,32 +932,35 @@
     onclick={handleJumpToPresentClick}
   />
 
-  {#if actionOverlayEvent}
-    {#key actionOverlayEvent.id}
-      <MessageActionOverlays
-        overlays={actionOverlays}
-        event={actionOverlayEvent}
+  <div class="contents" bind:this={rowRetention.actions.host}>
+    {#if actionOverlayEvent}
+      {#key actionOverlayEvent.id}
+        <MessageActionOverlays
+          overlays={actionOverlays}
+          event={actionOverlayEvent}
+          {roomId}
+          {permalinkThreadRootEventId}
+          {messageStore}
+          onOpenThread={getOpenThreadHandler(actionOverlayEvent)}
+          {threadingMode}
+        />
+      {/key}
+    {/if}
+  </div>
+  <div class="contents" bind:this={rowRetention.users.host}>
+    {#key roomId}
+      <MessageUserOverlays
+        interactions={userInteractions}
+        serverId={serverScope.serverId}
         {roomId}
-        {permalinkThreadRootEventId}
-        {messageStore}
-        onOpenThread={getOpenThreadHandler(actionOverlayEvent)}
-        {threadingMode}
+        currentUserId={stores.viewerId ?? undefined}
+        {canStartDMs}
+        canBanRoomMembers={roomPermissions.canBanRoomMembers}
+        isConversation={roomPermissions.isConversation}
+        isConversationMember={roomPermissions.isConversationMember}
+        {isUniversal}
+        {onOpenProfile}
       />
     {/key}
-  {/if}
-
-  {#key roomId}
-    <MessageUserOverlays
-      interactions={userInteractions}
-      serverId={serverScope.serverId}
-      {roomId}
-      currentUserId={stores.viewerId ?? undefined}
-      {canStartDMs}
-      canBanRoomMembers={roomPermissions.canBanRoomMembers}
-      isConversation={roomPermissions.isConversation}
-      isConversationMember={roomPermissions.isConversationMember}
-      {isUniversal}
-      {onOpenProfile}
-    />
-  {/key}
+  </div>
 </div>

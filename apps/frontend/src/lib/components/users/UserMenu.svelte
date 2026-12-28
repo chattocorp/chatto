@@ -33,7 +33,7 @@ The optional extraActions snippet passes host-owned commands into the menu.
     state: UserMenuState<T>;
     user: MenuProps['user'] | null | undefined;
     loader?: UserContextMenuLoader;
-  } & Omit<MenuProps, 'user' | 'anchorRect' | 'position' | 'presentation' | 'onClose'> = $props();
+  } & Omit<MenuProps, 'user' | 'anchor' | 'position' | 'presentation' | 'onClose'> = $props();
 
   let attempt = $state(0);
   function load(_attempt: number) {
@@ -43,7 +43,7 @@ The optional extraActions snippet passes host-owned commands into the menu.
 
 {#snippet fallback(failed = false)}
   <ContextMenu
-    anchor={menu.selection?.anchorRect}
+    anchor={menu.selection?.anchor}
     position={menu.selection?.position}
     presentation={menu.selection?.presentation}
     role={failed ? 'alertdialog' : 'dialog'}
@@ -65,7 +65,7 @@ The optional extraActions snippet passes host-owned commands into the menu.
     <Menu
       {user}
       {...actions}
-      anchorRect={menu.selection.anchorRect}
+      anchor={menu.selection.anchor}
       position={menu.selection.position}
       presentation={menu.selection.presentation}
       onClose={menu.close}

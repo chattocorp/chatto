@@ -26,8 +26,8 @@ action, so this component does not depend on app-shell state.
   import { m } from '$lib/i18n/messages';
   import type { CatchUpRoom } from '$lib/serverOverview';
   import type { NotificationAttentionLevel } from '@chatto/client/api/notifications';
-  import { Panel, PulseIcon, UnreadDot } from '$lib/ui';
-  import RoomAttentionBadges from './RoomAttentionBadges.svelte';
+  import { Panel, PulseIcon } from '$lib/ui';
+  import ServerOverviewRoomRow from './ServerOverviewRoomRow.svelte';
   import { Button } from '$lib/ui/form';
 
   let {
@@ -93,35 +93,23 @@ action, so this component does not depend on app-shell state.
         {/if}
         <ul class="selectable-list">
           {#each catchUp as room (room.id)}
-            <!-- The link opens the room; each badge opens its newest notification, as in the sidebar. -->
-            <li class="flex min-w-0 items-center gap-1 selectable-list-item pe-2">
-              <a
-                class="flex min-w-0 flex-1 items-center gap-2 py-1.5 ps-4"
-                href={roomHref(room.id)}
-              >
-                {#if room.format === RoomFormat.CALL || room.isPrivate}
-                  <span class="min-w-0 flex-1 font-medium">
-                    <RoomName {...room} truncate />
-                  </span>
-                {:else}
-                  <span aria-hidden="true" class="w-5 shrink-0 text-center text-muted/60">#</span>
-                  <bdi class="min-w-0 flex-1 truncate font-medium">{room.name}</bdi>
-                {/if}
-                {#if room.importantCount === 0 && room.otherCount === 0}
-                  <!-- The badge buttons' 24 px slot, so dots and badges share a centre line. -->
-                  <span class="flex size-6 shrink-0 items-center justify-center">
-                    <UnreadDot color="neutral" />
-                  </span>
-                  <span class="sr-only">{m('chat.overview.catch_up_unread')}</span>
-                {/if}
-              </a>
-              <RoomAttentionBadges
-                roomId={room.id}
-                importantCount={room.importantCount}
-                otherCount={room.otherCount}
-                onopen={onopennotification}
-              />
-            </li>
+            <ServerOverviewRoomRow
+              roomId={room.id}
+              href={roomHref(room.id)}
+              unread
+              importantCount={room.importantCount}
+              otherCount={room.otherCount}
+              {onopennotification}
+            >
+              {#if room.format === RoomFormat.CALL || room.isPrivate}
+                <span class="min-w-0 flex-1 font-medium">
+                  <RoomName {...room} truncate />
+                </span>
+              {:else}
+                <span aria-hidden="true" class="w-5 shrink-0 text-center text-muted/60">#</span>
+                <bdi class="min-w-0 flex-1 truncate font-medium">{room.name}</bdi>
+              {/if}
+            </ServerOverviewRoomRow>
           {/each}
         </ul>
       </div>

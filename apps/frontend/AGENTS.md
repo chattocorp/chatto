@@ -27,7 +27,7 @@ and separate from catalogue metadata.
 
 - Do not store chat data on the device. Projections, timelines, member lists,
   notification state, and the resume cursor exist only in memory, so a page
-  load starts without a cursor and receives a fresh snapshot. Device storage
+  load starts without a cursor and reads fresh state at catch-up. Device storage
   holds only the server catalogue, authentication records, and UI preferences.
   See [ADR-107](../../docs/adr/ADR-107-keep-chat-data-out-of-device-storage.md).
 - Treat authorization loss, message deletion, key shredding, and account

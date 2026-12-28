@@ -1,7 +1,7 @@
 # FDR-017: Room Groups & Sidebar Layout
 
 **Status:** Active
-**Last reviewed:** 2026-12-25
+**Last reviewed:** 2026-12-27
 
 ## Overview
 
@@ -14,13 +14,17 @@ Channel rooms are organized into **room groups** — named, ordered containers t
   gestures available to the browser and prevents the menu from appearing during
   iOS Back navigation. The rule applies in both text directions. Start a menu
   swipe farther inside the page, or use the menu button.
+- While the mobile sidebar is open, you can scroll it without closing the
+  thread underneath. The covered content cannot receive keyboard focus.
+  Escape closes the drawer and returns focus to its toggle. A menu or dialog
+  above the drawer receives Escape first.
+- If the system cancels a swipe, the drawer returns to its previous position.
+  A pause before release stops a flick.
 - While the mobile sidebar closes, its backdrop blocks taps on messages and
   images. A tap that starts during this time stays blocked even if you lift
   your finger after the sidebar disappears.
-- Sidebar navigation rows have a minimum height of 48 px on touch-capable
-  devices, including wide windows and devices with a mouse. This makes room
-  selection easier without larger text or icons. Mouse-only devices keep
-  compact rows. Long lists scroll so all rooms remain reachable.
+- Single-line sidebar navigation rows are 32 px high on all devices.
+  Long lists scroll so all rooms remain reachable.
 - Collapsible sidebar sections slide their content in and out, including
   footer controls. Highlighted rows remain visible when
   required. Reduced-motion preferences disable spatial animation.

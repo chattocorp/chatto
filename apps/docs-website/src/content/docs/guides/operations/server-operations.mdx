@@ -180,7 +180,7 @@ its initial indexing.
 
 For example, this query selects stalled projections and search indexes:
 
-```promql
+```text
 chatto_projection_stalled == 1 or chatto_search_provider_stalled == 1
 ```
 
@@ -204,7 +204,7 @@ denials of `auth.network` for ordinary users can also show that
 `webserver.trusted_proxies` is not set, so all users share the address of the
 proxy. For example, this query shows the denials per bucket over five minutes:
 
-```promql
+```text
 sum by (bucket) (increase(chatto_rate_limit_decisions_total{result="denied"}[5m]))
 ```
 
@@ -307,7 +307,7 @@ deployment. A restarted replica does not retain its previous timestamps.
 For example, this query selects replicas that used cold replay because snapshot
 storage was unavailable:
 
-```promql
+```text
 chatto_projection_snapshot_restore_info{source="cold",reason="unavailable"} == 1
 ```
 
@@ -360,26 +360,71 @@ After a start, the values are incomplete until `chatto_exporter_ready` is
 `chatto_users_total{email_status}` is deprecated and will be removed in the
 next release. Use `chatto_accounts`.
 
+### S3 bucket inventory
+
+For S3 storage, use `chatto_s3_bucket_objects` and `chatto_s3_bucket_bytes`
+to monitor storage under the configured path prefix. The exporter lists
+objects periodically. A scrape reads the cache and does not start a listing.
+
+| `scope` | Measurement | Required listings |
+| --- | --- | --- |
+| `current` | Current objects | `ListObjectsV2` |
+| `all_versions` | All versions, including delete markers | Both |
+| `non_current` | All versions minus current objects | Both |
+
+Delete markers count as objects and add no bytes. Objects can change between
+listings, so the exporter limits each difference to a minimum of zero.
+
+A missing measurement means that the data is unavailable. Do not replace it
+with zero in dashboards or alerts. Before the first refresh, all measurements
+are absent. If the current listing fails, the exporter skips the version
+listing and omits all measurements. If only `ListObjectVersions` fails, the
+exporter still reports `current`. A successful empty listing reports zero.
+
+Use these gauges to check the latest refresh.
+
+- `chatto_s3_bucket_scan_success{scope="current"}` and
+  `chatto_s3_bucket_scan_success{scope="all_versions"}` are `1` for a successful
+  listing and `0` for a failed or skipped listing. Both start at `0`.
+- `chatto_s3_bucket_refresh_success` is `1` only if both listings succeeded.
+  Otherwise it is `0` and `chatto_exporter_scrape_error{collector="s3"}` is `1`.
+- `chatto_s3_bucket_last_refresh_timestamp_seconds` and
+  `chatto_s3_bucket_refresh_duration_seconds` give the end time and duration
+  of the latest attempt, including failures. Both are absent until the first
+  attempt ends.
+- `chatto_s3_bucket_last_success_timestamp_seconds` gives the Unix time of
+  the last complete inventory. It stays unchanged on failure and is absent
+  until both listings succeed after the exporter starts.
+
+Alert if `chatto_s3_bucket_refresh_success == 0` persists for longer than a
+refresh interval plus the timeout. Check the scan gauges and the operation
+and error code in the exporter log. Also check for a stalled refresh. With
+the default 15-minute interval and 30-second timeout, this example selects
+exporters whose last complete inventory is more than 35 minutes old.
+
+```text
+time() - chatto_s3_bucket_last_success_timestamp_seconds > 35 * 60
+```
+
+Keep the refresh failure alert because the age check has no sample before
+the first success. Monitor scrape availability separately with `up`.
+
 ### Snapshot storage totals
 
 For S3 storage, the exporter reports
 `chatto_projection_snapshot_storage_objects` and
-`chatto_projection_snapshot_storage_bytes`. Both have `backend="s3"` and a
-`scope` label: `current`, `non_current`, or `all_versions`. These scopes refer
-to S3 object versions, not the current and previous snapshot generations.
-Object counts for `all_versions` include delete markers; markers add no bytes.
+`chatto_projection_snapshot_storage_bytes`. Both have `backend="s3"` and the
+same `scope` values as the bucket inventory. These scopes refer to S3 object
+versions. They are independent of snapshot generations.
 
 The totals cover the private snapshot namespace under the configured S3 path
 prefix, including old contracts and encryption epochs. They exclude assets.
-The exporter counts keys without downloading or decrypting objects. These
-listings are periodic; totals can change while a listing is in progress.
+The exporter counts keys without downloading or decrypting objects.
 
 `chatto_projection_snapshot_storage_refresh_success{backend="s3"}` is `1`
-only when the latest inventory completed. It is `0` before the first inventory
-or after a failure; snapshot totals are absent in those cases. Use
-`chatto_s3_bucket_last_refresh_timestamp_seconds` and
-`chatto_s3_bucket_refresh_duration_seconds` to check the shared inventory's
-attempt time and duration. Reading metrics does not start an S3 listing.
+only when both bucket listings succeed. Before the first inventory or after
+a failure, it is `0` and the exporter omits all snapshot totals, including
+`current`. Use the bucket inventory timestamps to check freshness.
 
 ## Backups
 

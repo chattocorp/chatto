@@ -71,6 +71,7 @@ export function useRoomUnread(
       return unread.unreadMarkerEventId;
     },
     markAsRead: unread.markAsRead,
+    markArrivalAsRead: unread.markArrivalAsRead,
     clearUnreadMarker: unread.clearUnreadMarker,
     markArrivalWhileAway: unread.markArrivalWhileAway
   };

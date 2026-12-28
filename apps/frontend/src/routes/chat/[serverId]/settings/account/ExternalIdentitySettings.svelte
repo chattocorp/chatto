@@ -32,8 +32,7 @@
   import { randomOAuthValue } from '@chatto/client/auth/oauth';
   import {
     createExternalIdentityAPI,
-    type ExternalIdentityProviderInfo,
-    type LinkedExternalIdentityInfo
+    type ExternalIdentityProviderInfo
   } from '$lib/api/externalIdentities';
   import { Panel, LoadingDots, ConfirmDialog, Dialog, FormDialog, Hint } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
@@ -359,15 +358,6 @@
     await startProviderLink(provider, linkCurrentPassword);
   }
 
-  function openDisconnectProvider(provider: ExternalIdentityProviderInfo) {
-    if (!provider.linkedIdentitySubjectHash) return;
-    openDisconnectDialog(provider.linkedIdentitySubjectHash, provider.label);
-  }
-
-  function openDisconnectIdentity(identity: LinkedExternalIdentityInfo) {
-    openDisconnectDialog(identity.subjectHash, identity.providerLabel);
-  }
-
   function openDisconnectDialog(subjectHash: string, providerLabel: string) {
     actionError = '';
     if (!canDisconnectIdentity(subjectHash)) {
@@ -598,18 +588,7 @@
             )}
             {#if provider.linked}
               {#if provider.linkedIdentitySubjectHash}
-                <Button
-                  variant="danger-secondary"
-                  size="sm"
-                  loading={disconnectingSubjectHash === provider.linkedIdentitySubjectHash}
-                  disabled={!canDisconnectIdentity(provider.linkedIdentitySubjectHash) ||
-                    linkingProviderId !== '' ||
-                    disconnectingSubjectHash !== ''}
-                  onclick={() => openDisconnectProvider(provider)}
-                >
-                  <span aria-hidden="true" class="iconify icon-[uil--link-broken]"></span>
-                  {disconnectButtonLabel(provider.linkedIdentitySubjectHash)}
-                </Button>
+                {@render disconnectButton(provider.linkedIdentitySubjectHash, provider.label)}
               {/if}
             {:else}
               <Button
@@ -640,18 +619,7 @@
               m('settings.account.sso.provider_unconfigured'),
               linkedIdentity.subjectHash
             )}
-            <Button
-              variant="danger-secondary"
-              size="sm"
-              loading={disconnectingSubjectHash === linkedIdentity.subjectHash}
-              disabled={!canDisconnectIdentity(linkedIdentity.subjectHash) ||
-                linkingProviderId !== '' ||
-                disconnectingSubjectHash !== ''}
-              onclick={() => openDisconnectIdentity(linkedIdentity)}
-            >
-              <span aria-hidden="true" class="iconify icon-[uil--link-broken]"></span>
-              {disconnectButtonLabel(linkedIdentity.subjectHash)}
-            </Button>
+            {@render disconnectButton(linkedIdentity.subjectHash, linkedIdentity.providerLabel)}
           </li>
         {/each}
       </ul>
@@ -660,6 +628,21 @@
 </Panel>
 
 <!-- Provider icon, name, link status, and any reason the identity cannot be disconnected. -->
+{#snippet disconnectButton(subjectHash: string, providerLabel: string)}
+  <Button
+    variant="danger-secondary"
+    size="sm"
+    loading={disconnectingSubjectHash === subjectHash}
+    disabled={!canDisconnectIdentity(subjectHash) ||
+      linkingProviderId !== '' ||
+      disconnectingSubjectHash !== ''}
+    onclick={() => openDisconnectDialog(subjectHash, providerLabel)}
+  >
+    <span aria-hidden="true" class="iconify icon-[uil--link-broken]"></span>
+    {disconnectButtonLabel(subjectHash)}
+  </Button>
+{/snippet}
+
 {#snippet identity(
   type: string,
   label: string,

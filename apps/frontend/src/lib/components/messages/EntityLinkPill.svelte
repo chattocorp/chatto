@@ -8,7 +8,8 @@
   import type { UserAvatarUserView } from '@chatto/client/timeline/users';
   import { roomIcon } from '$lib/render/roomIcon';
   import { handleRenderedLinkClick } from '$lib/navigation/renderedLink';
-  import { contextMenuTrigger, type ContextMenuTriggerDetails } from '$lib/ui';
+  import { contextMenuTrigger } from '$lib/ui';
+  import type { EntityMenuPlacement } from './EntityLinkMenu.svelte';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import ServerLogo from '$lib/components/ServerLogo.svelte';
 
@@ -36,15 +37,14 @@
     /** Preview and navigation actions for the touch menu. */
     sheetPreview?: Snippet<[() => void]>;
   } = $props();
-  let menu = $state<ContextMenuTriggerDetails | null>(null);
+  let menu = $state<EntityMenuPlacement | null>(null);
   const trigger = contextMenuTrigger((details) => (menu = details), { nativeOnShift: true });
 
   function openKeyboardMenu(event: KeyboardEvent) {
     if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
     event.preventDefault();
     event.stopPropagation();
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    menu = { position: { x: rect.left, y: rect.bottom }, presentation: 'auto' };
+    menu = { anchor: event.currentTarget as HTMLElement, presentation: 'auto' };
   }
 </script>
 

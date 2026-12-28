@@ -163,7 +163,12 @@
       <span class="iconify icon-[uil--ellipsis-h]" aria-hidden="true"></span>
     </CompactActionButton>
     {#if menu?.action === action}
-      <ContextMenu anchor={menu.anchor} ariaLabel={menuLabel} onclose={closeMenu}>
+      <ContextMenu
+        scrollDismissal="all"
+        anchor={menu.anchor}
+        ariaLabel={menuLabel}
+        onclose={closeMenu}
+      >
         <MenuSection>
           {#if chord}
             <MenuItem

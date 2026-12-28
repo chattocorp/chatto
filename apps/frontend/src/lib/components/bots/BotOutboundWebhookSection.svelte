@@ -177,6 +177,7 @@
   }}
 />
 <BotIntegrationSection
+  limitNotice={atLimit ? m('settings.bots.outbound.limit') : undefined}
   title={m('settings.bots.outbound.title')}
   description={m('settings.bots.outbound.description')}
   testId="bot-outbound-webhooks"
@@ -277,9 +278,6 @@
   {#snippet footer()}
     {#if query.isError}<div class="panel-section">
         <Hint tone="warning">{m('settings.bots.outbound.load_error')}</Hint>
-      </div>{/if}
-    {#if atLimit}<div class="border-t border-border px-5 py-3 text-muted max-md:px-4">
-        {m('settings.bots.outbound.limit')}
       </div>{/if}
   {/snippet}
 </BotIntegrationSection>

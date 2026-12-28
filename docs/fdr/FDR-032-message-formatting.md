@@ -1,7 +1,7 @@
 # FDR-032: Message Formatting
 
 **Status:** Active
-**Last reviewed:** 2026-12-22
+**Last reviewed:** 2026-12-26
 
 ## Overview
 
@@ -41,6 +41,12 @@ Message bodies are stored and exchanged as plain text while bundled clients rend
 - Code-copy buttons and shared copy controls briefly show a checkmark after the
   clipboard write succeeds. Failed copies keep the copy icon and show an error.
 - The message menu offers **Copy message text** to copy the full Markdown source. When text is selected wholly within that message body, **Copy selected text** appears immediately above it and copies only the selected text. A selection outside the message or across messages does not show this action. The menu keeps the selected text when it opens, even if focus changes. Copying a selection preserves each custom emoji as its original shortcode, including case.
+- The desktop message menu and the desktop reaction picker open at a point on the screen. They stay open at that point when the timeline moves without user input, also when their message moves out of view. Examples are a new message, a change of the composer height, and an image that loads. They close when the user scrolls the timeline, presses Escape, clicks outside, or opens a dialog. They also close when their message is deleted or leaves the loaded timeline. The **Jump to present** button closes all message overlays, by click or by keyboard.
+- The message menu and touch action sheet keep **View reactions** in place. The first reaction enables it and removal of the last reaction disables it. The other actions do not move, and keyboard focus stays on the action if it becomes disabled.
+- Navigation to another view closes all message overlays: the message menu, the reaction picker, the touch action sheet, and the reaction details. This also applies when a thread opens or closes in the same room.
+- On desktop, a right-click on the name or avatar of a message author, on a user in a system event, or on the mention of a known user opens the user menu at the pointer. The menu stays at that point when the timeline moves, also when the message row leaves the timeline. A right-click on the author in a reply preview opens the message menu. A click on any of these elements, also on the author in a reply preview, opens the user menu at the element, and the menu follows it. A click on a timestamp opens its details in the same way. On touch input, a long press on a mention or on the author in a reply preview opens the message actions.
+- User menus and timestamp details have the same close rules for user input and navigation as the message menu. If they follow an element, they also close when that element is removed, or when it moves out of view after it was visible. If the element is out of view when they open, for example by keyboard, they open inside the window and stay open.
+- When a message action or user menu takes focus from a control in the timeline, dismissal returns focus to that control without scrolling. This also applies when the user menu closes because the control moved out of view. Focus stays on a new target, such as the composer or a dialog. Navigation or removal of the control cancels the return.
 - Plain URLs to known users, rooms, and servers appear as inline pills with the current name and an avatar or icon. This includes angle-bracket URLs and links to other registered servers. Explicit Markdown links retain their labels and normal link display. Selecting a message pill opens the entity. Right-click, touch long-press, and the keyboard context-menu command open entity actions.
 - A colon immediately after an automatic web link stays outside the link and its pill. Colons inside URLs, port numbers, and explicit Markdown or angle-bracket destinations stay unchanged.
 - Automatic HTTP(S) URLs without a known entity appear as ordinary underlined text links. They show the full URL and wrap within the message width. Explicit Markdown labels and email links keep their normal display. Fetched metadata never changes the inline label or message layout.

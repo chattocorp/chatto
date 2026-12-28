@@ -250,7 +250,7 @@ for (const active of [true, false]) {
   });
 }
 
-for (const recovery of ['resume', 'snapshot', 'interrupted resume'] as const) {
+for (const recovery of ['resume', 'expired cursor', 'interrupted resume'] as const) {
   test(`open restricted room loses and regains read/post access through ${recovery}`, async ({
     page,
     roomPage
@@ -266,7 +266,7 @@ for (const recovery of ['resume', 'snapshot', 'interrupted resume'] as const) {
           observing = true;
           const subscribe = RealtimeSubscribe.fromBinary(message);
           expect(subscribe.resumeCursor).toBeTruthy();
-          if (recovery === 'snapshot') subscribe.resumeCursor = 'expired-shield-test';
+          if (recovery === 'expired cursor') subscribe.resumeCursor = 'expired-shield-test';
           server.send(Buffer.from(subscribe.toBinary()));
         } else server.send(message);
       });
@@ -308,7 +308,7 @@ for (const recovery of ['resume', 'snapshot', 'interrupted resume'] as const) {
     await roomPage.sendMessage(`Posting restored after ${recovery}`);
     expect(await shell!.evaluate((node) => node.isConnected)).toBe(true);
     expect(recoveries).toContain(
-      recovery === 'snapshot' ? RealtimeRecovery.SNAPSHOT : RealtimeRecovery.RESUMED
+      recovery === 'expired cursor' ? RealtimeRecovery.LIVE_ONLY : RealtimeRecovery.RESUMED
     );
     expect(recoveries.length).toBeGreaterThanOrEqual(2);
     if (recovery === 'interrupted resume') expect(interrupted).toBe(true);
@@ -350,6 +350,7 @@ test('shield resumes do not reload cached profiles or unrelated resources', asyn
     for (const procedure of [
       'GetViewer',
       'BatchGetUsers',
+      'ListActiveCalls',
       'GetMotd',
       'GetRuntimeConfig',
       'ListNotificationOccurrences'
@@ -393,7 +394,7 @@ for (const serverDriven of [false, true]) {
     await loginAsAdminAndUsePrimaryServer(page);
     const room = await restrictedRoom(page);
     // Shorten actual stored authority, then load a socket and UI that both accept
-    // that deadline. Ten seconds leaves room for snapshot hydration on CI.
+    // that deadline. Ten seconds leaves room for catch-up on CI.
     const response = await page.request.post('/auth/test/privileged-mode-deadline', {
       data: { remainingMs: 10_000 }
     });

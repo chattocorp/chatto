@@ -240,7 +240,8 @@ export class CreateUploadRequest extends Message<CreateUploadRequest> {
   filename = "";
 
   /**
-   * MIME content type. Empty values are treated as application/octet-stream.
+   * Declared MIME type. The completed asset can have a corrected image type
+   * or application/octet-stream for an empty, malformed or mismatched type.
    *
    * @generated from field: string content_type = 3;
    */

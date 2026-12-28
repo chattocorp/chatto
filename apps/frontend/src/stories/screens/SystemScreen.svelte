@@ -8,7 +8,6 @@
   } from '@chatto/api-types/admin/v1/diagnostics_pb';
   import type { FakeServerRoutes } from '@chatto/client/testing/fakeServerConfig';
   import SystemPage from '../../routes/chat/[serverId]/manage/server/system/+page.svelte';
-  import SystemLayout from '../../routes/chat/[serverId]/manage/server/system/+layout.svelte';
   import { ownerPermissions } from './fixtures';
   import ServerScreen from './ServerScreen.svelte';
 
@@ -74,5 +73,5 @@
 </script>
 
 <ServerScreen name="system" scope={{ routes, permissions: ownerPermissions }}>
-  <SystemLayout><SystemPage /></SystemLayout>
+  <SystemPage />
 </ServerScreen>

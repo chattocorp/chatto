@@ -60,7 +60,8 @@ describe('createRealtimeResourceAPI', () => {
     await Promise.all(
       [
         'server',
-        'serverState',
+        'motd',
+        'runtimeConfig',
         'viewer',
         'rooms',
         'roomGroups',

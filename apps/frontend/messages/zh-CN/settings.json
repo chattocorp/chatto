@@ -1,5 +1,11 @@
 {
   "settings": {
+    "maturity": {
+      "beta": "测试版",
+      "experimental": "实验性",
+      "deprecated": "已弃用",
+      "stable": "稳定"
+    },
     "experiments": {
       "nav": "实验",
       "title": "实验性功能",

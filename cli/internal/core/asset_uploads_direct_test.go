@@ -160,6 +160,8 @@ func TestDirectUploadRouteSelection(t *testing.T) {
 	tests := map[string]func(*AssetUploadCreateInput){
 		"no offer":      func(in *AssetUploadCreateInput) { in.AllowDirect = false },
 		"image":         func(in *AssetUploadCreateInput) { in.ContentType = "image/png" },
+		"PDF":           func(in *AssetUploadCreateInput) { in.ContentType = "application/pdf" },
+		"plain text":    func(in *AssetUploadCreateInput) { in.ContentType = "Text/Plain; charset=utf-8" },
 		"one chunk":     func(in *AssetUploadCreateInput) { in.Size = DefaultAssetUploadChunkSize },
 		"operator":      func(in *AssetUploadCreateInput) { in.Operator = true },
 		"disabled":      func(*AssetUploadCreateInput) { e.core.config.Assets.S3.DirectUploads = false },

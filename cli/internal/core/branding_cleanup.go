@@ -54,15 +54,19 @@ func (c *ChattoCore) cleanupRetiredBranding(ctx context.Context, delivery events
 	if asset == nil || ServerAssetDeliveryKey(asset) == ServerAssetDeliveryKey(current) {
 		return nil
 	}
+	return c.removeServerImage(ctx, asset)
+}
+
+func (c *ChattoCore) removeServerImage(ctx context.Context, asset *evtv1.AssetRecord) error {
 	key := cmp.Or(asset.GetNats().GetKey(), asset.GetS3().GetKey())
 	id, namespaced, valid := serverAssetRequestKey(key)
 	if !valid || id != asset.GetId() {
-		return events.TerminateDelivery("invalid branding asset", errors.New("invalid storage key"))
+		return events.TerminateDelivery("invalid server image", errors.New("invalid storage key"))
 	}
 	storage := assetStorageFromAsset(asset)
 	if s3 := storage.GetS3(); s3 != nil {
 		if namespaced {
-			return events.TerminateDelivery("invalid branding asset", errors.New("invalid S3 server asset key"))
+			return events.TerminateDelivery("invalid server image", errors.New("invalid S3 server asset key"))
 		}
 		// The EVT record stores the logical ID for server images in S3.
 		// Resolve the physical key on our copy of its storage reference.

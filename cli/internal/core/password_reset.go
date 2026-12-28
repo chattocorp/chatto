@@ -46,9 +46,11 @@ var (
 
 // PasswordResetToken represents a token used to reset a user's password.
 type PasswordResetToken struct {
-	UserID    string    `json:"user_id"`
-	Email     string    `json:"email"`
-	CreatedAt time.Time `json:"created_at"`
+	// Bind new links to one verification, even if the address returns later.
+	VerifiedEmailEventID string    `json:"verified_email_event_id,omitempty"`
+	UserID               string    `json:"user_id"`
+	Email                string    `json:"email"`
+	CreatedAt            time.Time `json:"created_at"`
 }
 
 // ============================================================================
@@ -91,6 +93,11 @@ func (c *ChattoCore) CreatePasswordResetToken(ctx context.Context, email string)
 		return "", nil
 	}
 
+	verification, ok := c.userModel.users.Projection().verifiedEmailEventID(user.Id, normalizedEmail)
+	if !ok {
+		return "", nil
+	}
+
 	// Generate token
 	token := NewPasswordResetToken()
 	createdAt := time.Now()
@@ -110,9 +117,10 @@ func (c *ChattoCore) CreatePasswordResetToken(ctx context.Context, email string)
 	}
 
 	tokenData := PasswordResetToken{
-		UserID:    user.Id,
-		Email:     normalizedEmail,
-		CreatedAt: createdAt,
+		VerifiedEmailEventID: verification,
+		UserID:               user.Id,
+		Email:                normalizedEmail,
+		CreatedAt:            createdAt,
 	}
 
 	data, err := json.Marshal(tokenData)
@@ -214,6 +222,12 @@ func (c *ChattoCore) ValidatePasswordResetToken(ctx context.Context, token strin
 	if err != nil {
 		return "", err
 	}
+	if err := c.userModel.waitForUsersCurrent(ctx, "password reset", evtstream.UserAggregate(tokenData.UserID).AllEventsFilter()); err != nil {
+		return "", err
+	}
+	if err := c.userModel.users.Projection().checkResetVerification(tokenData); err != nil {
+		return "", err
+	}
 	return tokenData.UserID, nil
 }
 
@@ -258,7 +272,7 @@ func (c *ChattoCore) ResetPassword(ctx context.Context, token string, newPasswor
 		if _, err := c.GetUser(ctx, tokenData.UserID); err != nil {
 			return fmt.Errorf("user not found: %w", err)
 		}
-		return nil
+		return c.userModel.users.Projection().checkResetVerification(tokenData)
 	}); err != nil {
 		return fmt.Errorf("failed to update password: %w", err)
 	}

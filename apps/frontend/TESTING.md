@@ -10,7 +10,8 @@
   timers or dispatch the complete input value synchronously instead of timing
   multi-keystroke `userEvent.type` calls against the production delay.
 - `vite.config.ts` sets the wait limit of `expect.poll` and `expect.element` for
-  all component tests. Do not add a limit to a single assertion.
+  all component tests, and `vitest-setup-client.ts` sets the limit of
+  `vi.waitFor`. Do not add a limit to a single assertion.
 - Before you change the classes or markup of a shared component or utility,
   search all specs, including route and e2e specs, for the old class names,
   test IDs, and labels. Specs of other components often assert on them.
@@ -129,6 +130,10 @@ mise test-e2e
 - Permission tests need both allowed and denied cases.
 - Use stable selectors (`data-testid` where needed) and unique message/body text.
 - Monitor browser console/page errors in e2e when touching runtime behavior.
+
+The bundled frontend uses `createOnDemandClient()` in the standard suite.
+The reconnect tests check for `LIVE_ONLY` and zero snapshot frames on startup
+and after cursor expiry. The protobuf tests also exercise `SNAPSHOT` clients.
 
 ## Storybook
 

@@ -6,12 +6,12 @@
  * The frontend has exactly one client. Import it, or its parts, from here.
  */
 
-import { createClient } from '@chatto/client';
+import { createOnDemandClient } from '@chatto/client';
 import { createIndexedDbUserDirectoryStorage } from '$lib/storage/userDirectoryStorage';
 import { connectQueryCaches } from '$lib/query/cacheRegistry';
 import { serverUi } from '$lib/state/server/serverUi';
 
-export const client = createClient({
+export const client = createOnDemandClient({
   storage: 'device',
   originServer: true,
   liveServers: 'selected',
@@ -25,7 +25,20 @@ export const client = createClient({
 // cached reads of each store within its privacy boundaries.
 client.registry.watchStores((store) => {
   serverUi(store);
-  return connectQueryCaches(store);
+  const detach = connectQueryCaches(store);
+
+  // The bundled UI expects these resources for the lifetime of the server.
+  const releases = [
+    store.roomList.retain(),
+    store.notifications.retain(),
+    store.activeCalls.retain(),
+    store.serverState.retain(),
+    store.customEmojis.retain()
+  ];
+  return () => {
+    detach();
+    for (const release of releases) release();
+  };
 });
 
 // A module replacement creates a new client; release the old one first, so

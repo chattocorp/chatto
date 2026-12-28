@@ -9,6 +9,56 @@ import { ServerLogin, ServerPublicProfile } from "../../api/v1/server_pb.js";
 import { CustomEmojiDisplay } from "../../api/v1/custom_emojis_pb.js";
 
 /**
+ * Maturity of a product feature in this server release.
+ *
+ * @generated from enum chatto.discovery.v1.FeatureMaturity
+ */
+export enum FeatureMaturity {
+  /**
+   * No maturity information. Treat unknown values the same way.
+   *
+   * @generated from enum value: FEATURE_MATURITY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Supported for normal use.
+   *
+   * @generated from enum value: FEATURE_MATURITY_STABLE = 1;
+   */
+  STABLE = 1,
+
+  /**
+   * Ready for wider testing. Details can still change.
+   *
+   * @generated from enum value: FEATURE_MATURITY_BETA = 2;
+   */
+  BETA = 2,
+
+  /**
+   * Behavior can change substantially between releases.
+   *
+   * @generated from enum value: FEATURE_MATURITY_EXPERIMENTAL = 3;
+   */
+  EXPERIMENTAL = 3,
+
+  /**
+   * Still supported but may be removed in a future release.
+   *
+   * @generated from enum value: FEATURE_MATURITY_DEPRECATED = 4;
+   */
+  DEPRECATED = 4,
+}
+// Retrieve enum metadata with: proto3.getEnumType(FeatureMaturity)
+proto3.util.setEnumType(FeatureMaturity, "chatto.discovery.v1.FeatureMaturity", [
+  { no: 0, name: "FEATURE_MATURITY_UNSPECIFIED" },
+  { no: 1, name: "FEATURE_MATURITY_STABLE" },
+  { no: 2, name: "FEATURE_MATURITY_BETA" },
+  { no: 3, name: "FEATURE_MATURITY_EXPERIMENTAL" },
+  { no: 4, name: "FEATURE_MATURITY_DEPRECATED" },
+]);
+
+/**
  * Request for public server metadata.
  *
  * @generated from message chatto.discovery.v1.GetServerRequest
@@ -126,7 +176,8 @@ export class ListFeaturesRequest extends Message<ListFeaturesRequest> {
 
   /**
    * Return only features introduced strictly after this Chatto
-   * release. Omit for the complete catalog. Must be a full Semantic Version,
+   * release. Entries without a known version are excluded.
+   * Omit for the complete catalog. Must be a full Semantic Version,
    * including any prerelease stage; invalid or empty values are INVALID_ARGUMENT.
    * Third-party clients should omit this filter and use stable feature IDs.
    *
@@ -164,7 +215,9 @@ export class ListFeaturesRequest extends Message<ListFeaturesRequest> {
 }
 
 /**
- * Advisory features supported by this server software, in display order.
+ * Published products and finer-grained discovery entries for this Chatto
+ * release, in display order. Products can include features of other apps.
+ * Only use IDs documented for capability checks to infer server support.
  * An empty list means no entries match, not that every feature is supported.
  *
  * @generated from message chatto.discovery.v1.ListFeaturesResponse
@@ -207,7 +260,7 @@ export class ListFeaturesResponse extends Message<ListFeaturesResponse> {
 
 /**
  * A product feature that an older frontend can describe without knowing its
- * implementation. This is upgrade guidance, not permission, configuration,
+ * implementation. This is display and upgrade guidance, not permission, configuration,
  * API negotiation, or a minimum version required to connect.
  *
  * @generated from message chatto.discovery.v1.ServerFeature
@@ -235,13 +288,37 @@ export class ServerFeature extends Message<ServerFeature> {
   description = "";
 
   /**
-   * First Chatto release with support for this feature in the server and
-   * bundled frontend.
+   * First Chatto release with this feature. Empty if unknown.
+   * A product and its individual capabilities can have different versions.
    * Third-party clients use the ID with their own support policy instead.
    *
    * @generated from field: string introduced_version = 4;
    */
   introducedVersion = "";
+
+  /**
+   * Stage of the product feature this entry belongs to. Older servers omit it.
+   * Never use maturity to infer availability or grant access.
+   *
+   * @generated from field: chatto.discovery.v1.FeatureMaturity maturity = 5;
+   */
+  maturity = FeatureMaturity.UNSPECIFIED;
+
+  /**
+   * Stable product ID. Equals id on the product itself. Older servers leave
+   * this empty. A filtered response can omit the corresponding product.
+   *
+   * @generated from field: string product_id = 6;
+   */
+  productId = "";
+
+  /**
+   * True for app-only features that need no dedicated server support.
+   * Older servers omit this field.
+   *
+   * @generated from field: optional bool client_only = 7;
+   */
+  clientOnly?: boolean;
 
   constructor(data?: PartialMessage<ServerFeature>) {
     super();
@@ -255,6 +332,9 @@ export class ServerFeature extends Message<ServerFeature> {
     { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "description", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "introduced_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "maturity", kind: "enum", T: proto3.getEnumType(FeatureMaturity) },
+    { no: 6, name: "product_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "client_only", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ServerFeature {

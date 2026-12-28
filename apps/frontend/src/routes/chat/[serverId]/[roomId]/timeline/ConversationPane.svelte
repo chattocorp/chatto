@@ -320,7 +320,7 @@ thread IDs can change while the pane stays mounted.
     if (!accountId) return;
     const eventId = projectionEvent.event?.id ?? '';
     if (appState.isPresent && atLatest) {
-      void unread.markAsRead(threadRootEventId ?? roomId, eventId);
+      unread.markArrivalAsRead(threadRootEventId ?? roomId, eventId);
       return;
     }
     const createdAt = projectionEvent.event?.createdAt;

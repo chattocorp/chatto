@@ -87,7 +87,28 @@
     },
     "server_info": {
       "title": "Serverinformationen",
-      "details": "Serverdetails"
+      "details": "Serverdetails",
+      "features": "Funktionen",
+      "search_features": "Funktionen durchsuchen",
+      "client_only": "Nur im Client",
+      "maturity": "Reifegrad",
+      "all_maturities": "Alle Reifegrade",
+      "hide_client_only": "Rein clientseitige Funktionen ausblenden",
+      "since_version": "Seit Version {version}",
+      "capabilities_count": {
+        "one": "{count} Unterfunktion",
+        "other": "{count} Unterfunktionen"
+      },
+      "category": "Kategorie",
+      "all_categories": "Alle Kategorien",
+      "categories": {
+        "accounts": "Konten",
+        "administration": "Verwaltung",
+        "apps": "Apps",
+        "integrations": "Integrationen",
+        "messaging": "Nachrichten",
+        "notifications": "Benachrichtigungen"
+      }
     },
     "compatibility": {
       "older_frontend": "Deine App unterstützt nicht alle Funktionen dieses Servers",

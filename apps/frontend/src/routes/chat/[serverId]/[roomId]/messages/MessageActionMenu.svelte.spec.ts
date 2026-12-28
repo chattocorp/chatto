@@ -202,6 +202,38 @@ describe('MessageActionMenu', () => {
   });
 
   it.each(['menu', 'sheet'] as const)(
+    'keeps the %s actions in place as the first reaction arrives and goes away',
+    async (presentation) => {
+      const onOpenReactionDetails = vi.fn();
+      const { container, rerender } = renderMenu({
+        presentation,
+        canReact: true,
+        onOpenReactionDetails
+      });
+      const labels = ['View reactions', 'Copy message text', 'Copy message link'];
+      expect(actionLabels(container)).toEqual(labels);
+      const details = container.querySelector<HTMLButtonElement>('.menu-entry')!;
+      expect(details).toHaveAttribute('aria-disabled', 'true');
+      expect(details.tabIndex).toBe(-1);
+      details.click();
+
+      await rerender({ hasReactions: true });
+      expect(actionLabels(container)).toEqual(labels);
+      expect(details).not.toHaveAttribute('aria-disabled');
+      expect(details.tabIndex).toBe(0);
+      details.focus();
+
+      await rerender({ hasReactions: false });
+      expect(actionLabels(container)).toEqual(labels);
+      expect(details).toHaveAttribute('aria-disabled', 'true');
+      expect(details).toHaveFocus();
+      details.click();
+      expect(onOpenReactionDetails).not.toHaveBeenCalled();
+      expect(baseProps.onClose).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(['menu', 'sheet'] as const)(
     'opens reaction details from the %s when adding reactions is denied',
     (presentation) => {
       const onOpenReactionDetails = vi.fn();
@@ -427,6 +459,7 @@ describe('MessageActionMenu', () => {
         presentation: 'sheet',
         linkUrl: 'https://example.com/path',
         imageUrl: 'https://example.com/image',
+        onOpenReactionDetails: vi.fn(),
         canReact: true,
         canEdit: true,
         canDelete: true,
@@ -435,6 +468,7 @@ describe('MessageActionMenu', () => {
       });
 
       expect(actionLabels(container)).toEqual([
+        'View reactions',
         'Reply',
         'Reply in thread',
         'Edit',
@@ -451,6 +485,7 @@ describe('MessageActionMenu', () => {
             )
           )
       ).toEqual([
+        ['View reactions'],
         ['Reply', 'Reply in thread', 'Edit'],
         ['Copy message text', 'Copy message link'],
         ['Delete']

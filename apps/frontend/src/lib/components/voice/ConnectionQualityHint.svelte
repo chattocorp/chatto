@@ -5,7 +5,7 @@
   import type { CallParticipantInfo } from '$lib/state/server/voiceCall.svelte';
 
   let { quality }: { quality?: CallParticipantInfo['connectionQuality'] } = $props();
-  let anchor = $state<{ top: number; bottom: number; left: number } | null>(null);
+  let anchor = $state<HTMLElement | null>(null);
   const warning = $derived(quality === 'poor' || quality === 'lost');
   const label = $derived(
     quality === 'lost' ? m('voice.connection_lost') : m('voice.poor_connection')
@@ -18,8 +18,7 @@
   }
   function toggle(event: MouseEvent) {
     event.stopPropagation();
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    anchor = anchor ? null : { top: rect.top, bottom: rect.bottom, left: rect.left };
+    anchor = anchor ? null : (event.currentTarget as HTMLElement);
   }
 </script>
 
@@ -50,6 +49,7 @@
     {#if anchor}
       <FloatingPopover
         {anchor}
+        scrollDismissal="user"
         role="dialog"
         ariaLabel={label}
         class="menu"

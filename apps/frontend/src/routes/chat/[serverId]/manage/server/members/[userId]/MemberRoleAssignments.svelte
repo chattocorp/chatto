@@ -75,18 +75,13 @@
         <div class="min-w-0 flex-1" title={tooltip}>
           <Checkbox
             id={`role-assignment-${role.name}`}
+            label={role.displayName}
+            description={isImplicit ? m('admin.members.implicit_all_members') : undefined}
             checked={has}
             disabled={isDisabled}
             loading={isUpdating}
             onchange={() => toggleRole(role.name, has)}
-          >
-            <span class="block">{role.displayName}</span>
-            {#if isImplicit}
-              <span class="block text-xs font-normal text-muted">
-                {m('admin.members.implicit_all_members')}
-              </span>
-            {/if}
-          </Checkbox>
+          />
         </div>
         {#if details.viewerCanManageRoles}
           <a

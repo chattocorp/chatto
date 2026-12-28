@@ -77,12 +77,12 @@ func (u Unit) Run(ctx context.Context, env runtimeunit.Env) error {
 	if err != nil {
 		return err
 	}
-	keyStore := kms.NewBuiltin(encryptionKeys, env.Logger)
+	keys := kms.NewProviders(encryptionKeys, env.Logger)
 	projection, err := NewProjection(
 		env.Config.SearchProvider.DirectoryOrDefault(),
 		languages,
-		keyStore,
-		keyStore,
+		keys.Wrapper,
+		keys.Legacy,
 		dekstore.New(runtimeState, env.Logger),
 		env.Logger,
 	)

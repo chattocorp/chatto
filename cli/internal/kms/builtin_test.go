@@ -70,7 +70,7 @@ func setupBuiltinKMSWithJetStream(t *testing.T) (*Builtin, jetstream.JetStream, 
 	return NewBuiltin(kv, nil), js, ctx
 }
 
-func TestBuiltinWrapUnwrapAndShred(t *testing.T) {
+func TestBuiltinKeyRecordAndEnvelope(t *testing.T) {
 	k, ctx := setupBuiltinKMS(t)
 
 	keyRef, err := k.CreateKey(ctx, "U1")
@@ -85,10 +85,6 @@ func TestBuiltinWrapUnwrapAndShred(t *testing.T) {
 	require.Equal(t, AlgorithmBuiltinXChaCha20Poly1305V1, stored.GetAlgorithm())
 	require.Len(t, stored.GetKey(), encryption.KeySize)
 
-	exists, err := k.KeyExists(ctx, keyRef)
-	require.NoError(t, err)
-	require.True(t, exists)
-
 	contentKey, err := encryption.GenerateKey()
 	require.NoError(t, err)
 	wrapped, err := k.WrapContentKey(ctx, keyRef, contentKey, []byte("user=U1\x00epoch=1"))
@@ -96,16 +92,63 @@ func TestBuiltinWrapUnwrapAndShred(t *testing.T) {
 	require.Equal(t, AlgorithmBuiltinXChaCha20Poly1305V1, wrapped.Algorithm)
 	require.NotEmpty(t, wrapped.EncryptedContentKey)
 	require.Len(t, wrapped.Nonce, encryption.XNonceSize)
+}
 
-	unwrapped, err := k.UnwrapContentKey(ctx, keyRef, *wrapped, []byte("user=U1\x00epoch=1"))
+func TestBuiltinKeyWrapperContract(t *testing.T) {
+	k, js, ctx := setupBuiltinKMSWithJetStream(t)
+	unavailable, err := jetstreamutil.NewKeyValue(js, getOverrideKV{
+		KeyValue: k.kv.KeyValue,
+		get: func(context.Context, string) (jetstream.KeyValueEntry, error) {
+			return nil, context.DeadlineExceeded
+		},
+	})
 	require.NoError(t, err)
-	require.Equal(t, contentKey, unwrapped)
+	checkKeyWrapper(t, ctx, NewProviders(k.kv, nil).Wrapper, NewProviders(unavailable, nil).Wrapper)
+}
 
-	require.NoError(t, k.ShredKey(ctx, keyRef))
-	exists, err = k.KeyExists(ctx, keyRef)
+// checkKeyWrapper exercises the same store through a healthy client and a
+// client whose reads fail. Neither client needs to expose the stored key.
+func checkKeyWrapper(t *testing.T, ctx context.Context, keys, unavailable KeyWrapper) {
+	t.Helper()
+	ref, err := keys.CreateKey(ctx, "U1")
+	require.NoError(t, err)
+	require.NotEmpty(t, ref)
+	exists, err := keys.KeyExists(ctx, ref)
+	require.NoError(t, err)
+	require.True(t, exists)
+
+	key, err := encryption.GenerateKey()
+	require.NoError(t, err)
+	aad := []byte("user=U1\x00epoch=1")
+	wrapped, err := keys.WrapContentKey(ctx, ref, key, aad)
+	require.NoError(t, err)
+	require.NotNil(t, wrapped)
+	got, err := keys.UnwrapContentKey(ctx, ref, *wrapped, aad)
+	require.NoError(t, err)
+	require.Equal(t, key, got)
+	got, err = keys.UnwrapContentKey(ctx, ref, *wrapped, []byte("user=U1\x00epoch=2"))
+	require.Error(t, err)
+	require.NotErrorIs(t, err, encryption.ErrKeyNotFound)
+	require.Empty(t, got)
+
+	_, err = unavailable.KeyExists(ctx, ref)
+	require.Error(t, err)
+	require.NotErrorIs(t, err, encryption.ErrKeyNotFound)
+	_, err = unavailable.WrapContentKey(ctx, ref, key, aad)
+	require.Error(t, err)
+	require.NotErrorIs(t, err, encryption.ErrKeyNotFound)
+	_, err = unavailable.UnwrapContentKey(ctx, ref, *wrapped, aad)
+	require.Error(t, err)
+	require.NotErrorIs(t, err, encryption.ErrKeyNotFound)
+
+	require.NoError(t, keys.ShredKey(ctx, ref))
+	require.NoError(t, keys.ShredKey(ctx, ref))
+	exists, err = keys.KeyExists(ctx, ref)
 	require.NoError(t, err)
 	require.False(t, exists)
-	_, err = k.UnwrapContentKey(ctx, keyRef, *wrapped, []byte("user=U1\x00epoch=1"))
+	_, err = keys.WrapContentKey(ctx, ref, key, aad)
+	require.ErrorIs(t, err, encryption.ErrKeyNotFound)
+	_, err = keys.UnwrapContentKey(ctx, ref, *wrapped, aad)
 	require.ErrorIs(t, err, encryption.ErrKeyNotFound)
 }
 
