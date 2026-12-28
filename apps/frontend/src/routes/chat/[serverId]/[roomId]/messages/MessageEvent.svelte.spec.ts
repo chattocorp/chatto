@@ -1430,11 +1430,13 @@ it('renders a UI-only echo and reloads the original on reconnect with the real c
   );
   const server = client.registry.getStore('genui');
   server.projection.rooms.set('room-1', new RoomWithViewerState({ room: { id: 'room-1' } }));
+  let instanceId = 'initial';
   let revision = 'first';
   const messages = mockService(MessageService);
   messages.batchGetMessageUIs.mockImplementation(({ eventIds }) => ({
     uis: eventIds.map((eventId) => ({
       eventId,
+      instanceId,
       view: {
         id: revision,
         document: {
@@ -1487,9 +1489,17 @@ it('renders a UI-only echo and reloads the original on reconnect with the real c
     server.connection.setRealtimeConnectionStatus('connected');
     await expect.element(rendered.getByRole('button', { name: 'second' })).toBeEnabled();
     await expect.element(field).toHaveValue('Question two');
+    // Removal and reattachment while offline reuse the same form and field names.
+    server.connection.setRealtimeConnectionStatus('connecting');
+    instanceId = 'replacement';
+    revision = 'third';
+    server.connection.setRealtimeConnectionStatus('connected');
+    await expect.element(rendered.getByRole('button', { name: 'third' })).toBeEnabled();
+    await expect.element(field).toHaveValue('third');
+    await field.fill('Private answer');
     client.registry.handleAuthenticationRequired('genui');
     await tick();
-    expect(rendered.container.textContent).not.toContain('second');
+    expect(rendered.container.textContent).not.toContain('third');
     revision = 'renewed';
     client.registry.clearAuthenticationRequired('genui');
     await expect.element(rendered.getByRole('button', { name: 'renewed' })).toBeEnabled();

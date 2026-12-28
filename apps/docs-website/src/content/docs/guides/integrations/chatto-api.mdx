@@ -104,7 +104,9 @@ until the shared view changes. Clear all views to pause publication.
 `DeleteMessageUI` deletes the current snapshot. An authorized author can attach a new one. In an archived room,
 keep all controls disabled.
 
-Use `MessageUI.instanceId` to decide whether to restore local edits. Require
+Compare `MessageUI.instanceId` only between available views. A paused
+attachment returns no view and an empty ID. Keep edits hidden until a
+view returns. Restore them only if both views have
 the same nonempty ID and matching form and field identities. The ID survives
 view updates. Reattachment or recovery from an unreadable snapshot changes it.
 Use a new form ID to start a different task on the same attachment.

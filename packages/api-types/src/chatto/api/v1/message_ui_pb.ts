@@ -204,7 +204,8 @@ export class MessageUI extends Message<MessageUI> {
   /**
    * Opaque attachment identity shared across audiences and view replacements.
    * Reattachment or recovery of an unreadable snapshot starts a new instance.
-   * Keep local edits only when both reads have the same nonempty instance ID.
+   * Empty when the view is absent. A pause alone does not end the instance.
+   * Restore edits only between available views with the same nonempty ID.
    *
    * @generated from field: string instance_id = 3;
    */

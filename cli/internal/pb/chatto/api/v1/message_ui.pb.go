@@ -243,7 +243,8 @@ type MessageUI struct {
 	View *MessageUIView `protobuf:"bytes,2,opt,name=view,proto3" json:"view,omitempty"`
 	// Opaque attachment identity shared across audiences and view replacements.
 	// Reattachment or recovery of an unreadable snapshot starts a new instance.
-	// Keep local edits only when both reads have the same nonempty instance ID.
+	// Empty when the view is absent. A pause alone does not end the instance.
+	// Restore edits only between available views with the same nonempty ID.
 	InstanceId    string `protobuf:"bytes,3,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
