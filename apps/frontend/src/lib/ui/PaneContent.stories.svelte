@@ -43,7 +43,7 @@
 <Story name="Edge to edge on narrow screens" asChild>
   <div class="h-80 w-full bg-background">
     <PaneContent fillHeight>
-      <Panel title="Recent activity" noPadding fillHeight>
+      <Panel title="Recent activity" layout="flush" fillHeight>
         <div class="px-4 py-3">Alex replied in a thread you follow.</div>
         <div class="px-4 py-3">Sam reacted to your message.</div>
       </Panel>

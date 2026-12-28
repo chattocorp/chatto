@@ -56,7 +56,7 @@
   <Panel
     title={m('admin.common.roles')}
     count={rolesQuery.isPending ? undefined : roles.length}
-    noPadding
+    layout="flush"
   >
     {#if rolesQuery.isPending}
       <LoadingDots class="m-5 h-32" label={m('admin.permissions.loading_role')} />

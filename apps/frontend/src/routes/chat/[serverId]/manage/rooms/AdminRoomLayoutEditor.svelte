@@ -144,7 +144,7 @@
           title={m('admin.layout.groups')}
           count={rows.length}
           compactActions
-          noPadding
+          layout="flush"
           actions={create}
         >
           <SortableRow

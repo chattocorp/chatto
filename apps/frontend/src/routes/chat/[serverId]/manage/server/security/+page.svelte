@@ -267,7 +267,7 @@
         title={m('admin.security.oauth_clients.title')}
         subtitle={m('admin.security.oauth_clients.description')}
         icon="iconify icon-[uil--apps]"
-        noPadding
+        layout="flush"
       >
         {#if oauthClientsQuery.error}
           <div class="panel-section">

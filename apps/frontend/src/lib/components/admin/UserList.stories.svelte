@@ -28,25 +28,25 @@
 </script>
 
 <Story name="Partial page" asChild>
-  <Panel title="Role members" noPadding>
+  <Panel title="Role members" layout="flush">
     <UserList {users} hasMore loadingMore clickable={false} />
   </Panel>
 </Story>
 
 <Story name="Complete list" asChild>
-  <Panel title="Role members" noPadding>
+  <Panel title="Role members" layout="flush">
     <UserList {users} clickable={false} />
   </Panel>
 </Story>
 
 <Story name="Loading" asChild>
-  <Panel title="Role members" noPadding>
+  <Panel title="Role members" layout="flush">
     <UserList users={[]} loading clickable={false} />
   </Panel>
 </Story>
 
 <Story name="Empty" asChild>
-  <Panel title="Role members" noPadding>
+  <Panel title="Role members" layout="flush">
     <UserList users={[]} emptyMessage="No members have this role yet." clickable={false} />
   </Panel>
 </Story>

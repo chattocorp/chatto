@@ -300,7 +300,7 @@
         </form>
       </Panel>
 
-      <Panel title={m('admin.system.events')} noPadding>
+      <Panel title={m('admin.system.events')} layout="flush">
         {#snippet subtitle()}
           {eventLog.totalCount === '1'
             ? m('admin.event_log.total_events_one', { count: formattedTotalCount })

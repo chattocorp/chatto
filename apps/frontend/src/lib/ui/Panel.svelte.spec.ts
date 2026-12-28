@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { testSnippet } from '$lib/test-utils';
@@ -6,11 +7,11 @@ import PaneContent from './PaneContent.svelte';
 import { cdp, page } from 'vitest/browser';
 import '../../app.css';
 
-function renderPanel(noPadding = false) {
+function renderPanel(layout?: ComponentProps<typeof Panel>['layout']) {
   return render(Panel, {
     props: {
       title: 'General',
-      noPadding,
+      layout,
       children: testSnippet('<div data-testid="content">Content</div>')
     }
   });
@@ -84,6 +85,17 @@ describe('Panel inset structure', () => {
     expect(endGap()).toBeCloseTo(inlineGap);
   });
 
+  it.each([
+    [undefined, '20px'],
+    ['form', '20px'],
+    ['options', '7px'],
+    ['swatches', '16px 20px 12px'],
+    ['flush', '0px']
+  ] as const)('uses the %s inset in a framed panel', (layout, padding) => {
+    const { container } = renderPanel(layout);
+    expect(getComputedStyle(container.querySelector('.panel-inset')!).padding).toBe(padding);
+  });
+
   it('flattens page panels on narrow touch and mouse screens while standalone panels keep their frames', async () => {
     const flat = render(Panel, {
       props: {
@@ -94,6 +106,9 @@ describe('Panel inset structure', () => {
     const pageContent = render(PaneContent, { props: { children: testSnippet('<div></div>') } });
     const pane = pageContent.container.querySelector('.pane-content')!;
     pane.append(flat.container);
+    const swatches = renderPanel('swatches');
+    pane.append(swatches.container);
+    const swatchInset = swatches.container.querySelector('.panel-inset')!;
     const normal = renderPanel();
     const inDialog = renderPanel();
     pane.append(inDialog.container);
@@ -117,12 +132,14 @@ describe('Panel inset structure', () => {
         expect(getComputedStyle(inset).outlineStyle).toBe('none');
         expect(getComputedStyle(inset).paddingLeft).toBe('16px');
         expect(getComputedStyle(inset).paddingTop).toBe('4px');
+        expect(getComputedStyle(swatchInset).padding).toBe('4px 16px 16px');
         expect(getComputedStyle(shell).marginLeft).toBe('-16px');
         expect(getComputedStyle(normal.container.firstElementChild!).borderLeftWidth).toBe('1px');
         expect(getComputedStyle(dialogShell).borderLeftWidth).toBe('1px');
         expect(getComputedStyle(dialogShell).marginLeft).toBe('0px');
       }
       await page.viewport(768, 800);
+      expect(getComputedStyle(swatchInset).padding).toBe('16px 20px 12px');
       expect(getComputedStyle(shell).borderLeftWidth).toBe('1px');
       expect(getComputedStyle(shell).marginLeft).toBe('0px');
       expect(getComputedStyle(shell).borderRadius).not.toBe('0px');
@@ -154,7 +171,7 @@ describe('Panel inset structure', () => {
   });
 
   it('clips edge-to-edge content inside the same rounded work plane', async () => {
-    const { container } = renderPanel(true);
+    const { container } = renderPanel('flush');
     const inset = container.querySelector('.panel-shell > div:last-child > div') as HTMLElement;
 
     expect(inset.className).toContain('panel-inset-flush');
@@ -164,7 +181,7 @@ describe('Panel inset structure', () => {
   it('does not stack top frame spacing above edge-to-edge table content', async () => {
     const { container } = render(Panel, {
       props: {
-        noPadding: true,
+        layout: 'flush',
         children: testSnippet('<div>Content</div>')
       }
     });
@@ -219,7 +236,7 @@ describe('Panel inset structure', () => {
 
   it('can fill a flex page while preserving its inset structure', () => {
     const { container } = render(Panel, {
-      props: { fillHeight: true, noPadding: true, children: testSnippet('<div>Content</div>') }
+      props: { fillHeight: true, layout: 'flush', children: testSnippet('<div>Content</div>') }
     });
     const shell = container.querySelector('.panel-shell') as HTMLElement;
     const frame = shell.querySelector(':scope > div') as HTMLElement;

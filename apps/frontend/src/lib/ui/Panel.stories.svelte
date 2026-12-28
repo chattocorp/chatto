@@ -4,7 +4,8 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import Panel from './Panel.svelte';
   import PaneContent from './PaneContent.svelte';
-  import { Button } from '$lib/ui/form';
+  import SwatchPicker from '$lib/components/settings/SwatchPicker.svelte';
+  import { Button, Checkbox, TextInput } from '$lib/ui/form';
 
   const componentDescription = `
   Bordered surface for grouped application content. Use \`Panel\` when a
@@ -30,6 +31,41 @@
     }
   });
 </script>
+
+<script lang="ts">
+  let accent = $state('blue');
+</script>
+
+<Story name="Layouts" asChild>
+  <div class="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <Panel title="Form">
+      <TextInput id="panel-room-name" label="Room name" value="Lobby" />
+    </Panel>
+    <Panel title="Options" layout="options">
+      <Checkbox id="panel-mentions" label="Mentions" checked />
+      <Checkbox id="panel-replies" label="Replies" />
+    </Panel>
+    <Panel title="Swatches" layout="swatches">
+      <SwatchPicker
+        label="Accent colour"
+        options={['blue', 'green', 'amber']}
+        value={accent}
+        optionLabel={(color) => color[0].toUpperCase() + color.slice(1)}
+        scope="data-accent"
+        columns="grid-cols-3"
+        swatchClass="bg-(--accent-strong)"
+        compact
+        onchange={(color) => (accent = color)}
+      />
+    </Panel>
+    <Panel title="Flush" layout="flush">
+      <ul class="divide-y divide-border">
+        <li class="px-4 py-3">Room created</li>
+        <li class="px-4 py-3">Member joined</li>
+      </ul>
+    </Panel>
+  </div>
+</Story>
 
 <Story name="Subtitles in stacked panels" asChild>
   <div class="flex max-w-3xl flex-col gap-6">
@@ -68,7 +104,7 @@
 
 <Story name="Page section on narrow screens" asChild>
   <PaneContent>
-    <Panel title="Recent activity" noPadding>
+    <Panel title="Recent activity" layout="flush">
       {#snippet actions()}<Button size="sm" variant="secondary">Dismiss read</Button>{/snippet}
       <div class="px-4 py-3">
         <p>Alex replied in a thread you follow in #release-planning.</p>
@@ -105,7 +141,8 @@
       {/snippet}
 
       <p class="text-sm text-muted">
-        Panel content can be form sections, summary rows, or a table. Use <code>noPadding</code>
+        Panel content can be form sections, summary rows, or a table. Use <code>layout="flush"</code
+        >
         when a child component owns its work-plane treatment.
       </p>
     </Panel>
@@ -114,7 +151,7 @@
 
 <Story name="Fill available height" asChild>
   <div class="flex h-80 max-w-2xl flex-col">
-    <Panel title="Permission matrix" noPadding fillHeight>
+    <Panel title="Permission matrix" layout="flush" fillHeight>
       <div class="flex min-h-0 flex-1 items-center justify-center text-muted">
         Dense content can fill the available page height.
       </div>
@@ -152,19 +189,19 @@
 </Story>
 
 <Story
-  name="No padding"
+  name="Flush table rows"
   asChild
   parameters={{
     docs: {
       description: {
         story:
-          'Use `noPadding` when a table or another dense child owns the panel work plane. Tables use flush ruled rows.'
+          'Use `layout="flush"` when a table or another dense child owns the panel work plane. Tables use flush ruled rows.'
       }
     }
   }}
 >
   <div class="max-w-2xl">
-    <Panel title="Recent activity" noPadding>
+    <Panel title="Recent activity" layout="flush">
       <div class="divide-y divide-border text-sm">
         <div class="flex items-center justify-between px-4 py-3">
           <span>User registered</span>
@@ -192,7 +229,7 @@
   }}
 >
   <div class="max-w-2xl">
-    <Panel title="Rooms" noPadding>
+    <Panel title="Rooms" layout="flush">
       <ul class="selectable-list">
         <li>
           <button

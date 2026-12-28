@@ -181,7 +181,7 @@ The 48 px server frame has a corner radius 2 px larger than the 44 px logo's
 
 Use `SortableRow` when users change the order of a list, for example the rooms
 and links of a room group or the groups of a server. Put it in
-`Panel noPadding`. The component renders the complete list. Do not use it for a
+`Panel layout="flush"`. The component renders the complete list. Do not use it for a
 list with a fixed order that only navigates. Without `move`, it shows the same
 rows without handles, for example for archived rooms.
 
@@ -514,7 +514,7 @@ behaviour, content width, spacing, and panel hierarchy.
     <div class="flex flex-col gap-6">
       <div class="list-toolbar"><!-- search field, filters, and actions --></div>
 
-      <Panel title={resultsTitle} noPadding>
+      <Panel title={resultsTitle} layout="flush">
         <!-- child-owned collection, table, or result state -->
       </Panel>
     </div>
@@ -553,13 +553,16 @@ Follow these defaults:
   input group; a list panel names the collection. If a panel title repeats a
   single form field's visible label, keep the field label available to
   assistive technology with the field component's `labelHidden` option.
-- Use the default padded `Panel` for forms, prose, summaries, and grouped
-  controls. Use `noPadding` when the child owns its work-plane treatment.
-- In a `noPadding` panel, use `panel-section` for a padded block such as a form
-  above a table. Its content aligns with the panel title at each width.
-- Use `optionRows` when the only content is a `ChoiceGroup` or `Checkbox` rows.
-  The smaller inset puts the indicators below the panel icon and the labels
-  below the panel title. Keep the default padding when the panel has other content.
+- Use `layout="form"` (the default) for forms, prose, summaries and mixed
+  controls. Keep it when a swatch picker shares a panel with other controls.
+- Use `layout="options"` for a `ChoiceGroup` or `Checkbox` rows alone.
+  The smaller inset aligns the indicators with the panel icon and the labels
+  with the panel title.
+- Use `layout="swatches"` for a `SwatchPicker` alone. Framed panels leave
+  16 px above the samples, 20 px on each side and 12 px below the labels.
+  Flat page sections keep the same spacing as forms.
+- Use `layout="flush"` when the child controls its own spacing. Use
+  `panel-section` for a padded block such as a form above a table.
   `DataTable` rows are flush and use dividers. A `selectable-list` keeps its
   standard `p-1` inset and `gap-1` so separately rounded rows have clear boundaries.
 - Render loading, error, and empty states inside the panel whose content they
@@ -1091,7 +1094,7 @@ edge-to-edge panels use the same rule so the gap does not add to a table header'
 top padding. Untitled padded panels retain `p-1`. Custom shells
 must compose the same structure instead of approximating it.
 `DataTable` owns only its scrollable table viewport and keeps a radius when used
-standalone or inside padded content. Inside `Panel noPadding`, the panel owns the
+standalone or inside padded content. Inside `Panel layout="flush"`, the panel owns the
 single outer radius and clipping boundary: the table viewport becomes square so
 preceding controls or notices meet its header without an inset corner. Do not
 add feature-local radius overrides for this composition. Dense matrices may keep
@@ -1123,7 +1126,7 @@ scroll container so columns stay aligned. Wider matrices keep the sticky label
 column. Cells retain explicit associations with their row and column headings
 in both layouts.
 
-`noPadding` does not require every child to be flush. `DataTable` uses a
+`layout="flush"` does not require every child to be flush. `DataTable` uses a
 continuous grid, so its header and rows meet the work-plane edge. A
 `selectable-list` uses independent rounded rows, so it keeps the shared `p-1`
 inset and `gap-1` inside that same work plane. Do not add local padding utilities to

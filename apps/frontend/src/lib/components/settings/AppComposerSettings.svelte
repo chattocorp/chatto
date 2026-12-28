@@ -54,7 +54,7 @@
       <SettingsColumns>
         {#snippet start()}
           <Panel
-            optionRows
+            layout="options"
             fillHeight
             title={m('settings.preferences.editor.title')}
             icon="iconify icon-[uil--edit]"
@@ -71,7 +71,7 @@
         {/snippet}
         {#snippet end()}
           <Panel
-            optionRows
+            layout="options"
             fillHeight
             title={m('settings.preferences.send_mode.title')}
             icon="iconify icon-[uil--message]"
@@ -87,7 +87,7 @@
           </Panel>
         {/snippet}
       </SettingsColumns>
-      <Panel title={m('emoji.skin_tone')} icon="iconify icon-[uil--smile]">
+      <Panel layout="swatches" title={m('emoji.skin_tone')} icon="iconify icon-[uil--smile]">
         <SwatchPicker
           label={m('emoji.skin_tone')}
           options={tones}

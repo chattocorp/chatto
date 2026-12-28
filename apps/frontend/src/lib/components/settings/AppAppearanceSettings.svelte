@@ -96,7 +96,7 @@
       <SettingsColumns>
         {#snippet start()}
           <Panel
-            optionRows
+            layout="options"
             fillHeight
             title={m('settings.preferences.theme.title')}
             icon="iconify icon-[uil--palette]"
@@ -115,7 +115,7 @@
         {/snippet}
         {#snippet end()}
           <Panel
-            optionRows
+            layout="options"
             fillHeight
             title={m('settings.preferences.animations.title')}
             icon="iconify icon-[uil--play-circle]"
@@ -179,7 +179,7 @@
       </Panel>
 
       <Panel
-        optionRows
+        layout="options"
         title={m('settings.preferences.thread_pane.title')}
         icon="iconify icon-[uil--window-section]"
       >

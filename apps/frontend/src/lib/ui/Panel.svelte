@@ -6,6 +6,15 @@ plane for forms, summaries, record tables, and dense matrices. Inside
 PaneContent, it becomes a flat section below 768px. Standalone panels keep
 their frames.
 -->
+<script module lang="ts">
+  const insetClasses = {
+    form: 'p-5',
+    options: 'panel-inset-options',
+    swatches: 'px-5 pt-4 pb-3',
+    flush: 'panel-inset-flush'
+  };
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
@@ -18,8 +27,7 @@ their frames.
     children,
     actions,
     compactActions = false,
-    noPadding = false,
-    optionRows = false,
+    layout = 'form',
     fillHeight = false
   }: {
     title?: string;
@@ -33,12 +41,9 @@ their frames.
     actions?: Snippet;
     /** Use the natural title width and keep actions end-aligned, even if they wrap. */
     compactActions?: boolean;
-    noPadding?: boolean;
-    /**
-     * For content that is only a `ChoiceGroup` or `Checkbox` rows. Reduces the
-     * inset so that the indicators and labels align with the panel icon and title.
-     */
-    optionRows?: boolean;
+    /** Use form for mixed content, options for option rows, swatches for labelled
+     * samples, or flush when the child supplies its own spacing. */
+    layout?: keyof typeof insetClasses;
     /** Let a dense child, such as a matrix, fill a flex page's remaining height. */
     fillHeight?: boolean;
   } = $props();
@@ -91,14 +96,13 @@ their frames.
   {/if}
   <div
     data-panel-frame
-    class={[title || noPadding ? 'px-1 pb-1' : 'p-1', fillHeight && 'flex min-h-0 flex-1 flex-col']}
+    class={[
+      title || layout === 'flush' ? 'px-1 pb-1' : 'p-1',
+      fillHeight && 'flex min-h-0 flex-1 flex-col'
+    ]}
   >
     <div
-      class={[
-        'panel-inset',
-        noPadding ? 'panel-inset-flush' : optionRows ? 'panel-inset-options' : 'p-5',
-        fillHeight && 'flex min-h-0 flex-1 flex-col'
-      ]}
+      class={['panel-inset', insetClasses[layout], fillHeight && 'flex min-h-0 flex-1 flex-col']}
     >
       {@render children()}
     </div>

@@ -107,6 +107,7 @@ export const DESIGN_SECTIONS: DesignSection[] = [
     title: 'Containers',
     lede: 'A `Panel` holds content that stays. It gives the border, the corner radius, and the title, so feature code does not make its own cards.',
     rules: [
+      'Use the default `form` layout for mixed content. Use `options` for option rows alone and `swatches` for labelled samples alone. Use `flush` when the content sets its own spacing.',
       'A row in a panel uses `surface-box`. Do not put a panel in a panel.',
       '`EmptyState` is the placeholder for an empty collection or an empty search result.',
       'A `StatCard` shows one number with its label.'

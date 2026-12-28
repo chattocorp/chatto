@@ -32,7 +32,7 @@
 </script>
 
 <!-- @component Shared collection layout for bot API keys and incoming/outbound webhooks. Callers own mutations and dialogs. -->
-<Panel {title} subtitle={description} noPadding {actions}>
+<Panel {title} subtitle={description} layout="flush" {actions}>
   {#if items.length > 0}
     <div class="selectable-list" data-testid={testId}>
       {#each items as item (item.id)}
