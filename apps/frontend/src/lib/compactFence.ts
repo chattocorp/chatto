@@ -4,7 +4,13 @@ import MarkdownIt from 'markdown-it';
 import type StateBlock from 'markdown-it/lib/rules_block/state_block.mjs';
 
 /** Offsets in the original source, before expanding a compact block for editing. */
-export type CompactFence = { from: number; close: number; info: string; code: string };
+export type CompactFence = {
+  from: number;
+  close: number;
+  nested: boolean;
+  info: string;
+  code: string;
+};
 
 /** Only an attached closer opts into the shorthand. A normal closing line
  * leaves even complex info strings to the library. */
@@ -22,6 +28,7 @@ function compactFence(state: StateBlock, start: number, end: number, silent: boo
     const text = line === start ? opening : state.src.slice(state.bMarks[line], state.eMarks[line]);
     if (/^\s*`{3,}\s*$/.test(text)) return false;
     if (!/[^`]```[ \t]*$/.test(text)) continue;
+    if (line > start && text.indexOf('```') !== text.lastIndexOf('```')) continue;
     if (silent) return true;
     const close = state.eMarks[line] - text.length + text.lastIndexOf('```');
     const hasHeader = line > start && /^[\w+#.-]*(?:\s+rendered)?$/i.test(opening.trim());
@@ -36,7 +43,7 @@ function compactFence(state: StateBlock, start: number, end: number, silent: boo
     token.info = info;
     token.content = code;
     token.map = [start, line + 1];
-    token.meta = { from, close, info, code } satisfies CompactFence;
+    token.meta = { from, close, nested: token.level > 0, info, code } satisfies CompactFence;
     state.line = line + 1;
     return true;
   }
@@ -62,12 +69,61 @@ export function findCompactFences(source: string): CompactFence[] {
     .flatMap((token) => (token.type === 'fence' && token.meta ? [token.meta as CompactFence] : []));
 }
 
+/** Return the exclusive end line of each fence, including list and quote
+ * containers. Reuse these ranges when protecting code during visual edits. */
+export function fenceLines(source: string): Map<number, number> {
+  const ranges = new Map<number, number>();
+  if (source.includes('```') || source.includes('~~~')) {
+    for (const token of blocks.parse(source, {})) {
+      if (token.type === 'fence' && token.map) ranges.set(token.map[0], token.map[1]);
+    }
+  }
+  return ranges;
+}
+
+/** Tiptap's ordered-list tokenizer removes the marker width without its
+ * following space. Remove that one space from continuation lines only in
+ * the parser input, or every visual edit adds one space to the code. */
+export function prepareOrderedCode(source: string): string[] {
+  if (!/^\s*\d+[.)] /m.test(source) || !source.includes('```')) return [source];
+  const lines = source.split('\n');
+  const containers: string[] = [];
+  const boundaries: number[] = [];
+  let listEnd = 0;
+
+  for (const token of blocks.parse(source, {})) {
+    if (token.level === 0 && token.type === 'ordered_list_open') listEnd = token.map?.[1] ?? 0;
+    if (token.nesting === 1) containers.push(token.type);
+    if (token.nesting === -1) containers.pop();
+    if (token.type !== 'fence' || !token.map || containers.at(-2) !== 'ordered_list_open') continue;
+    const [start, end] = token.map;
+    for (let i = start + 1; i < end; i++) lines[i] = lines[i].replace(/^ /, '');
+    // Tiptap's nested list lexer can consume the following paragraph.
+    // Parse the rest in a fresh lexer at the host parser's list boundary.
+    if (
+      containers[0] === 'ordered_list_open' &&
+      listEnd !== boundaries.at(-1) &&
+      listEnd < lines.length
+    ) {
+      boundaries.push(listEnd);
+    }
+  }
+  let from = 0;
+  return [...boundaries, lines.length].map((end) => {
+    const part = lines.slice(from, end).join('\n');
+    from = end;
+    return part;
+  });
+}
+
 /** Expand from the end so earlier offsets stay valid. Repeat the quote or
  * list indentation on every new line for Tiptap's Markdown parser. */
 export function expandCompactFences(source: string): string {
+  // markdown-it reports offsets after normalising line endings.
+  source = source.replace(/\r\n?/g, '\n');
   for (const fence of findCompactFences(source).reverse()) {
     const prefix = source.slice(source.lastIndexOf('\n', fence.from - 1) + 1, fence.from);
-    const indentOnly = !prefix.trim();
+    const indentOnly = !fence.nested && !prefix.trim();
     const continuation = indentOnly
       ? ''
       : prefix.replace(/(?:[-+*]|\d+[.)])(?=\s)/g, (marker) => ' '.repeat(marker.length));

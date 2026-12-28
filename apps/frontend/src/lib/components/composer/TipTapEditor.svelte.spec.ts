@@ -35,6 +35,8 @@ it('opens a registered Chatto link from the composer through local routing', asy
 
 describe('Composer artifact controls', () => {
   it.each([
+    ['l1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\n```foo();\r\nbar();```', 'foo();\nbar();'],
+    ['1. a\n   ```<svg/>```\n2. b', '<svg/>'],
     ['> ```<svg/>```', '<svg/>'],
     ['> ```<svg>\n> </svg>```', '<svg>\n</svg>'],
     ['- ```<svg/>```\n- two', '<svg/>'],
@@ -53,12 +55,15 @@ describe('Composer artifact controls', () => {
     await vi.waitFor(() => expect(api).toBeDefined());
     api!.setContent(source + '\n\nafter');
     expect(container.querySelector('pre code')?.textContent).toBe(code);
+    expect(container.querySelector('.ProseMirror')?.textContent).toContain('after');
     api!.focus('end');
     api!.insertText('!');
     expect(draft).toContain('after!');
     api!.setContent(draft);
     expect(container.querySelector('pre code')?.textContent, draft).toBe(code);
     expect(container.querySelector('.ProseMirror')?.textContent).toContain('after!');
+    if (source.includes('l6')) expect(draft).toContain('l6');
+    if (source.startsWith('1. a')) expect(container.querySelector('li pre')).toBeTruthy();
     if (source.startsWith('- ')) expect(container.querySelectorAll('li')).toHaveLength(2);
   });
 

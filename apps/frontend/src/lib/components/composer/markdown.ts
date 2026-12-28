@@ -1,4 +1,4 @@
-import { expandCompactFences } from '$lib/compactFence';
+import { expandCompactFences, fenceLines, prepareOrderedCode } from '$lib/compactFence';
 import type { Editor, JSONContent } from '@tiptap/core';
 import { Fragment, type Mark, type Node as ProseMirrorNode, type Schema } from '@tiptap/pm/model';
 import type { SelectedQuoteBlock } from '$lib/state/room';
@@ -208,9 +208,7 @@ function transformMarkdownOutsideCode(
 
   let result = '';
   let pendingText = '';
-  let inFence = false;
-  let fenceChar = '';
-  let fenceLength = 0;
+  const fences = fenceLines(markdown);
   let canStartIndentedCode = true;
 
   const flushPendingText = () => {
@@ -222,51 +220,27 @@ function transformMarkdownOutsideCode(
     pendingText = '';
   };
 
-  for (const lineWithBreak of lines) {
-    const hasLineBreak = lineWithBreak.endsWith('\n');
-    const line = hasLineBreak ? lineWithBreak.slice(0, -1) : lineWithBreak;
-    const blockquoteContent = line.replace(/^(?: {0,3}> ?)+/, '');
-
-    if (/^ *$/.test(blockquoteContent)) {
-      if (inFence) {
-        result += lineWithBreak;
-      } else {
-        pendingText += lineWithBreak;
-      }
-      canStartIndentedCode = true;
-      continue;
-    }
-
-    const fence = blockquoteContent.match(/^ {0,3}(?:(?:[-+*]|\d+[.)]) +)?(`{3,}|~{3,})/);
-    if (fence) {
+  for (let index = 0; index < lines.length; index++) {
+    const lineWithBreak = lines[index];
+    const end = fences.get(index);
+    if (end !== undefined) {
       // Marked treats an empty list marker as prose. Put the opening fence
       // on that marker when Tiptap has indented it as the first child.
-      const listMarker = !inFence && pendingText.match(/(?:^|\n)(- |\d+\. )\n$/);
-      const joinList = listMarker && line.startsWith(' '.repeat(listMarker[1].length));
+      const listMarker = pendingText.match(/(?:^|\n)(- |\d+\. )\n$/);
+      const joinList = listMarker && lineWithBreak.startsWith(' '.repeat(listMarker[1].length));
       if (joinList) pendingText = pendingText.slice(0, -1);
       flushPendingText();
-      const marker = fence[1];
-      if (!inFence) {
-        inFence = true;
-        fenceChar = marker[0];
-        fenceLength = marker.length;
-      } else if (
-        marker[0] === fenceChar &&
-        marker.length >= fenceLength &&
-        new RegExp(`^ {0,3}\\${fenceChar}{${fenceLength},} *$`).test(blockquoteContent)
-      ) {
-        inFence = false;
-        fenceChar = '';
-        fenceLength = 0;
-      }
-
       result += joinList ? lineWithBreak.trimStart() : lineWithBreak;
+      result += lines.slice(index + 1, end).join('');
+      index = end - 1;
       canStartIndentedCode = true;
       continue;
     }
-
-    if (inFence) {
-      result += lineWithBreak;
+    const line = lineWithBreak.endsWith('\n') ? lineWithBreak.slice(0, -1) : lineWithBreak;
+    const blockquoteContent = line.replace(/^(?: {0,3}> ?)+/, '');
+    if (/^ *$/.test(blockquoteContent)) {
+      pendingText += lineWithBreak;
+      canStartIndentedCode = true;
       continue;
     }
 
@@ -374,7 +348,9 @@ export function parseMarkdownForEditor(
     },
     { skipLinkDestinations: true }
   );
-  const parsed = parse(prepareMarkdownForEditor(protectedMarkdown));
+  const [first, ...rest] = prepareOrderedCode(prepareMarkdownForEditor(protectedMarkdown));
+  const parsed = parse(first);
+  for (const part of rest) parsed.content?.push(...(parse(part).content ?? []));
   // Tiptap expects a leading paragraph in list items. Its serializer only
   // indents subsequent blocks, so a first code block loses its indentation.
   function prepareListItems(node: JSONContent) {

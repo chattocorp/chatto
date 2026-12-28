@@ -38,20 +38,42 @@ var messageParser = parser.NewParser(
 type chatFenceParser struct{ parser.BlockParser }
 
 func (p chatFenceParser) Open(parent ast.Node, reader text.Reader, pc parser.Context) (ast.Node, parser.State) {
-	line, _ := reader.PeekLine()
+	line, segment := reader.PeekLine()
 	offset := pc.BlockOffset()
 	node, state := p.BlockParser.Open(parent, reader, pc)
-	if node != nil && offset >= 0 && bytes.HasPrefix(line[offset:], []byte("```")) && !bytes.HasPrefix(line[offset:], []byte("````")) {
+	if offset < 0 || !bytes.HasPrefix(line[offset:], []byte("```")) || bytes.HasPrefix(line[offset:], []byte("````")) {
+		return node, state
+	}
+	// Goldmark rejects backticks in a language hint. When the opening
+	// line contains a template literal, give it only the delimiter so it
+	// still manages the fence state and indentation. Leave inline spans alone.
+	if node == nil && !bytes.Contains(line[offset+3:], []byte("```")) {
+		for rest := range bytes.Lines(reader.Source()[segment.Stop:]) {
+			if bytes.HasPrefix(bytes.TrimSpace(rest), []byte("```")) {
+				break
+			}
+			if attachedCloser(rest) {
+				node, state = p.BlockParser.Open(parent, text.NewReader(line[:offset+3]), pc)
+				break
+			}
+		}
+	}
+	if node != nil {
 		node.SetAttributeString("compact", true)
 	}
 	return node, state
 }
 
+// A complete inline example inside a block does not end the block.
+func attachedCloser(line []byte) bool {
+	code, ok := bytes.CutSuffix(bytes.TrimRight(line, " \t\r\n"), []byte("```"))
+	return ok && len(bytes.TrimSpace(code)) > 0 && code[len(code)-1] != '`' && !bytes.Contains(code, []byte("```"))
+}
+
 func (p chatFenceParser) Continue(node ast.Node, reader text.Reader, pc parser.Context) parser.State {
 	if _, ok := node.AttributeString("compact"); ok {
 		line, _ := reader.PeekLine()
-		line = bytes.TrimRight(line, " \t\r\n")
-		if code, ok := bytes.CutSuffix(line, []byte("```")); ok && len(bytes.TrimSpace(code)) > 0 && code[len(code)-1] != '`' {
+		if attachedCloser(line) {
 			reader.AdvanceToEOL()
 			return parser.Close
 		}
