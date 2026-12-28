@@ -38,9 +38,6 @@ func (p *RoomTimelineProjection) Snapshot() ([]byte, error) {
 			MessageAuthorId:     entry.MessageAuthorID,
 			ExplicitlyRetracted: p.entries[index].explicitlyRetracted,
 		}
-		if entry.UIAttached || entry.UIRemoved {
-			row.UiAttached = new(entry.UIAttached)
-		}
 		if !entry.CreatedAt.IsZero() {
 			row.CreatedAt = timestamppb.New(entry.CreatedAt)
 		}
@@ -148,8 +145,6 @@ func (p *RoomTimelineProjection) Restore(data []byte) error {
 			EchoOfEventID:     row.GetEchoOfEventId(),
 			InThreadEventID:   row.GetInThreadEventId(),
 			HistoricalImport:  row.GetHistoricalImport(),
-			UIAttached:        row.GetUiAttached(),
-			UIRemoved:         row.UiAttached != nil && !row.GetUiAttached(),
 			MessageAuthorID:   row.GetMessageAuthorId(),
 		}
 		if _, duplicate := restored.rowIndexLocked(entry.EventID); duplicate {

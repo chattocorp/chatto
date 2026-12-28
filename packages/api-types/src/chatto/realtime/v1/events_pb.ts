@@ -1288,63 +1288,6 @@ export class VoiceCallEndedEvent extends Message<VoiceCallEndedEvent> {
 }
 
 /**
- * Durable attachment or permanent removal of UI on the original message.
- *
- * @generated from message chatto.realtime.v1.MessageUIAttachmentChangedEvent
- */
-export class MessageUIAttachmentChangedEvent extends Message<MessageUIAttachmentChangedEvent> {
-  /**
-   * Room containing the original message.
-   *
-   * @generated from field: string room_id = 1;
-   */
-  roomId = "";
-
-  /**
-   * Original message ID, including for echoes.
-   *
-   * @generated from field: string message_event_id = 2;
-   */
-  messageEventId = "";
-
-  /**
-   * True is final. Discard any outstanding read.
-   *
-   * @generated from field: bool removed = 3;
-   */
-  removed = false;
-
-  constructor(data?: PartialMessage<MessageUIAttachmentChangedEvent>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.realtime.v1.MessageUIAttachmentChangedEvent";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "message_event_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 3, name: "removed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessageUIAttachmentChangedEvent {
-    return new MessageUIAttachmentChangedEvent().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MessageUIAttachmentChangedEvent {
-    return new MessageUIAttachmentChangedEvent().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MessageUIAttachmentChangedEvent {
-    return new MessageUIAttachmentChangedEvent().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: MessageUIAttachmentChangedEvent | PlainMessage<MessageUIAttachmentChangedEvent> | undefined, b: MessageUIAttachmentChangedEvent | PlainMessage<MessageUIAttachmentChangedEvent> | undefined): boolean {
-    return proto3.util.equals(MessageUIAttachmentChangedEvent, a, b);
-  }
-}
-
-/**
  * Private to the author. The envelope identifies the reader and submission time.
  * This event cannot be replayed. Deduplicate across sessions by interaction_id.
  *
@@ -1454,6 +1397,13 @@ export class MessageUIChangedEvent extends Message<MessageUIChangedEvent> {
    */
   messageEventId = "";
 
+  /**
+   * Room-wide presence change. Absent for updates within an existing snapshot.
+   *
+   * @generated from field: optional bool attached = 3;
+   */
+  attached?: boolean;
+
   constructor(data?: PartialMessage<MessageUIChangedEvent>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1464,6 +1414,7 @@ export class MessageUIChangedEvent extends Message<MessageUIChangedEvent> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "message_event_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "attached", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessageUIChangedEvent {
@@ -1547,13 +1498,6 @@ export class MessagePostedEvent extends Message<MessagePostedEvent> {
    */
   roomKind = RoomKind.UNSPECIFIED;
 
-  /**
-   * The original post included UI. Read current state before rendering.
-   *
-   * @generated from field: bool has_ui = 10;
-   */
-  hasUi = false;
-
   constructor(data?: PartialMessage<MessagePostedEvent>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1570,7 +1514,6 @@ export class MessagePostedEvent extends Message<MessagePostedEvent> {
     { no: 7, name: "mentions", kind: "message", T: MessageMention, repeated: true },
     { no: 8, name: "body_plaintext", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
     { no: 9, name: "room_kind", kind: "enum", T: proto3.getEnumType(RoomKind) },
-    { no: 10, name: "has_ui", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessagePostedEvent {

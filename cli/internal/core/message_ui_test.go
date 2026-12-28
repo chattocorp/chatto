@@ -1,7 +1,6 @@
 package core
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -29,7 +28,7 @@ func TestMessageUIAudiences(t *testing.T) {
 	post, err := c.Messages().PostMessage(ctx, in)
 	require.NoError(t, err)
 	id := post.Event.Id
-	require.True(t, post.Event.GetMessagePosted().GetHasUi())
+	require.True(t, c.HasMessageUI(room, id))
 	other, err := c.CreateUser(ctx, SystemActorID, "second-voter", "Second", "password123")
 	require.NoError(t, err)
 	_, err = c.JoinRoom(ctx, other.Id, KindChannel, other.Id, room)
@@ -85,8 +84,19 @@ func TestMessageUIAudiences(t *testing.T) {
 	_, err = c.Messages().PostMessage(ctx, in)
 	require.ErrorIs(t, err, ErrMessageIdempotencyConflict)
 	require.NoError(t, c.DeleteMessageUI(ctx, owner, room, id))
+	in.InitialUI = voteUI
+	_, err = c.Messages().PostMessage(ctx, in)
+	require.NoError(t, err)
+	require.False(t, c.HasMessageUI(room, id))
+	require.Eventually(t, func() bool { return !replica.HasMessageUI(room, id) }, time.Second, time.Millisecond)
+	require.NoError(t, replica.messageUI.resynchronize(ctx))
+	require.False(t, replica.HasMessageUI(room, id))
+	_, err = replica.SetMessageUI(ctx, owner, room, id, cleared.Revision, []UIChange{{Document: voteUI}})
+	require.ErrorIs(t, err, events.ErrConflict)
 	_, err = c.SetMessageUI(ctx, owner, room, id, "", []UIChange{{Document: voteUI}})
-	require.Error(t, err)
+	require.NoError(t, err)
+	require.Eventually(t, func() bool { return replica.HasMessageUI(room, id) }, time.Second, time.Millisecond)
+	require.Equal(t, before, tail())
 }
 
 func TestMessageUILateAttachment(t *testing.T) {
@@ -110,17 +120,16 @@ func TestMessageUILateAttachment(t *testing.T) {
 	}
 	_, err = set("{}")
 	require.Error(t, err)
-	require.False(t, c.roomModel.messageHydrationState(id).HasUI)
+	require.False(t, c.HasMessageUI(in.RoomID, id))
 	p, err := set(voteUI)
 	require.NoError(t, err)
 	require.True(t, p.Available)
-	require.True(t, c.roomModel.messageHydrationState(id).HasUI)
+	require.True(t, c.HasMessageUI(in.RoomID, id))
 	_, err = set(resultUI)
 	require.ErrorIs(t, err, events.ErrConflict)
 	require.NoError(t, c.storage.runtimeStateKV.Delete(ctx, uiKey(in.RoomID, id)))
 	v, err := c.GetMessageUI(ctx, in.ActorID, in.RoomID, id)
-	require.NoError(t, err)
-	require.Empty(t, v.Document)
+	require.ErrorIs(t, err, ErrMessageNotFound)
 	_, err = set(resultUI)
 	require.NoError(t, err)
 	require.NoError(t, c.DenyRoomPermission(ctx, SystemActorID, in.RoomID, RoleEveryone, PermGenUIPublish))
@@ -141,18 +150,26 @@ func TestMessageUINoticesAndDeletion(t *testing.T) {
 	require.NoError(t, err)
 	marker, err := c.Messages().PostMessage(ctx, MessagePostInput{ActorID: f.author, RoomID: f.room, Body: "shared marker", InitialUI: voteUI})
 	require.NoError(t, err)
+	next, err := c.SetMessageUI(ctx, f.author, f.room, id, pub.Revision, []UIChange{{Viewer: f.viewers[0], Document: resultUI}})
+	require.NoError(t, err)
+	pub = next
 	// A different ID distinguishes the shared marker from a leaked private notice.
 	for i, stream := range f.streams[:2] {
 		count := 0
-		for count < 2-i {
+		for count < 3-i {
 			select {
 			case event := <-stream:
 				require.NotNil(t, event)
 				if n := event.PubSubEvent().GetMessageUiChanged(); n != nil {
-					if i == 0 && count == 0 {
+					switch count {
+					case 0:
 						require.Equal(t, id, n.MessageEventId)
-					} else {
+						require.True(t, n.GetAttached())
+					case 1:
 						require.Equal(t, marker.Event.Id, n.MessageEventId)
+					case 2:
+						require.Equal(t, id, n.MessageEventId)
+						require.Nil(t, n.Attached)
 					}
 					count++
 				}
@@ -272,32 +289,48 @@ func TestMessageUIOnAttachmentOnlyPost(t *testing.T) {
 	require.True(t, pub.Available)
 }
 
-func TestMessageUIRoomConflictAndEmptyBody(t *testing.T) {
+func TestMessageUIReattachmentAndEmptyBody(t *testing.T) {
 	c, _, in := setupMessageRetry(t)
 	ctx := testContext(t)
 	require.NoError(t, c.GrantRoomPermission(ctx, SystemActorID, in.RoomID, RoleEveryone, PermGenUIPublish))
 	post, err := c.Messages().PostMessage(ctx, in)
 	require.NoError(t, err)
 	id := post.Event.Id
-	attempts := 0
-	appendDuringFirstAttempt := func(ctx context.Context, user string, entry *TimelineEntry, attempt messageAppendAttempt, remove bool) error {
-		attempts++
-		if attempts == 1 {
-			_, err := c.Messages().PostMessage(ctx, MessagePostInput{RoomID: in.RoomID, ActorID: user, Body: "unrelated post"})
-			require.NoError(t, err)
-		}
-		return c.commitUIAttachment(ctx, user, entry, attempt, remove)
-	}
-	_, err = c.setMessageUI(ctx, in.ActorID, in.RoomID, id, "", []UIChange{{Document: voteUI}}, false, appendDuringFirstAttempt)
+	_, err = c.SetMessageUI(ctx, in.ActorID, in.RoomID, id, "", []UIChange{{Clear: true}})
+	require.Error(t, err)
+	require.False(t, c.HasMessageUI(in.RoomID, id))
+	_, err = c.SetMessageUI(ctx, in.ActorID, in.RoomID, id, "", []UIChange{{Document: voteUI}})
 	require.NoError(t, err)
-	require.Equal(t, 2, attempts)
 	edit := func() error {
 		_, _, err := c.Messages().UpdateMessage(ctx, MessageUpdateInput{ActorID: in.ActorID, RoomID: in.RoomID, EventID: id, Body: new("")})
 		return err
 	}
 	require.NoError(t, edit())
-	attempts = 0
-	require.NoError(t, c.deleteMessageUI(ctx, in.ActorID, in.RoomID, id, appendDuringFirstAttempt))
-	require.Equal(t, 2, attempts)
+	require.NoError(t, c.DeleteMessageUI(ctx, in.ActorID, in.RoomID, id))
 	require.NoError(t, edit())
+	_, err = c.SetMessageUI(ctx, in.ActorID, in.RoomID, id, "", []UIChange{{Document: resultUI}})
+	require.NoError(t, err)
+}
+
+func TestMessageUIModeratorRemoval(t *testing.T) {
+	f := newTypingFanoutFixture(t, 2, 0)
+	ctx := testContext(t)
+	c, mod := f.core, f.viewers[0]
+	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, f.room, f.author, PermGenUIPublish))
+	post, err := c.Messages().PostMessage(ctx, MessagePostInput{ActorID: f.author, RoomID: f.room, InitialUI: voteUI})
+	require.NoError(t, err)
+	id := post.Event.Id
+	pub, err := c.MessageUIPublication(ctx, f.author, f.room, id)
+	require.NoError(t, err)
+	require.NoError(t, c.GrantUserRoomPermission(ctx, SystemActorID, f.room, mod, PermMessageManage))
+	require.NoError(t, c.DeleteMessageUI(ctx, mod, f.room, id))
+	nextEvent(t, f.streams[1], func(e EventEnvelope) bool {
+		notice := e.PubSubEvent().GetMessageUiChanged()
+		return notice != nil && notice.MessageEventId == id && notice.Attached != nil && !notice.GetAttached()
+	})
+	_, err = c.MessageUIPublication(ctx, f.author, f.room, id)
+	require.ErrorIs(t, err, ErrMessageNotFound)
+	_, err = c.SetMessageUI(ctx, f.author, f.room, id, pub.Revision, []UIChange{{Document: resultUI}})
+	require.ErrorIs(t, err, events.ErrConflict)
+	require.False(t, c.HasMessageUI(f.room, id))
 }

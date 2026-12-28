@@ -43,7 +43,7 @@ func (c *ChattoCore) cleanUI(ctx context.Context) error {
 	}
 	defer list.Stop()
 	// Capture the keys before catching up. Never infer removal from a
-	// projection that has not yet reached the attachment commit.
+	// projection that has not yet reached the post.
 	var keys []string
 	for key := range list.Keys() {
 		keys = append(keys, key)
@@ -59,7 +59,7 @@ func (c *ChattoCore) cleanUI(ctx context.Context) error {
 		}
 		entry, exists := c.roomModel.timelineEntry(id)
 		_, roomExists := c.roomModel.room(room)
-		if roomExists && (!exists || entry.RoomID != room || !entry.UIRemoved && !c.roomModel.messageHydrationState(id).HasDeletedAt && !c.CaptureUserContentSnapshot(timelineEntryMessageAuthorID(entry)).Deleted()) {
+		if roomExists && (!exists || entry.RoomID != room || !c.roomModel.messageHydrationState(id).HasDeletedAt && !c.CaptureUserContentSnapshot(timelineEntryMessageAuthorID(entry)).Deleted()) {
 			continue
 		}
 		item, err := kv.Get(ctx, key)

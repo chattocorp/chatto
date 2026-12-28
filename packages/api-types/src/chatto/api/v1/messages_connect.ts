@@ -73,7 +73,7 @@ export const MessageService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Permanently remove UI as the author or a moderator with message.manage.
+     * Delete current UI as the author or a moderator with message.manage. The author can attach again.
      *
      * @generated from rpc chatto.api.v1.MessageService.DeleteMessageUI
      */

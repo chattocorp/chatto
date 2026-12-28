@@ -32,20 +32,12 @@ export enum MessageUIPublicationState {
    * @generated from enum value: MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE = 2;
    */
   MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE = 2,
-
-  /**
-   * Final state. The author cannot publish again.
-   *
-   * @generated from enum value: MESSAGE_UI_PUBLICATION_STATE_REMOVED = 3;
-   */
-  MESSAGE_UI_PUBLICATION_STATE_REMOVED = 3,
 }
 // Retrieve enum metadata with: proto3.getEnumType(MessageUIPublicationState)
 proto3.util.setEnumType(MessageUIPublicationState, "chatto.api.v1.MessageUIPublicationState", [
   { no: 0, name: "MESSAGE_UI_PUBLICATION_STATE_UNSPECIFIED" },
   { no: 1, name: "MESSAGE_UI_PUBLICATION_STATE_AVAILABLE" },
   { no: 2, name: "MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE" },
-  { no: 3, name: "MESSAGE_UI_PUBLICATION_STATE_REMOVED" },
 ]);
 
 /**
@@ -566,7 +558,7 @@ export class SetMessageUIRequest extends Message<SetMessageUIRequest> {
   eventId = "";
 
   /**
-   * Omit for first attachment or recovery of a missing snapshot only.
+   * Omit to attach to a message with no snapshot. Include at least one replacement.
    * Refresh publication metadata on conflict and recompute from application state.
    *
    * @generated from field: optional string expected_revision = 3;
@@ -653,7 +645,7 @@ export class SetMessageUIResponse extends Message<SetMessageUIResponse> {
 }
 
 /**
- * Permanently remove UI as the author or a moderator with message.manage.
+ * Delete current UI as the author or a moderator with message.manage. The author can attach again.
  *
  * @generated from message chatto.api.v1.DeleteMessageUIRequest
  */

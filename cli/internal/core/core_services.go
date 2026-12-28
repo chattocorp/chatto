@@ -183,6 +183,7 @@ func initializeCoreServices(
 	core.notificationAlertDelivery = newNotificationAlertDelivery(core)
 	// Owner models receive every collaborator through their constructors, in
 	// dependency order. None of them is assigned a dependency later.
+	core.messageUI = newMessageUIIndex(infra.storage.runtimeStateKV)
 	core.readStateModel = newReadStateModel(
 		NewReadStateIndex(infra.storage.runtimeStateKV, logger.WithPrefix("core.ReadStateIndex")),
 		core.roomModel, core.authorization, core, core.notificationOccurrences, core.logger,

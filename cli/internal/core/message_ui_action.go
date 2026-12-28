@@ -56,7 +56,7 @@ func (c *ChattoCore) interactionParties(ctx context.Context, actor, room, id str
 	if err != nil {
 		return "", kind, err
 	}
-	if entry.EventID != id || !entry.UIAttached {
+	if entry.EventID != id {
 		return "", kind, ErrMessageNotFound
 	}
 	target, err := c.FindRoomByID(ctx, room)

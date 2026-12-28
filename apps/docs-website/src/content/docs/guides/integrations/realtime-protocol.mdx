@@ -184,9 +184,9 @@ one room with `BatchGetMessageUIs`. Use the original message ID for echoes.
 The result is private to the signed-in reader. Keep it out of shared caches.
 If the result has no document, show the ordinary text.
 
-Apply `MessageUIAttachmentChanged` to the message. Drop the view on removal
-or loss of access. On `MessageUIChanged`, read the current view again.
-These notices have no cursor. Refresh visible views after every reconnect,
+On `MessageUIChanged`, refresh the view. When `attached` is present,
+refresh the message too. Drop the view on removal or loss of access.
+These notices have no cursor. Refresh visible messages and views after every reconnect,
 even after a successful resume. Ignore responses started before a newer
 read, removal, invalidation or session change. View IDs are opaque.
 

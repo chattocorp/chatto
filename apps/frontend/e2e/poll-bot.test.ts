@@ -12,7 +12,7 @@ import {
 import { withServerUser } from './fixtures/serverUser';
 import { grantPermission, loginAsAdminAndUsePrimaryServer } from './fixtures/testUser';
 import { AccountPage } from './pages';
-import { thread } from './routes';
+import { room, thread } from './routes';
 import { expect, test } from './setup';
 
 test.use({ serverOptions: { bootstrapTestBot: true } });
@@ -176,4 +176,56 @@ test('Poll Bot keeps results personal across votes, reconnect and restart', asyn
   } finally {
     await stop();
   }
+});
+
+test('resumed timelines discover late UI, removal and reattachment without replay events', async ({
+  page
+}) => {
+  let socket: WebSocketRoute | undefined;
+  let hold = false;
+  await page.routeWebSocket('**/api/realtime', (client) => {
+    socket = client;
+    const upstream = client.connectToServer();
+    upstream.onMessage((data) => {
+      if (!hold) client.send(data);
+    });
+  });
+  await loginAsAdminAndUsePrimaryServer(page);
+  await grantPermission(page, 'everyone', 'genui.publish');
+  const roomId = await getRoomIdByNameViaConnect(page, 'general');
+  await page.goto(room(roomId));
+  const eventId = await postMessageViaConnect(page, roomId, 'Late attachment test');
+  await expect(page.getByText('Late attachment test', { exact: true })).toBeVisible();
+  const attach = () =>
+    connectPost(page, 'chatto.api.v1.MessageService/SetMessageUI', {
+      roomId,
+      eventId,
+      changes: [
+        {
+          shared: {},
+          replace: {
+            json: JSON.stringify({
+              version: 1,
+              root: { type: 'text', text: 'Attached after posting' }
+            })
+          }
+        }
+      ]
+    });
+  const remove = () =>
+    connectPost(page, 'chatto.api.v1.MessageService/DeleteMessageUI', { roomId, eventId });
+  const label = page.getByText('Attached after posting', { exact: true });
+  for (const change of [attach, remove]) {
+    const previous = socket!;
+    hold = true;
+    await change();
+    await previous.close();
+    hold = false;
+    await expect.poll(() => socket !== previous).toBe(true);
+    await expect(label).toHaveCount(change === attach ? 1 : 0);
+  }
+  await attach();
+  await expect(label).toBeVisible();
+  await remove();
+  await expect(label).toHaveCount(0);
 });

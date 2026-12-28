@@ -270,7 +270,7 @@ service MessageService {
   rpc GetMessageUIPublication(GetMessageUIPublicationRequest) returns (GetMessageUIPublicationResponse);
   // Attach once or replace or clear views atomically as the author with genui.publish.
   rpc SetMessageUI(SetMessageUIRequest) returns (SetMessageUIResponse);
-  // Permanently remove UI as the author or a moderator with message.manage.
+  // Delete current UI as the author or a moderator with message.manage. The author can attach again.
   rpc DeleteMessageUI(DeleteMessageUIRequest) returns (DeleteMessageUIResponse);
 
   // Lists all users with the requested reaction. Requires room membership and

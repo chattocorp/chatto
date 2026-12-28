@@ -272,7 +272,7 @@ func (s *MessageModel) postMessage(ctx context.Context, input MessagePostInput, 
 	if input.InitialUI != "" && (claim == nil || claim.committed == nil) {
 		// The message has committed. The caller reads publication availability
 		// separately, including when a failed initial write needs recovery.
-		if _, err := s.core.setMessageUI(ctx, input.ActorID, input.RoomID, event.GetId(), "", []UIChange{{Document: input.InitialUI}}, true, s.core.commitUIAttachment); err != nil {
+		if _, err := s.core.setMessageUI(ctx, input.ActorID, input.RoomID, event.GetId(), "", []UIChange{{Document: input.InitialUI}}, true); err != nil {
 			s.core.logger.Warn("message committed without initial UI publication")
 		}
 	}

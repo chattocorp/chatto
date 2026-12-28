@@ -362,17 +362,20 @@ func (s *MyEventsModel) prepareUIChange(ctx context.Context, d *pubSubDelivery) 
 	if change == nil {
 		return true
 	}
-	// Content-free invalidations use the local projection. A durable
-	// attachment event also triggers a refresh if it arrives after the hint.
+	// Presence changes are room-wide. A moderator may remove another
+	// account's UI. Recipient visibility is checked below for every notice.
 	entry, kind, err := s.core.uiSource(ctx, d.event.ActorId, change.RoomId, change.MessageEventId)
-	if err != nil || !entry.UIAttached || entry.EventID != change.MessageEventId || timelineEntryMessageAuthorID(entry) != d.event.ActorId {
+	if err != nil || entry.EventID != change.MessageEventId {
 		return false
 	}
 	if d.roomID != "" && d.kind != kind {
 		return false
 	}
 	d.kind = kind
-	return s.core.requireUIPublisher(ctx, d.event.ActorId, kind, change.RoomId) == nil
+	if change.Attached != nil && !change.GetAttached() {
+		return d.roomID != ""
+	}
+	return timelineEntryMessageAuthorID(entry) == d.event.ActorId && s.core.requireUIPublisher(ctx, d.event.ActorId, kind, change.RoomId) == nil
 }
 
 // filterPreparedPubSubEvent applies the recipient-specific delivery rules. For

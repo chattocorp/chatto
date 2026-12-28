@@ -11,9 +11,7 @@ import (
 
 func uiPublication(p core.UIPublication) *api.MessageUIPublication {
 	result := &api.MessageUIPublication{State: api.MessageUIPublicationState_MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE}
-	if p.Removed {
-		result.State = api.MessageUIPublicationState_MESSAGE_UI_PUBLICATION_STATE_REMOVED
-	} else if p.Available {
+	if p.Available {
 		result.State = api.MessageUIPublicationState_MESSAGE_UI_PUBLICATION_STATE_AVAILABLE
 	}
 	if p.Revision != "" {

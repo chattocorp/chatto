@@ -172,6 +172,7 @@ pools:
   [image transforms](../../cli/internal/http_server/assets.go): work on a cache
   miss, not a worker.
 
+- [Message UI index](../../cli/internal/core/message_ui_index.go) watches runtime key metadata on each replica and rebuilds on NATS recovery.
 - [Message UI cleanup](../../cli/internal/core/message_ui_cleanup.go) checks
   runtime keys against current deletion facts at startup and every 15 minutes.
   Each replica deletes obsolete records by revision. No separate job is needed.

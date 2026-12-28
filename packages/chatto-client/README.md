@@ -151,9 +151,9 @@ Use `server.messageUI({ roomId, messageId })` for an existing message.
 `ctx.ui` already targets the original message. The stateless client from
 `createApi` has the same request methods without subscriptions.
 
-- `setShared(document)` can attach UI later. `clearShared()` clears that view.
+- `setShared(document, { expectedRevision: null })` attaches UI to a message without it. `clearShared()` clears that view.
   `setPersonal(userId, document)` replaces one reader's view.
-  `clearPersonal(userId)` restores their shared view. `remove()` is permanent.
+  `clearPersonal(userId)` restores their shared view. `remove()` deletes the snapshot. Use `expectedRevision: null` to attach again.
 - `update([{ document: menu }, { userId, document: null }])` replaces the
   shared view and clears one personal view in one write.
 - Changes read the current revision first unless you pass `{ expectedRevision }`.
@@ -163,7 +163,7 @@ Use `server.messageUI({ roomId, messageId })` for an existing message.
 - A missing attachment returns `undefined` from `getPublication()`.
   For `unavailable`, reconstruct **all** views from your application state
   in one update with `expectedRevision: publication.revision ?? null`.
-  Null requires an absent snapshot. A removed attachment cannot be recovered.
+  Null requires an absent snapshot. A missing snapshot can also mean deliberate removal. Do not recreate it automatically.
 
 #### Read and submit
 

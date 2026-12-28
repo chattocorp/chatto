@@ -27,8 +27,6 @@ enum MessageUIPublicationState {
   MESSAGE_UI_PUBLICATION_STATE_AVAILABLE = 1;
   // Recover all views together. Use the revision when present.
   MESSAGE_UI_PUBLICATION_STATE_UNAVAILABLE = 2;
-  // Final state. The author cannot publish again.
-  MESSAGE_UI_PUBLICATION_STATE_REMOVED = 3;
 }
 
 // Current effective view. An empty view means use the fallback text.
@@ -108,7 +106,7 @@ message SetMessageUIRequest {
   string room_id = 1 [(buf.validate.field).string.min_len = 1];
   // Original message or echo ID.
   string event_id = 2 [(buf.validate.field).string.min_len = 1];
-  // Omit for first attachment or recovery of a missing snapshot only.
+  // Omit to attach to a message with no snapshot. Include at least one replacement.
   // Refresh publication metadata on conflict and recompute from application state.
   optional string expected_revision = 3 [(buf.validate.field).string.min_len = 1];
   // At most one operation per audience. On recovery, supply the complete set of views.
@@ -121,7 +119,7 @@ message SetMessageUIResponse {
   MessageUIPublication publication = 1;
 }
 
-// Permanently remove UI as the author or a moderator with message.manage.
+// Delete current UI as the author or a moderator with message.manage. The author can attach again.
 message DeleteMessageUIRequest {
   // Room containing the message.
   string room_id = 1 [(buf.validate.field).string.min_len = 1];

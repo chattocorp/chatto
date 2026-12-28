@@ -27,7 +27,7 @@ async function run(store: Store) {
   server.onEvent(({ event }) => {
     if (
       event.case === 'messageRetracted' ||
-      (event.case === 'messageUiAttachmentChanged' && event.value.removed)
+      (event.case === 'messageUiChanged' && event.value.attached === false)
     )
       forget(event.value.messageEventId);
   });
@@ -36,7 +36,7 @@ async function run(store: Store) {
     const { messageId, roomId } = target;
     const handle = server.messageUI({ roomId, messageId });
     const publication = await handle.getPublication();
-    if (publication?.status === 'removed') return forget(messageId);
+    if (!publication) return forget(messageId);
     if (publication?.status !== 'available' && publication?.status !== 'unavailable') return;
     const saved = store.read(messageId, roomId);
     if (!saved) return;
