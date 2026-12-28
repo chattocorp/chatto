@@ -307,52 +307,22 @@ describe('MarkdownEditor', () => {
     expect(getComputedStyle(content!).caretColor).toBe(getComputedStyle(content!).color);
   });
 
-  it.each(['```<svg/>```', '```<svg>\n</svg>```', '```\n<svg/>\n```'])(
-    'highlights SVG without rewriting %s',
-    async (source) => {
-      const readyApis: ComposerEditorApi[] = [];
-      const { container } = await renderEditor({
-        onReady: (api: ComposerEditorApi) => readyApis.push(api)
-      });
-      await vi.waitFor(() => expect(readyApis).toHaveLength(1));
-      readyApis[0].setContent(source + '\nafter');
-      await vi.waitFor(() =>
-        expect(container.querySelector('.cm-code-fence .hljs-tag')).toBeTruthy()
-      );
-      expect(
-        [...container.querySelectorAll('.cm-code-fence')].map((line) => line.textContent).join('\n')
-      ).toBe(source);
-    }
-  );
-
   it.each([
-    '```npm install\nnpm test```',
-    '```\nfoo```',
-    '```js {1,3}\nconst x = 1;\n```',
-    '> ```<svg>\n> </svg>```'
-  ])('ends the code frame before prose for %s', async (source) => {
+    ['```\n<svg/>\n```', '.hljs-tag'],
+    ['```\nconst answer = "yes";\n```', '.hljs-keyword']
+  ])('highlights unlabelled code without rewriting %s', async (source, selector) => {
     const readyApis: ComposerEditorApi[] = [];
     const { container } = await renderEditor({
       onReady: (api: ComposerEditorApi) => readyApis.push(api)
     });
     await vi.waitFor(() => expect(readyApis).toHaveLength(1));
-    readyApis[0].setContent(source + '\nafter');
+    readyApis[0].setContent(source);
     await vi.waitFor(() =>
-      expect(container.querySelector('.cm-code-fence-close')?.textContent).toBe(
-        source.split('\n').at(-1)
-      )
+      expect(container.querySelector('.cm-code-fence ' + selector)).toBeTruthy()
     );
-    expect(container.querySelector('.cm-line:last-child')?.textContent).toBe('after');
-  });
-
-  it('stops an unfinished quoted fence at the end of the quote', async () => {
-    const readyApis: ComposerEditorApi[] = [];
-    const { container } = await renderEditor({
-      onReady: (api: ComposerEditorApi) => readyApis.push(api)
-    });
-    await vi.waitFor(() => expect(readyApis).toHaveLength(1));
-    readyApis[0].setContent('> ```<svg>\nafter @bob');
-    expect(container.querySelectorAll('.cm-code-fence')).toHaveLength(1);
+    expect(
+      [...container.querySelectorAll('.cm-code-fence')].map((line) => line.textContent).join('\n')
+    ).toBe(source);
   });
 
   it('highlights programming syntax inside labelled code fences', async () => {

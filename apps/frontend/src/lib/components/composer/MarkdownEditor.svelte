@@ -29,7 +29,7 @@ the same API as the visual editor while keeping the stored Markdown visible.
   import { sourceLinkHighlighting, sourceLinkSyntax } from './sourceLinkHighlighting';
   import { sourceInlinePills } from './sourceInlinePills';
   import { m } from '$lib/i18n/messages';
-  import { codeFenceHighlighting, compactFenceSyntax } from './codeFenceHighlighting';
+  import { codeFenceHighlighting } from './codeFenceHighlighting';
   import type {
     ComposerEditorApi,
     ComposerFormattingCommand,
@@ -185,7 +185,6 @@ the same API as the visual editor while keeping the stored Markdown visible.
           markdown({
             base: commonmarkLanguage,
             extensions: [
-              compactFenceSyntax,
               Strikethrough,
               Table,
               sourceAutolinks,

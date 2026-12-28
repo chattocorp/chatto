@@ -1,4 +1,3 @@
-import { expandCompactFences } from '$lib/compactFence';
 import {
   hasAutoLinkPrefix,
   hasAllowedLinkProtocol,
@@ -223,24 +222,31 @@ function createParagraphFromText(schema: Schema, text: string) {
 
 function buildCodeFenceReplacement({
   schema,
-  lines,
+  paragraph,
   openLineIndex,
   closeLineIndex,
   appendTrailingParagraph
 }: {
   schema: Schema;
-  lines: string[];
+  paragraph: Parameters<typeof paragraphTextWithLineBreaks>[0];
   openLineIndex: number;
-  closeLineIndex: number;
+  closeLineIndex: number | null;
   appendTrailingParagraph: boolean;
 }) {
-  const opening = lines[openLineIndex];
+  const text = paragraphTextWithLineBreaks(paragraph);
+  const lines = text.split('\n');
+  const openingMatch = lines[openLineIndex]?.match(codeFenceLineRegex);
   const codeBlock = schema.nodes.codeBlock;
-  if (!codeBlock) return null;
+  if (!openingMatch || !codeBlock) return null;
+
   const beforeText = lines.slice(0, openLineIndex).join('\n');
-  const afterText = lines.slice(closeLineIndex + 1).join('\n');
-  const codeText = lines.slice(openLineIndex + 1, closeLineIndex).join('\n');
-  const language = opening.match(codeFenceLineRegex)?.[1] || null;
+  const codeText =
+    closeLineIndex === null ? '' : lines.slice(openLineIndex + 1, closeLineIndex).join('\n');
+  const afterText =
+    closeLineIndex === null
+      ? lines.slice(openLineIndex + 1).join('\n')
+      : lines.slice(closeLineIndex + 1).join('\n');
+  const language = openingMatch[1] || null;
 
   const nodes = [];
   const beforeNode = beforeText ? createParagraphFromText(schema, beforeText) : null;
@@ -459,11 +465,10 @@ export const CompletedMarkdownCodeFence = Extension.create({
             paragraphPos += paragraph.nodeSize;
             if (paragraph.type.name !== 'paragraph') continue;
 
-            const text = paragraphTextWithLineBreaks(paragraph);
-            if (!text.includes('```')) continue;
-            const lines = expandCompactFences(text).split('\n');
+            const lines = paragraphTextWithLineBreaks(paragraph).split('\n');
             for (let openLineIndex = 0; openLineIndex < lines.length; openLineIndex += 1) {
-              if (!codeFenceLineRegex.test(lines[openLineIndex])) continue;
+              if (!codeFenceLineRegex.test(lines[openLineIndex] ?? '')) continue;
+
               for (
                 let closeLineIndex = openLineIndex + 1;
                 closeLineIndex < lines.length;
@@ -476,7 +481,7 @@ export const CompletedMarkdownCodeFence = Extension.create({
                   closeLineIndex === lines.length - 1;
                 const replacement = buildCodeFenceReplacement({
                   schema: newState.schema,
-                  lines,
+                  paragraph,
                   openLineIndex,
                   closeLineIndex,
                   appendTrailingParagraph

@@ -1,4 +1,3 @@
-import { expandCompactFences, fenceLines, prepareOrderedCode } from '$lib/compactFence';
 import type { Editor, JSONContent } from '@tiptap/core';
 import { Fragment, type Mark, type Node as ProseMirrorNode, type Schema } from '@tiptap/pm/model';
 import type { SelectedQuoteBlock } from '$lib/state/room';
@@ -208,7 +207,9 @@ function transformMarkdownOutsideCode(
 
   let result = '';
   let pendingText = '';
-  const fences = fenceLines(markdown);
+  let inFence = false;
+  let fenceChar = '';
+  let fenceLength = 0;
   let canStartIndentedCode = true;
 
   const flushPendingText = () => {
@@ -220,28 +221,46 @@ function transformMarkdownOutsideCode(
     pendingText = '';
   };
 
-  for (let index = 0; index < lines.length; index++) {
-    const lineWithBreak = lines[index];
-    const end = fences.get(index);
-    if (end !== undefined) {
-      // Marked treats an empty list marker as prose. Put the opening fence
-      // on that marker when Tiptap has indented it as the first child.
-      const listMarker = pendingText.match(/(?:^|\n)((?: {0,3}> ?)* *)(- |\d+\. )\n$/);
-      const joinList =
-        listMarker && lineWithBreak.startsWith(listMarker[1] + ' '.repeat(listMarker[2].length));
-      if (joinList) pendingText = pendingText.slice(0, -1);
-      flushPendingText();
-      result += joinList ? lineWithBreak.replace(/^(?: {0,3}> ?)* +/, '') : lineWithBreak;
-      result += lines.slice(index + 1, end).join('');
-      index = end - 1;
+  for (const lineWithBreak of lines) {
+    const hasLineBreak = lineWithBreak.endsWith('\n');
+    const line = hasLineBreak ? lineWithBreak.slice(0, -1) : lineWithBreak;
+    const blockquoteContent = line.replace(/^(?: {0,3}> ?)+/, '');
+
+    if (/^ *$/.test(blockquoteContent)) {
+      if (inFence) {
+        result += lineWithBreak;
+      } else {
+        pendingText += lineWithBreak;
+      }
       canStartIndentedCode = true;
       continue;
     }
-    const line = lineWithBreak.endsWith('\n') ? lineWithBreak.slice(0, -1) : lineWithBreak;
-    const blockquoteContent = line.replace(/^(?: {0,3}> ?)+/, '');
-    if (/^ *$/.test(blockquoteContent)) {
-      pendingText += lineWithBreak;
+
+    const fence = blockquoteContent.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (fence) {
+      flushPendingText();
+      const marker = fence[1];
+      if (!inFence) {
+        inFence = true;
+        fenceChar = marker[0];
+        fenceLength = marker.length;
+      } else if (
+        marker[0] === fenceChar &&
+        marker.length >= fenceLength &&
+        new RegExp(`^ {0,3}\\${fenceChar}{${fenceLength},} *$`).test(blockquoteContent)
+      ) {
+        inFence = false;
+        fenceChar = '';
+        fenceLength = 0;
+      }
+
+      result += lineWithBreak;
       canStartIndentedCode = true;
+      continue;
+    }
+
+    if (inFence) {
+      result += lineWithBreak;
       continue;
     }
 
@@ -314,7 +333,6 @@ export function parseMarkdownForEditor(
   markdown: string,
   parse: (source: string) => JSONContent
 ): JSONContent {
-  markdown = expandCompactFences(markdown);
   const footnoteLabels = definedFootnoteLabels(markdown);
   let marker = '\uE000';
   while (markdown.includes(marker)) marker += '\uE000';
@@ -349,18 +367,7 @@ export function parseMarkdownForEditor(
     },
     { skipLinkDestinations: true }
   );
-  const [first, ...rest] = prepareOrderedCode(prepareMarkdownForEditor(protectedMarkdown));
-  const parsed = parse(first);
-  for (const part of rest) parsed.content?.push(...(parse(part).content ?? []));
-  // Tiptap expects a leading paragraph in list items. Its serializer only
-  // indents subsequent blocks, so a first code block loses its indentation.
-  function prepareListItems(node: JSONContent) {
-    if (node.type === 'listItem' && node.content?.[0]?.type === 'codeBlock') {
-      node.content.unshift({ type: 'paragraph' });
-    }
-    node.content?.forEach(prepareListItems);
-  }
-  prepareListItems(parsed);
+  const parsed = parse(prepareMarkdownForEditor(protectedMarkdown));
   if (literals.length === 0) return normalizeFootnotesForEditor(parsed);
 
   const restoreLiteral = (text: string) =>

@@ -1,6 +1,4 @@
-import type { MarkdownConfig } from '@lezer/markdown';
-import { findCompactFences, type CompactFence } from '$lib/compactFence';
-import { ParseContext, syntaxTree } from '@codemirror/language';
+import { syntaxTree } from '@codemirror/language';
 import {
   StateEffect,
   StateField,
@@ -73,58 +71,6 @@ function normalizedLanguageToken(value: string): string {
       .match(/[a-z0-9+#_.-]+/)?.[0] ?? ''
   );
 }
-
-// Lezer may ask about a block more than once. Keep the index only as long
-// as this immutable CodeMirror document is alive.
-const compactIndex = new WeakMap<EditorState['doc'], Map<number, CompactFence>>();
-
-function compactAt(from: number): CompactFence | undefined {
-  const doc = ParseContext.get()?.state.doc;
-  if (!doc) return;
-  let index = compactIndex.get(doc);
-  if (!index) {
-    index = new Map(findCompactFences(doc.toString()).map((fence) => [fence.from, fence]));
-    compactIndex.set(doc, index);
-  }
-  return index.get(from);
-}
-
-/** Emit native nodes so other CodeMirror features see literal code too. */
-export const compactFenceSyntax: MarkdownConfig = {
-  parseBlock: [
-    {
-      name: 'CompactFence',
-      before: 'FencedCode',
-      endLeaf: (context, line) =>
-        line.text.startsWith('```', line.pos) && !!compactAt(context.lineStart + line.pos),
-      parse(context, line) {
-        const start = context.lineStart + line.pos;
-        if (!line.text.startsWith('```', line.pos)) return false;
-        const fence = compactAt(start);
-        if (!fence) return false;
-        const marks = [context.elt('CodeMark', start, start + 3)];
-        const lineEnd = context.lineStart + line.text.length;
-        const bodyStart =
-          fence.close > lineEnd && (fence.info || !line.text.slice(line.pos + 3).trim())
-            ? lineEnd + 1
-            : start + 3;
-        if (fence.info) marks.push(context.elt('CodeInfo', start + 3, lineEnd));
-        marks.push(
-          context.elt('CodeText', bodyStart, fence.close),
-          context.elt('CodeMark', fence.close, fence.close + 3)
-        );
-        do {
-          if (context.lineStart + line.text.length >= fence.close + 3) {
-            context.nextLine();
-            break;
-          }
-        } while (context.nextLine());
-        context.addElement(context.elt('FencedCode', start, fence.close + 3, marks));
-        return true;
-      }
-    }
-  ]
-};
 
 function collectCodeFences(state: EditorState): CodeFence[] {
   const fences: CodeFence[] = [];

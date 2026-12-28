@@ -34,91 +34,38 @@ it('opens a registered Chatto link from the composer through local routing', asy
 });
 
 describe('Composer artifact controls', () => {
-  it.each([
-    ['l1\r\nl2\r\nl3\r\nl4\r\nl5\r\nl6\r\n```foo();\r\nbar();```', 'foo();\nbar();'],
-    ['1. a\n   ```<svg/>```\n2. b', '<svg/>'],
-    ['> - a\n>   - ```js\n>     x\n>     ```', 'x'],
-    ['- a\n  - ```js\n    x\n    ```', 'x'],
-    ['> ```<svg/>```', '<svg/>'],
-    ['> ```<svg>\n> </svg>```', '<svg>\n</svg>'],
-    ['- ```<svg/>```\n- two', '<svg/>'],
-    ['- ```foo();\n  bar();```\n- two', 'foo();\nbar();'],
-    ['  ```foo();\n  bar();```', 'foo();\nbar();'],
-    ['```npm install\nnpm test```', 'npm install\nnpm test'],
-    ['```rust,ignore\nfn main() {}\n```', 'fn main() {}'],
-    ['```js {1,3}\nconst x = 1;\n```', 'const x = 1;']
-  ])('restores code and following prose from %s', async (source, code) => {
-    let api: ComposerEditorApi | undefined;
-    let draft = '';
-    const { container } = render(TipTapEditor, {
-      onReady: (ready) => (api = ready),
-      onUpdate: (value) => (draft = value)
-    });
-    await vi.waitFor(() => expect(api).toBeDefined());
-    api!.setContent(source + '\n\nafter');
-    expect(container.querySelector('pre code')?.textContent).toBe(code);
-    expect(container.querySelector('.ProseMirror')?.textContent).toContain('after');
-    for (const suffix of ['!', '!!', '!!!']) {
-      api!.focus('end');
-      api!.insertText('!');
-      expect(draft).toContain('after' + suffix);
-      api!.setContent(draft);
-      expect(container.querySelector('pre code')?.textContent, draft).toBe(code);
-      expect(container.querySelector('.ProseMirror')?.textContent).toContain('after' + suffix);
-    }
-    if (source.includes('l6')) expect(draft).toContain('l6');
-    if (source.startsWith('1. a')) expect(container.querySelector('li pre')).toBeTruthy();
-    if (source.startsWith('- ')) expect(container.querySelectorAll('li')).toHaveLength(2);
-  });
-
-  it('highlights a restored compact block without changing the draft', async () => {
+  it('highlights a restored unlabelled block without changing the draft', async () => {
     let api: ComposerEditorApi | undefined;
     const onUpdate = vi.fn();
     const { container } = render(TipTapEditor, { onReady: (ready) => (api = ready), onUpdate });
     await vi.waitFor(() => expect(api).toBeDefined());
-    api!.setContent('```<svg/>```');
+    api!.setContent('```\n<svg/>\n```');
     await vi.waitFor(() =>
       expect(container.querySelector('pre[data-language="svg"] .hljs-tag')).toBeTruthy()
     );
     expect(onUpdate).not.toHaveBeenCalled();
   });
 
-  it('keeps pasted SVG literal between typed delimiters', async () => {
+  it.each([
+    ['<svg/>', '.hljs-tag'],
+    ['const answer = "yes";', '.hljs-keyword']
+  ])('detects pasted unlabelled code in %s', async (code, selector) => {
+    const source = '```\n' + code + '\n```';
     let api: ComposerEditorApi | undefined;
     const { container } = render(TipTapEditor, { onReady: (ready) => (api = ready) });
     await vi.waitFor(() => expect(api).toBeDefined());
-    const editor = container.querySelector<HTMLElement>('.ProseMirror')!;
-    editor.focus();
-    await userEvent.keyboard('```');
+    api!.focus();
     const clipboardData = new DataTransfer();
-    const code = '<svg xmlns="http://www.w3.org/2000/svg">\n<text>**literal**</text>\n</svg>';
-    clipboardData.setData('text/plain', code);
-    editor.dispatchEvent(
-      new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData })
-    );
-    await userEvent.keyboard('```');
-    await vi.waitFor(() => expect(editor.querySelector('pre code')?.textContent).toBe(code));
+    clipboardData.setData('text/plain', source);
+    container
+      .querySelector('.ProseMirror')!
+      .dispatchEvent(
+        new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData })
+      );
+    await vi.waitFor(() => expect(container.querySelector('pre ' + selector)).toBeTruthy());
+    expect(container.querySelector('pre')?.dataset.language).not.toBe('text');
+    expect(container.querySelector('pre code')?.textContent).toBe(code);
   });
-
-  it.each(['```<svg/>```', '```<svg>\n</svg>```', '```\n<svg/>\n```'])(
-    'detects pasted SVG in %s',
-    async (source) => {
-      let api: ComposerEditorApi | undefined;
-      const { container } = render(TipTapEditor, { onReady: (ready) => (api = ready) });
-      await vi.waitFor(() => expect(api).toBeDefined());
-      api!.focus();
-      const clipboardData = new DataTransfer();
-      clipboardData.setData('text/plain', source);
-      container
-        .querySelector('.ProseMirror')!
-        .dispatchEvent(
-          new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData })
-        );
-      await vi.waitFor(() => expect(container.querySelector('pre .hljs-tag')).toBeTruthy());
-      expect(container.querySelector('pre')?.dataset.language).toBe('svg');
-      expect(container.querySelector('pre code')?.textContent).toBe(source.slice(3, -3).trim());
-    }
-  );
 
   it.each(['svg', 'mermaid', 'ansi', 'javascript'])(
     'expands and wraps %s code while only the composer scrolls',

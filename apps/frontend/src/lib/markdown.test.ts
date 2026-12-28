@@ -688,36 +688,18 @@ describe('renderMarkdown', () => {
         expect(html).toContain('data-language="' + info.split(/[, :]/)[0] + '"');
       }
     );
-    it.each(['npm install\nnpm test', 'SELECT id\nFROM t;', '\nfoo'])(
-      'ends compact %s before prose',
-      async (code) => {
-        const html = await renderMarkdown('```' + code + '```\nafter');
-        expect(html).toContain('data-copy-source="' + code.trim() + '"');
-        expect(html).toContain('<p>after</p>');
-      }
-    );
-
-    it.each(['```<svg/>```', '```<svg>\n</svg>```', '```\n<svg/>\n```'])(
-      'offers source-first SVG for %s',
-      async (source) => {
-        const html = await renderMarkdown(source + '\nafter');
-        expect(html).toContain('data-artifact="svg"');
-        expect(html).toContain('data-code-panel="render" hidden');
-        expect(html).toContain('hljs-tag');
-        expect(html).toContain('<p>after</p>');
-      }
-    );
-
-    it('keeps compact code literal and copies just the code', async () => {
-      const html = await renderMarkdown('```@user :wave: **literal**```', { mentions: true });
-      expect(html).toContain('data-copy-source="@user :wave: **literal**"');
-      expect(html).not.toContain('👋');
+    it('keeps matching backticks on one line as inline code', async () => {
+      const html = await renderMarkdown('```<svg/>```');
+      expect(html).toContain('<code>&lt;svg/&gt;</code>');
+      expect(html).not.toContain('data-artifact');
     });
 
     it('detects unlabelled code and respects overrides and longer fences', async () => {
       const code = 'const answer = "yes";';
-      for (const source of ['```' + code + '```', '```\n' + code + '\n```']) {
-        expect(await renderMarkdown(source)).toContain('hljs-keyword');
+      for (const marker of ['```', '~~~']) {
+        expect(await renderMarkdown(marker + '\n' + code + '\n' + marker)).toContain(
+          'hljs-keyword'
+        );
       }
       for (const label of ['text', 'unknown']) {
         const html = await renderMarkdown('```' + label + '\n<svg/>\n```');

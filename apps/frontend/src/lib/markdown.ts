@@ -1,4 +1,3 @@
-import { compactFences } from './compactFence';
 import MarkdownIt from 'markdown-it';
 import { parseArtifactFence, type ArtifactFence } from './artifactFence';
 import { MAX_SVG_SOURCE_LENGTH } from './svgPolicy';
@@ -500,7 +499,7 @@ function initialize(): void {
   });
 
   configureMarkdownLinks(md);
-  md.use(compactFences);
+
   // markdown-it pads short table rows to the header width. Without a guard, a
   // tiny table source can therefore expand into hundreds of thousands of DOM
   // nodes. Resolve the built-in rule through the public ruler API, then bound

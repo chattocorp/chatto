@@ -18,11 +18,6 @@ describe('isHttpMarkdownAutolink', () => {
 });
 
 describe('prepareMarkdownForEditor', () => {
-  it.each(['10. ```js', '- a\n  - ```js'])('escapes prose after %s', (opening) => {
-    expect(prepareMarkdownForEditor(opening + '\n    x\n    ```\n\nHello <b>x</b>')).toContain(
-      'Hello &lt;b>x&lt;/b>'
-    );
-  });
   it('escapes HTML-looking prose without changing link destinations', () => {
     expect(
       prepareMarkdownForEditor(
