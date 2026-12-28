@@ -36,7 +36,7 @@ keys cannot satisfy a fresh sign-in check. Treat a system key as root access.
 
 The Operator API and `chatto operator …` commands are deprecated in 0.7.0.
 They continue to work through 0.7.x and will be removed in **0.8.0**.
-Existing scripts, including `docker compose exec chatto chatto operator user list`,
+Existing scripts, including `docker compose exec -u chatto chatto /chatto operator user list`,
 can still use the optional local socket without a system key.
 The legacy commands use `--operator-socket`, `CHATTO_OPERATOR_API_SOCKET_PATH`,
 or the configuration selected by `--config`, in that order. They never

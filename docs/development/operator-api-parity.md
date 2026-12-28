@@ -126,6 +126,8 @@ commands have different delivery and attribution rules.
 
 ## Removal in 0.8.0
 
+Tracked in [#4394](https://github.com/chattocorp/chatto/issues/4394).
+
 Remove `cli/internal/legacyoperator`, its command registration, the socket listener,
 Operator handlers, configuration and schemas. Update the catalog, CI checks,
 license coverage and guides. Keep public CLI tests, receipt and upload format

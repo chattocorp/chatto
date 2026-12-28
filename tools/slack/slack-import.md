@@ -113,8 +113,8 @@ workspace, changed active-account status, conflicting export email, or duplicate
 email stops processing before destination writes. Bots and deactivated users
 receive no email; their existing import restrictions still apply.
 
-The importer adds each needed account's email as verified through the operator
-API. An email already assigned to a different destination account stops import;
+The importer adds each needed account's email as verified through public
+ConnectRPC with a system key. An email already assigned to a different destination account stops import;
 the importer does not merge accounts. It creates no passwords and sends no
 invitations or password-reset emails. Configure and verify account activation
 separately before migration. Delete the temporary Slack app and token file when
