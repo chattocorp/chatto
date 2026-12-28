@@ -20,7 +20,7 @@
   </li>
 {/snippet}
 
-<Panel bottomEdge="text" title={m('admin.registration.methods')}>
+<Panel title={m('admin.registration.methods')}>
   <div class="flex flex-col gap-3 text-sm">
     {#if serverInfo.loading}
       <LoadingDots class="h-6 w-full" />

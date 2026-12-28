@@ -95,7 +95,6 @@ the cooldown runs.
 </script>
 
 <Panel
-  topEdge="text"
   title={m('settings.bots.profile_title')}
   subtitle={m('settings.bots.profile_description')}
   icon="iconify icon-[uil--user]"

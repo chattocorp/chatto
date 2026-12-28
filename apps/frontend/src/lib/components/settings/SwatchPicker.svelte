@@ -43,7 +43,7 @@ changes. Use `ChoiceGroup` for options that need only text.
 </script>
 
 <div class="@container">
-  <fieldset class={['grid gap-3', columns]}>
+  <fieldset class={['grid gap-x-3 gap-y-5', columns]}>
     <legend class="sr-only">{label}</legend>
     {#each options as option (option)}
       {@const selected = value === option}
@@ -86,7 +86,7 @@ changes. Use `ChoiceGroup` for options that need only text.
         </span>
         <span
           class={[
-            'max-w-full text-center break-words',
+            'max-w-full text-center break-words trim-label-end',
             selected ? 'font-semibold text-text-top' : 'text-muted'
           ]}>{optionLabel(option)}</span
         >

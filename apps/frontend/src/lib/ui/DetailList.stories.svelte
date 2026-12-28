@@ -21,7 +21,7 @@
 </script>
 
 <Story name="Rows" asChild>
-  <Panel topEdge="text" bottomEdge="text" title="Details">
+  <Panel title="Details">
     <DetailList>
       <DetailItem label="Status"><Pill tone="success">Succeeded</Pill></DetailItem>
       <DetailItem label="ID" mono>
@@ -34,7 +34,7 @@
 </Story>
 
 <Story name="Stacked" asChild>
-  <Panel topEdge="text" title="User details">
+  <Panel title="User details">
     <DetailList layout="stacked">
       <DetailItem label="User ID"><CopyId value="UGN4yZ30ZtWqbvF" /></DetailItem>
       <DetailItem label="Joined">December 21, 2026</DetailItem>

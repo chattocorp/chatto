@@ -50,11 +50,7 @@
   }
 </script>
 
-<Panel
-  topEdge="text"
-  title={m('admin.rooms_admin.settings.name_title')}
-  icon="iconify icon-[uil--edit]"
->
+<Panel title={m('admin.rooms_admin.settings.name_title')} icon="iconify icon-[uil--edit]">
   <SettingsForm
     bind:this={form}
     changed={edited}

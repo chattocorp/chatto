@@ -94,7 +94,7 @@
         {#if jobQuery.error}
           <Hint tone="danger">{errorMessage(jobQuery.error, m('admin.jobs.load_failed'))}</Hint>
         {/if}
-        <Panel topEdge="text" bottomEdge="text" title={m('admin.jobs.details')}>
+        <Panel title={m('admin.jobs.details')}>
           {#snippet actions()}
             {#if job.status === JobStatus.FAILED}
               <Button

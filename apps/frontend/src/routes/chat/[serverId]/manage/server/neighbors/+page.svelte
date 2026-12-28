@@ -209,11 +209,7 @@ polls the cache briefly after a change. See FDR-042.
 
   <PaneContent fluid>
     <div class="flex flex-col gap-6">
-      <Panel
-        topEdge="text"
-        title={m('admin.neighbors.add_title')}
-        icon="iconify icon-[uil--server-connection]"
-      >
+      <Panel title={m('admin.neighbors.add_title')} icon="iconify icon-[uil--server-connection]">
         <form
           class="flex max-w-3xl flex-col gap-4"
           onsubmit={(event) => {

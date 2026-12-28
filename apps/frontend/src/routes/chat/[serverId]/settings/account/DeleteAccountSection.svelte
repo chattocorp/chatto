@@ -76,11 +76,7 @@
 </script>
 
 {#if canDeleteAccount}
-  <Panel
-    topEdge="text"
-    title={m('settings.account.danger_title')}
-    icon="iconify icon-[uil--exclamation-triangle]"
-  >
+  <Panel title={m('settings.account.danger_title')} icon="iconify icon-[uil--exclamation-triangle]">
     <div class="max-w-md">
       <p class="mb-4 text-sm text-muted">
         {m('settings.account.danger_description')}

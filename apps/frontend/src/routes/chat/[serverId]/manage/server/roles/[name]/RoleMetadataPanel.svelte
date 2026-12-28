@@ -69,11 +69,7 @@
   {/if}
 {/snippet}
 
-<Panel
-  topEdge={role.isSystem ? 'solid' : 'text'}
-  title={m('admin.common.role_details')}
-  icon="iconify icon-[uil--shield]"
->
+<Panel title={m('admin.common.role_details')} icon="iconify icon-[uil--shield]">
   <div class="@container/role flex max-w-2xl min-w-0 flex-col gap-6">
     {#if role.isSystem}
       <div class="grid items-center gap-6 py-2 @min-[38rem]/role:grid-cols-[minmax(0,1fr)_14rem]">

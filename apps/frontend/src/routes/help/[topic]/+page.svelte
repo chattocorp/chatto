@@ -36,7 +36,7 @@
       {#await article}
         <LoadingDots class="h-80" />
       {:then { default: Article, locale, metadata }}
-        <Panel {title} topEdge="text" bottomEdge="text">
+        <Panel {title}>
           <div
             class={[
               'grid items-start gap-6 @min-[48rem]/help-page:gap-8',

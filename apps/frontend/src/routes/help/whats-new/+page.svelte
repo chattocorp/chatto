@@ -59,11 +59,7 @@ Development builds also show the pending highlights, without a version.
         <LoadingDots class="h-40" />
       {:then releases}
         {#each releases as release (release.version ?? '')}
-          <Panel
-            topEdge="text"
-            bottomEdge="text"
-            title={release.version ?? m('help.whats_new.unreleased')}
-          >
+          <Panel title={release.version ?? m('help.whats_new.unreleased')}>
             {#if release.highlights.length}
               <ul class="flex flex-col gap-3" lang="en" dir="ltr">
                 {#each release.highlights as html, index (index)}

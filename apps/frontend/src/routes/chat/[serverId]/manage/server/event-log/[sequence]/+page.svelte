@@ -78,7 +78,7 @@
         <Hint tone="warning">{m('admin.event_log.not_found', { sequence })}</Hint>
       {:else}
         {@const entry = entryQuery.data}
-        <Panel topEdge="text" bottomEdge="text" title={m('admin.event_log.metadata')}>
+        <Panel title={m('admin.event_log.metadata')}>
           <DetailList>
             <DetailItem label={m('admin.event_log.stream_sequence')} mono>
               {entry.sequence}

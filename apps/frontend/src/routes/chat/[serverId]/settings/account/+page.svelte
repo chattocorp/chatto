@@ -35,12 +35,7 @@
   <PaneContent>
     <SettingsColumns>
       {#snippet start()}
-        <Panel
-          topEdge="text"
-          bottomEdge="text"
-          title={m('settings.account.info_title')}
-          icon="iconify icon-[uil--info-circle]"
-        >
+        <Panel title={m('settings.account.info_title')} icon="iconify icon-[uil--info-circle]">
           <DetailList>
             <DetailItem label={m('common.user_id')} mono>{serverScope.store.accountId}</DetailItem>
             <DetailItem label={m('settings.account.username')} mono>

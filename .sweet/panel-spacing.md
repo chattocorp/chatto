@@ -2,4 +2,4 @@
 type: polish
 ---
 
-Text, images and controls now have more even spacing inside framed panels.
+Form labels, colour and emoji samples, and sliders now have more even spacing in settings.

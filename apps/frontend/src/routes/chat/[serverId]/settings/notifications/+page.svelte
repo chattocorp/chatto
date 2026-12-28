@@ -178,11 +178,7 @@
       </div>
 
       <!-- Notification Sound Section -->
-      <Panel
-        topEdge="text"
-        title={m('settings.notifications.sound.title')}
-        icon="iconify icon-[uil--volume]"
-      >
+      <Panel title={m('settings.notifications.sound.title')} icon="iconify icon-[uil--volume]">
         <div class="flex max-w-lg flex-col gap-4">
           {#each soundCategories as category (category)}
             <FormSection title={soundCategoryLabel(category)}>
@@ -199,8 +195,6 @@
       </Panel>
 
       <Panel
-        topEdge="text"
-        bottomEdge="range"
         title={m('settings.notifications.sound.shape_title')}
         icon="iconify icon-[uil--sliders-v-alt]"
       >

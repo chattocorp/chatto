@@ -153,11 +153,7 @@
   />
 
   <PaneContent>
-    <Panel
-      topEdge="text"
-      title={m('settings.preferences.title')}
-      icon="iconify icon-[uil--clock-three]"
-    >
+    <Panel title={m('settings.preferences.title')} icon="iconify icon-[uil--clock-three]">
       <SettingsForm
         bind:this={form}
         {changed}

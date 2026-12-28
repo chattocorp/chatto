@@ -47,7 +47,6 @@ Visibility of a room. Each checkbox edits a local draft until the form submits.
 </script>
 
 <Panel
-  topEdge={room.isPrivate ? 'text' : 'solid'}
   title={m('admin.rooms_admin.settings.visibility_title')}
   subtitle={room.isConversation ? undefined : m('admin.rooms_admin.settings.visibility_subtitle')}
   icon="iconify icon-[uil--eye]"

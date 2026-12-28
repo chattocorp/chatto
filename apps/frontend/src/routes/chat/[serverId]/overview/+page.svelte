@@ -140,7 +140,7 @@ preview hides itself when it has nothing to show.
             ]}
           >
             {#if motd}
-              <Panel topEdge="text" bottomEdge="text" title={m('common.message_of_the_day')}>
+              <Panel title={m('common.message_of_the_day')}>
                 <MarkdownContent source={motd} />
               </Panel>
             {/if}

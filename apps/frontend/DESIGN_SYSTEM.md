@@ -554,17 +554,12 @@ Follow these defaults:
   single form field's visible label, keep the field label available to
   assistive technology with the field component's `labelHidden` option.
 - Use `layout="form"` (the default) for forms, prose, summaries, swatch
-  pickers and mixed controls. Aim for 20 px from the frame to the visible
-  content on each side. Set the top and bottom edges independently.
-  - Keep the default `solid` edge (20 px) beside an image, button or input.
-  - Use `topEdge="text"` or `bottomEdge="text"` beside a visible label or
-    prose. The 16 px inset allows for the space inside the line of text.
-    For example, Profile starts with a label and ends with buttons. The emoji
-    picker starts with samples and ends with labels.
-  - Use `bottomEdge="range"` when a `RangeField` ends the panel. Its 44 px
-    target extends 12 px below the 20 px grip, so the inset is 8 px.
-  - These edge settings apply only to framed form panels. Flat page sections
-    keep their mobile gutters.
+  pickers and mixed controls. Framed forms have 20 px of padding on all
+  sides. The panel does not need to know which controls it contains.
+  Form fields and section headings use `trim-label-start` to trim the space above
+  the first line. Swatch names use `trim-label-end` to trim the space below the
+  last line. Leave 20 px between swatch rows for wrapped names and focus rings.
+  Both keep normal line spacing when the text wraps.
 - Use `layout="options"` for a `ChoiceGroup` or `Checkbox` rows alone.
   The smaller inset aligns the indicators with the panel icon and the labels
   with the panel title.
@@ -1140,7 +1135,7 @@ inset and `gap-1` inside that same work plane. Do not add local padding utilitie
 either primitive to make it resemble the other.
 
 Panel title bands use `px-6 py-3`. The horizontal inset aligns titles with
-`px-5` panel content after accounting for the frame, while keeping the band
+`p-5` panel content after accounting for the frame, while keeping the band
 compact. Below 768px, `PaneContent` reduces the top padding of titled panel
 content to 4 px, because the flat title band already gives the space. Panels in scrolling flex columns must not shrink below their content.
 Room-directory group cards use `Panel` as well; reusable product surfaces must
@@ -1189,7 +1184,9 @@ transparent up to 50%.
 browser chrome: a slim rail, a fill in the primary action colour,
 a round grip, and optional stop marks from `ticks`. The label and value
 sit above the rail, with no field background or padding. The parent owns the
-surrounding spacing. The rail sits inside a 44px-high pointer target. Pointer
+surrounding spacing. The 44 px pointer target stays inside the field.
+The rail leaves 8 px below the grip for its focus ring and separation from the
+next label. Keep at least 8 px between stacked fields. Pointer
 hover and dragging darken the fill and give the grip an accent halo. A
 transparent native range input covers the travel and keeps keyboard, pointer,
 and assistive-technology behaviour native. Keyboard focus outlines the grip. Do not restyle a raw

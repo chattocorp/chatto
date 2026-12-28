@@ -27,11 +27,7 @@
   }
 </script>
 
-<Panel
-  topEdge="text"
-  title={m('admin.security.blocked_usernames')}
-  icon="iconify icon-[uil--shield-exclamation]"
->
+<Panel title={m('admin.security.blocked_usernames')} icon="iconify icon-[uil--shield-exclamation]">
   <SettingsForm
     bind:this={form}
     changed={draft.changed}

@@ -7,13 +7,11 @@ import PaneContent from './PaneContent.svelte';
 import { cdp, page } from 'vitest/browser';
 import '../../app.css';
 
-function renderPanel(
-  props: Pick<ComponentProps<typeof Panel>, 'layout' | 'topEdge' | 'bottomEdge'> = {}
-) {
+function renderPanel(layout?: ComponentProps<typeof Panel>['layout']) {
   return render(Panel, {
     props: {
       title: 'General',
-      ...props,
+      layout,
       children: testSnippet('<div data-testid="content">Content</div>')
     }
   });
@@ -88,16 +86,12 @@ describe('Panel inset structure', () => {
   });
 
   it.each([
-    [{}, '20px'],
-    [{ layout: 'form' }, '20px'],
-    [{ topEdge: 'text' }, '16px 20px 20px'],
-    [{ bottomEdge: 'text' }, '20px 20px 16px'],
-    [{ topEdge: 'text', bottomEdge: 'text' }, '16px 20px'],
-    [{ topEdge: 'text', bottomEdge: 'range' }, '16px 20px 8px'],
-    [{ layout: 'options' }, '7px'],
-    [{ layout: 'flush' }, '0px']
-  ] as const)('spaces framed content with %o', (props, padding) => {
-    const { container } = renderPanel(props);
+    [undefined, '20px'],
+    ['form', '20px'],
+    ['options', '7px'],
+    ['flush', '0px']
+  ] as const)('uses the %s inset in a framed panel', (layout, padding) => {
+    const { container } = renderPanel(layout);
     expect(getComputedStyle(container.querySelector('.panel-inset')!).padding).toBe(padding);
   });
 
@@ -105,8 +99,6 @@ describe('Panel inset structure', () => {
     const flat = render(Panel, {
       props: {
         title: 'Page section',
-        topEdge: 'text',
-        bottomEdge: 'range',
         children: testSnippet('<div>Section content</div>')
       }
     });
@@ -144,7 +136,7 @@ describe('Panel inset structure', () => {
       expect(getComputedStyle(shell).borderLeftWidth).toBe('1px');
       expect(getComputedStyle(shell).marginLeft).toBe('0px');
       expect(getComputedStyle(shell).borderRadius).not.toBe('0px');
-      expect(getComputedStyle(inset).padding).toBe('16px 20px 8px');
+      expect(getComputedStyle(inset).padding).toBe('20px');
     } finally {
       await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
       await page.viewport(1280, 720);
@@ -170,7 +162,7 @@ describe('Panel inset structure', () => {
   });
 
   it('clips edge-to-edge content inside the same rounded work plane', async () => {
-    const { container } = renderPanel({ layout: 'flush' });
+    const { container } = renderPanel('flush');
     const inset = container.querySelector('.panel-shell > div:last-child > div') as HTMLElement;
 
     expect(inset.className).toContain('panel-inset-flush');
