@@ -7,11 +7,16 @@ import { getSerializedMarkdown, parseMarkdownForEditor } from './markdown';
 
 describe('createComposerExtensions', () => {
   it.each([
+    '+',
+    '+ item',
+    '> + quoted',
+    '- + nested',
+    '+ **bold**',
     '```svg rendered\n<svg xmlns="http://www.w3.org/2000/svg"/>\n```',
     '```mermaid\nflowchart LR\nA[One] --> B[Two]\n```',
     '```mermaid rendered\nflowchart LR\nA --> B\n```',
     '```ansi rendered\nART\n```'
-  ])('preserves diagram source through the visual editor (%#)', (source) => {
+  ])('preserves Markdown through the visual editor (%#)', (source) => {
     const extensions = createComposerExtensions('');
     const manager = new MarkdownManager({ extensions });
     const json = parseMarkdownForEditor(source, (text) => manager.parse(text));
@@ -26,6 +31,7 @@ describe('createComposerExtensions', () => {
 
     expect(extensions.map(({ name }) => name)).toEqual([
       'starterKit',
+      'bulletList',
       'bold',
       'underline',
       'link',

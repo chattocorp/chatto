@@ -353,6 +353,13 @@ export function parseMarkdownForEditor(
         if (footnote && !footnoteLabels.has(footnote[1])) {
           result += protect(footnote[0]);
           index += footnote[0].length - 1;
+        } else if (
+          text[index] === '+' &&
+          (index === 0 || /[\s>]/.test(text[index - 1])) &&
+          (index + 1 === text.length || /\s/.test(text[index + 1]))
+        ) {
+          // Hide possible list markers from the visual editor's Markdown parser.
+          result += protect('+');
         } else if (entity) {
           result += protect(String.fromCharCode(Number(entity[1])));
           index += entity[0].length - 1;
@@ -443,7 +450,7 @@ function trimSerializedTrailingEmptyParagraph(markdown: string, e: Pick<Editor, 
 }
 
 function normalizeSerializedHardBreaksBeforeLists(markdown: string): string {
-  return markdown.replace(/ {2,}(\n\s*\n\s*(?:[-+*]|\d{1,9}[.)])\s)/g, '$1');
+  return markdown.replace(/ {2,}(\n\s*\n\s*(?:[-*]|\d{1,9}[.)])\s)/g, '$1');
 }
 
 function normalizeSerializedGfmTableHardBreaks(markdown: string): string {
