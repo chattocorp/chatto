@@ -107,6 +107,7 @@ func (a *roomTimelineAssembler) hydrateEvents(ctx context.Context, viewerID stri
 		api:                  a.api,
 		ctx:                  ctx,
 		viewerID:             viewerID,
+		withoutViewer:        viewerID == "",
 		kind:                 kind,
 		reactionsByMessageID: reactionsByMessageID,
 		userIDs:              make(map[string]struct{}),
@@ -147,6 +148,8 @@ func (a *roomTimelineAssembler) buildThreadPage(ctx context.Context, viewerID, r
 }
 
 type timelineHydrator struct {
+	// A system read has no viewer, read state, or authority to issue media tickets.
+	withoutViewer        bool
 	api                  *API
 	ctx                  context.Context
 	viewerID             string
@@ -323,7 +326,7 @@ func (h *timelineHydrator) messagePosted(ctx context.Context, event *core.RoomEv
 		message.DeletedAt = timestamppb.New(hydrationState.DeletedAt)
 	}
 	message.ChannelEchoEventId = hydrationState.ChannelEchoEventID
-	if rootID, ok := h.api.core.MessageEventThreadRoot(payload.GetRoomId(), event.Event); ok {
+	if rootID, ok := h.api.core.MessageEventThreadRoot(payload.GetRoomId(), event.Event); ok && !h.withoutViewer {
 		canReply, err := h.api.core.CanReplyInThread(ctx, h.viewerID, h.kind, payload.GetRoomId(), rootID)
 		if err != nil {
 			return nil, err
@@ -384,20 +387,22 @@ func (h *timelineHydrator) messagePosted(ctx context.Context, event *core.RoomEv
 			thread.ParticipantPreviewUserIds = firstN(metadata.ParticipantIDs, threadParticipantPreviewLimit)
 			thread.ParticipantCount = int32(metadata.ParticipantCount)
 			h.addUserIDs(thread.ParticipantPreviewUserIds)
-			following, err := h.api.core.IsFollowingThread(ctx, h.kind, h.viewerID, payload.GetRoomId(), event.Id)
-			if err != nil {
-				return nil, err
-			}
-			hasUnreadReplies := false
-			if following && metadata.LastReplyAt != nil {
-				unread, err := h.api.core.ReadState().HasUnreadReplies(ctx, h.viewerID, payload.GetRoomId(), event.Id, metadata.LatestReplyEventID)
+			if !h.withoutViewer {
+				following, err := h.api.core.IsFollowingThread(ctx, h.kind, h.viewerID, payload.GetRoomId(), event.Id)
 				if err != nil {
 					return nil, err
 				}
-				hasUnreadReplies = unread
+				hasUnreadReplies := false
+				if following && metadata.LastReplyAt != nil {
+					unread, err := h.api.core.ReadState().HasUnreadReplies(ctx, h.viewerID, payload.GetRoomId(), event.Id, metadata.LatestReplyEventID)
+					if err != nil {
+						return nil, err
+					}
+					hasUnreadReplies = unread
+				}
+				thread.ViewerState = apiThreadViewerState(following, hasUnreadReplies)
+				thread.ViewerState.SlowModeNextPostAt = message.GetViewerState().GetThreadSlowModeNextPostAt()
 			}
-			thread.ViewerState = apiThreadViewerState(following, hasUnreadReplies)
-			thread.ViewerState.SlowModeNextPostAt = message.GetViewerState().GetThreadSlowModeNextPostAt()
 			message.Thread = thread
 		}
 	}
@@ -423,7 +428,10 @@ func (h *timelineHydrator) attachments(roomID, messageEventID string, attachment
 		if attachment.MessageBodyId == "" {
 			attachment.MessageBodyId = messageEventID
 		}
-		asset := apiAsset(h.ctx, h.api, attachment, h.viewerID, thumbnail)
+		var asset *apiv1.Asset
+		if !h.withoutViewer {
+			asset = apiAsset(h.ctx, h.api, attachment, h.viewerID, thumbnail)
+		}
 		view := &apiv1.MessageAttachment{
 			Id:                attachment.Id,
 			Filename:          attachment.Filename,
@@ -443,6 +451,10 @@ func (h *timelineHydrator) attachments(roomID, messageEventID string, attachment
 }
 
 func (h *timelineHydrator) linkPreview(preview *evtv1.LinkPreview) *apiv1.LinkPreview {
+	if h.withoutViewer && preview != nil {
+		// Media, embeds and nested social posts can carry asset URLs.
+		return &apiv1.LinkPreview{Url: preview.GetUrl(), Title: optionalString(preview.GetTitle()), Description: optionalString(preview.GetDescription()), SiteName: optionalString(preview.GetSiteName())}
+	}
 	return apiLinkPreview(h.ctx, h.api, preview)
 }
 
@@ -455,7 +467,7 @@ func (h *timelineHydrator) reactions(messageEventID string) []*apiv1.MessageReac
 		result = append(result, &apiv1.MessageReaction{
 			Emoji:          summary.Emoji,
 			Count:          int32(len(summary.UserIDs)),
-			HasReacted:     slices.Contains(summary.UserIDs, h.viewerID),
+			HasReacted:     !h.withoutViewer && slices.Contains(summary.UserIDs, h.viewerID),
 			PreviewUserIds: previewUserIDs,
 		})
 	}

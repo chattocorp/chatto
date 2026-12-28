@@ -27,6 +27,14 @@ directory `./data`, the asset worker enabled, SMTP port `587`, and random secret
 Set the same choices and provide secrets for an equivalent ENV-only deployment.
 Commented values are examples; they do not override runtime defaults.
 
+## System API keys
+
+<EnvVar name="CHATTO_SYSTEM_API_KEYS" toml="system_api_keys" default="[]">
+  JSON array of objects with `name`, `key_hash` and `allowed_cidrs`. Replaces
+  all TOML entries. Use `[]` to disable access. An empty string is invalid.
+  See [System API keys](/guides/operations/security/#system-api-keys).
+</EnvVar>
+
 ## General
 
 <EnvVar name="CHATTO_LOG_LEVEL" toml="general.log_level" default="info">

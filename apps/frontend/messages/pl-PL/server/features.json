@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "Katalog funkcji",
       "description": "Sprawdź dojrzałość funkcji."
+    },
+    "systemApiKeys": {
+      "name": "Systemowe klucze API",
+      "description": "Zarządzaj serwerem z dozwolonych adresów."
     }
   }
 }

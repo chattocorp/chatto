@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "دليل الميزات",
       "description": "معرفة مدى نضج الميزات."
+    },
+    "systemApiKeys": {
+      "name": "مفاتيح API للنظام",
+      "description": "إدارة الخادم من عناوين مسموح بها."
     }
   }
 }

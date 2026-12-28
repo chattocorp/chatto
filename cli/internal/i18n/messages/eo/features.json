@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "Katalogo de funkcioj",
       "description": "Kontroli maturecon de funkcioj."
+    },
+    "systemApiKeys": {
+      "name": "Sistemaj API-ŝlosiloj",
+      "description": "Administru la servilon de permesitaj adresoj."
     }
   }
 }

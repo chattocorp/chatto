@@ -12,6 +12,7 @@ import (
 
 	"github.com/charmbracelet/log"
 	"github.com/chattocorp/chatto/cli/internal/authctx"
+	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/gin-gonic/gin"
 )
@@ -43,15 +44,17 @@ func (s *HTTPServer) injectUserIntoContext(c *gin.Context) *http.Request {
 		return c.Request
 	}
 
-	ctx := authctx.WithUser(c.Request.Context(), credential.user)
-	ctx = authctx.WithCredential(ctx, credential.auth)
+	ctx := authctx.WithAuthenticatedUser(c.Request.Context(), credential.user, credential.auth)
 
 	return c.Request.WithContext(ctx)
 }
 
 func (s *HTTPServer) presentedCredentialFromRequest(c *gin.Context) (presentedRuntimeCredential, bool, error) {
-	if authHeader := c.GetHeader("Authorization"); authHeader != "" {
-		if token, ok := strings.CutPrefix(authHeader, "Bearer "); ok && strings.TrimSpace(token) != "" {
+	if headers := c.Request.Header.Values("Authorization"); len(headers) != 0 {
+		if len(headers) != 1 {
+			return presentedRuntimeCredential{}, false, nil
+		}
+		if token, ok := strings.CutPrefix(headers[0], "Bearer "); ok && strings.TrimSpace(token) != "" {
 			return s.bearerPresentedCredential(c.Request.Context(), strings.TrimSpace(token))
 		}
 		// An explicit Authorization header is authoritative. Never execute the
@@ -122,6 +125,9 @@ func parseBrowserOrigin(raw string) (*url.URL, bool) {
 }
 
 func (s *HTTPServer) bearerPresentedCredential(ctx context.Context, token string) (presentedRuntimeCredential, bool, error) {
+	if strings.HasPrefix(token, config.SystemKeyPrefix) {
+		return presentedRuntimeCredential{}, false, nil
+	}
 	if strings.HasPrefix(token, "cht_BK_") {
 		user, verifier, err := s.core.ValidateBotAPIKeyCredential(ctx, token)
 		if err != nil {

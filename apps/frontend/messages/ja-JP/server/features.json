@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "機能一覧",
       "description": "機能の成熟度を確認します。"
+    },
+    "systemApiKeys": {
+      "name": "システム API キー",
+      "description": "許可されたアドレスからサーバーを管理します。"
     }
   }
 }

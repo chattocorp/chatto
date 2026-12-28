@@ -73,6 +73,17 @@ func (a *AuthorizationModel) requireRoomMessageReader(ctx context.Context, actor
 }
 
 func (a *AuthorizationModel) requireRoomMessageReaderInView(ctx context.Context, actorID, roomID string) (*readmodel.Room, RoomKind, error) {
+	// A system read does not create membership or authorize account actions.
+	if systemAuthority(ctx, actorID) {
+		if strings.TrimSpace(roomID) == "" {
+			return nil, KindChannel, invalidArgument("room_id is required")
+		}
+		room, err := a.rooms.FindRoomByID(ctx, roomID)
+		if err != nil {
+			return nil, KindChannel, err
+		}
+		return room, KindOfRoom(room), nil
+	}
 	room, kind, err := a.requireRoomMemberInView(ctx, actorID, roomID)
 	if err != nil {
 		return nil, KindChannel, err

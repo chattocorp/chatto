@@ -1818,3 +1818,13 @@ func testRealtimeRoomDeparturePrivacy(t *testing.T, suspend bool) {
 	require.True(t, ok)
 	require.Equal(t, realtimev1.RealtimeRecovery_REALTIME_RECOVERY_RESUMED, frame.GetCaughtUp().GetRecovery())
 }
+
+func TestRealtimePrincipalRevalidation(t *testing.T) {
+	s := new(HTTPServer)
+	c := authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindBotAPIKey, UserID: "bot", Handle: "bot"}
+	_, err := s.revalidateRealtimeCredential(authctx.WithCredential(t.Context(), c))
+	require.NoError(t, err)
+	c.Kind = "unknown"
+	_, err = s.revalidateRealtimeCredential(authctx.WithCredential(t.Context(), c))
+	require.ErrorIs(t, err, core.ErrNotAuthenticated)
+}

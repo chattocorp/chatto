@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "Katalog funkcí",
       "description": "Zjistit stav vývoje funkcí."
+    },
+    "systemApiKeys": {
+      "name": "Systémové klíče API",
+      "description": "Spravujte server z povolených adres."
     }
   }
 }

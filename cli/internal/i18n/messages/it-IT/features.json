@@ -319,6 +319,10 @@
     "featureCatalog": {
       "name": "Catalogo delle funzioni",
       "description": "Verifica la maturità delle funzioni."
+    },
+    "systemApiKeys": {
+      "name": "Chiavi API di sistema",
+      "description": "Amministra il server dagli indirizzi consentiti."
     }
   }
 }

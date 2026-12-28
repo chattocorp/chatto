@@ -23,7 +23,7 @@ func TestBotAdministrativeAccountOperations(t *testing.T) {
 	require.NoError(t, err)
 	target, err := c.CreateUser(ctx, SystemActorID, "managed-human", "Human", "")
 	require.NoError(t, err)
-	botCtx := authctx.WithCredential(ctx, authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindBotAPIKey, UserID: bot.User.Id})
+	botCtx := authctx.WithCredential(ctx, authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindBotAPIKey, UserID: bot.User.Id, Handle: bot.User.Id})
 	name := "Updated by automation"
 	_, err = c.UpdateManagedUserProfile(botCtx, bot.User.Id, target.Id, nil, &name, nil)
 	require.ErrorIs(t, err, ErrPermissionDenied)
@@ -118,7 +118,7 @@ func TestBotCanCreateAndManageBotsWithExplicitGrants(t *testing.T) {
 	require.NoError(t, err)
 	target, err := c.CreateBot(ctx, otherOwner.Id, "managed-bot", "Managed")
 	require.NoError(t, err)
-	botCtx := authctx.WithCredential(ctx, authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindBotAPIKey, UserID: manager.User.Id})
+	botCtx := authctx.WithCredential(ctx, authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindBotAPIKey, UserID: manager.User.Id, Handle: manager.User.Id})
 	scope := PermissionTargetScope{Kind: MatrixScopeServer}
 	_, err = c.CreateBot(botCtx, manager.User.Id, "new-bot", "New")
 	require.ErrorIs(t, err, ErrPermissionDenied)

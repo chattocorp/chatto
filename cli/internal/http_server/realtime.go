@@ -776,9 +776,7 @@ func (s *HTTPServer) realtimeAuthenticatedUser(ctx context.Context, subscribe *r
 		if !ok {
 			return ctx, nil, core.ErrNotAuthenticated
 		}
-		ctx = authctx.WithUser(ctx, credential.user)
-		ctx = authctx.WithCredential(ctx, credential.auth)
-		return ctx, credential.user, nil
+		ctx = authctx.WithAuthenticatedUser(ctx, credential.user, credential.auth)
 	}
 	if user := authctx.ForContext(ctx); user != nil {
 		return ctx, user, nil
@@ -850,8 +848,12 @@ func (s *HTTPServer) revalidateRealtimeCredential(ctx context.Context) (bool, er
 			return false, core.ErrNotAuthenticated
 		}
 		return changed(validated.PrivilegedModeExpiresAt, validated.PrivilegedRoles), nil
+	case authctx.RuntimeCredentialKindBotAPIKey:
+		// WatchBotAPIKeyInvalidated handles bot key revocation.
+		return false, nil
+	default:
+		return false, core.ErrNotAuthenticated
 	}
-	return false, nil
 }
 
 func (s *HTTPServer) realtimeServerFrameForEvent(ctx context.Context, viewerID string, event core.EventEnvelope) (*realtimev1.RealtimeServerFrame, error) {

@@ -90,11 +90,11 @@ func (s *roomService) GetRoomEventsAround(ctx context.Context, req *connect.Requ
 }
 
 func (s *messageService) GetMessage(ctx context.Context, req *connect.Request[apiv1.GetMessageRequest]) (*connect.Response[apiv1.GetMessageResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	result, err := s.api.core.RoomTimelineReads().GetMessage(ctx, caller.UserID, req.Msg.RoomId, req.Msg.EventId)
+	result, err := s.api.core.RoomTimelineReads().GetMessage(ctx, targetActorID(caller), req.Msg.RoomId, req.Msg.EventId)
 	if err != nil {
 		return nil, err
 	}
@@ -113,11 +113,11 @@ func (s *messageService) GetMessage(ctx context.Context, req *connect.Request[ap
 }
 
 func (s *messageService) BatchGetMessages(ctx context.Context, req *connect.Request[apiv1.BatchGetMessagesRequest]) (*connect.Response[apiv1.BatchGetMessagesResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	result, err := s.api.core.RoomTimelineReads().BatchGetMessages(ctx, caller.UserID, req.Msg.RoomId, req.Msg.GetEventIds())
+	result, err := s.api.core.RoomTimelineReads().BatchGetMessages(ctx, targetActorID(caller), req.Msg.RoomId, req.Msg.GetEventIds())
 	if err != nil {
 		return nil, err
 	}

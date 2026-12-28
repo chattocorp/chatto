@@ -119,6 +119,8 @@ type MessageServiceClient interface {
 	// message.read-interactions. Returns
 	// NOT_FOUND when the event does not exist, is not a message, has been
 	// retracted, or belongs to a different room.
+	// System API keys can read private rooms and DMs without membership.
+	// They receive no viewer state or asset URLs. Has-reacted is always false.
 	GetMessage(context.Context, *connect.Request[v1.GetMessageRequest]) (*connect.Response[v1.GetMessageResponse], error)
 	// Reads many renderable messages and their current pin state in one room.
 	// Authentication and room membership are required. Reads also
@@ -127,6 +129,7 @@ type MessageServiceClient interface {
 	// retracted, non-message, wrong-room, and inaccessible event IDs are omitted.
 	// Results preserve first-seen request order, and repeated event IDs are
 	// de-duplicated.
+	// System API keys have the same access and omissions as in GetMessage.
 	BatchGetMessages(context.Context, *connect.Request[v1.BatchGetMessagesRequest]) (*connect.Response[v1.BatchGetMessagesResponse], error)
 	// Adds a reaction to a message. The user must be a room member and have
 	// message.react. Reactions also require message.read or a matching thread
@@ -348,6 +351,8 @@ type MessageServiceHandler interface {
 	// message.read-interactions. Returns
 	// NOT_FOUND when the event does not exist, is not a message, has been
 	// retracted, or belongs to a different room.
+	// System API keys can read private rooms and DMs without membership.
+	// They receive no viewer state or asset URLs. Has-reacted is always false.
 	GetMessage(context.Context, *connect.Request[v1.GetMessageRequest]) (*connect.Response[v1.GetMessageResponse], error)
 	// Reads many renderable messages and their current pin state in one room.
 	// Authentication and room membership are required. Reads also
@@ -356,6 +361,7 @@ type MessageServiceHandler interface {
 	// retracted, non-message, wrong-room, and inaccessible event IDs are omitted.
 	// Results preserve first-seen request order, and repeated event IDs are
 	// de-duplicated.
+	// System API keys have the same access and omissions as in GetMessage.
 	BatchGetMessages(context.Context, *connect.Request[v1.BatchGetMessagesRequest]) (*connect.Response[v1.BatchGetMessagesResponse], error)
 	// Adds a reaction to a message. The user must be a room member and have
 	// message.react. Reactions also require message.read or a matching thread
