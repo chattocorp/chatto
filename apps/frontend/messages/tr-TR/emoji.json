@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{users} tarafından {emoji}",
+    "skin_tone": "Emoji ten rengi",
     "tone_default": "Varsayılan sarı",
     "tone_light": "Açık",
     "tone_medium_light": "Orta açık",

@@ -58,7 +58,7 @@
         "permissions": "Gérer les valeurs par défaut des rôles à l'échelle du serveur",
         "security": "Restrictions d'inscription et protection du compte",
         "appearance": "Personnalisez l’application avec les couleurs, thèmes et options d’affichage",
-        "composer": "Choisissez votre éditeur et le mode d’envoi des messages",
+        "composer": "Choisissez votre éditeur, la touche d’envoi et le teint des émojis",
         "voice": "Configurez votre microphone, vos haut-parleurs et vos préférences d’appel",
         "system": "Vérifiez l’état du serveur, le stockage et les tâches en arrière-plan",
         "event_log": "Explorez les événements du serveur et examinez les changements",

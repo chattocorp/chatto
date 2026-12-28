@@ -1,7 +1,7 @@
 # FDR-005: Reactions
 
 **Status:** Active
-**Last reviewed:** 2026-12-26
+**Last reviewed:** 2026-12-28
 
 ## Overview
 
@@ -67,15 +67,17 @@ suffixes, from `::skin-tone-2` (light) to `::skin-tone-6` (dark). For example,
 sequences. Supported mixed-tone pairs use a suffix such as `::skin-tone-2-6`,
 with tone numbers in participant order.
 Unsupported tone combinations are rejected. The picker and autocomplete popup offer yellow and five
-skin tones. Its default is saved in the browser, shared across servers, and
-applies to supported picker and autocomplete choices. Recent choices retain
-their exact tone and select immediately. The picker opens a separate, headerless
-tone list after selecting an emoji that supports skin tones. Back or Escape restores the
-previous search, scroll position, and source button focus. Accepting an autocomplete suggestion with Enter or a
-click opens a separate skin-tone popup when variants are available. It highlights
-the saved tone. Up and Down move between variants; Tab, Shift+Tab, Enter, or a click
-inserts the highlighted variant with a trailing space and saves its tone. Tab inserts the highlighted emoji match
-immediately with its saved tone and a trailing space. Escape returns to the selected suggestion. Emoji without tone variants
+skin tones. The first time a user selects a supported emoji, the picker or
+autocomplete shows the tone choices. A confirmed choice, including yellow,
+applies immediately to future selections across servers in this browser.
+Users can set or change it in App Preferences → Composer. Recent choices
+retain their exact tone and select immediately.
+The picker shows a separate, headerless tone list. Back or Escape restores
+the previous search, scroll position, and source button focus.
+In autocomplete, Up and Down move between variants. Tab, Shift+Tab, Enter,
+or a click inserts the highlighted variant with a trailing space and saves
+its tone. Escape returns to the selected suggestion without saving.
+Emoji without tone variants
 insert immediately. Explicit shortcodes and existing reactions remain unchanged.
 Separate tone controls for mixed-tone pairs are not available.
 Plain names and aliases keep their existing identity.

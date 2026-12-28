@@ -235,7 +235,7 @@ The category strip follows the scroll position. Search and keyboard navigation s
 
   function chooseEmoji(entry: { name: string; emoji: string }, button: HTMLButtonElement) {
     const baseName = emojiToneBase(entry.name);
-    if (baseName) {
+    if (baseName && emojiPreferences.savedTone === null) {
       returnFocus = button;
       qualifying = baseName;
     } else {
