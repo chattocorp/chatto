@@ -69,7 +69,7 @@ If your proxy logs request paths, its access log includes the community hostname
 
 ## Attach GenUI to a message
 
-Check for `messageUI` in `ListFeatures`. Grant `genui.publish` to the human
+Check for `genui` in `ListFeatures`. Grant `genui.publish` to the human
 or bot author in the room. A bot also needs its owner to have that authority.
 The author must be a member who can read the message.
 
@@ -132,7 +132,7 @@ finishes or times out.
 
 ### Submit a form
 
-Check for `messageUI` in `ListFeatures` before sending forms, badges,
+Check for `genui` in `ListFeatures` before sending forms, badges,
 key-value lists or progress indicators. For radio buttons and dropdowns,
 send the selected option ID. For checked boxes, send the string `"true"`.
 Send an empty string for an unchecked box or an empty choice. A required

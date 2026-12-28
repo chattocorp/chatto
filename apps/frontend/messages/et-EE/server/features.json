@@ -60,7 +60,7 @@
       "name": "Kohandatud emojid",
       "description": "Laadi üles kohandatud emojisid"
     },
-    "messageUI": {
+    "genui": {
       "name": "GenUI",
       "description": "GenUI vaadete lisamine oma sõnumitele ja nende värskendamine."
     },

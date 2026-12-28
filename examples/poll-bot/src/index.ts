@@ -27,8 +27,8 @@ function warn() {
 
 async function run(store: Store) {
   const { features } = await server.service(ServerDiscoveryService).listFeatures({});
-  if (!features.some((f) => f.id === 'messageUI')) {
-    console.error('Poll Bot requires a Chatto server with messageUI support.');
+  if (!features.some((f) => f.id === 'genui')) {
+    console.error('Poll Bot requires a Chatto server with GenUI support.');
     process.exitCode = 1;
     return;
   }

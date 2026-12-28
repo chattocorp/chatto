@@ -60,7 +60,7 @@
       "name": "Eigene Emoji",
       "description": "Eigene Emoji hochladen"
     },
-    "messageUI": {
+    "genui": {
       "name": "GenUI",
       "description": "GenUI-Ansichten an eigene Nachrichten anhängen und aktualisieren."
     },

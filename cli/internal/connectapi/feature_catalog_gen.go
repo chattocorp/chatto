@@ -87,6 +87,6 @@ func discoveryFeatures() []*discoveryv1.ServerFeature {
 		{Id: "cryptoShredding", ProductId: "cryptoShredding", ClientOnly: new(false), IntroducedVersion: "", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_STABLE},
 		{Id: "messageErasure", ProductId: "messageErasure", ClientOnly: new(false), IntroducedVersion: "", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_STABLE},
 		{Id: "featureCatalog", ProductId: "featureCatalog", ClientOnly: new(false), IntroducedVersion: "", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_STABLE},
-		{Id: "messageUI", ProductId: "messageUI", ClientOnly: new(false), IntroducedVersion: "0.7.0-beta.0", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_EXPERIMENTAL},
+		{Id: "genui", ProductId: "genui", ClientOnly: new(false), IntroducedVersion: "0.7.0-beta.0", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_EXPERIMENTAL},
 	}
 }

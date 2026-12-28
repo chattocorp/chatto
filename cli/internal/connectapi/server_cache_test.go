@@ -86,8 +86,8 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 	if !seen["messageReports"] {
 		t.Fatal("discovery omitted message reports")
 	}
-	if !seen["messageUI"] {
-		t.Fatal("discovery omitted message UI")
+	if !seen["genui"] {
+		t.Fatal("discovery omitted GenUI")
 	}
 	if !seen["customEmoji"] {
 		t.Fatal("discovery omitted custom emoji")

@@ -60,7 +60,7 @@
       "name": "カスタム絵文字",
       "description": "カスタム絵文字をアップロード"
     },
-    "messageUI": {
+    "genui": {
       "name": "GenUI",
       "description": "自分のメッセージに GenUI ビューを追加して更新する."
     },

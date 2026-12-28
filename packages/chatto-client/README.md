@@ -169,7 +169,7 @@ Use `server.messageUI({ roomId, messageId })` for an existing message.
 
 #### Forms
 
-Check for `messageUI` in `ListFeatures`. Compose a form with
+Check for `genui` in `ListFeatures`. Compose a form with
 `ui.form('feedback', ui.textarea('notes', 'Notes'), ui.button('Send', { id: 'send', submit: true }))`.
 Use `ui.input` for one line. Ordinary buttons send no values.
 

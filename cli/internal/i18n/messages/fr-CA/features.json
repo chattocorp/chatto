@@ -60,7 +60,7 @@
       "name": "Émojis personnalisés",
       "description": "Importer des émojis personnalisés"
     },
-    "messageUI": {
+    "genui": {
       "name": "GenUI",
       "description": "Joindre et actualiser des vues GenUI dans ses propres messages."
     },

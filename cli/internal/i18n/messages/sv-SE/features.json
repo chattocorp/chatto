@@ -60,7 +60,7 @@
       "name": "Egna emojier",
       "description": "Ladda upp egna emojier"
     },
-    "messageUI": {
+    "genui": {
       "name": "GenUI",
       "description": "Bifoga och uppdatera GenUI-vyer i egna meddelanden."
     },

@@ -507,7 +507,7 @@
       "maturity": "stable"
     },
     {
-      "id": "messageUI",
+      "id": "genui",
       "fdr": "FDR-075",
       "name": "Message-Attached GenUI",
       "category": "Messaging",

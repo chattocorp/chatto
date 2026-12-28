@@ -60,7 +60,7 @@
       "name": "Pielāgotas emocijzīmes",
       "description": "Augšupielādēt pielāgotas emocijzīmes"
     },
-    "messageUI": {
+    "genui": {
       "name": "GenUI",
       "description": "Pievienot un atjaunināt GenUI skatus savos ziņojumos."
     },

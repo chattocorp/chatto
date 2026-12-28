@@ -6,7 +6,7 @@ SQLite. Chatto keeps the latest shared and personal views.
 
 ## Run
 
-1. Use a Chatto server and client with `messageUI` support. Older clients
+1. Use a Chatto server and client with `genui` support. Older clients
    can show this example's UI-only reply as a deleted message.
 2. Create a dedicated bot account (for example `pollbot`) and an API key.
    Add the bot to the room. Grant it `message.read`, `message.post-in-thread`

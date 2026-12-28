@@ -60,7 +60,7 @@
       "name": "Propraj emoĝioj",
       "description": "Alŝuti proprajn emoĝiojn"
     },
-    "messageUI": {
+    "genui": {
       "name": "GenUI",
       "description": "Aldoni kaj ĝisdatigi GenUI-vidojn en propraj mesaĝoj."
     },

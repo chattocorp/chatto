@@ -60,7 +60,7 @@
       "name": "Vlastní emoji",
       "description": "Nahrávat vlastní emoji"
     },
-    "messageUI": {
+    "genui": {
       "name": "GenUI",
       "description": "Připojovat a aktualizovat zobrazení GenUI u vlastních zpráv."
     },

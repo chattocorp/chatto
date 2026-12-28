@@ -60,7 +60,7 @@
       "name": "Emojis personalizados",
       "description": "Subir emojis personalizados"
     },
-    "messageUI": {
+    "genui": {
       "name": "GenUI",
       "description": "Adjuntar y actualizar vistas GenUI en mensajes propios."
     },

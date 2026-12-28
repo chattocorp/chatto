@@ -79,5 +79,5 @@
   "cryptoShredding": "stable",
   "messageErasure": "stable",
   "featureCatalog": "stable",
-  "messageUI": "experimental"
+  "genui": "experimental"
 }

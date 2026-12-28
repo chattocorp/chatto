@@ -60,7 +60,7 @@
       "name": "Özel emojiler",
       "description": "Özel emoji yükle"
     },
-    "messageUI": {
+    "genui": {
       "name": "GenUI",
       "description": "Kendi mesajlarına GenUI görünümleri ekleme ve güncelleme."
     },

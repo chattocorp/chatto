@@ -11,7 +11,7 @@ additional limits below. This draft can change during the Poll Bot prototype.
 Freeze v1 before public release. After that, new fields and components need
 a new version.
 
-Check for `messageUI` in `ListFeatures` before publishing any draft v1 document.
+Check for `genui` in `ListFeatures` before publishing any draft v1 document.
 This capability includes forms and all display components. There is no per-reader version negotiation.
 Older readers reject a document with an unknown component in full. Supply fallback text where
 older clients need it.
