@@ -227,6 +227,38 @@ func TestThreadRoleOwnerModeration(t *testing.T) {
 	require.NoError(t, f.Messages().DeleteMessage(ctx, MessageDeleteInput{ActorID: user, RoomID: room, EventID: reply}))
 }
 
+func TestThreadRoleMessageUIModeration(t *testing.T) {
+	f := localRoles(t)
+	ctx := f.ctx
+	key, reply := f.thread(t)
+	room, root := key.RoomID, key.ThreadRootEventID
+	_, err := f.JoinRoom(ctx, f.manager, KindChannel, f.manager, room)
+	require.NoError(t, err)
+	require.NoError(t, f.GrantUserRoomPermission(ctx, SystemActorID, room, f.member, PermGenUIPublish))
+	for _, id := range []string{root, reply} {
+		_, err := f.SetMessageUI(ctx, f.member, room, id, "", []UIChange{{Document: voteUI}})
+		require.NoError(t, err)
+	}
+
+	// A thread denial limits an otherwise room-wide moderator.
+	require.NoError(t, f.GrantRoomPermission(ctx, SystemActorID, room, RoleEveryone, PermMessageManage))
+	require.NoError(t, f.DenyRoomPermission(ctx, SystemActorID, room, "helper", PermMessageManage))
+	require.NoError(t, f.change(f.owner, f.manager, "helper", key, false))
+	require.ErrorIs(t, f.DeleteMessageUI(ctx, f.manager, room, reply), ErrPermissionDenied)
+
+	// A thread grant covers only replies without a visible room echo.
+	require.NoError(t, f.ClearRoomPermissionState(ctx, SystemActorID, room, RoleEveryone, PermMessageManage))
+	require.NoError(t, f.GrantRoomPermission(ctx, SystemActorID, room, "helper", PermMessageManage))
+	require.ErrorIs(t, f.DeleteMessageUI(ctx, f.manager, room, root), ErrPermissionDenied)
+	require.NoError(t, f.EditMessage(ctx, f.member, KindChannel, room, reply, "shown", WithMessageChannelEcho(true)))
+	echo, ok := f.roomModel.channelEchoEventID(reply)
+	require.True(t, ok)
+	require.ErrorIs(t, f.DeleteMessageUI(ctx, f.manager, room, echo), ErrPermissionDenied)
+	require.ErrorIs(t, f.DeleteMessageUI(ctx, f.manager, room, reply), ErrPermissionDenied)
+	require.NoError(t, f.EditMessage(ctx, f.member, KindChannel, room, reply, "hidden", WithMessageChannelEcho(false)))
+	require.NoError(t, f.DeleteMessageUI(ctx, f.manager, room, reply))
+}
+
 func TestThreadRoleDelegationIncludesReplies(t *testing.T) {
 	f := localRoles(t)
 	key, _ := f.thread(t)
