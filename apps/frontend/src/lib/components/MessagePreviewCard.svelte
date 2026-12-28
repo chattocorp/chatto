@@ -25,6 +25,7 @@ preview on screen.
   import { buildMessageLinkPath, type MessageLink } from '$lib/chatLinks';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import { m } from '$lib/i18n/messages';
+  import { messagePreviewText } from '$lib/render/messagePreviewText';
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { createQuery } from '$lib/query/client';
   import {
@@ -129,7 +130,7 @@ preview on screen.
   );
 
   const bodyMarkdown = $derived(
-    preview?.body || (preview?.hasUI && !preview.attachments.length ? m('room.genui.label') : '')
+    preview ? messagePreviewText(preview.body, preview.attachments.length, preview.hasUI) : ''
   );
   const hasBody = $derived(bodyMarkdown.trim().length > 0);
 

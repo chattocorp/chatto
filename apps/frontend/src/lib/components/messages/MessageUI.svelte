@@ -159,7 +159,7 @@
   class={[
     'my-1 min-w-0 panel-shell border-message-border',
     display.status === 'available' && display.view.document.root.type === 'form'
-      ? 'max-w-lg p-4'
+      ? 'max-w-lg p-5'
       : 'max-w-prose p-3'
   ]}
   hidden={display.status === 'removed' || (display.status === 'loading' && !onlyContent)}

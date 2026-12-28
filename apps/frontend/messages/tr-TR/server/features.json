@@ -60,10 +60,6 @@
       "name": "Özel emojiler",
       "description": "Özel emoji yükle"
     },
-    "messageUIForms": {
-      "name": "GenUI formları",
-      "description": "Form yanıtlarını mesajın yazarına gönderin."
-    },
     "messageUI": {
       "name": "GenUI",
       "description": "Kendi mesajlarına GenUI görünümleri ekleme ve güncelleme."

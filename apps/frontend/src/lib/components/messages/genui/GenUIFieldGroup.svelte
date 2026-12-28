@@ -17,7 +17,7 @@
 </script>
 
 <fieldset class="min-w-0">
-  <legend class="mb-1.5 max-w-full font-medium wrap-anywhere text-text">
+  <legend class="mb-1.5 max-w-full font-medium wrap-anywhere text-text trim-label-start">
     <bdi>{group.label}</bdi>{#if required}<span
         class="iconify ms-1 icon-[uil--asterisk] align-middle text-[0.6em] text-muted"
         aria-hidden="true"

@@ -195,7 +195,7 @@ after restart. Applications must reject actions they cannot safely handle.
 
 This decision covers [the draft v1 contract](../../schema/genui/v1/README.md#forms)
 and [form state](https://github.com/chattocorp/chatto/issues/4320).
-Require `messageUIForms` for publication. This capability covers [server delivery](https://github.com/chattocorp/chatto/issues/4321),
+Require `messageUI` for publication. This capability covers [server delivery](https://github.com/chattocorp/chatto/issues/4321),
 [client support](https://github.com/chattocorp/chatto/issues/4322) and
 [rendering](https://github.com/chattocorp/chatto/issues/4323) together.
 Reject the complete document on an unsupported runtime. An older client

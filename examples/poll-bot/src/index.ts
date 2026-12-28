@@ -27,7 +27,11 @@ function warn() {
 
 async function run(store: Store) {
   const { features } = await server.service(ServerDiscoveryService).listFeatures({});
-  const supportsForms = features.some((f) => f.id === 'messageUIForms');
+  if (!features.some((f) => f.id === 'messageUI')) {
+    console.error('Poll Bot requires a Chatto server with messageUI support.');
+    process.exitCode = 1;
+    return;
+  }
   // Avoid paying for the same denied batch on every vote. A new click
   // proves that the voter can see the poll again.
   const denied = new Map<string, Set<string>>();
@@ -158,7 +162,7 @@ async function run(store: Store) {
         const { id, roomId, body } = ctx.message;
         const login = server.viewerUser?.login;
         if (!login || store.hasRequest(id)) return;
-        if (supportsForms && body?.trim().toLowerCase() === '@' + login.toLowerCase()) {
+        if (body?.trim().toLowerCase() === '@' + login.toLowerCase()) {
           const result = await ctx.reply('', { ui: preparing });
           const messageId = result.ids[0]!;
           store.start(roomId, messageId, id, ctx.message.authorId);

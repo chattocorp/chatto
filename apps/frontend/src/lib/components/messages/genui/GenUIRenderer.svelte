@@ -32,7 +32,7 @@
 {#snippet node(item: GenUIComponent)}
   {#if item.type === 'form'}
     {#key item.id}
-      <Form form={item} gap={gaps[item.gap ?? 'medium']}>
+      <Form form={item} gap={gaps[item.gap ?? 'large']}>
         {#snippet children(notice)}
           {#each item.children as child, index (childKey(child, index))}
             {#if child.type === 'actions' && index === item.children.length - 1}
@@ -51,7 +51,9 @@
       class={['flex min-w-0 flex-col wrap-anywhere', gaps[item.gap ?? 'large']]}
     >
       <div>
-        <div dir="auto" class="text-lg font-semibold text-text-top">{item.title}</div>
+        <div dir="auto" class="text-lg font-semibold text-text-top trim-label-start">
+          {item.title}
+        </div>
         {#if item.description}<div dir="auto" class="text-sm text-muted">
             {item.description}
           </div>{/if}
@@ -81,7 +83,7 @@
       dir="auto"
       class={[
         'min-w-0 wrap-anywhere whitespace-pre-wrap',
-        item.variant === 'heading' && 'text-lg font-semibold text-text-top',
+        item.variant === 'heading' && 'text-lg font-semibold text-text-top trim-label-start',
         item.variant === 'muted' && 'text-sm text-muted',
         item.variant === 'code' && 'font-mono text-sm'
       ]}

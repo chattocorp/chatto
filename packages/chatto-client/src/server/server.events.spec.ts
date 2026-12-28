@@ -887,11 +887,12 @@ describe('GenUI', () => {
     expect(states.at(-1)).toMatchObject({ view: { id: 'new' } });
     release();
     duplicate();
+    const beforeRefresh = states.length;
     setStatus('connecting');
     setStatus('connected');
+    expect(states).toHaveLength(beforeRefresh);
     expect(states.at(-1)).toMatchObject({
       status: 'available',
-      refreshing: true,
       view: { id: 'new' }
     });
     await vi.waitFor(() => expect(calls[2]?.ids).toEqual(['reply']));

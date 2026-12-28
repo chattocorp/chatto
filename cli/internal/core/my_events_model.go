@@ -359,9 +359,6 @@ func (s *MyEventsModel) prepareUIChange(ctx context.Context, d *pubSubDelivery) 
 		return true
 	}
 	change := d.event.GetMessageUiChanged()
-	if change == nil {
-		return true
-	}
 	// A first publication can race the original post on another replica.
 	// Only catch up on a cache miss, never for ordinary view refreshes.
 	if change.GetPresenceChanged() {

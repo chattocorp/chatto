@@ -73,6 +73,19 @@ function setup(initial = available('choices', voting), archived = false, onlyCon
   };
 }
 
+it('uses form spacing by default and respects an explicit gap', async () => {
+  const form = ui.form('poll', ui.input('question', 'Question'));
+  const { rendered, update } = setup(available('default', ui.document(form)));
+  const frame = rendered.container.querySelector<HTMLElement>('[role="group"]')!;
+  const gap = () => getComputedStyle(frame.firstElementChild!).rowGap;
+  await tick();
+  expect(getComputedStyle(frame).paddingInlineStart).toBe('20px');
+  expect(gap()).toBe('16px');
+  update(available('compact', ui.document({ ...form, gap: 'small' })));
+  await tick();
+  expect(gap()).toBe('4px');
+});
+
 it.each([true, false])(
   'frames live views and hides empty frames (UI only: %s)',
   async (onlyContent) => {

@@ -11,6 +11,7 @@ message presentation. Each message row itself opens the original message.
   import type { Message } from '@chatto/api-types/api/v1/message_types_pb';
   import MessageView from '$lib/components/messages/MessageView.svelte';
   import { m } from '$lib/i18n/messages';
+  import { messagePreviewText } from '$lib/render/messagePreviewText';
   import { getLocale } from '$lib/i18n/runtime';
   import type { UserAvatarUserView } from '@chatto/client/timeline/users';
   import {
@@ -120,9 +121,11 @@ message presentation. Each message row itself opens the original message.
         {@const actor = message ? messageActor(message) : null}
         {#if message}
           {@const timestamp = formatTimestamp(message)}
-          {@const preview =
-            message.body ||
-            (message.hasUi && !message.attachments.length ? m('room.genui.label') : '')}
+          {@const preview = messagePreviewText(
+            message.body,
+            message.attachments.length,
+            message.hasUi
+          )}
           <li>
             <div
               role="link"

@@ -217,6 +217,14 @@ describe('buildMessageReplyPreview', () => {
       getDisplayName: (actor) => actor.displayName
     });
 
+  it('uses the interactive label only for a live UI-only reply', () => {
+    const uiOnly = { body: '', hasUI: true };
+    expect(preview(uiOnly).body).toBe('Interactive message');
+    expect(preview({ ...uiOnly, body: 'Lunch?' }).body).toBe('Lunch?');
+    expect(preview({ ...uiOnly, attachments: [attachment('image/png')] }).body).toBeNull();
+    expect(preview({ ...uiOnly, deletedAt: '2026-07-10T10:00:00Z' }).body).toBeNull();
+  });
+
   it.each([null, '', ' \n\t '])('uses attachments when the body is %j', (body) => {
     expect(preview({ body, attachments: [attachment('image/png')] })).toMatchObject({
       body: null,

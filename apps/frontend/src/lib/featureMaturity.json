@@ -19,7 +19,6 @@
   "directUploads": "stable",
   "botAccounts": "experimental",
   "neighbors": "experimental",
-  "messageUIForms": "experimental",
   "rolesAndPermissions": "stable",
   "repliesAndThreads": "stable",
   "threadReplyEcho": "stable",

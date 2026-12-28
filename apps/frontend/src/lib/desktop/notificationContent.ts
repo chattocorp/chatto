@@ -3,7 +3,7 @@ import {
   NotificationSignalKind,
   type NotificationOccurrenceItem
 } from '@chatto/client/api/notifications';
-import { m } from '$lib/i18n/messages';
+import { messagePreviewText } from '$lib/render/messagePreviewText';
 import type { ServerStateStore } from '@chatto/client/server/store';
 import { formatAccountName } from '@chatto/client/timeline/accountName';
 import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
@@ -36,9 +36,11 @@ export function desktopNotificationContent(
       !event.event.deletedAt &&
       event.actorResolution !== 'deleted'
     ) {
-      preview =
-        event.event.body ||
-        (event.event.hasUI && !event.event.attachments.length ? m('room.genui.label') : '');
+      preview = messagePreviewText(
+        event.event.body,
+        event.event.attachments.length,
+        event.event.hasUI
+      );
     }
   }
   const actor =

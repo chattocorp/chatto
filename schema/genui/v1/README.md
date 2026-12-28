@@ -11,9 +11,8 @@ additional limits below. This draft can change during the Poll Bot prototype.
 Freeze v1 before public release. After that, new fields and components need
 a new version.
 
-Check for `messageUIForms` in `ListFeatures` before using forms, sections,
-field groups, action bars, quiet buttons, icons, badges, key-value lists or progress indicators. These extend draft v1. The original `messageUI` feature covers only
-the first six components. There is no per-reader version negotiation.
+Check for `messageUI` in `ListFeatures` before publishing any draft v1 document.
+This capability includes forms and all display components. There is no per-reader version negotiation.
 Older readers reject a document with an unknown component in full. Supply fallback text where
 older clients need it.
 

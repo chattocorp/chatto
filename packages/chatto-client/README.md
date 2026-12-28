@@ -169,7 +169,7 @@ Use `server.messageUI({ roomId, messageId })` for an existing message.
 
 #### Forms
 
-Check for `messageUIForms` in `ListFeatures`. Compose a form with
+Check for `messageUI` in `ListFeatures`. Compose a form with
 `ui.form('feedback', ui.textarea('notes', 'Notes'), ui.button('Send', { id: 'send', submit: true }))`.
 Use `ui.input` for one line. Ordinary buttons send no values.
 
@@ -235,8 +235,8 @@ export function mount(
 Call the returned function on unmount. Use `await handle.get()` for a single
 read. The subscription emits `loading`, `available`, `unavailable`, `removed`,
 `unsupported` or `error` with the original error. Drop old controls on any
-non-available state. On an ordinary refresh, the previous view stays available
-with `refreshing: true`. Preserve focus when the view stays the same. Offer
+non-available state. On an ordinary refresh, the previous view stays available.
+Preserve focus when the view stays the same. Offer
 `handle.refresh()` to retry a failed subscription read.
 For renewable sessions, use `server.onReset` to remount with new handles when
 `privacy` is true. Fixed API-key handles survive snapshot resets.

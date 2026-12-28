@@ -228,9 +228,7 @@ export class MessageUIViews {
     if (!this.#queue.size) queueMicrotask(() => this.#flush());
     this.#queue.add(item);
     const previous = item.state.peek();
-    if (!discard && previous.status === 'available') {
-      if (!previous.refreshing) item.state.set({ ...previous, refreshing: true });
-    } else {
+    if (discard || previous.status !== 'available') {
       this.#save(item);
       item.state.set({ status: 'loading' });
     }

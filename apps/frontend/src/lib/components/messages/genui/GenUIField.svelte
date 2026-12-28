@@ -61,7 +61,7 @@
       />
     {:else}
       <div class="flex flex-col gap-1.5">
-        <div class="font-medium text-text">
+        <div class="font-medium text-text trim-label-start">
           <bdi>{field.label}</bdi>{#if field.required}<span
               class="iconify ms-1 icon-[uil--asterisk] align-middle text-[0.6em] text-muted"
               aria-hidden="true"
