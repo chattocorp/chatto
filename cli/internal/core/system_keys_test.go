@@ -47,7 +47,7 @@ func TestSystemKeyPrivateHistory(t *testing.T) {
 func TestAnonymousRequestsCannotUseOwnerEntitlements(t *testing.T) {
 	c, _ := setupTestCore(t)
 	ctx := testContext(t)
-	owner := mustCreateUser(t, ctx, c, SystemActorID, "owner", "Owner", "password123")
+	owner := mustCreateUser(t, ctx, c, SystemActorID, "testowner", "Test Owner", "password123")
 	require.NoError(t, c.AssignServerRole(ctx, SystemActorID, owner.Id, RoleOwner))
 	allowed, err := c.HasServerPermission(ctx, owner.Id, PermServerManage)
 	require.NoError(t, err)
