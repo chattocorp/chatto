@@ -39,11 +39,15 @@ describe('Composer artifact controls', () => {
     const onUpdate = vi.fn();
     const { container } = render(TipTapEditor, { onReady: (ready) => (api = ready), onUpdate });
     await vi.waitFor(() => expect(api).toBeDefined());
-    api!.setContent('```\n<svg/>\n```');
+    const draft = '```\n<svg/>\n```\n\nend';
+    api!.setContent(draft);
     await vi.waitFor(() =>
       expect(container.querySelector('pre[data-language="svg"] .hljs-tag')).toBeTruthy()
     );
     expect(onUpdate).not.toHaveBeenCalled();
+    api!.focus('end');
+    api!.insertText('!');
+    expect(onUpdate).toHaveBeenLastCalledWith(draft + '!');
   });
 
   it.each([

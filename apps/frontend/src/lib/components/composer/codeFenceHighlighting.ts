@@ -1,3 +1,4 @@
+import { highlightTreeSpans, type HighlightTreeNode } from './highlightTreeSpans';
 import { syntaxTree } from '@codemirror/language';
 import {
   StateEffect,
@@ -14,14 +15,6 @@ import {
   type ViewUpdate
 } from '@codemirror/view';
 
-type HighlightTreeNode =
-  | { type: 'text'; value: string }
-  | {
-      type: 'element';
-      properties?: { className?: unknown };
-      children?: HighlightTreeNode[];
-    };
-
 type CodeHighlightingModule = typeof import('$lib/codeHighlighting');
 
 type CodeFence = {
@@ -32,12 +25,6 @@ type CodeFence = {
   blockFrom: number;
   blockTo: number;
   closed: boolean;
-};
-
-type HighlightSpan = {
-  from: number;
-  to: number;
-  classes: string;
 };
 
 const plainTextLanguages = new Set(['text', 'txt', 'plain', 'plaintext']);
@@ -123,35 +110,6 @@ function codeBodyDecorations(state: EditorState): DecorationSet {
     }
   }
   return Decoration.set(ranges, true);
-}
-
-/** Convert Lowlight's nested HAST token tree into non-overlapping CodeMirror spans. */
-export function highlightTreeSpans(nodes: HighlightTreeNode[]): HighlightSpan[] {
-  const spans: HighlightSpan[] = [];
-  let offset = 0;
-
-  function visit(node: HighlightTreeNode, inheritedClasses: string[]): void {
-    if (node.type === 'text') {
-      const from = offset;
-      offset += node.value.length;
-      if (inheritedClasses.length > 0 && offset > from) {
-        spans.push({ from, to: offset, classes: inheritedClasses.join(' ') });
-      }
-      return;
-    }
-
-    const className = node.properties?.className;
-    const ownClasses = Array.isArray(className)
-      ? className.filter((value): value is string => typeof value === 'string')
-      : typeof className === 'string'
-        ? [className]
-        : [];
-    const classes = [...inheritedClasses, ...ownClasses];
-    for (const child of node.children ?? []) visit(child, classes);
-  }
-
-  for (const node of nodes) visit(node, []);
-  return spans;
 }
 
 async function getCodeHighlighting(): Promise<CodeHighlightingModule> {

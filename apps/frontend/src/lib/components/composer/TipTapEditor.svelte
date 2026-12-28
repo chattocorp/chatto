@@ -16,6 +16,7 @@ and exposes a typed API for text manipulation (mentions, emoji, drafts).
 - `onReady` - Called with editor API when editor is initialized
 -->
 <script lang="ts">
+  import { detectionKey, selectedPreviewLanguage } from './codeLanguageDetection';
   import { parseArtifactFence, formatArtifactFence } from '$lib/artifactFence';
   import { openRenderedLink } from '$lib/navigation/renderedLink';
   import { isAllowedMarkdownLink } from '$lib/markdownLinks';
@@ -201,7 +202,8 @@ and exposes a typed API for text manipulation (mentions, emoji, drafts).
     onIndentStateChange?.(getIndentState(e));
 
     if (e.isActive('codeBlock')) {
-      activeCodeBlockLanguage = e.getAttributes('codeBlock').language || 'text';
+      activeCodeBlockLanguage =
+        e.getAttributes('codeBlock').language || selectedPreviewLanguage(e.state) || 'text';
     } else {
       activeCodeBlockLanguage = null;
     }
@@ -575,6 +577,9 @@ and exposes a typed API for text manipulation (mentions, emoji, drafts).
             updateActiveControls(ed);
             ensureEditorCodeLanguages(ed);
             onUpdate?.(hasDefaultEmptyDocument(ed) ? '' : getSerializedMarkdown(ed));
+          },
+          onTransaction: ({ editor: ed, transaction }) => {
+            if (transaction.getMeta(detectionKey)) updateActiveControls(ed);
           },
           onSelectionUpdate: ({ editor: ed }) => {
             updateActiveControls(ed);

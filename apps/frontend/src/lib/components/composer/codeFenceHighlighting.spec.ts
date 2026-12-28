@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { highlightTreeSpans } from './codeFenceHighlighting';
+import { highlightTreeSpans } from './highlightTreeSpans';
 
 describe('highlightTreeSpans', () => {
   it('flattens nested Lowlight tokens without losing source offsets', () => {
