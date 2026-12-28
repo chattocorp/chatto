@@ -58,7 +58,7 @@
         "permissions": "Hallake kogu serveri rolli vaikeseadeid",
         "security": "Registreerumispiirangud ja konto kaitse",
         "appearance": "Kohandage rakendust värvide, teemade ja kuvamisvalikutega",
-        "composer": "Valige sõnumiredaktor ja sõnumite saatmise viis",
+        "composer": "Valige sõnumiredaktor, saatmisklahv ja emotikonide nahatoon",
         "voice": "Seadistage mikrofon, kõlarid ja kõneeelistused",
         "system": "Kontrollige serveri seisundit, salvestusruumi ja taustaülesandeid",
         "event_log": "Sirvige serverisündmusi ja uurige muudatusi",

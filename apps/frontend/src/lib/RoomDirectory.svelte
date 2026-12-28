@@ -324,7 +324,7 @@
   {@const joining = directory.joiningGroupIds.has(group.id)}
   {@const eligible = joinable(rooms)}
   {@const hintId = `${searchInputId}-create-${group.id}`}
-  <Panel title={group.name} count={rooms.length} compactActions noPadding>
+  <Panel title={group.name} count={rooms.length} compactActions layout="flush">
     {#snippet titleContent()}<bdi class="wrap-anywhere">{group.name}</bdi>{/snippet}
     {#snippet actions()}
       {#if group.viewerCanManageGroup}
@@ -519,7 +519,7 @@
   <LoadingDots class="h-24" />
 {:else if query}
   {#if results.length}
-    <Panel title={m('room.directory.results')} count={results.length} noPadding>
+    <Panel title={m('room.directory.results')} count={results.length} layout="flush">
       <ul
         class="@container selectable-list [&>li]:[content-visibility:auto]"
         aria-label={m('room.directory.results')}

@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} von {users}",
+    "skin_tone": "Hautfarbe für Emojis",
     "tone_default": "Standardgelb",
     "tone_light": "Hell",
     "tone_medium_light": "Mittelhell",

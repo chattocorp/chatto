@@ -29,7 +29,7 @@
 
   <PaneContent>
     <Panel
-      optionRows
+      layout="options"
       title={m('settings.preferences.language.title')}
       icon="iconify icon-[uil--language]"
     >

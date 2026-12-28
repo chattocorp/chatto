@@ -58,7 +58,7 @@
         "permissions": "Beheer standaardrollen voor de hele server",
         "security": "Aanmeldingsbeperkingen en accountbescherming",
         "appearance": "Maak de app persoonlijk met kleuren, thema’s en weergaveopties",
-        "composer": "Kies je berichteditor en hoe je berichten verstuurt",
+        "composer": "Kies je berichteditor, verzendtoets en huidskleur voor emoji’s",
         "voice": "Stel je microfoon, luidsprekers en gespreksvoorkeuren in",
         "system": "Controleer de serverstatus, opslag en achtergrondtaken",
         "event_log": "Bekijk servergebeurtenissen en onderzoek wijzigingen",

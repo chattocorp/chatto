@@ -2,23 +2,29 @@
 import { Codecs, globalSlot } from '@chatto/client/storage/slot';
 import { emojiTones, type EmojiTone } from '$lib/emojiTones';
 
-const slot = globalSlot<EmojiTone>(
+const slot = globalSlot<EmojiTone | null>(
   'emojiSkinTone',
-  0,
+  null,
   Codecs.json((value): value is EmojiTone => emojiTones.some((option) => option.tone === value))
 );
 
 /** Owns the reactive preference and saves explicit changes without an effect. */
 export class EmojiPreferences {
-  #tone = $state<EmojiTone>(slot.get());
+  #tone = $state(slot.get());
 
-  get tone(): EmojiTone {
+  /** Null means the user has not chosen yet. Zero is an explicit choice of yellow. */
+  get savedTone(): EmojiTone | null {
     return this.#tone;
   }
 
-  set tone(value: EmojiTone) {
+  set savedTone(value: EmojiTone | null) {
     this.#tone = value;
-    slot.set(value);
+    if (value === null) slot.remove();
+    else slot.set(value);
+  }
+
+  get tone(): EmojiTone {
+    return this.#tone ?? 0;
   }
 }
 

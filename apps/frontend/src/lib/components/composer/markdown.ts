@@ -367,7 +367,14 @@ export function parseMarkdownForEditor(
     },
     { skipLinkDestinations: true }
   );
-  const parsed = parse(prepareMarkdownForEditor(protectedMarkdown));
+  // Marked can start a list inside another list, quote or footnote, even on
+  // indented lines or between backticks. Protect block starts independently
+  // of code detection. Code text also goes through restore below.
+  const source = prepareMarkdownForEditor(protectedMarkdown).replace(
+    /^((?:[ \t>]|\[\^[^\]\s]+\]:|(?:[-*]|\d{1,9}[.)])[ \t])*)\+(?=[ \t]|$)/gm,
+    (_, prefix: string) => prefix + protect('+')
+  );
+  const parsed = parse(source);
   if (literals.length === 0) return normalizeFootnotesForEditor(parsed);
 
   const restoreLiteral = (text: string) =>
@@ -380,9 +387,15 @@ export function parseMarkdownForEditor(
     ...(typeof node.attrs?.label === 'string'
       ? { attrs: { ...node.attrs, label: restoreLiteral(node.attrs.label) } }
       : {}),
-    ...(node.text
+    ...(node.text ? { text: restoreLiteral(node.text) } : {}),
+    // A continuation line can also belong to a multiline link title.
+    ...(node.marks
       ? {
-          text: restoreLiteral(node.text)
+          marks: node.marks.map((mark) =>
+            typeof mark.attrs?.title === 'string'
+              ? { ...mark, attrs: { ...mark.attrs, title: restoreLiteral(mark.attrs.title) } }
+              : mark
+          )
         }
       : {}),
     ...(node.content ? { content: node.content.map(restore) } : {})
@@ -443,7 +456,7 @@ function trimSerializedTrailingEmptyParagraph(markdown: string, e: Pick<Editor, 
 }
 
 function normalizeSerializedHardBreaksBeforeLists(markdown: string): string {
-  return markdown.replace(/ {2,}(\n\s*\n\s*(?:[-+*]|\d{1,9}[.)])\s)/g, '$1');
+  return markdown.replace(/ {2,}(\n\s*\n\s*(?:[-*]|\d{1,9}[.)])\s)/g, '$1');
 }
 
 function normalizeSerializedGfmTableHardBreaks(markdown: string): string {

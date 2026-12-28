@@ -206,7 +206,7 @@
         {/if}
       </div>
 
-      <Panel title={m('settings.bots.list_title')} count={totalCount} noPadding>
+      <Panel title={m('settings.bots.list_title')} count={totalCount} layout="flush">
         <DataTable
           label={m('settings.bots.list_title')}
           items={bots}

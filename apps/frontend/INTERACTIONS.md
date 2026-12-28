@@ -69,7 +69,7 @@
 - Below 768px viewport width, `PaneContent` makes its `Panel` sections flat
   automatically, for both touch and mouse input. Panels extend to the page
   edges; headings and padded bodies keep one 16px content gutter. Use
-  `noPadding` when rows or tables own that gutter. Free-standing page controls
+  `layout="flush"` when rows or tables own that gutter. Free-standing page controls
   keep the page gutter. Standalone panels, such as those in dialogs, keep
   their frames. Do not add per-page flags or repeat responsive frame styles.
 - SvelteKit reuses resource pages when only a route parameter below the server

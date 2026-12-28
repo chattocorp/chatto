@@ -116,7 +116,7 @@ in the active server store so browser Back can restore the current search.
           <Hint tone="warning">{m('search.degraded')}</Hint>
         {/if}
 
-        <Panel title={m('search.results')} noPadding fillHeight>
+        <Panel title={m('search.results')} layout="flush" fillHeight>
           <ScrollFader top bottom keyboardFocusable={false} class="min-h-0 flex-1">
             <SearchResults {store}>
               {#snippet children(result)}

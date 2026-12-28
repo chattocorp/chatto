@@ -1672,13 +1672,13 @@ describe('MessageComposer', () => {
     it('preserves the draft while switching editor implementations', async () => {
       const { container } = renderMessageComposer({ roomId: 'markdown-switch' });
       let editor = await findEditor(container);
-      await typeEditorKeys(editor, '**kept** draft');
+      await typeEditorKeys(editor, '+ **kept** draft');
 
       userPreferences.composerEditor = 'visual';
       await vi.waitFor(() => expect(q(container, '[data-composer-editor="visual"]')).toBeTruthy());
       expect(q(container, '[data-composer-editor="markdown"]')).toBeNull();
       editor = await findEditor(container);
-      await expect.element(editor).toHaveTextContent('kept draft');
+      await expect.element(editor).toHaveTextContent('+ kept draft');
 
       userPreferences.composerEditor = 'markdown';
       await vi.waitFor(() =>
@@ -1686,7 +1686,7 @@ describe('MessageComposer', () => {
       );
       expect(q(container, '[data-composer-editor="visual"]')).toBeNull();
       editor = await findEditor(container);
-      await expect.element(editor).toHaveTextContent('**kept** draft');
+      await expect.element(editor).toHaveTextContent('+ **kept** draft');
     });
 
     it.each([
@@ -4462,29 +4462,47 @@ describe('MessageComposer', () => {
       });
     });
 
-    it('lets native Enter create another bullet list item instead of submitting', async () => {
+    it('keeps leading plus signs when typing and sending visual lines', async () => {
       const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
-
-      await typeEditorLiteralText(editor, '- first');
-      await vi.waitFor(() => expect(editor.querySelector('ul li')?.textContent).toBe('first'));
+      await typeEditorLiteralText(editor, '+ first');
       await pressEditorKey(editor, 'Enter');
-      expect(mutationMock).not.toHaveBeenCalled();
-
-      document.execCommand('insertText', false, 'second');
-      await vi.waitFor(() => expect(editor.querySelectorAll('ul li')).toHaveLength(2));
-      await vi.waitFor(() =>
-        expect(editor.querySelectorAll('ul li')[1]?.textContent).toBe('second')
-      );
-
+      await insertEditorLiteralText(editor, '+ second');
+      expect(editor.querySelector('ul')).toBeNull();
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
-
       await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
       expect(mutationMock.mock.calls[0][1].input).toMatchObject({
         roomId,
-        body: '- first\n- second'
+        body: '+ first\n\n+ second'
       });
     });
+
+    it.each(['-', '*'])(
+      'lets native Enter continue a %s bullet list instead of submitting',
+      async (marker) => {
+        const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+        const editor = await findEditor(container);
+
+        await typeEditorLiteralText(editor, marker + ' first');
+        await vi.waitFor(() => expect(editor.querySelector('ul li')?.textContent).toBe('first'));
+        await pressEditorKey(editor, 'Enter');
+        expect(mutationMock).not.toHaveBeenCalled();
+
+        document.execCommand('insertText', false, 'second');
+        await vi.waitFor(() => expect(editor.querySelectorAll('ul li')).toHaveLength(2));
+        await vi.waitFor(() =>
+          expect(editor.querySelectorAll('ul li')[1]?.textContent).toBe('second')
+        );
+
+        (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
+
+        await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
+        expect(mutationMock.mock.calls[0][1].input).toMatchObject({
+          roomId,
+          body: '- first\n- second'
+        });
+      }
+    );
 
     it('indents visual list items with both the toolbar and Tab', async () => {
       const { container } = renderMessageComposer({ roomId: 'visual-list-indent' });

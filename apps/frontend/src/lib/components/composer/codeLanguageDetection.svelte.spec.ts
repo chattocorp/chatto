@@ -169,12 +169,13 @@ describe('code language detection', () => {
     expect(detect).not.toHaveBeenCalled();
   });
 
-  it('does not detect existing code on focus, selection, or draft load', () => {
+  it('only starts a preview when a draft loads, not on focus or selection', () => {
     const { view, detect } = setup(null, 'const answer = 42;');
     view.dom.dispatchEvent(new FocusEvent('blur'));
+    expect(detect).not.toHaveBeenCalled();
     view.dispatch(view.state.tr.insertText('changed').setMeta('preventUpdate', true));
     view.dom.dispatchEvent(new FocusEvent('blur'));
-    expect(detect).not.toHaveBeenCalled();
+    expect(detect).toHaveBeenCalledOnce();
   });
 
   it.each(['content', 'language', 'removed', 'draft', 'disposed'])(

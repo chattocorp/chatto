@@ -58,7 +58,7 @@
         "permissions": "Hantera standardinställningar för serveromfattande roller",
         "security": "Registreringsbegränsningar och kontoskydd",
         "appearance": "Anpassa appen med färger, teman och visningsalternativ",
-        "composer": "Välj meddelanderedigerare och hur du skickar meddelanden",
+        "composer": "Välj redigerare, sändningstangent och hudton för emojier",
         "voice": "Ställ in mikrofon, högtalare och samtalsinställningar",
         "system": "Kontrollera serverstatus, lagring och bakgrundsuppgifter",
         "event_log": "Utforska serverhändelser och undersök ändringar",

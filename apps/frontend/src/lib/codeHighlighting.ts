@@ -1,3 +1,5 @@
+import { normalizeCodeLanguage } from './codeLanguage';
+import { highlightTreeSpans } from './highlightTreeSpans';
 import { createLowlight } from 'lowlight';
 import {
   aliasesByLanguage,
@@ -42,15 +44,6 @@ const languageAliases: Record<string, string> = {
   isar: 'isabelle',
   thy: 'isabelle'
 };
-
-function normalizeLanguageToken(value: string): string | null {
-  return (
-    value
-      .trim()
-      .toLowerCase()
-      .match(/[a-z0-9+#_.-]+/)?.[0] ?? null
-  );
-}
 
 const languageLoadPromises = new Map<string, Promise<boolean>>();
 
@@ -101,15 +94,24 @@ const detectionLanguages = preferredCodeLanguageOptions
 /** Guess from a fixed, lazily loaded set, independent of earlier editor use. */
 export async function detectCodeLanguage(code: string): Promise<string | null> {
   if (!code.trim()) return null;
+  // Highlight.js groups SVG with XML. Only a root SVG gets preview controls.
+  if (/^\s*(?:<\?xml[^?]*\?>\s*)?<svg(?=[\s/>])/.test(code)) {
+    await ensureCodeLanguageLoaded('svg');
+    return 'svg';
+  }
   await ensureCodeLanguagesLoaded(detectionLanguages);
   // A partial set could produce a different guess. Leave the block plain on failure.
   if (!detectionLanguages.every((language) => lowlight.registered(language))) return null;
   const result = lowlight.highlightAuto(code, { subset: detectionLanguages });
-  return (result.data?.relevance ?? 0) > 0 ? (result.data?.language ?? null) : null;
+  // One common keyword also matches ordinary prose and terminal output.
+  return (result.data?.relevance ?? 0) >= 2 ? (result.data?.language ?? null) : null;
 }
 
-export function normalizeCodeLanguage(language: string | null | undefined): string {
-  return normalizeLanguageToken(language ?? '') ?? 'text';
+/** Return editor spans for a loaded grammar, or null if highlighting is unavailable. */
+export function highlightCodeSpans(language: string | null, code: string) {
+  const resolved = resolveCodeLanguage(language);
+  if (!resolved || !lowlight.registered(resolved)) return null;
+  return highlightTreeSpans(lowlight.highlight(resolved, code).children);
 }
 
 export function resolveCodeLanguage(language: string | null | undefined): string | null {

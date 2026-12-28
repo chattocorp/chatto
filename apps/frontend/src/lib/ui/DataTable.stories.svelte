@@ -29,7 +29,7 @@
   const componentDescription = `
   Record-table primitive with a standalone rounded scroll viewport, contrasting
   header and body, empty state row, optional row hover/click affordance, and
-  automatic load-more support. Inside \`Panel noPadding\`, the panel owns the
+  automatic load-more support. Inside \`Panel layout="flush"\`, the panel owns the
   shared radius and the table uses flush ruled rows that meet adjacent content
   at square internal seams.
   `.trim();
@@ -61,7 +61,7 @@
   }}
 >
   <div class="max-w-3xl">
-    <Panel title="Spaces" noPadding>
+    <Panel title="Spaces" layout="flush">
       <DataTable
         items={rows}
         columns={4}
@@ -86,7 +86,7 @@
   }}
 >
   <div class="max-w-3xl">
-    <Panel title="Spaces" noPadding>
+    <Panel title="Spaces" layout="flush">
       <DataTable items={rows} columns={4} getKey={(row) => row.id} header={tableHeader}>
         {#snippet row(row: SpaceRow)}
           <td class="px-4 py-3 font-medium">
@@ -114,7 +114,7 @@
   }}
 >
   <div class="max-w-3xl">
-    <Panel title="Members" noPadding>
+    <Panel title="Members" layout="flush">
       <div class="flex items-center justify-between gap-3 border-b border-border p-5">
         <span class="text-sm text-muted">Add people who should have access to this space.</span>
         <Button size="sm" variant="secondary">Add member</Button>
@@ -143,7 +143,7 @@
   }}
 >
   <div class="flex h-96 max-w-3xl flex-col">
-    <Panel title="Space permissions" noPadding fillHeight>
+    <Panel title="Space permissions" layout="flush" fillHeight>
       <DataTable
         items={scrollingRows}
         columns={4}
@@ -170,7 +170,7 @@
   }}
 >
   <div class="max-w-3xl">
-    <Panel title="Spaces" noPadding>
+    <Panel title="Spaces" layout="flush">
       <DataTable items={[]} columns={4} header={tableHeader} row={tableRow}>
         {#snippet empty()}
           <div class="flex min-h-52 flex-col">
@@ -200,7 +200,7 @@
   }}
 >
   <div class="max-w-3xl">
-    <Panel title="Spaces" noPadding>
+    <Panel title="Spaces" layout="flush">
       <DataTable items={[]} columns={4} loading header={tableHeader} row={tableRow} />
     </Panel>
   </div>
@@ -219,7 +219,7 @@
   }}
 >
   <div class="max-w-3xl">
-    <Panel title="Spaces" noPadding>
+    <Panel title="Spaces" layout="flush">
       <DataTable
         items={rows}
         columns={4}
@@ -247,7 +247,7 @@
   }}
 >
   <div class="max-w-3xl">
-    <Panel title="Spaces" noPadding>
+    <Panel title="Spaces" layout="flush">
       <DataTable
         items={[...rows].sort((a, b) => a.visibility.localeCompare(b.visibility))}
         columns={4}

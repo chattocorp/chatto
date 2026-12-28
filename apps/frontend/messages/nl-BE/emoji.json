@@ -1,6 +1,7 @@
 {
   "emoji": {
     "reaction_summary": "{emoji} van {users}",
+    "skin_tone": "Huidskleur van emoji’s",
     "tone_default": "Standaardgeel",
     "tone_light": "Licht",
     "tone_medium_light": "Middellicht",

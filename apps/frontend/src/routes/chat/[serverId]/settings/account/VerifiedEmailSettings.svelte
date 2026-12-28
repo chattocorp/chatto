@@ -162,7 +162,7 @@
   title={m('settings.account.email.title')}
   subtitle={m('settings.account.email.description')}
   icon="iconify icon-[uil--envelope-check]"
-  noPadding
+  layout="flush"
 >
   {#snippet actions()}
     <Button size="sm" onclick={openAddEmail}>

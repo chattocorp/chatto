@@ -58,7 +58,7 @@
         "permissions": "Gestisci le impostazioni predefinite dei ruoli a livello di server",
         "security": "Restrizioni di registrazione e protezione dell'account",
         "appearance": "Personalizza l’app con colori, temi e opzioni di visualizzazione",
-        "composer": "Scegli il tuo editor e come inviare i messaggi",
+        "composer": "Scegli l’editor, il tasto di invio e la tonalità della pelle delle emoji",
         "voice": "Configura microfono, altoparlanti e preferenze delle chiamate",
         "system": "Controlla lo stato del server, lo spazio di archiviazione e le attività in background",
         "event_log": "Esplora gli eventi del server e analizza le modifiche",
