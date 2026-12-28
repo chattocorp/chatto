@@ -166,7 +166,11 @@ tag also mount `/auth/test/*` and `/webhooks/test/*`.
   matches `webserver.url` or an exact non-wildcard `webserver.allowed_origins`
   entry.
 - The operator API relies on Unix-socket filesystem permissions.
-- The HTTP edge does not trust forwarded protocol headers.
+- [System keys](../fdr/FDR-073-system-api-keys.md) require a permitted
+  [ConnectRPC procedure](../../cli/internal/http_server/system_keys.go),
+  an allowed client address and a protected connection. A trusted proxy
+  must supply a sanitized address chain and `X-Forwarded-Proto: https`.
+- The HTTP edge ignores forwarded protocol headers for public URL construction.
   `webserver.trusted_proxies` controls client IP attribution and the realtime
   same-origin comparison, not public URLs.
 

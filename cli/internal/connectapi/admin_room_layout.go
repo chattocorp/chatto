@@ -17,11 +17,11 @@ type adminRoomLayoutService struct {
 }
 
 func (s *adminRoomLayoutService) GetRoom(ctx context.Context, req *connect.Request[adminv1.GetRoomRequest]) (*connect.Response[adminv1.GetRoomResponse], error) {
-	caller, err := requireCaller(ctx)
+	caller, err := requirePrincipal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	details, err := s.api.core.RoomLayout().GetAdminRoom(ctx, caller.UserID, req.Msg.GetRoomId())
+	details, err := s.api.core.RoomLayout().GetAdminRoom(ctx, targetActorID(caller), req.Msg.GetRoomId())
 	if err != nil {
 		return nil, err
 	}

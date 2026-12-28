@@ -128,7 +128,7 @@ func taggedEnvNames(t reflect.Type, names map[string]bool) {
 }
 
 func checkEnvNames(environ []string) []string {
-	names := map[string]bool{"CHATTO_BOOTSTRAP_SERVER_NAME": true, "CHATTO_BOOTSTRAP_SERVER_ROOMS": true}
+	names := map[string]bool{systemKeysEnv: true, "CHATTO_BOOTSTRAP_SERVER_NAME": true, "CHATTO_BOOTSTRAP_SERVER_ROOMS": true}
 	taggedEnvNames(reflect.TypeFor[ChattoConfig](), names)
 	deprecated := map[string]string{
 		"CHATTO_LIMITS_MAX_USERS":         "use CHATTO_CORE_ACCOUNTS_MAX_USERS",
