@@ -23,34 +23,28 @@ func (s *viewerService) ListPrivilegedAssignments(ctx context.Context, req *conn
 	} else if credential.Kind == authctx.RuntimeCredentialKindBotAPIKey {
 		return nil, core.ErrHumanAccountRequired
 	}
-	available := s.api.core.ProtectedLocalAssignments(caller.UserID)
+	available := apiRoleAssignments(s.api.core.ProtectedAssignments(caller.UserID))
 	limit, offset := apiPagination(req.Msg.Page, 50, 100)
 	items, total, more := apiSlicePage(available, limit, offset)
-	return connect.NewResponse(&apiv1.ListPrivilegedAssignmentsResponse{Assignments: apiLocalRoleAssignments(items), Page: apiPageInfo(total, more)}), nil
+	return connect.NewResponse(&apiv1.ListPrivilegedAssignmentsResponse{Assignments: items, Page: apiPageInfo(total, more)}), nil
 }
 
-func (s *viewerService) ActivatePrivilegedAssignments(ctx context.Context, req *connect.Request[apiv1.ActivatePrivilegedAssignmentsRequest]) (*connect.Response[apiv1.ActivatePrivilegedAssignmentsResponse], error) {
-	selection, err := privilegedSelection(req.Msg.Selection)
-	if err != nil {
-		return nil, err
-	}
-	result, err := s.activatePrivilegedRoles(ctx, selection, core.ActivatePrivilegedAssignments)
-	if err != nil {
-		return nil, err
-	}
-	return connect.NewResponse(&apiv1.ActivatePrivilegedAssignmentsResponse{PrivilegedMode: result.PrivilegedMode, Capabilities: result.Capabilities, ViewerPermissions: result.ViewerPermissions}), nil
-}
-
-func privilegedSelection(msg *apiv1.PrivilegedAssignmentSelection) (readmodel.PrivilegedSelection, error) {
-	size := len(msg.GetServerRoleNames()) + len(msg.GetLocalAssignments())
-	if size == 0 || size > core.MaxPrivilegedAssignments || len(msg.ProtoReflect().GetUnknown()) > 0 {
+func privilegedSelection(items []*apiv1.RoleAssignment) (readmodel.PrivilegedSelection, error) {
+	if len(items) == 0 || len(items) > core.MaxPrivilegedAssignments {
 		return readmodel.PrivilegedSelection{}, core.ErrInvalidArgument
 	}
-	result := readmodel.PrivilegedSelection{Roles: msg.ServerRoleNames}
-	for _, a := range msg.LocalAssignments {
-		target, err := roleAssignmentTarget(a.GetTarget())
-		if err != nil || a.GetRoleName() == "" || len(a.ProtoReflect().GetUnknown()) > 0 {
+	var result readmodel.PrivilegedSelection
+	for _, a := range items {
+		if a.GetRoleName() == "" || len(a.ProtoReflect().GetUnknown()) > 0 {
 			return readmodel.PrivilegedSelection{}, core.ErrInvalidArgument
+		}
+		if a.Scope == nil {
+			result.Roles = append(result.Roles, a.RoleName)
+			continue
+		}
+		target, err := roleAssignmentTarget(a.Scope)
+		if err != nil {
+			return readmodel.PrivilegedSelection{}, err
 		}
 		result.LocalAssignments = append(result.LocalAssignments, readmodel.LocalRoleAssignment{RoleName: a.RoleName, Target: target})
 	}
@@ -59,7 +53,7 @@ func privilegedSelection(msg *apiv1.PrivilegedAssignmentSelection) (readmodel.Pr
 
 // Reject unknown and incomplete targets before conversion. In particular,
 // dropping an empty thread root must never turn a thread into a room.
-func roleAssignmentTarget(t *apiv1.RoleAssignmentTarget) (core.RoleAssignmentTarget, error) {
+func roleAssignmentTarget(t *apiv1.RoleAssignmentScope) (core.RoleAssignmentTarget, error) {
 	if t != nil && len(t.ProtoReflect().GetUnknown()) == 0 {
 		switch {
 		case t.GetGroupId() != "":
@@ -73,23 +67,26 @@ func roleAssignmentTarget(t *apiv1.RoleAssignmentTarget) (core.RoleAssignmentTar
 	return core.RoleAssignmentTarget{}, core.ErrInvalidArgument
 }
 
-func apiRoleAssignmentTarget(t core.RoleAssignmentTarget) *apiv1.RoleAssignmentTarget {
-	target := &apiv1.RoleAssignmentTarget{}
+func apiRoleAssignmentTarget(t core.RoleAssignmentTarget) *apiv1.RoleAssignmentScope {
+	target := &apiv1.RoleAssignmentScope{}
 	switch {
 	case t.GroupID != "":
-		target.Target = &apiv1.RoleAssignmentTarget_GroupId{GroupId: t.GroupID}
+		target.Target = &apiv1.RoleAssignmentScope_GroupId{GroupId: t.GroupID}
 	case t.ThreadRootEventID != "":
-		target.Target = &apiv1.RoleAssignmentTarget_Thread{Thread: &apiv1.RoleAssignmentThread{RoomId: t.RoomID, ThreadRootEventId: t.ThreadRootEventID}}
+		target.Target = &apiv1.RoleAssignmentScope_Thread{Thread: &apiv1.RoleAssignmentThread{RoomId: t.RoomID, ThreadRootEventId: t.ThreadRootEventID}}
 	case t.RoomID != "":
-		target.Target = &apiv1.RoleAssignmentTarget_RoomId{RoomId: t.RoomID}
+		target.Target = &apiv1.RoleAssignmentScope_RoomId{RoomId: t.RoomID}
 	}
 	return target
 }
 
-func apiLocalRoleAssignments(items []readmodel.LocalRoleAssignment) []*apiv1.LocalRoleAssignment {
-	var result []*apiv1.LocalRoleAssignment
-	for _, a := range items {
-		result = append(result, &apiv1.LocalRoleAssignment{RoleName: a.RoleName, Target: apiRoleAssignmentTarget(a.Target)})
+func apiRoleAssignments(s readmodel.PrivilegedSelection) []*apiv1.RoleAssignment {
+	var result []*apiv1.RoleAssignment
+	for _, name := range s.Roles {
+		result = append(result, &apiv1.RoleAssignment{RoleName: name})
+	}
+	for _, a := range s.LocalAssignments {
+		result = append(result, &apiv1.RoleAssignment{RoleName: a.RoleName, Scope: apiRoleAssignmentTarget(a.Target)})
 	}
 	return result
 }

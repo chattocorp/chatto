@@ -1,6 +1,6 @@
 <!-- @component Role management frame with routed Role, Members, and Permissions sections. -->
 <script lang="ts">
-  import LocalRoleRoster from '$lib/components/rbac/LocalRoleRoster.svelte';
+  import RoleAssignmentRoster from '$lib/components/rbac/RoleAssignmentRoster.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { nextOffset } from '$lib/query/pagination';
   import { goto } from '$app/navigation';
@@ -327,7 +327,7 @@
           {/if}
         </Panel>
         {#if role.name !== 'everyone' && serverScope.store.serverInfo?.supportsScopedRoleAssignments}
-          <LocalRoleRoster filter={{ roleName: role.name }} />
+          <RoleAssignmentRoster filter={{ roleName: role.name }} />
         {/if}
       {/if}
     </div>

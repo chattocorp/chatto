@@ -37,7 +37,7 @@ through `roomManagementContext`.
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { roomListName } from '$lib/render/roomName';
   import { RoomFormat, RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
-  import { localRoleAccess } from '$lib/query/localRoles.svelte';
+  import { roleAssignmentAccess } from '$lib/query/roleAssignments.svelte';
   import { m } from '$lib/i18n/messages';
   import { provideRoomManagement, type RoomMutationScope } from './roomManagementContext';
 
@@ -173,7 +173,7 @@ through `roomManagementContext`.
   );
   const inspect = $derived(supported && serverScope.store.permissions.canAdminManageRoles);
   // A direct link can be outside the visible directory. Probe only that case.
-  const access = localRoleAccess(serverScope, () =>
+  const access = roleAssignmentAccess(serverScope, () =>
     supported && !rolesSection && !listed && !loading && !inspect ? { tier: 'room', roomId } : null
   );
   const canOpenRoles = $derived(

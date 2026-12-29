@@ -3,12 +3,15 @@
   import { onDestroy } from 'svelte';
   import { registerAdminUserRemovalListener } from '$lib/query/cacheRegistry';
   import { classifyManagementLoadError } from '$lib/utils/managementLoadError';
-  import { createLocalRoleAPI, type LocalRoleFilter } from '@chatto/client/api/localRoles';
+  import {
+    createRoleAssignmentAPI,
+    type RoleAssignmentFilter
+  } from '@chatto/client/api/roleAssignments';
   import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createInfiniteQuery } from '$lib/query/client';
   import { adminQueryKeys } from '$lib/query/admin';
-  import { localRead, localRoleCatalog } from '$lib/query/localRoles.svelte';
+  import { assignmentRead, roleCatalog } from '$lib/query/roleAssignments.svelte';
   import { flattenUniquePages, nextOffset } from '$lib/query/pagination';
   import { useLoadMoreWhenVisible } from '$lib/hooks/useLoadMoreWhenVisible.svelte';
   import { m } from '$lib/i18n/messages';
@@ -17,26 +20,30 @@
   import { Button } from '$lib/ui/form';
   import UserCombobox from '$lib/components/users/UserCombobox.svelte';
   import AssignmentLabel from './AssignmentLabel.svelte';
-  import LocalRoleEditor from './LocalRoleEditor.svelte';
-  import LocalRoleExplanation from './LocalRoleExplanation.svelte';
-  let { filter }: { filter: LocalRoleFilter } = $props();
+  import RoleAssignmentDetails from './RoleAssignmentDetails.svelte';
+  import RoleAssignmentExplanation from './RoleAssignmentExplanation.svelte';
+  let { filter }: { filter: RoleAssignmentFilter } = $props();
   const scope = useServerScope();
   const instance = $props.id();
-  const catalog = localRoleCatalog(scope);
+  const catalog = roleCatalog(scope);
   const roles = $derived(catalog.data?.roles ?? []);
   const names = $derived(new Map(roles.map((role) => [role.name, role.displayName])));
-  const target = $derived(filter.target);
+  const target = $derived(filter.scope);
   const inspect = $derived(target && scope.store.permissions.canAdminManageRoles);
   const query = createInfiniteQuery(() => {
     const current = filter;
     return {
-      ...localRead,
-      queryKey: [...adminQueryKeys.localRoles(scope), 'list', current],
+      ...assignmentRead,
+      queryKey: [...adminQueryKeys.roleAssignments(scope), 'list', current],
       initialPageParam: 0,
       queryFn: async ({ signal, pageParam }) => {
         const result = await scope.connection
-          .getAPI(createLocalRoleAPI)
-          .listLocalRoleAssignments(current, { offset: pageParam, limit: 30 }, { signal });
+          .getAPI(createRoleAssignmentAPI)
+          .listRoleAssignments(
+            { ...current, scopedOnly: true },
+            { offset: pageParam, limit: 30 },
+            { signal }
+          );
         const ids = [...new Set(result.assignments.map((row) => row.userId))];
         if (!current.userId && ids.length && !signal.aborted)
           await scope.connection.getAPI(createMemberDirectoryAPI).batchGetUsers(ids);
@@ -90,10 +97,10 @@
           {#if query.isSuccess}
             {#if catalog.isError}<Hint tone="danger">{errorMessage(catalog.error)}</Hint>
             {:else if catalog.isPending}<LoadingDots class="h-8 w-full" />
-            {:else}<LocalRoleEditor {target} {userId} {roles} />{/if}
+            {:else}<RoleAssignmentDetails {target} {userId} {roles} />{/if}
           {/if}
           {#if inspect && userId !== scope.store.viewerId}
-            <LocalRoleExplanation {target} {userId} />
+            <RoleAssignmentExplanation {target} {userId} />
           {/if}
         {/key}
       {/if}
@@ -123,7 +130,7 @@
           <div class="min-w-0 flex-1 wrap-anywhere">
             {#if !filter.userId}<bdi class="block font-medium">{name}</bdi>{/if}
             <AssignmentLabel
-              target={row.target}
+              target={row.scope}
               roleName={row.roleName}
               displayName={names.get(row.roleName)}
             />

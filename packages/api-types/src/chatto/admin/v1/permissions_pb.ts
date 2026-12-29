@@ -7,7 +7,7 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3 } from "@bufbuild/protobuf";
 import { Role } from "../../api/v1/roles_pb.js";
 import { PageInfo, PageRequest } from "../../api/v1/pagination_pb.js";
-import { RoleAssignmentTarget } from "../../api/v1/role_assignments_pb.js";
+import { RoleAssignment, RoleAssignmentScope } from "../../api/v1/role_assignments_pb.js";
 
 /**
  * Trinary permission decision used by permission matrices and write requests.
@@ -108,7 +108,7 @@ proto3.util.setEnumType(PermissionScopeKind, "chatto.admin.v1.PermissionScopeKin
  */
 export enum PermissionDecisionLevel {
   /**
-   * No decision level was reached, or a local owner override applied.
+   * No decision level was reached, or a scoped owner override applied.
    *
    * @generated from enum value: PERMISSION_DECISION_LEVEL_UNSPECIFIED = 0;
    */
@@ -1376,6 +1376,14 @@ export class ExplainPermissionsRequest extends Message<ExplainPermissionsRequest
    */
   scope?: PermissionScope;
 
+  /**
+   * Inspect a group, grouped room or thread with its covering assignments.
+   * Exclusive with room_id and scope. Check the echoed assignment_scope.
+   *
+   * @generated from field: chatto.api.v1.RoleAssignmentScope assignment_scope = 4;
+   */
+  assignmentScope?: RoleAssignmentScope;
+
   constructor(data?: PartialMessage<ExplainPermissionsRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1387,6 +1395,7 @@ export class ExplainPermissionsRequest extends Message<ExplainPermissionsRequest
     { no: 1, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "scope", kind: "message", T: PermissionScope },
+    { no: 4, name: "assignment_scope", kind: "message", T: RoleAssignmentScope },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ExplainPermissionsRequest {
@@ -1419,6 +1428,22 @@ export class ExplainPermissionsResponse extends Message<ExplainPermissionsRespon
    */
   explanations: PermissionExplanation[] = [];
 
+  /**
+   * With assignment_scope, all covering assignments of the user or bot
+   * owner except everyone. A role contributes once even with several scopes.
+   * Assignment scope is independent of the level of a permission decision.
+   *
+   * @generated from field: repeated chatto.api.v1.RoleAssignment assignments = 2;
+   */
+  assignments: RoleAssignment[] = [];
+
+  /**
+   * Echo of assignment_scope. If requested, discard missing or mismatched echoes.
+   *
+   * @generated from field: chatto.api.v1.RoleAssignmentScope assignment_scope = 3;
+   */
+  assignmentScope?: RoleAssignmentScope;
+
   constructor(data?: PartialMessage<ExplainPermissionsResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1428,6 +1453,8 @@ export class ExplainPermissionsResponse extends Message<ExplainPermissionsRespon
   static readonly typeName = "chatto.admin.v1.ExplainPermissionsResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "explanations", kind: "message", T: PermissionExplanation, repeated: true },
+    { no: 2, name: "assignments", kind: "message", T: RoleAssignment, repeated: true },
+    { no: 3, name: "assignment_scope", kind: "message", T: RoleAssignmentScope },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ExplainPermissionsResponse {
@@ -1444,167 +1471,6 @@ export class ExplainPermissionsResponse extends Message<ExplainPermissionsRespon
 
   static equals(a: ExplainPermissionsResponse | PlainMessage<ExplainPermissionsResponse> | undefined, b: ExplainPermissionsResponse | PlainMessage<ExplainPermissionsResponse> | undefined): boolean {
     return proto3.util.equals(ExplainPermissionsResponse, a, b);
-  }
-}
-
-/**
- * Request a permission trace at an exact local target.
- *
- * @generated from message chatto.admin.v1.ExplainLocalPermissionsRequest
- */
-export class ExplainLocalPermissionsRequest extends Message<ExplainLocalPermissionsRequest> {
-  /**
-   * Stable ID of another user.
-   *
-   * @generated from field: string user_id = 1;
-   */
-  userId = "";
-
-  /**
-   * Required group, grouped room or established thread. Thread explanations
-   * cover thread actions only. Inspect the room for roots and visible echoes
-   * when checking message.manage or message.react.
-   *
-   * @generated from field: chatto.api.v1.RoleAssignmentTarget target = 2;
-   */
-  target?: RoleAssignmentTarget;
-
-  constructor(data?: PartialMessage<ExplainLocalPermissionsRequest>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.admin.v1.ExplainLocalPermissionsRequest";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "target", kind: "message", T: RoleAssignmentTarget },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ExplainLocalPermissionsRequest {
-    return new ExplainLocalPermissionsRequest().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ExplainLocalPermissionsRequest {
-    return new ExplainLocalPermissionsRequest().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ExplainLocalPermissionsRequest {
-    return new ExplainLocalPermissionsRequest().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: ExplainLocalPermissionsRequest | PlainMessage<ExplainLocalPermissionsRequest> | undefined, b: ExplainLocalPermissionsRequest | PlainMessage<ExplainLocalPermissionsRequest> | undefined): boolean {
-    return proto3.util.equals(ExplainLocalPermissionsRequest, a, b);
-  }
-}
-
-/**
- * All assignments of one named role that cover the inspected target.
- * A role participates once, even when several assignments cover it.
- *
- * @generated from message chatto.admin.v1.ExplainedRoleAssignment
- */
-export class ExplainedRoleAssignment extends Message<ExplainedRoleAssignment> {
-  /**
-   * Match named trace entries by this role name.
-   *
-   * @generated from field: string role_name = 1;
-   */
-  roleName = "";
-
-  /**
-   * True if the user also holds this role on the server.
-   *
-   * @generated from field: bool assigned_on_server = 2;
-   */
-  assignedOnServer = false;
-
-  /**
-   * Covering local assignments, from broadest to narrowest.
-   *
-   * @generated from field: repeated chatto.api.v1.RoleAssignmentTarget local_targets = 3;
-   */
-  localTargets: RoleAssignmentTarget[] = [];
-
-  constructor(data?: PartialMessage<ExplainedRoleAssignment>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.admin.v1.ExplainedRoleAssignment";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "role_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "assigned_on_server", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
-    { no: 3, name: "local_targets", kind: "message", T: RoleAssignmentTarget, repeated: true },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ExplainedRoleAssignment {
-    return new ExplainedRoleAssignment().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ExplainedRoleAssignment {
-    return new ExplainedRoleAssignment().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ExplainedRoleAssignment {
-    return new ExplainedRoleAssignment().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: ExplainedRoleAssignment | PlainMessage<ExplainedRoleAssignment> | undefined, b: ExplainedRoleAssignment | PlainMessage<ExplainedRoleAssignment> | undefined): boolean {
-    return proto3.util.equals(ExplainedRoleAssignment, a, b);
-  }
-}
-
-/**
- * Assignment scopes and decision levels are independent. For example, a
- * room assignment can contribute a server-level decision. A local owner
- * override has no permission matrix level and uses UNSPECIFIED.
- *
- * @generated from message chatto.admin.v1.ExplainLocalPermissionsResponse
- */
-export class ExplainLocalPermissionsResponse extends Message<ExplainLocalPermissionsResponse> {
-  /**
-   * Permission traces in permission catalog order.
-   *
-   * @generated from field: repeated chatto.admin.v1.PermissionExplanation explanations = 1;
-   */
-  explanations: PermissionExplanation[] = [];
-
-  /**
-   * Covering roles of the user or, for a bot, of its human owner. Includes
-   * roles with no decision. Excludes implicit everyone and unrelated targets.
-   *
-   * @generated from field: repeated chatto.admin.v1.ExplainedRoleAssignment assignments = 2;
-   */
-  assignments: ExplainedRoleAssignment[] = [];
-
-  constructor(data?: PartialMessage<ExplainLocalPermissionsResponse>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.admin.v1.ExplainLocalPermissionsResponse";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "explanations", kind: "message", T: PermissionExplanation, repeated: true },
-    { no: 2, name: "assignments", kind: "message", T: ExplainedRoleAssignment, repeated: true },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ExplainLocalPermissionsResponse {
-    return new ExplainLocalPermissionsResponse().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ExplainLocalPermissionsResponse {
-    return new ExplainLocalPermissionsResponse().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ExplainLocalPermissionsResponse {
-    return new ExplainLocalPermissionsResponse().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: ExplainLocalPermissionsResponse | PlainMessage<ExplainLocalPermissionsResponse> | undefined, b: ExplainLocalPermissionsResponse | PlainMessage<ExplainLocalPermissionsResponse> | undefined): boolean {
-    return proto3.util.equals(ExplainLocalPermissionsResponse, a, b);
   }
 }
 

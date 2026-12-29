@@ -9,8 +9,6 @@ import (
 	"errors"
 	"iter"
 	"slices"
-
-	"github.com/chattocorp/chatto/cli/internal/readmodel"
 )
 
 // A roster or trace can reveal private assignments after a move or
@@ -52,21 +50,23 @@ func (p *RBACProjection) hasThreadAssignment(key RoleAssignmentTarget) bool {
 	return false
 }
 
-// LocalRoleFilter selects the intersection of the nonempty fields. At least
+// RoleAssignmentFilter selects the intersection of the nonempty fields. At least
 // one filter is required. Target matches only the exact assignment.
-type LocalRoleFilter struct {
+type RoleAssignmentFilter struct {
 	UserID, RoleName string
 	Target           *RoleAssignmentTarget
+	ScopedOnly       bool
 }
 
-// LocalRoleMember exposes only an assignment key, never the account profile.
-type LocalRoleMember struct {
-	UserID     string
-	Assignment readmodel.LocalRoleAssignment
+// RoleAssignmentMember exposes only an assignment key, never the account profile.
+type RoleAssignmentMember struct {
+	UserID   string
+	RoleName string
+	Target   RoleAssignmentTarget // Zero denotes a server assignment.
 }
 
 // Copy candidates before resolving authority. The resolver also locks RBAC.
-func (p *RBACProjection) localRoleCandidates(filter LocalRoleFilter) []LocalRoleMember {
+func (p *RBACProjection) roleAssignmentCandidates(filter RoleAssignmentFilter, server bool) []RoleAssignmentMember {
 	p.RLock()
 	defer p.RUnlock()
 	var rows iter.Seq[scopedRoleAssignment]
@@ -82,23 +82,34 @@ func (p *RBACProjection) localRoleCandidates(filter LocalRoleFilter) []LocalRole
 	default:
 		rows = p.scopedAssignments.byRole.Find(filter.RoleName)
 	}
-	var candidates []LocalRoleMember
+	var candidates []RoleAssignmentMember
 	for a := range rows {
 		if filter.Target != nil && a.target != *filter.Target || filter.RoleName != "" && a.roleName != filter.RoleName {
 			continue
 		}
-		candidates = append(candidates, LocalRoleMember{a.userID, a.local()})
+		candidates = append(candidates, RoleAssignmentMember{a.userID, a.roleName, a.target})
+	}
+	if server && !filter.ScopedOnly && filter.Target == nil {
+		rows := p.assignments.byRole.Find(filter.RoleName)
+		if filter.UserID != "" {
+			rows = p.assignments.byUser.Find(filter.UserID)
+		}
+		for a := range rows {
+			if a.roleName != RoleEveryone && (filter.RoleName == "" || filter.RoleName == a.roleName) {
+				candidates = append(candidates, RoleAssignmentMember{UserID: a.userID, RoleName: a.roleName})
+			}
+		}
 	}
 	return candidates
 }
 
-// ListLocalRoleAssignments filters before pagination so hidden assignments
+// ListRoleAssignments filters before pagination so hidden assignments
 // cannot affect the total, order or page boundaries.
-func (c *ChattoCore) ListLocalRoleAssignments(ctx context.Context, actor string, filter LocalRoleFilter, limit, offset int) ([]LocalRoleMember, int, error) {
-	if filter == (LocalRoleFilter{}) || limit < 1 || limit > 100 || offset < 0 {
+func (c *ChattoCore) ListRoleAssignments(ctx context.Context, actor string, filter RoleAssignmentFilter, limit, offset int) ([]RoleAssignmentMember, int, error) {
+	if (filter.UserID == "" && filter.RoleName == "" && filter.Target == nil) || limit < 1 || limit > 100 || offset < 0 {
 		return nil, 0, ErrInvalidArgument
 	}
-	var visible []LocalRoleMember
+	var visible []RoleAssignmentMember
 	err := c.readLocalRoles(ctx, func(ctx context.Context, _ uint64) error {
 		manager, err := c.scopedRoleManager(ctx, actor)
 		if err != nil {
@@ -111,13 +122,19 @@ func (c *ChattoCore) ListLocalRoleAssignments(ctx context.Context, actor string,
 			}
 			allowed[*filter.Target] = true
 		}
-		candidates := c.rbacModel.rbac.Projection().localRoleCandidates(filter)
+		candidates := c.rbacModel.rbac.Projection().roleAssignmentCandidates(filter, manager.serverAssigner)
 		visible = candidates[:0]
 		for _, row := range candidates {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			target := row.Assignment.Target
+			target := row.Target
+			if target == (RoleAssignmentTarget{}) {
+				if bot, _, exists := c.userModel.isBotAndOwner(row.UserID); exists && !bot {
+					visible = append(visible, row)
+				}
+				continue
+			}
 			if _, ok := allowed[target]; !ok {
 				_, err := manager.access(ctx, target, true)
 				if err != nil && !errors.Is(err, ErrPermissionDenied) && !errors.Is(err, ErrNotFound) && !errors.Is(err, ErrRoomGroupNotFound) {
@@ -134,8 +151,14 @@ func (c *ChattoCore) ListLocalRoleAssignments(ctx context.Context, actor string,
 	if err != nil {
 		return nil, 0, err
 	}
-	slices.SortFunc(visible, func(a, b LocalRoleMember) int {
-		return cmp.Or(readmodel.CompareLocalAssignments(a.Assignment, b.Assignment), cmp.Compare(a.UserID, b.UserID))
+	slices.SortFunc(visible, func(a, b RoleAssignmentMember) int {
+		return cmp.Or(
+			cmp.Compare(a.RoleName, b.RoleName),
+			cmp.Compare(a.Target.GroupID, b.Target.GroupID),
+			cmp.Compare(a.Target.RoomID, b.Target.RoomID),
+			cmp.Compare(a.Target.ThreadRootEventID, b.Target.ThreadRootEventID),
+			cmp.Compare(a.UserID, b.UserID),
+		)
 	})
 	total := len(visible)
 	start := min(offset, total)

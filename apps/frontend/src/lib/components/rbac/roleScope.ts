@@ -1,9 +1,13 @@
 /** Translate assignment scopes without fetching hidden rooms or thread roots. */
-import type { LocalRoleTarget } from '@chatto/client/api/localRoles';
+import type { RoleAssignmentScope } from '@chatto/client/api/roleAssignments';
 import { m } from '$lib/i18n/messages';
 import type { ServerScope } from '$lib/state/server/scope.svelte';
 
-export function assignmentLabel(scope: ServerScope, target: LocalRoleTarget, roleName?: string) {
+export function assignmentLabel(
+  scope: ServerScope,
+  target: RoleAssignmentScope,
+  roleName?: string
+) {
   const projection = scope.store.projection;
   const owner = roleName === 'owner';
   if (target.tier === 'group')

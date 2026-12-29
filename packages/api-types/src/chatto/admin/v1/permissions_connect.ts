@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ExplainLocalPermissionsRequest, ExplainLocalPermissionsResponse, ExplainPermissionsRequest, ExplainPermissionsResponse, GetRolePermissionMatrixRequest, GetRolePermissionMatrixResponse, GetRolePermissionTierMatrixRequest, GetRolePermissionTierMatrixResponse, GetUserPermissionMatrixRequest, GetUserPermissionMatrixResponse, ListRolePermissionDecisionsRequest, ListRolePermissionDecisionsResponse, ListUserPermissionDecisionsRequest, ListUserPermissionDecisionsResponse, SetRolePermissionRequest, SetRolePermissionResponse, SetUserPermissionRequest, SetUserPermissionResponse } from "./permissions_pb.js";
+import { ExplainPermissionsRequest, ExplainPermissionsResponse, GetRolePermissionMatrixRequest, GetRolePermissionMatrixResponse, GetRolePermissionTierMatrixRequest, GetRolePermissionTierMatrixResponse, GetUserPermissionMatrixRequest, GetUserPermissionMatrixResponse, ListRolePermissionDecisionsRequest, ListRolePermissionDecisionsResponse, ListUserPermissionDecisionsRequest, ListUserPermissionDecisionsResponse, SetRolePermissionRequest, SetRolePermissionResponse, SetUserPermissionRequest, SetUserPermissionResponse } from "./permissions_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -84,9 +84,12 @@ export const AdminPermissionService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Explains permission resolution for another user. Requires role.manage.
-     * Room decisions include applicable local roles. Use ExplainLocalPermissions
-     * to distinguish their assignment scopes from decision levels.
+     * Explains another user's permissions. Requires role.manage. Use
+     * assignment_scope for assignment sources. For thread actions inspect
+     * the thread, and for roots or visible echoes inspect the room. Check
+     * ListFeatures for scopedRoleAssignments. Missing or inaccessible assignment
+     * scopes return PERMISSION_DENIED. Unknown users return NOT_FOUND.
+     * Assignments sort by role name, then broadest to narrowest scope.
      *
      * @generated from rpc chatto.admin.v1.AdminPermissionService.ExplainPermissions
      */
@@ -94,20 +97,6 @@ export const AdminPermissionService = {
       name: "ExplainPermissions",
       I: ExplainPermissionsRequest,
       O: ExplainPermissionsResponse,
-      kind: MethodKind.Unary,
-    },
-    /**
-     * Explains another user's permissions at a group, grouped room or thread.
-     * Requires server role.manage. Missing and inaccessible targets return
-     * PERMISSION_DENIED. Unknown users return NOT_FOUND. Check ListFeatures
-     * for scopedRoleAssignments.
-     *
-     * @generated from rpc chatto.admin.v1.AdminPermissionService.ExplainLocalPermissions
-     */
-    explainLocalPermissions: {
-      name: "ExplainLocalPermissions",
-      I: ExplainLocalPermissionsRequest,
-      O: ExplainLocalPermissionsResponse,
       kind: MethodKind.Unary,
     },
     /**

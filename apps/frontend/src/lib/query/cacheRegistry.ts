@@ -28,7 +28,7 @@ export type ServerQueryCache = {
   /** Refetch mounted admin reads without discarding their render geometry. */
   refreshAdmin(serverId: string): void;
   /** Drop visible scoped grants and reauthorize pending reads. */
-  resetLocalRoles?(serverId: string): void;
+  resetRoleAssignments?(serverId: string): void;
   /** Refresh role displays without invalidating the private-data generation. */
   refreshRoles(serverId: string): void;
   /** Cancel and remove reads for a deleted member’s public profile. */
@@ -102,7 +102,7 @@ export function removeRegisteredServerQueries(serverId: string): boolean {
 
 /** Fence optimistic results, then reauthorize each snapshot without replacing its observer. */
 export async function refreshRegisteredServerQueries(serverId: string): Promise<void> {
-  queryCaches.server?.resetLocalRoles?.(serverId);
+  queryCaches.server?.resetRoleAssignments?.(serverId);
   const fenced = runResetHandlers(notifyServerCaches(serverId, 'refresh'));
   await queryCaches.server?.refresh(serverId);
   if (!fenced) throw new Error('Permission refresh could not fence every mutation');
@@ -116,7 +116,7 @@ export function removeRegisteredAdminQueries(serverId: string): void {
 
 /** Refetch mounted admin reads without discarding their stable render geometry. */
 export function refreshRegisteredAdminQueries(serverId: string): void {
-  queryCaches.server?.resetLocalRoles?.(serverId);
+  queryCaches.server?.resetRoleAssignments?.(serverId);
   runResetHandlers(notify(queryCacheRemovalListeners, serverId));
   queryCaches.server?.refreshAdmin(serverId);
 }
@@ -183,7 +183,7 @@ export function connectQueryCaches(store: ServerStateStore): () => void {
     }),
     store.onRoomAccessLost(({ roomId, removed }) => {
       queryCaches.followedThreads?.scrubRoom(serverId, roomId);
-      if (removed) queryCaches.server?.resetLocalRoles?.(serverId);
+      if (removed) queryCaches.server?.resetRoleAssignments?.(serverId);
       if (removed) queryCaches.roomMembers?.purgeRoom(serverId, roomId);
     }),
     store.onUserDeleted((userId) => {
@@ -227,7 +227,7 @@ function refreshAfterUpdate(serverId: string, update: RealtimeProjectionUpdate):
   switch (payload?.case) {
     case 'roomLayoutChanged':
     case 'roomDeleted':
-      queryCaches.server?.resetLocalRoles?.(serverId);
+      queryCaches.server?.resetRoleAssignments?.(serverId);
       return;
     case 'userJoinedRoom':
     case 'userLeftRoom':

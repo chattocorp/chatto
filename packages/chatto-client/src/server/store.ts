@@ -75,11 +75,11 @@ import {
   viewerResponseToState,
   type PrivilegedModeAPI
 } from '../api/viewer.js';
+import type { RoleAssignment } from '../api/roleAssignment.js';
 import { directMessageParticipant } from './rooms.js';
 import { mapNotificationOccurrencePage } from '../api/notifications.js';
 import { RealtimeProjectionSyncState } from './realtimeSync.js';
 import {
-  type PrivilegedAssignmentSelection,
   PrivilegedModeState,
   PrivilegedPermissionPreview_Basis
 } from '@chatto/api-types/api/v1/viewer_pb';
@@ -658,11 +658,8 @@ export class ServerStateStore {
    * projection refresh is pending. Each caller waits for recovery for up to
    * 30 seconds. A recovery timeout keeps sync stale but does not undo a committed
    * mutation or report that the mutation failed. */
-  async setPrivilegedMode(
-    active: boolean,
-    selection?: string[] | PrivilegedAssignmentSelection
-  ): Promise<void> {
-    const selected = Array.isArray(selection) ? selection.slice() : selection?.clone();
+  async setPrivilegedMode(active: boolean, selection?: RoleAssignment[] | string[]): Promise<void> {
+    const selected = selection && structuredClone(selection);
     const change = this.#privilegedModeChanges.then(() =>
       this.changePrivilegedMode(active, selected)
     );
@@ -678,7 +675,7 @@ export class ServerStateStore {
 
   private async changePrivilegedMode(
     active: boolean,
-    selection?: string[] | PrivilegedAssignmentSelection
+    selection?: RoleAssignment[] | string[]
   ): Promise<{
     projectionRefreshed: Promise<boolean>;
   }> {
@@ -690,8 +687,8 @@ export class ServerStateStore {
     const viewer = this.projection.viewer?.clone();
     if (!viewer) throw new Error('privileged-mode update has no viewer projection');
     if (
-      viewer.privilegedMode?.activeSelection?.localAssignments.length ||
-      update.privilegedMode?.activeSelection?.localAssignments.length
+      viewer.privilegedMode?.activeAssignments?.some((a) => a.scope !== undefined) ||
+      update.privilegedMode?.activeAssignments?.some((a) => a.scope !== undefined)
     )
       this.invalidateLocalMessageAccess();
     viewer.privilegedMode = update.privilegedMode;
@@ -711,7 +708,9 @@ export class ServerStateStore {
   /** Reflect local expiry immediately; the reconnect obtains authoritative
    * effective permissions and catches role changes made during activation. */
   async expirePrivilegedMode(): Promise<void> {
-    if (this.projection.viewer?.privilegedMode?.activeSelection?.localAssignments.length)
+    if (
+      this.projection.viewer?.privilegedMode?.activeAssignments?.some((a) => a.scope !== undefined)
+    )
       this.invalidateLocalMessageAccess();
     this.applyPrivilegedModeState(
       new PrivilegedModeState({

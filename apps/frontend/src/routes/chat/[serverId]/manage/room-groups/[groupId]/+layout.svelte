@@ -32,7 +32,7 @@
     purgeAdminRoomGroupQuery
   } from '$lib/query/adminInvalidation';
   import type { buildRoomGroupSettingsUpdate } from './roomGroupSettings';
-  import { localRoleAccess } from '$lib/query/localRoles.svelte';
+  import { roleAssignmentAccess } from '$lib/query/roleAssignments.svelte';
   import { m } from '$lib/i18n/messages';
 
   let { children }: { children: Snippet } = $props();
@@ -176,7 +176,7 @@
   const supported = $derived(serverScope.store.serverInfo?.supportsScopedRoleAssignments);
   const inspect = $derived(supported && serverScope.store.permissions.canAdminManageRoles);
   // A direct link can be outside the visible directory. Probe only that case.
-  const access = localRoleAccess(serverScope, () =>
+  const access = roleAssignmentAccess(serverScope, () =>
     supported && !rolesSection && !listed && !loading && !inspect
       ? { tier: 'group', groupId }
       : null

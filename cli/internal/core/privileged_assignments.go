@@ -33,11 +33,12 @@ func (p *RBACProjection) hasProtectedLocalLocked(userID string) bool {
 	return false
 }
 
-// ProtectedLocalAssignments returns local keys sorted for pagination.
-func (c *ChattoCore) ProtectedLocalAssignments(userID string) []readmodel.LocalRoleAssignment {
+// ProtectedAssignments reads all protected keys from one projection revision.
+func (c *ChattoCore) ProtectedAssignments(userID string) readmodel.PrivilegedSelection {
 	p := c.rbacModel.rbac.Projection()
 	var local []readmodel.LocalRoleAssignment
 	p.RLock()
+	server := p.protectedRolesLocked(userID)
 	for a := range p.scopedAssignments.byUser.Find(userID) {
 		if role := p.roles[a.roleName]; role != nil && role.RequiresShieldMode {
 			local = append(local, a.local())
@@ -45,7 +46,7 @@ func (c *ChattoCore) ProtectedLocalAssignments(userID string) []readmodel.LocalR
 	}
 	p.RUnlock()
 	slices.SortFunc(local, readmodel.CompareLocalAssignments)
-	return local
+	return readmodel.PrivilegedSelection{Roles: server, LocalAssignments: local}
 }
 
 // Check the requested keys against one projection revision. Never resolve a

@@ -86,7 +86,7 @@ func TestScopedRoleRealtimePrivacyAndLegacyDecoding(t *testing.T) {
 	bot, err := env.core.CreateBot(env.ctx, owner.Id, "scoped_bot", "Scoped Bot")
 	require.NoError(t, err)
 	target := &evtv1.RbacRoleAssignmentTarget{Target: &evtv1.RbacRoleAssignmentTarget_Thread{Thread: &evtv1.RbacThreadTarget{RoomId: "private-room", RootEventId: "private-root"}}}
-	for i, source := range []*evtv1.Event{
+	for _, source := range []*evtv1.Event{
 		{Id: "assign", ActorId: "manager", Event: &evtv1.Event_RbacRoleAssigned{RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: owner.Id, RoleName: "helper", Target: target}}},
 		{Id: "revoke", ActorId: "manager", Event: &evtv1.Event_RbacRoleRevoked{RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: owner.Id, RoleName: "helper", Target: target}}},
 	} {
@@ -98,8 +98,6 @@ func TestScopedRoleRealtimePrivacyAndLegacyDecoding(t *testing.T) {
 		require.Nil(t, got.ActorId)
 		change := got.GetViewerPermissionsChanged()
 		require.NotNil(t, change)
-		require.Equal(t, i == 0, change.GetLocalRoleAssigned() != nil)
-		require.Equal(t, i == 1, change.GetLocalRoleRevoked() != nil)
 		// A protocol 4 client with an empty ViewerPermissionsChangedEvent
 		// still sees field 67 after discarding all nested fields.
 		wire, err := proto.Marshal(got)
@@ -132,7 +130,6 @@ func TestScopedRoleRealtimePrivacyAndLegacyDecoding(t *testing.T) {
 		boundary, err := env.httpServer.publicRealtimeEvent(env.ctx, bot.User.Id, envelope)
 		require.NoError(t, err)
 		require.NotNil(t, boundary.GetViewerPermissionsChanged())
-		require.Nil(t, boundary.GetViewerPermissionsChanged().GetChange())
 		require.Nil(t, boundary.ActorId)
 		require.True(t, proto.Equal(source, original))
 	}

@@ -1,6 +1,10 @@
 <!-- @component A role manager can inspect another person's covering assignments and permission decisions. -->
 <script lang="ts">
-  import { createLocalRoleAPI, type LocalRoleTarget } from '@chatto/client/api/localRoles';
+  import { assignmentKey } from '@chatto/client/api/roleAssignment';
+  import {
+    createRoleAssignmentAPI,
+    type RoleAssignmentScope
+  } from '@chatto/client/api/roleAssignments';
   import {
     PermissionDecision as State,
     PermissionDecisionLevel as Level
@@ -8,24 +12,24 @@
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createQuery } from '$lib/query/client';
   import { adminQueryKeys } from '$lib/query/admin';
-  import { localRead } from '$lib/query/localRoles.svelte';
+  import { assignmentRead } from '$lib/query/roleAssignments.svelte';
   import { m } from '$lib/i18n/messages';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { Hint, LoadingDots } from '$lib/ui';
 
   import AssignmentLabel from './AssignmentLabel.svelte';
-  let { target, userId }: { target: LocalRoleTarget; userId: string } = $props();
+  let { target, userId }: { target: RoleAssignmentScope; userId: string } = $props();
   const scope = useServerScope();
   let open = $state(false);
   const query = createQuery(() => {
     const key = target,
       user = userId;
     return {
-      ...localRead,
+      ...assignmentRead,
       enabled: open,
-      queryKey: [...adminQueryKeys.localRoles(scope), 'explain', key, user],
+      queryKey: [...adminQueryKeys.roleAssignments(scope), 'explain', key, user],
       queryFn: ({ signal }) =>
-        scope.connection.getAPI(createLocalRoleAPI).explainLocalPermissions(user, key, { signal })
+        scope.connection.getAPI(createRoleAssignmentAPI).explainPermissions(user, key, { signal })
     };
   });
   function level(value: Level) {
@@ -59,12 +63,8 @@
   {:else if query.data}
     <div class="flex flex-col gap-2">
       <p class="font-medium">{m('chat.management_nav.roles')}</p>
-      {#each query.data.assignments as source (source.roleName)}
-        {#if source.assignedOnServer}<AssignmentLabel roleName={source.roleName} />{/if}
-        {#each source.localTargets as key (JSON.stringify(key))}<AssignmentLabel
-            target={key}
-            roleName={source.roleName}
-          />{/each}
+      {#each query.data.assignments as source (assignmentKey(source))}
+        <AssignmentLabel roleName={source.roleName} target={source.scope} />
       {/each}
       <p class="mt-2 font-medium">{m('chat.management_nav.permissions')}</p>
       {#each query.data.explanations as item (item.permission)}

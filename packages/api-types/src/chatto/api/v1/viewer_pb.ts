@@ -8,7 +8,7 @@ import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
 import { User } from "./users_pb.js";
 import { AccountActions } from "./account_actions_pb.js";
 import { CapabilityGrant, PermissionGrant } from "./permissions_pb.js";
-import { LocalRoleAssignment } from "./role_assignments_pb.js";
+import { RoleAssignment } from "./role_assignments_pb.js";
 import { PageInfo, PageRequest } from "./pagination_pb.js";
 
 /**
@@ -360,8 +360,8 @@ export class ServerViewerState extends Message<ServerViewerState> {
  */
 export class PrivilegedModeState extends Message<PrivilegedModeState> {
   /**
-   * Whether the user has a protected server assignment. For local availability
-   * also check role_selection.has_protected_local_assignments.
+   * Whether the user has a protected server assignment. For scoped availability
+   * also check role_selection.has_protected_scoped_assignments.
    *
    * @generated from field: bool available = 1;
    */
@@ -389,12 +389,12 @@ export class PrivilegedModeState extends Message<PrivilegedModeState> {
   roleSelection?: PrivilegedRoleSelection;
 
   /**
-   * Stored selection for the active window. Absent when inactive and on older
+   * Stored selection for the active window. Empty when inactive and on older
    * servers. Revoked entries stay selected but no longer grant permissions.
    *
-   * @generated from field: chatto.api.v1.PrivilegedAssignmentSelection active_selection = 5;
+   * @generated from field: repeated chatto.api.v1.RoleAssignment active_assignments = 5;
    */
-  activeSelection?: PrivilegedAssignmentSelection;
+  activeAssignments: RoleAssignment[] = [];
 
   constructor(data?: PartialMessage<PrivilegedModeState>) {
     super();
@@ -408,7 +408,7 @@ export class PrivilegedModeState extends Message<PrivilegedModeState> {
     { no: 2, name: "active", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 3, name: "expires_at", kind: "message", T: Timestamp },
     { no: 4, name: "role_selection", kind: "message", T: PrivilegedRoleSelection },
-    { no: 5, name: "active_selection", kind: "message", T: PrivilegedAssignmentSelection },
+    { no: 5, name: "active_assignments", kind: "message", T: RoleAssignment, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PrivilegedModeState {
@@ -435,7 +435,7 @@ export class PrivilegedModeState extends Message<PrivilegedModeState> {
  */
 export class PrivilegedRoleSelection extends Message<PrivilegedRoleSelection> {
   /**
-   * Protected server assignments only. Local assignments are listed separately.
+   * Protected server roles for server-only activation.
    *
    * @generated from field: repeated string available_roles = 1;
    */
@@ -449,11 +449,11 @@ export class PrivilegedRoleSelection extends Message<PrivilegedRoleSelection> {
   permissionPreview?: PrivilegedPermissionPreview;
 
   /**
-   * Whether ListPrivilegedAssignments has protected local assignments to offer.
+   * Whether ListPrivilegedAssignments has protected scoped assignments to offer.
    *
-   * @generated from field: bool has_protected_local_assignments = 3;
+   * @generated from field: bool has_protected_scoped_assignments = 3;
    */
-  hasProtectedLocalAssignments = false;
+  hasProtectedScopedAssignments = false;
 
   constructor(data?: PartialMessage<PrivilegedRoleSelection>) {
     super();
@@ -465,7 +465,7 @@ export class PrivilegedRoleSelection extends Message<PrivilegedRoleSelection> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "available_roles", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
     { no: 2, name: "permission_preview", kind: "message", T: PrivilegedPermissionPreview },
-    { no: 3, name: "has_protected_local_assignments", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "has_protected_scoped_assignments", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PrivilegedRoleSelection {
@@ -684,57 +684,7 @@ export class GetViewerResponse extends Message<GetViewerResponse> {
 }
 
 /**
- * A complete selection for one session. A role held at multiple targets
- * requires one entry per selected assignment.
- *
- * @generated from message chatto.api.v1.PrivilegedAssignmentSelection
- */
-export class PrivilegedAssignmentSelection extends Message<PrivilegedAssignmentSelection> {
-  /**
-   * Protected roles selected at server scope only.
-   *
-   * @generated from field: repeated string server_role_names = 1;
-   */
-  serverRoleNames: string[] = [];
-
-  /**
-   * Protected assignments selected at exact local targets.
-   *
-   * @generated from field: repeated chatto.api.v1.LocalRoleAssignment local_assignments = 2;
-   */
-  localAssignments: LocalRoleAssignment[] = [];
-
-  constructor(data?: PartialMessage<PrivilegedAssignmentSelection>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.api.v1.PrivilegedAssignmentSelection";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "server_role_names", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
-    { no: 2, name: "local_assignments", kind: "message", T: LocalRoleAssignment, repeated: true },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PrivilegedAssignmentSelection {
-    return new PrivilegedAssignmentSelection().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PrivilegedAssignmentSelection {
-    return new PrivilegedAssignmentSelection().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PrivilegedAssignmentSelection {
-    return new PrivilegedAssignmentSelection().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: PrivilegedAssignmentSelection | PlainMessage<PrivilegedAssignmentSelection> | undefined, b: PrivilegedAssignmentSelection | PlainMessage<PrivilegedAssignmentSelection> | undefined): boolean {
-    return proto3.util.equals(PrivilegedAssignmentSelection, a, b);
-  }
-}
-
-/**
- * Read the authenticated user's protected local assignments.
+ * Read all protected server and scoped assignments for this viewer.
  *
  * @generated from message chatto.api.v1.ListPrivilegedAssignmentsRequest
  */
@@ -775,8 +725,8 @@ export class ListPrivilegedAssignmentsRequest extends Message<ListPrivilegedAssi
 }
 
 /**
- * A page of keys in ascending role name, group ID, room ID and thread root
- * event ID order. Absent IDs sort like empty strings.
+ * Server roles first by name, then scoped roles by name, group ID, room ID
+ * and thread root event ID. Absent IDs sort like empty strings.
  *
  * @generated from message chatto.api.v1.ListPrivilegedAssignmentsResponse
  */
@@ -784,9 +734,9 @@ export class ListPrivilegedAssignmentsResponse extends Message<ListPrivilegedAss
   /**
    * An ID can identify a target the user cannot currently read.
    *
-   * @generated from field: repeated chatto.api.v1.LocalRoleAssignment assignments = 1;
+   * @generated from field: repeated chatto.api.v1.RoleAssignment assignments = 1;
    */
-  assignments: LocalRoleAssignment[] = [];
+  assignments: RoleAssignment[] = [];
 
   /**
    * @generated from field: chatto.api.v1.PageInfo page = 2;
@@ -801,7 +751,7 @@ export class ListPrivilegedAssignmentsResponse extends Message<ListPrivilegedAss
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "chatto.api.v1.ListPrivilegedAssignmentsResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "assignments", kind: "message", T: LocalRoleAssignment, repeated: true },
+    { no: 1, name: "assignments", kind: "message", T: RoleAssignment, repeated: true },
     { no: 2, name: "page", kind: "message", T: PageInfo },
   ]);
 
@@ -819,103 +769,6 @@ export class ListPrivilegedAssignmentsResponse extends Message<ListPrivilegedAss
 
   static equals(a: ListPrivilegedAssignmentsResponse | PlainMessage<ListPrivilegedAssignmentsResponse> | undefined, b: ListPrivilegedAssignmentsResponse | PlainMessage<ListPrivilegedAssignmentsResponse> | undefined): boolean {
     return proto3.util.equals(ListPrivilegedAssignmentsResponse, a, b);
-  }
-}
-
-/**
- * Select 1 to 64 entries in total. Duplicate entries count towards the
- * request limit and activate the assignment only once.
- *
- * @generated from message chatto.api.v1.ActivatePrivilegedAssignmentsRequest
- */
-export class ActivatePrivilegedAssignmentsRequest extends Message<ActivatePrivilegedAssignmentsRequest> {
-  /**
-   * Required complete selection, including any server assignments.
-   *
-   * @generated from field: chatto.api.v1.PrivilegedAssignmentSelection selection = 1;
-   */
-  selection?: PrivilegedAssignmentSelection;
-
-  constructor(data?: PartialMessage<ActivatePrivilegedAssignmentsRequest>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.api.v1.ActivatePrivilegedAssignmentsRequest";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "selection", kind: "message", T: PrivilegedAssignmentSelection },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ActivatePrivilegedAssignmentsRequest {
-    return new ActivatePrivilegedAssignmentsRequest().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ActivatePrivilegedAssignmentsRequest {
-    return new ActivatePrivilegedAssignmentsRequest().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ActivatePrivilegedAssignmentsRequest {
-    return new ActivatePrivilegedAssignmentsRequest().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: ActivatePrivilegedAssignmentsRequest | PlainMessage<ActivatePrivilegedAssignmentsRequest> | undefined, b: ActivatePrivilegedAssignmentsRequest | PlainMessage<ActivatePrivilegedAssignmentsRequest> | undefined): boolean {
-    return proto3.util.equals(ActivatePrivilegedAssignmentsRequest, a, b);
-  }
-}
-
-/**
- * Effective session state after activating the selected assignments.
- *
- * @generated from message chatto.api.v1.ActivatePrivilegedAssignmentsResponse
- */
-export class ActivatePrivilegedAssignmentsResponse extends Message<ActivatePrivilegedAssignmentsResponse> {
-  /**
-   * @generated from field: chatto.api.v1.PrivilegedModeState privileged_mode = 1;
-   */
-  privilegedMode?: PrivilegedModeState;
-
-  /**
-   * Effective capabilities of this viewer.
-   *
-   * @generated from field: chatto.api.v1.ViewerCapabilities capabilities = 2;
-   */
-  capabilities?: ViewerCapabilities;
-
-  /**
-   * Effective permissions at server scope.
-   *
-   * @generated from field: chatto.api.v1.ServerViewerPermissions viewer_permissions = 3;
-   */
-  viewerPermissions?: ServerViewerPermissions;
-
-  constructor(data?: PartialMessage<ActivatePrivilegedAssignmentsResponse>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.api.v1.ActivatePrivilegedAssignmentsResponse";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "privileged_mode", kind: "message", T: PrivilegedModeState },
-    { no: 2, name: "capabilities", kind: "message", T: ViewerCapabilities },
-    { no: 3, name: "viewer_permissions", kind: "message", T: ServerViewerPermissions },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ActivatePrivilegedAssignmentsResponse {
-    return new ActivatePrivilegedAssignmentsResponse().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ActivatePrivilegedAssignmentsResponse {
-    return new ActivatePrivilegedAssignmentsResponse().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ActivatePrivilegedAssignmentsResponse {
-    return new ActivatePrivilegedAssignmentsResponse().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: ActivatePrivilegedAssignmentsResponse | PlainMessage<ActivatePrivilegedAssignmentsResponse> | undefined, b: ActivatePrivilegedAssignmentsResponse | PlainMessage<ActivatePrivilegedAssignmentsResponse> | undefined): boolean {
-    return proto3.util.equals(ActivatePrivilegedAssignmentsResponse, a, b);
   }
 }
 
@@ -1016,11 +869,23 @@ export class ActivatePrivilegedModeResponse extends Message<ActivatePrivilegedMo
  */
 export class ActivatePrivilegedRolesRequest extends Message<ActivatePrivilegedRolesRequest> {
   /**
-   * One or more protected server role names. An empty selection returns INVALID_ARGUMENT for an eligible user.
+   * One or more protected server role names. For eligible users both fields empty
+   * or both populated return INVALID_ARGUMENT. Unknown fields, including JSON,
+   * are rejected. Only assignments has a limit. Duplicates count toward
+   * the limit and activate once.
    *
    * @generated from field: repeated string role_names = 1;
    */
   roleNames: string[] = [];
+
+  /**
+   * Complete selection of 1 to 64 assignments, including server roles.
+   * If any assignment has a scope, send all entries here and omit role_names.
+   * Never send both fields or retry scoped entries as role names.
+   *
+   * @generated from field: repeated chatto.api.v1.RoleAssignment assignments = 2;
+   */
+  assignments: RoleAssignment[] = [];
 
   constructor(data?: PartialMessage<ActivatePrivilegedRolesRequest>) {
     super();
@@ -1031,6 +896,7 @@ export class ActivatePrivilegedRolesRequest extends Message<ActivatePrivilegedRo
   static readonly typeName = "chatto.api.v1.ActivatePrivilegedRolesRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "role_names", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 2, name: "assignments", kind: "message", T: RoleAssignment, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ActivatePrivilegedRolesRequest {

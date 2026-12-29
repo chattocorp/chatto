@@ -57,7 +57,7 @@ func TestPrivilegedAssignmentsSessionIsolation(t *testing.T) {
 	seedPrivilegedAssignment(c, id, RoleOwner, parent)
 	seedPrivilegedAssignment(c, id, RoleOwner, thread)
 	require.Equal(t, []string{RoleOwner}, c.ProtectedRoles(id))
-	require.Len(t, c.ProtectedLocalAssignments(id), 3)
+	require.Len(t, c.ProtectedAssignments(id).LocalAssignments, 3)
 
 	cookie, _, err := c.CreateCookieSession(ctx, id, "password_login")
 	require.NoError(t, err)
@@ -173,7 +173,7 @@ func TestPrivilegedAssignmentGrantsAndDenials(t *testing.T) {
 	for _, target := range []RoleAssignmentTarget{{GroupID: group.Id}, {RoomID: room.Id}} {
 		seedPrivilegedAssignment(c, user.Id, RoleModerator, target)
 	}
-	local := c.ProtectedLocalAssignments(user.Id)
+	local := c.ProtectedAssignments(user.Id).LocalAssignments
 	require.Len(t, local, 2)
 	for _, a := range local {
 		selected := withPrivilegedSelection(ctx, user.Id, true, readmodel.PrivilegedSelection{LocalAssignments: []readmodel.LocalRoleAssignment{a}})

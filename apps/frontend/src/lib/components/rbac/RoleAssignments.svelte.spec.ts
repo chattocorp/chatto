@@ -21,8 +21,8 @@ import {
 } from '$lib/query/cacheRegistry';
 import { loadLocaleMessages } from '$lib/i18n/messages';
 import { setReactiveLocale } from '$lib/i18n/state.svelte';
-import LocalRoleAssignments from './LocalRoleAssignments.svelte';
-import LocalRoleRoster from './LocalRoleRoster.svelte';
+import RoleAssignments from './RoleAssignments.svelte';
+import RoleAssignmentRoster from './RoleAssignmentRoster.svelte';
 
 vi.mock(
   '$lib/state/server/scope.svelte',
@@ -34,7 +34,7 @@ const users = mockService(UserService);
 const permissions = mockService(AdminPermissionService);
 const room = { tier: 'room', roomId: 'r' } as const;
 const target = { target: { case: 'roomId', value: 'r' } } as const;
-const assignment = { target, roleName: 'owner' };
+const assignment = { scope: target, roleName: 'owner' };
 const row = { userId: 'u', assignment };
 function setup(enabled = true, inspect = false, viewer = 'viewer-1') {
   return createTestServerScope({
@@ -60,10 +60,10 @@ beforeEach(async () => {
   vi.resetAllMocks();
   await loadLocaleMessages('en-GB');
   setReactiveLocale('en-GB');
-  admin.listLocalRoleAssignments.mockReturnValue({ assignments: [row] });
-  admin.getUserLocalRoleAssignments.mockImplementation(({ target, userId }) => ({
+  admin.listRoleAssignments.mockReturnValue({ assignments: [row] });
+  admin.getUserRoleAssignments.mockImplementation(({ scope: target, userId }) => ({
     assignments: {
-      target,
+      scope: target,
       userId,
       roleNames: ['owner'],
       assignableRoleNames: ['publisher'],
@@ -90,16 +90,17 @@ afterEach(() => {
 });
 it('does not request assignments or a catalog without discovery', () => {
   setup(false);
-  render(LocalRoleAssignments, { props: { target: room } });
-  expect(admin.listLocalRoleAssignments).not.toHaveBeenCalled();
+  render(RoleAssignments, { props: { target: room } });
+  expect(admin.listRoleAssignments).not.toHaveBeenCalled();
   expect(roles.listRoles).not.toHaveBeenCalled();
   expect(document.querySelector('input')).toBeNull();
 });
 it('distinguishes inherited roles and submits only an allowed exact local change', async () => {
   setup(true, true);
-  admin.assignLocalRole.mockReturnValue({});
-  permissions.explainLocalPermissions.mockReturnValue({
-    assignments: [{ roleName: 'publisher', assignedOnServer: true, localTargets: [target] }],
+  admin.assignRole.mockReturnValue({});
+  permissions.explainPermissions.mockReturnValue({
+    assignmentScope: target,
+    assignments: [{ roleName: 'publisher' }, { roleName: 'publisher', scope: target }],
     explanations: [
       {
         permission: 'message.post',
@@ -120,9 +121,9 @@ it('distinguishes inherited roles and submits only an allowed exact local change
       }
     ]
   });
-  render(LocalRoleAssignments, { props: { target: room } });
+  render(RoleAssignments, { props: { target: room } });
   await expect.element(page.getByText('Pat @pat')).toBeVisible();
-  expect(admin.getUserLocalRoleAssignments).not.toHaveBeenCalled();
+  expect(admin.getUserRoleAssignments).not.toHaveBeenCalled();
   await page.getByRole('button', { name: 'Edit' }).click();
   await expect.element(page.getByText('Group owner · Engineering')).toBeVisible();
   await expect.element(page.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false');
@@ -133,10 +134,10 @@ it('distinguishes inherited roles and submits only an allowed exact local change
   await expect.element(publisher).not.toBeChecked();
   await page.getByText('Publisher', { exact: true }).first().click();
   await expect
-    .poll(() => receivedRequest(admin.assignLocalRole))
-    .toMatchObject({ userId: 'u', assignment: { roleName: 'publisher', target } });
-  expect(admin.assignRole).not.toHaveBeenCalled();
-  expect(permissions.explainLocalPermissions).not.toHaveBeenCalled();
+    .poll(() => receivedRequest(admin.assignRole))
+    .toMatchObject({ userId: 'u', assignment: { roleName: 'publisher', scope: target } });
+  expect(receivedRequest(admin.assignRole)?.roleName).toBe('');
+  expect(permissions.explainPermissions).not.toHaveBeenCalled();
   await page.getByRole('button', { name: 'Explain permissions' }).click();
   await page.getByText(/message.post/).click();
   await expect
@@ -146,14 +147,16 @@ it('distinguishes inherited roles and submits only an allowed exact local change
 });
 it('reports a hidden parent, never retries a rejected local removal as server-wide', async () => {
   setup();
-  admin.getUserLocalRoleAssignments.mockImplementation(({ target, userId }) => {
+  admin.getUserRoleAssignments.mockImplementation(({ scope: target, userId }) => {
     if (target?.target.case === 'groupId') throw new ConnectError('hidden', Code.PermissionDenied);
-    return { assignments: { target, userId, roleNames: ['owner'], revocableRoleNames: ['owner'] } };
+    return {
+      assignments: { scope: target, userId, roleNames: ['owner'], revocableRoleNames: ['owner'] }
+    };
   });
-  admin.revokeLocalRole.mockImplementation(() => {
+  admin.revokeRole.mockImplementation(() => {
     throw new ConnectError('unsupported', Code.Unimplemented);
   });
-  render(LocalRoleAssignments, { props: { target: room } });
+  render(RoleAssignments, { props: { target: room } });
   await page.getByRole('button', { name: 'Edit' }).click();
   await expect.element(page.getByText(/Some inherited roles/)).toBeVisible();
   expect(document.body.textContent).not.toContain('Engineering');
@@ -161,20 +164,20 @@ it('reports a hidden parent, never retries a rejected local removal as server-wi
     .getByText(/Room owner ·/)
     .first()
     .click();
-  await expect.poll(() => receivedRequest(admin.revokeLocalRole)).toMatchObject(row);
-  expect(admin.revokeRole).not.toHaveBeenCalled();
-  expect(permissions.explainLocalPermissions).not.toHaveBeenCalled();
+  await expect.poll(() => receivedRequest(admin.revokeRole)).toMatchObject(row);
+  expect(receivedRequest(admin.revokeRole)?.roleName).toBe('');
+  expect(permissions.explainPermissions).not.toHaveBeenCalled();
 });
 it('retries a failed parent read without treating it as denied', async () => {
   setup();
   let unavailable = true;
-  admin.getUserLocalRoleAssignments.mockImplementation(({ target, userId }) => {
+  admin.getUserRoleAssignments.mockImplementation(({ scope: target, userId }) => {
     if (target?.target.case === 'groupId' && unavailable) {
       throw new ConnectError('temporary', Code.Unavailable);
     }
-    return { assignments: { target, userId, roleNames: ['owner'] } };
+    return { assignments: { scope: target, userId, roleNames: ['owner'] } };
   });
-  render(LocalRoleAssignments, { props: { target: room } });
+  render(RoleAssignments, { props: { target: room } });
   await page.getByRole('button', { name: 'Edit' }).click();
   const retry = page.getByRole('button', { name: 'Try again' });
   await expect.element(retry).toBeVisible();
@@ -185,31 +188,31 @@ it('retries a failed parent read without treating it as denied', async () => {
 
 it('requires confirmation before revoking the current viewer’s local assignment', async () => {
   setup(true, false, 'u');
-  admin.getUserLocalRoleAssignments.mockImplementation(({ target, userId }) => ({
-    assignments: { target, userId, roleNames: ['owner'], revocableRoleNames: ['owner'] }
+  admin.getUserRoleAssignments.mockImplementation(({ scope: target, userId }) => ({
+    assignments: { scope: target, userId, roleNames: ['owner'], revocableRoleNames: ['owner'] }
   }));
-  admin.revokeLocalRole.mockReturnValue({});
-  render(LocalRoleAssignments, { props: { target: room } });
+  admin.revokeRole.mockReturnValue({});
+  render(RoleAssignments, { props: { target: room } });
   await page.getByRole('button', { name: 'Edit' }).click();
   const owner = page.getByText(/Room owner ·/).first();
   await owner.click();
   await page.getByRole('button', { name: 'Cancel' }).click();
-  expect(admin.revokeLocalRole).not.toHaveBeenCalled();
+  expect(admin.revokeRole).not.toHaveBeenCalled();
   await owner.click();
   await page.getByRole('button', { name: 'Confirm' }).click();
-  await expect.poll(() => receivedRequest(admin.revokeLocalRole)).toMatchObject(row);
+  await expect.poll(() => receivedRequest(admin.revokeRole)).toMatchObject(row);
 });
 
 it('drops an open editor and roster while Shield authority is checked again', async () => {
   setup();
-  render(LocalRoleAssignments, { props: { target: room } });
+  render(RoleAssignments, { props: { target: room } });
   await page.getByRole('button', { name: 'Edit' }).click();
   await expect.element(page.getByRole('checkbox', { name: /Room owner/ })).toBeVisible();
-  admin.listLocalRoleAssignments.mockImplementation(() => new Promise(() => {}));
+  admin.listRoleAssignments.mockImplementation(() => new Promise(() => {}));
   refreshRegisteredAdminQueries('server-1');
   await expect.poll(() => document.body.textContent).not.toContain('Pat');
   expect(document.querySelector('input')).toBeNull();
-  admin.listLocalRoleAssignments.mockImplementation(() => {
+  admin.listRoleAssignments.mockImplementation(() => {
     throw new ConnectError('denied', Code.PermissionDenied);
   });
   await refreshRegisteredServerQueries('server-1');
@@ -219,21 +222,21 @@ it('labels exact group, room and thread keys in German and uses IDs outside the 
   await loadLocaleMessages('de-DE');
   setReactiveLocale('de-DE');
   setup();
-  admin.listLocalRoleAssignments.mockReturnValue({
+  admin.listRoleAssignments.mockReturnValue({
     assignments: [
       row,
       row,
       ...[
         { case: 'groupId' as const, value: 'g' },
         { case: 'thread' as const, value: { roomId: 'hidden', threadRootEventId: 'root' } }
-      ].map((key) => ({ userId: 'u', assignment: { roleName: 'owner', target: { target: key } } }))
+      ].map((key) => ({ userId: 'u', assignment: { roleName: 'owner', scope: { target: key } } }))
     ]
   });
-  render(LocalRoleRoster, { filter: { userId: 'u' } });
+  render(RoleAssignmentRoster, { filter: { userId: 'u' } });
   await expect.element(page.getByText(/Gruppeninhaber · Engineering/)).toBeVisible();
   await expect.element(page.getByText(/Threadinhaber ·/)).toHaveTextContent(/hidden.*root/s);
   expect(document.body.textContent?.match(/#announcements/g)).toHaveLength(1);
-  expect(receivedRequest(admin.listLocalRoleAssignments)?.userId).toBe('u');
+  expect(receivedRequest(admin.listRoleAssignments)?.userId).toBe('u');
   expect(users.batchGetUsers).not.toHaveBeenCalled();
   expect(document.querySelector('input')).toBeNull();
 });

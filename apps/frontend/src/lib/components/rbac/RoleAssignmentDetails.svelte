@@ -1,26 +1,33 @@
 <!-- @component Edit only one user's explicit roles here. Parent assignments never drive a checkbox. -->
 <script lang="ts">
-  import { createLocalRoleAPI, type LocalRoleTarget } from '@chatto/client/api/localRoles';
+  import {
+    createRoleAssignmentAPI,
+    type RoleAssignmentScope
+  } from '@chatto/client/api/roleAssignments';
   import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
   import type { ServerRole } from '@chatto/client/api/roles';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { createSessionGuard } from '$lib/state/server/sessionGuard.svelte';
   import { createQuery, createMutation } from '$lib/query/client';
   import { adminQueryKeys } from '$lib/query/admin';
-  import { localRead, refreshLocalRoles } from '$lib/query/localRoles.svelte';
+  import { assignmentRead, refreshRoleAssignments } from '$lib/query/roleAssignments.svelte';
   import { Hint, LoadingDots, ConfirmDialog } from '$lib/ui';
-  import { Checkbox, Button } from '$lib/ui/form';
+  import RoleAssignmentEditor from './RoleAssignmentEditor.svelte';
+  import { Button } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
   import { classifyManagementLoadError } from '$lib/utils/managementLoadError';
   import { errorMessage } from '$lib/utils/errorMessage';
   import AssignmentLabel from './AssignmentLabel.svelte';
 
-  let { target, userId, roles }: { target: LocalRoleTarget; userId: string; roles: ServerRole[] } =
-    $props();
+  let {
+    target,
+    userId,
+    roles
+  }: { target: RoleAssignmentScope; userId: string; roles: ServerRole[] } = $props();
   const scope = useServerScope();
   const session = createSessionGuard(scope);
-  const api = scope.connection.getAPI(createLocalRoleAPI);
+  const api = scope.connection.getAPI(createRoleAssignmentAPI);
   const id = $props.id();
   const groupId = $derived(
     target.tier === 'group'
@@ -31,9 +38,9 @@
     const key = target,
       user = userId;
     return {
-      ...localRead,
-      queryKey: [...adminQueryKeys.localRoles(scope), 'exact', key, user],
-      queryFn: ({ signal }) => api.getLocalRoleAssignments(user, key, { signal })
+      ...assignmentRead,
+      queryKey: [...adminQueryKeys.roleAssignments(scope), 'exact', key, user],
+      queryFn: ({ signal }) => api.getUserRoleAssignments(user, key, { signal })
     };
   });
   const inherited = createQuery(() => {
@@ -41,10 +48,10 @@
       user = userId,
       group = groupId;
     return {
-      ...localRead,
-      queryKey: [...adminQueryKeys.localRoles(scope), 'inherited', key, user, group],
+      ...assignmentRead,
+      queryKey: [...adminQueryKeys.roleAssignments(scope), 'inherited', key, user, group],
       queryFn: async ({ signal }) => {
-        const parents: LocalRoleTarget[] = [];
+        const parents: RoleAssignmentScope[] = [];
         if (group) parents.push({ tier: 'group', groupId: group });
         if (key.tier === 'thread') parents.push({ tier: 'room', roomId: key.roomId });
         const [member] = await scope.connection
@@ -54,7 +61,7 @@
         const local = await Promise.all(
           parents.map(async (parent) => {
             try {
-              const result = await api.getLocalRoleAssignments(user, parent, { signal });
+              const result = await api.getUserRoleAssignments(user, parent, { signal });
               return { target: parent, roles: result.roleNames };
             } catch (error) {
               if (signal.aborted || classifyManagementLoadError(error).kind !== 'access-denied')
@@ -73,11 +80,13 @@
   const hints = $derived(exact.isSuccess ? exact.data : null);
   const names = $derived(new Map(roles.map((role) => [role.name, role.displayName])));
   let confirm = $state<string | null>(null);
-  type Change = { user: string; key: LocalRoleTarget; role: string; assign: boolean };
+  type Change = { user: string; key: RoleAssignmentScope; role: string; assign: boolean };
   const mutation = createMutation(() => ({
     mutationFn: ({ user, key, role, assign }: Change) =>
-      assign ? api.assignLocalRole(user, role, key) : api.revokeLocalRole(user, role, key),
-    onSettled: () => refreshLocalRoles(scope)
+      assign
+        ? api.assignRole(user, { roleName: role, scope: key })
+        : api.revokeRole(user, { roleName: role, scope: key }),
+    onSettled: () => refreshRoleAssignments(scope)
   }));
   async function change(role: string, assign: boolean, confirmed = false) {
     if (!hints || mutation.isPending || !scope.store.serverInfo.supportsScopedRoleAssignments)
@@ -112,34 +121,16 @@
 {:else if !hints}
   <LoadingDots class="h-8 w-full" />
 {:else}
-  <div class="flex flex-col gap-2">
-    {#each roles as role, index (role.name)}
-      {@const implicit = role.name === 'everyone'}
-      {@const assigned = implicit || hints.roleNames.includes(role.name)}
-      {@const permitted =
-        !implicit &&
-        (assigned ? hints.revocableRoleNames : hints.assignableRoleNames).includes(role.name)}
-      <div title={!implicit && !permitted ? m('common.error.permission_denied') : undefined}>
-        <Checkbox
-          id={id + '-' + index}
-          checked={assigned}
-          disabled={!permitted || mutation.isPending || exact.isFetching}
-          description={implicit
-            ? m('chat.role_scope.implicit')
-            : role.requiresShieldMode
-              ? m('chat.role_scope.protected')
-              : undefined}
-          onCheckedChange={(checked) => change(role.name, checked)}
-        >
-          {#if implicit}<bdi>@everyone</bdi>{:else}<AssignmentLabel
-              {target}
-              roleName={role.name}
-              displayName={role.displayName}
-            />{/if}
-        </Checkbox>
-      </div>
-    {/each}
-  </div>
+  <RoleAssignmentEditor
+    {roles}
+    {target}
+    {id}
+    {change}
+    roleNames={hints.roleNames}
+    assignable={hints.assignableRoleNames}
+    revocable={hints.revocableRoleNames}
+    disabled={mutation.isPending || exact.isFetching}
+  />
   {#if confirm}
     {@const role = confirm}
     <ConfirmDialog

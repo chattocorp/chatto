@@ -21,7 +21,7 @@ message RoleUpdatedEvent {
 }
 
 // A role was deleted. Remove it from role catalogues and member role lists.
-// The role can have local assignments absent from member lists. Refresh
+// The role can have scoped assignments absent from member lists. Refresh
 // private data even if the viewer has no server assignment for this role.
 message RoleDeletedEvent {
   // Stable name of the deleted role.
@@ -69,23 +69,7 @@ message RolePermissionsChangedEvent {
 // covers changes to a bot's owner permission ceiling. Delivered only to the
 // affected viewer. Discard private cached data and load current authorized
 // state before displaying it again. The connection itself remains open.
-message ViewerPermissionsChangedEvent {
-  // A local assignment changed for this viewer. No case is set for other
-  // changes, including inherited access after a move and bot owner changes.
-  // Refresh access even if the case is absent or unknown.
-  oneof change {
-    LocalRoleAssignedEvent local_role_assigned = 1;
-    LocalRoleRevokedEvent local_role_revoked = 2;
-  }
-}
-
-// The viewer received a group, room or thread assignment. Keep server
-// badges unchanged. Read current assignments through authorized APIs.
-message LocalRoleAssignedEvent {}
-
-// The viewer lost a group, room or thread assignment. The target can
-// already be hidden. Keep server badges unchanged.
-message LocalRoleRevokedEvent {}
+message ViewerPermissionsChangedEvent {}
 
 
 // RoomCreatedEvent reports a new room that is visible to the caller.

@@ -113,6 +113,20 @@ func (s *adminUserManagementService) GetUserRoleAssignments(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+	if req.Msg.Scope != nil {
+		target, err := roleAssignmentTarget(req.Msg.Scope)
+		if err != nil {
+			return nil, err
+		}
+		a, err := s.api.core.GetUserLocalRoleAssignments(ctx, caller.UserID, req.Msg.UserId, target)
+		if err != nil {
+			return nil, err
+		}
+		return connect.NewResponse(&adminv1.GetUserRoleAssignmentsResponse{Assignments: &adminv1.UserRoleAssignments{
+			UserId: a.UserID, Scope: apiRoleAssignmentTarget(a.Target), RoleNames: a.RoleNames,
+			AssignableRoleNames: a.AssignableRoleNames, RevocableRoleNames: a.RevocableRoleNames,
+		}}), nil
+	}
 	assignments, err := s.api.core.GetUserRoleAssignments(ctx, caller.UserID, req.Msg.GetUserId())
 	if err != nil {
 		return nil, err
@@ -127,20 +141,10 @@ func (s *adminUserManagementService) GetUserRoleAssignments(ctx context.Context,
 }
 
 func (s *adminUserManagementService) AssignRole(ctx context.Context, req *connect.Request[adminv1.AssignRoleRequest]) (*connect.Response[adminv1.AssignRoleResponse], error) {
-	caller, err := requireCaller(ctx)
-	if err != nil {
-		return nil, err
+	if len(req.Msg.ProtoReflect().GetUnknown()) > 0 {
+		return nil, core.ErrInvalidArgument
 	}
-	if req.Msg.GetUserId() == "" {
-		return nil, invalidArgument("user_id is required")
-	}
-	if req.Msg.GetRoleName() == "" {
-		return nil, invalidArgument("role_name is required")
-	}
-	if err := s.api.core.AdminAssignServerRole(ctx, caller.UserID, req.Msg.GetUserId(), req.Msg.GetRoleName()); err != nil {
-		return nil, err
-	}
-	member, err := s.adminMemberAfterMutation(ctx, caller.UserID, req.Msg.GetUserId())
+	member, err := s.changeRole(ctx, req.Msg.UserId, req.Msg.RoleName, req.Msg.Assignment, s.api.core.AdminAssignServerRole, s.api.core.AssignScopedRole)
 	if err != nil {
 		return nil, err
 	}
@@ -148,20 +152,10 @@ func (s *adminUserManagementService) AssignRole(ctx context.Context, req *connec
 }
 
 func (s *adminUserManagementService) RevokeRole(ctx context.Context, req *connect.Request[adminv1.RevokeRoleRequest]) (*connect.Response[adminv1.RevokeRoleResponse], error) {
-	caller, err := requireCaller(ctx)
-	if err != nil {
-		return nil, err
+	if len(req.Msg.ProtoReflect().GetUnknown()) > 0 {
+		return nil, core.ErrInvalidArgument
 	}
-	if req.Msg.GetUserId() == "" {
-		return nil, invalidArgument("user_id is required")
-	}
-	if req.Msg.GetRoleName() == "" {
-		return nil, invalidArgument("role_name is required")
-	}
-	if err := s.api.core.AdminRevokeServerRole(ctx, caller.UserID, req.Msg.GetUserId(), req.Msg.GetRoleName()); err != nil {
-		return nil, err
-	}
-	member, err := s.adminMemberAfterMutation(ctx, caller.UserID, req.Msg.GetUserId())
+	member, err := s.changeRole(ctx, req.Msg.UserId, req.Msg.RoleName, req.Msg.Assignment, s.api.core.AdminRevokeServerRole, s.api.core.RevokeScopedRole)
 	if err != nil {
 		return nil, err
 	}
@@ -369,31 +363,34 @@ func corePermissionsToStrings(perms []core.Permission) []string {
 	return out
 }
 
-func (s *adminUserManagementService) AssignLocalRole(ctx context.Context, req *connect.Request[adminv1.AssignLocalRoleRequest]) (*connect.Response[adminv1.AssignLocalRoleResponse], error) {
-	if err := s.changeLocalRole(ctx, req.Msg.GetUserId(), req.Msg.GetAssignment(), s.api.core.AssignScopedRole); err != nil {
-		return nil, err
-	}
-	return connect.NewResponse(&adminv1.AssignLocalRoleResponse{}), nil
-}
-
-func (s *adminUserManagementService) RevokeLocalRole(ctx context.Context, req *connect.Request[adminv1.RevokeLocalRoleRequest]) (*connect.Response[adminv1.RevokeLocalRoleResponse], error) {
-	if err := s.changeLocalRole(ctx, req.Msg.GetUserId(), req.Msg.GetAssignment(), s.api.core.RevokeScopedRole); err != nil {
-		return nil, err
-	}
-	return connect.NewResponse(&adminv1.RevokeLocalRoleResponse{}), nil
-}
-
-func (s *adminUserManagementService) changeLocalRole(ctx context.Context, userID string, assignment *apiv1.LocalRoleAssignment, change func(context.Context, string, string, string, core.RoleAssignmentTarget) error) error {
+// The two wire forms are exclusive. A scoped write must never carry a
+// legacy role name that an older server could apply to the whole server.
+func (s *adminUserManagementService) changeRole(ctx context.Context, userID, name string, assignment *apiv1.RoleAssignment,
+	server func(context.Context, string, string, string) error,
+	scoped func(context.Context, string, string, string, core.RoleAssignmentTarget) error,
+) (*adminv1.AdminMember, error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if userID == "" || assignment.GetRoleName() == "" || len(assignment.ProtoReflect().GetUnknown()) > 0 {
-		return core.ErrInvalidArgument
+	if userID == "" || (assignment == nil) == (name == "") {
+		return nil, core.ErrInvalidArgument
 	}
-	target, err := roleAssignmentTarget(assignment.GetTarget())
-	if err != nil {
-		return err
+	if assignment != nil {
+		if assignment.RoleName == "" || len(assignment.ProtoReflect().GetUnknown()) > 0 {
+			return nil, core.ErrInvalidArgument
+		}
+		if assignment.Scope != nil {
+			key, err := roleAssignmentTarget(assignment.Scope)
+			if err != nil {
+				return nil, err
+			}
+			return nil, scoped(ctx, caller.UserID, userID, assignment.RoleName, key)
+		}
+		name = assignment.RoleName
 	}
-	return change(ctx, caller.UserID, userID, assignment.RoleName, target)
+	if err := server(ctx, caller.UserID, userID, name); err != nil {
+		return nil, err
+	}
+	return s.adminMemberAfterMutation(ctx, caller.UserID, userID)
 }

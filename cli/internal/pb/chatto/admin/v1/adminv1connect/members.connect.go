@@ -45,24 +45,15 @@ const (
 	// AdminUserServiceGetUserRoleAssignmentsProcedure is the fully-qualified name of the
 	// AdminUserService's GetUserRoleAssignments RPC.
 	AdminUserServiceGetUserRoleAssignmentsProcedure = "/chatto.admin.v1.AdminUserService/GetUserRoleAssignments"
-	// AdminUserServiceGetUserLocalRoleAssignmentsProcedure is the fully-qualified name of the
-	// AdminUserService's GetUserLocalRoleAssignments RPC.
-	AdminUserServiceGetUserLocalRoleAssignmentsProcedure = "/chatto.admin.v1.AdminUserService/GetUserLocalRoleAssignments"
-	// AdminUserServiceListLocalRoleAssignmentsProcedure is the fully-qualified name of the
-	// AdminUserService's ListLocalRoleAssignments RPC.
-	AdminUserServiceListLocalRoleAssignmentsProcedure = "/chatto.admin.v1.AdminUserService/ListLocalRoleAssignments"
+	// AdminUserServiceListRoleAssignmentsProcedure is the fully-qualified name of the
+	// AdminUserService's ListRoleAssignments RPC.
+	AdminUserServiceListRoleAssignmentsProcedure = "/chatto.admin.v1.AdminUserService/ListRoleAssignments"
 	// AdminUserServiceAssignRoleProcedure is the fully-qualified name of the AdminUserService's
 	// AssignRole RPC.
 	AdminUserServiceAssignRoleProcedure = "/chatto.admin.v1.AdminUserService/AssignRole"
 	// AdminUserServiceRevokeRoleProcedure is the fully-qualified name of the AdminUserService's
 	// RevokeRole RPC.
 	AdminUserServiceRevokeRoleProcedure = "/chatto.admin.v1.AdminUserService/RevokeRole"
-	// AdminUserServiceAssignLocalRoleProcedure is the fully-qualified name of the AdminUserService's
-	// AssignLocalRole RPC.
-	AdminUserServiceAssignLocalRoleProcedure = "/chatto.admin.v1.AdminUserService/AssignLocalRole"
-	// AdminUserServiceRevokeLocalRoleProcedure is the fully-qualified name of the AdminUserService's
-	// RevokeLocalRole RPC.
-	AdminUserServiceRevokeLocalRoleProcedure = "/chatto.admin.v1.AdminUserService/RevokeLocalRole"
 	// AdminUserServiceChangeUserPasswordProcedure is the fully-qualified name of the AdminUserService's
 	// ChangeUserPassword RPC.
 	AdminUserServiceChangeUserPasswordProcedure = "/chatto.admin.v1.AdminUserService/ChangeUserPassword"
@@ -87,58 +78,40 @@ type AdminUserServiceClient interface {
 	GetMember(context.Context, *connect.Request[v1.GetMemberRequest]) (*connect.Response[v1.GetMemberResponse], error)
 	// Gets server member rows for multiple users. Requires admin.view-users.
 	BatchGetMembers(context.Context, *connect.Request[v1.BatchGetMembersRequest]) (*connect.Response[v1.BatchGetMembersResponse], error)
-	// Gets explicit server roles and server assignment limits for one human user.
-	// Requires effective role.assign;
-	// admin.view-users is not required. Returns NOT_FOUND for an unknown or
-	// deleted user, and FAILED_PRECONDITION for a bot account.
+	// Gets explicit roles and assignment limits for a human. Requires role.assign
+	// at the requested scope. Inherited assignments are excluded. An unknown
+	// user returns NOT_FOUND. A bot returns FAILED_PRECONDITION. A missing
+	// scope is hidden from callers without server role.assign. Check ListFeatures
+	// for scopedRoleAssignments. Older servers return server roles. Discard a
+	// scoped result unless the response echoes the requested scope.
 	GetUserRoleAssignments(context.Context, *connect.Request[v1.GetUserRoleAssignmentsRequest]) (*connect.Response[v1.GetUserRoleAssignmentsResponse], error)
-	// Gets explicit roles and assignment limits at one local target. A human
-	// caller needs role.assign there. A missing target returns PERMISSION_DENIED
-	// unless the caller has server role.assign. Missing users return NOT_FOUND.
-	// Bot users return FAILED_PRECONDITION. Check ListFeatures for scopedRoleAssignments.
-	// Never substitute a server role operation on UNIMPLEMENTED.
-	GetUserLocalRoleAssignments(context.Context, *connect.Request[v1.GetUserLocalRoleAssignmentsRequest]) (*connect.Response[v1.GetUserLocalRoleAssignmentsResponse], error)
-	// Lists local assignments where the human caller has effective role.assign.
-	// An inaccessible target filter returns PERMISSION_DENIED. A missing target
-	// returns NOT_FOUND to a caller with server role.assign. Without a target
+	// Lists assignments where the human caller has effective role.assign.
+	// Server assignments require server role.assign. Missing rows do not
+	// prove that the user has no server roles.
+	// An inaccessible scope filter returns PERMISSION_DENIED. A missing scope
+	// returns NOT_FOUND to a caller with server role.assign. Without a scope
 	// filter the response omits inaccessible assignments. Unknown users or roles
 	// give an empty page. Check ListFeatures for scopedRoleAssignments.
-	ListLocalRoleAssignments(context.Context, *connect.Request[v1.ListLocalRoleAssignmentsRequest]) (*connect.Response[v1.ListLocalRoleAssignmentsResponse], error)
-	// Assigns a server role to a user. Requires server role.assign, and non-owner callers may
-	// only assign roles whose granted authority they already possess.
+	ListRoleAssignments(context.Context, *connect.Request[v1.ListRoleAssignmentsRequest]) (*connect.Response[v1.ListRoleAssignmentsResponse], error)
+	// Assigns exactly one role. Requires role.assign at that scope. Only an
+	// active covering owner can assign owner. Other callers must hold each
+	// permission the role allows or denies throughout the scope. A scoped
+	// denial also requires server role.assign. Use assignment for any scope.
+	// Older servers accept only role_name for server roles. Check ListFeatures
+	// for scopedRoleAssignments. Never retry a scoped write with role_name.
+	// Malformed keys and everyone return INVALID_ARGUMENT. Missing resources
+	// can be hidden with PERMISSION_DENIED. Bots return FAILED_PRECONDITION.
+	// Retry ABORTED with the same key. Repeated grants are idempotent.
+	// Refresh permissions after a self-change.
 	AssignRole(context.Context, *connect.Request[v1.AssignRoleRequest]) (*connect.Response[v1.AssignRoleResponse], error)
-	// Revokes a server role from a user. Requires server role.assign, and non-owner callers may
-	// only revoke roles whose permission decisions are within their authority.
+	// Removes only the specified assignment. Uses the same key as AssignRole.
+	// Requires role.assign and the same delegation authority, except removing
+	// a scoped denial does not require server role.assign. Removing your own
+	// server owner or admin role returns FAILED_PRECONDITION. Removing your
+	// own scoped owner or admin role requires active ownership at a broader
+	// scope or returns PERMISSION_DENIED. Repeated revocations are idempotent.
+	// Never retry a scoped change with role_name. Refresh permissions after a self-change.
 	RevokeRole(context.Context, *connect.Request[v1.RevokeRoleRequest]) (*connect.Response[v1.RevokeRoleResponse], error)
-	// Assigns a role only at the given target. Server roles and all other
-	// assignments stay unchanged. A human caller needs role.assign there.
-	// Only an active owner covering the target can assign owner. Other callers
-	// must hold role.assign and each permission the role allows or denies
-	// throughout the target. A denial also requires server role.assign.
-	// Repeating the request succeeds while the user, role and target exist
-	// and authority still permits it. Refresh permissions after a self-change.
-	// INVALID_ARGUMENT indicates a malformed target, empty ID or everyone.
-	// PERMISSION_DENIED indicates insufficient authority and hides missing
-	// targets from callers without server role.assign. Authorized callers
-	// get NOT_FOUND for a missing resource. A bot target returns FAILED_PRECONDITION.
-	// Retry ABORTED with this same RPC. UNIMPLEMENTED means local roles are
-	// unavailable. Never retry as AssignRole.
-	AssignLocalRole(context.Context, *connect.Request[v1.AssignLocalRoleRequest]) (*connect.Response[v1.AssignLocalRoleResponse], error)
-	// Removes a role only at the given target. Server roles and all other
-	// assignments stay unchanged. A human caller needs role.assign there.
-	// Only an active owner covering the target can remove owner. Other callers
-	// must hold role.assign and each permission the role allows or denies
-	// throughout the target. Removing your own owner or admin assignment
-	// requires active ownership at a broader scope.
-	// Repeating the request succeeds while the user, role and target exist
-	// and authority still permits it. Refresh permissions after a self-change.
-	// INVALID_ARGUMENT indicates a malformed target, empty ID or everyone.
-	// PERMISSION_DENIED indicates insufficient authority and hides missing
-	// targets from callers without server role.assign. Authorized callers
-	// get NOT_FOUND for a missing resource. A bot target returns FAILED_PRECONDITION.
-	// Retry ABORTED with this same RPC. UNIMPLEMENTED means local roles are
-	// unavailable. Never retry as RevokeRole.
-	RevokeLocalRole(context.Context, *connect.Request[v1.RevokeLocalRoleRequest]) (*connect.Response[v1.RevokeLocalRoleResponse], error)
 	// Updates another user's password as an admin action. Requires
 	// user.manage-accounts and a fresh credential for the caller; the caller
 	// cannot target their own account.
@@ -196,16 +169,10 @@ func NewAdminUserServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(adminUserServiceMethods.ByName("GetUserRoleAssignments")),
 			connect.WithClientOptions(opts...),
 		),
-		getUserLocalRoleAssignments: connect.NewClient[v1.GetUserLocalRoleAssignmentsRequest, v1.GetUserLocalRoleAssignmentsResponse](
+		listRoleAssignments: connect.NewClient[v1.ListRoleAssignmentsRequest, v1.ListRoleAssignmentsResponse](
 			httpClient,
-			baseURL+AdminUserServiceGetUserLocalRoleAssignmentsProcedure,
-			connect.WithSchema(adminUserServiceMethods.ByName("GetUserLocalRoleAssignments")),
-			connect.WithClientOptions(opts...),
-		),
-		listLocalRoleAssignments: connect.NewClient[v1.ListLocalRoleAssignmentsRequest, v1.ListLocalRoleAssignmentsResponse](
-			httpClient,
-			baseURL+AdminUserServiceListLocalRoleAssignmentsProcedure,
-			connect.WithSchema(adminUserServiceMethods.ByName("ListLocalRoleAssignments")),
+			baseURL+AdminUserServiceListRoleAssignmentsProcedure,
+			connect.WithSchema(adminUserServiceMethods.ByName("ListRoleAssignments")),
 			connect.WithClientOptions(opts...),
 		),
 		assignRole: connect.NewClient[v1.AssignRoleRequest, v1.AssignRoleResponse](
@@ -218,18 +185,6 @@ func NewAdminUserServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			httpClient,
 			baseURL+AdminUserServiceRevokeRoleProcedure,
 			connect.WithSchema(adminUserServiceMethods.ByName("RevokeRole")),
-			connect.WithClientOptions(opts...),
-		),
-		assignLocalRole: connect.NewClient[v1.AssignLocalRoleRequest, v1.AssignLocalRoleResponse](
-			httpClient,
-			baseURL+AdminUserServiceAssignLocalRoleProcedure,
-			connect.WithSchema(adminUserServiceMethods.ByName("AssignLocalRole")),
-			connect.WithClientOptions(opts...),
-		),
-		revokeLocalRole: connect.NewClient[v1.RevokeLocalRoleRequest, v1.RevokeLocalRoleResponse](
-			httpClient,
-			baseURL+AdminUserServiceRevokeLocalRoleProcedure,
-			connect.WithSchema(adminUserServiceMethods.ByName("RevokeLocalRole")),
 			connect.WithClientOptions(opts...),
 		),
 		changeUserPassword: connect.NewClient[v1.ChangeUserPasswordRequest, v1.ChangeUserPasswordResponse](
@@ -261,20 +216,17 @@ func NewAdminUserServiceClient(httpClient connect.HTTPClient, baseURL string, op
 
 // adminUserServiceClient implements AdminUserServiceClient.
 type adminUserServiceClient struct {
-	listMembers                 *connect.Client[v1.ListMembersRequest, v1.ListMembersResponse]
-	getMember                   *connect.Client[v1.GetMemberRequest, v1.GetMemberResponse]
-	batchGetMembers             *connect.Client[v1.BatchGetMembersRequest, v1.BatchGetMembersResponse]
-	getUserRoleAssignments      *connect.Client[v1.GetUserRoleAssignmentsRequest, v1.GetUserRoleAssignmentsResponse]
-	getUserLocalRoleAssignments *connect.Client[v1.GetUserLocalRoleAssignmentsRequest, v1.GetUserLocalRoleAssignmentsResponse]
-	listLocalRoleAssignments    *connect.Client[v1.ListLocalRoleAssignmentsRequest, v1.ListLocalRoleAssignmentsResponse]
-	assignRole                  *connect.Client[v1.AssignRoleRequest, v1.AssignRoleResponse]
-	revokeRole                  *connect.Client[v1.RevokeRoleRequest, v1.RevokeRoleResponse]
-	assignLocalRole             *connect.Client[v1.AssignLocalRoleRequest, v1.AssignLocalRoleResponse]
-	revokeLocalRole             *connect.Client[v1.RevokeLocalRoleRequest, v1.RevokeLocalRoleResponse]
-	changeUserPassword          *connect.Client[v1.ChangeUserPasswordRequest, v1.ChangeUserPasswordResponse]
-	clearUsernameCooldown       *connect.Client[v1.ClearUsernameCooldownRequest, v1.ClearUsernameCooldownResponse]
-	deleteUser                  *connect.Client[v1.DeleteUserRequest, v1.DeleteUserResponse]
-	setUserDeactivated          *connect.Client[v1.SetUserDeactivatedRequest, v1.SetUserDeactivatedResponse]
+	listMembers            *connect.Client[v1.ListMembersRequest, v1.ListMembersResponse]
+	getMember              *connect.Client[v1.GetMemberRequest, v1.GetMemberResponse]
+	batchGetMembers        *connect.Client[v1.BatchGetMembersRequest, v1.BatchGetMembersResponse]
+	getUserRoleAssignments *connect.Client[v1.GetUserRoleAssignmentsRequest, v1.GetUserRoleAssignmentsResponse]
+	listRoleAssignments    *connect.Client[v1.ListRoleAssignmentsRequest, v1.ListRoleAssignmentsResponse]
+	assignRole             *connect.Client[v1.AssignRoleRequest, v1.AssignRoleResponse]
+	revokeRole             *connect.Client[v1.RevokeRoleRequest, v1.RevokeRoleResponse]
+	changeUserPassword     *connect.Client[v1.ChangeUserPasswordRequest, v1.ChangeUserPasswordResponse]
+	clearUsernameCooldown  *connect.Client[v1.ClearUsernameCooldownRequest, v1.ClearUsernameCooldownResponse]
+	deleteUser             *connect.Client[v1.DeleteUserRequest, v1.DeleteUserResponse]
+	setUserDeactivated     *connect.Client[v1.SetUserDeactivatedRequest, v1.SetUserDeactivatedResponse]
 }
 
 // ListMembers calls chatto.admin.v1.AdminUserService.ListMembers.
@@ -297,14 +249,9 @@ func (c *adminUserServiceClient) GetUserRoleAssignments(ctx context.Context, req
 	return c.getUserRoleAssignments.CallUnary(ctx, req)
 }
 
-// GetUserLocalRoleAssignments calls chatto.admin.v1.AdminUserService.GetUserLocalRoleAssignments.
-func (c *adminUserServiceClient) GetUserLocalRoleAssignments(ctx context.Context, req *connect.Request[v1.GetUserLocalRoleAssignmentsRequest]) (*connect.Response[v1.GetUserLocalRoleAssignmentsResponse], error) {
-	return c.getUserLocalRoleAssignments.CallUnary(ctx, req)
-}
-
-// ListLocalRoleAssignments calls chatto.admin.v1.AdminUserService.ListLocalRoleAssignments.
-func (c *adminUserServiceClient) ListLocalRoleAssignments(ctx context.Context, req *connect.Request[v1.ListLocalRoleAssignmentsRequest]) (*connect.Response[v1.ListLocalRoleAssignmentsResponse], error) {
-	return c.listLocalRoleAssignments.CallUnary(ctx, req)
+// ListRoleAssignments calls chatto.admin.v1.AdminUserService.ListRoleAssignments.
+func (c *adminUserServiceClient) ListRoleAssignments(ctx context.Context, req *connect.Request[v1.ListRoleAssignmentsRequest]) (*connect.Response[v1.ListRoleAssignmentsResponse], error) {
+	return c.listRoleAssignments.CallUnary(ctx, req)
 }
 
 // AssignRole calls chatto.admin.v1.AdminUserService.AssignRole.
@@ -315,16 +262,6 @@ func (c *adminUserServiceClient) AssignRole(ctx context.Context, req *connect.Re
 // RevokeRole calls chatto.admin.v1.AdminUserService.RevokeRole.
 func (c *adminUserServiceClient) RevokeRole(ctx context.Context, req *connect.Request[v1.RevokeRoleRequest]) (*connect.Response[v1.RevokeRoleResponse], error) {
 	return c.revokeRole.CallUnary(ctx, req)
-}
-
-// AssignLocalRole calls chatto.admin.v1.AdminUserService.AssignLocalRole.
-func (c *adminUserServiceClient) AssignLocalRole(ctx context.Context, req *connect.Request[v1.AssignLocalRoleRequest]) (*connect.Response[v1.AssignLocalRoleResponse], error) {
-	return c.assignLocalRole.CallUnary(ctx, req)
-}
-
-// RevokeLocalRole calls chatto.admin.v1.AdminUserService.RevokeLocalRole.
-func (c *adminUserServiceClient) RevokeLocalRole(ctx context.Context, req *connect.Request[v1.RevokeLocalRoleRequest]) (*connect.Response[v1.RevokeLocalRoleResponse], error) {
-	return c.revokeLocalRole.CallUnary(ctx, req)
 }
 
 // ChangeUserPassword calls chatto.admin.v1.AdminUserService.ChangeUserPassword.
@@ -357,58 +294,40 @@ type AdminUserServiceHandler interface {
 	GetMember(context.Context, *connect.Request[v1.GetMemberRequest]) (*connect.Response[v1.GetMemberResponse], error)
 	// Gets server member rows for multiple users. Requires admin.view-users.
 	BatchGetMembers(context.Context, *connect.Request[v1.BatchGetMembersRequest]) (*connect.Response[v1.BatchGetMembersResponse], error)
-	// Gets explicit server roles and server assignment limits for one human user.
-	// Requires effective role.assign;
-	// admin.view-users is not required. Returns NOT_FOUND for an unknown or
-	// deleted user, and FAILED_PRECONDITION for a bot account.
+	// Gets explicit roles and assignment limits for a human. Requires role.assign
+	// at the requested scope. Inherited assignments are excluded. An unknown
+	// user returns NOT_FOUND. A bot returns FAILED_PRECONDITION. A missing
+	// scope is hidden from callers without server role.assign. Check ListFeatures
+	// for scopedRoleAssignments. Older servers return server roles. Discard a
+	// scoped result unless the response echoes the requested scope.
 	GetUserRoleAssignments(context.Context, *connect.Request[v1.GetUserRoleAssignmentsRequest]) (*connect.Response[v1.GetUserRoleAssignmentsResponse], error)
-	// Gets explicit roles and assignment limits at one local target. A human
-	// caller needs role.assign there. A missing target returns PERMISSION_DENIED
-	// unless the caller has server role.assign. Missing users return NOT_FOUND.
-	// Bot users return FAILED_PRECONDITION. Check ListFeatures for scopedRoleAssignments.
-	// Never substitute a server role operation on UNIMPLEMENTED.
-	GetUserLocalRoleAssignments(context.Context, *connect.Request[v1.GetUserLocalRoleAssignmentsRequest]) (*connect.Response[v1.GetUserLocalRoleAssignmentsResponse], error)
-	// Lists local assignments where the human caller has effective role.assign.
-	// An inaccessible target filter returns PERMISSION_DENIED. A missing target
-	// returns NOT_FOUND to a caller with server role.assign. Without a target
+	// Lists assignments where the human caller has effective role.assign.
+	// Server assignments require server role.assign. Missing rows do not
+	// prove that the user has no server roles.
+	// An inaccessible scope filter returns PERMISSION_DENIED. A missing scope
+	// returns NOT_FOUND to a caller with server role.assign. Without a scope
 	// filter the response omits inaccessible assignments. Unknown users or roles
 	// give an empty page. Check ListFeatures for scopedRoleAssignments.
-	ListLocalRoleAssignments(context.Context, *connect.Request[v1.ListLocalRoleAssignmentsRequest]) (*connect.Response[v1.ListLocalRoleAssignmentsResponse], error)
-	// Assigns a server role to a user. Requires server role.assign, and non-owner callers may
-	// only assign roles whose granted authority they already possess.
+	ListRoleAssignments(context.Context, *connect.Request[v1.ListRoleAssignmentsRequest]) (*connect.Response[v1.ListRoleAssignmentsResponse], error)
+	// Assigns exactly one role. Requires role.assign at that scope. Only an
+	// active covering owner can assign owner. Other callers must hold each
+	// permission the role allows or denies throughout the scope. A scoped
+	// denial also requires server role.assign. Use assignment for any scope.
+	// Older servers accept only role_name for server roles. Check ListFeatures
+	// for scopedRoleAssignments. Never retry a scoped write with role_name.
+	// Malformed keys and everyone return INVALID_ARGUMENT. Missing resources
+	// can be hidden with PERMISSION_DENIED. Bots return FAILED_PRECONDITION.
+	// Retry ABORTED with the same key. Repeated grants are idempotent.
+	// Refresh permissions after a self-change.
 	AssignRole(context.Context, *connect.Request[v1.AssignRoleRequest]) (*connect.Response[v1.AssignRoleResponse], error)
-	// Revokes a server role from a user. Requires server role.assign, and non-owner callers may
-	// only revoke roles whose permission decisions are within their authority.
+	// Removes only the specified assignment. Uses the same key as AssignRole.
+	// Requires role.assign and the same delegation authority, except removing
+	// a scoped denial does not require server role.assign. Removing your own
+	// server owner or admin role returns FAILED_PRECONDITION. Removing your
+	// own scoped owner or admin role requires active ownership at a broader
+	// scope or returns PERMISSION_DENIED. Repeated revocations are idempotent.
+	// Never retry a scoped change with role_name. Refresh permissions after a self-change.
 	RevokeRole(context.Context, *connect.Request[v1.RevokeRoleRequest]) (*connect.Response[v1.RevokeRoleResponse], error)
-	// Assigns a role only at the given target. Server roles and all other
-	// assignments stay unchanged. A human caller needs role.assign there.
-	// Only an active owner covering the target can assign owner. Other callers
-	// must hold role.assign and each permission the role allows or denies
-	// throughout the target. A denial also requires server role.assign.
-	// Repeating the request succeeds while the user, role and target exist
-	// and authority still permits it. Refresh permissions after a self-change.
-	// INVALID_ARGUMENT indicates a malformed target, empty ID or everyone.
-	// PERMISSION_DENIED indicates insufficient authority and hides missing
-	// targets from callers without server role.assign. Authorized callers
-	// get NOT_FOUND for a missing resource. A bot target returns FAILED_PRECONDITION.
-	// Retry ABORTED with this same RPC. UNIMPLEMENTED means local roles are
-	// unavailable. Never retry as AssignRole.
-	AssignLocalRole(context.Context, *connect.Request[v1.AssignLocalRoleRequest]) (*connect.Response[v1.AssignLocalRoleResponse], error)
-	// Removes a role only at the given target. Server roles and all other
-	// assignments stay unchanged. A human caller needs role.assign there.
-	// Only an active owner covering the target can remove owner. Other callers
-	// must hold role.assign and each permission the role allows or denies
-	// throughout the target. Removing your own owner or admin assignment
-	// requires active ownership at a broader scope.
-	// Repeating the request succeeds while the user, role and target exist
-	// and authority still permits it. Refresh permissions after a self-change.
-	// INVALID_ARGUMENT indicates a malformed target, empty ID or everyone.
-	// PERMISSION_DENIED indicates insufficient authority and hides missing
-	// targets from callers without server role.assign. Authorized callers
-	// get NOT_FOUND for a missing resource. A bot target returns FAILED_PRECONDITION.
-	// Retry ABORTED with this same RPC. UNIMPLEMENTED means local roles are
-	// unavailable. Never retry as RevokeRole.
-	RevokeLocalRole(context.Context, *connect.Request[v1.RevokeLocalRoleRequest]) (*connect.Response[v1.RevokeLocalRoleResponse], error)
 	// Updates another user's password as an admin action. Requires
 	// user.manage-accounts and a fresh credential for the caller; the caller
 	// cannot target their own account.
@@ -462,16 +381,10 @@ func NewAdminUserServiceHandler(svc AdminUserServiceHandler, opts ...connect.Han
 		connect.WithSchema(adminUserServiceMethods.ByName("GetUserRoleAssignments")),
 		connect.WithHandlerOptions(opts...),
 	)
-	adminUserServiceGetUserLocalRoleAssignmentsHandler := connect.NewUnaryHandler(
-		AdminUserServiceGetUserLocalRoleAssignmentsProcedure,
-		svc.GetUserLocalRoleAssignments,
-		connect.WithSchema(adminUserServiceMethods.ByName("GetUserLocalRoleAssignments")),
-		connect.WithHandlerOptions(opts...),
-	)
-	adminUserServiceListLocalRoleAssignmentsHandler := connect.NewUnaryHandler(
-		AdminUserServiceListLocalRoleAssignmentsProcedure,
-		svc.ListLocalRoleAssignments,
-		connect.WithSchema(adminUserServiceMethods.ByName("ListLocalRoleAssignments")),
+	adminUserServiceListRoleAssignmentsHandler := connect.NewUnaryHandler(
+		AdminUserServiceListRoleAssignmentsProcedure,
+		svc.ListRoleAssignments,
+		connect.WithSchema(adminUserServiceMethods.ByName("ListRoleAssignments")),
 		connect.WithHandlerOptions(opts...),
 	)
 	adminUserServiceAssignRoleHandler := connect.NewUnaryHandler(
@@ -484,18 +397,6 @@ func NewAdminUserServiceHandler(svc AdminUserServiceHandler, opts ...connect.Han
 		AdminUserServiceRevokeRoleProcedure,
 		svc.RevokeRole,
 		connect.WithSchema(adminUserServiceMethods.ByName("RevokeRole")),
-		connect.WithHandlerOptions(opts...),
-	)
-	adminUserServiceAssignLocalRoleHandler := connect.NewUnaryHandler(
-		AdminUserServiceAssignLocalRoleProcedure,
-		svc.AssignLocalRole,
-		connect.WithSchema(adminUserServiceMethods.ByName("AssignLocalRole")),
-		connect.WithHandlerOptions(opts...),
-	)
-	adminUserServiceRevokeLocalRoleHandler := connect.NewUnaryHandler(
-		AdminUserServiceRevokeLocalRoleProcedure,
-		svc.RevokeLocalRole,
-		connect.WithSchema(adminUserServiceMethods.ByName("RevokeLocalRole")),
 		connect.WithHandlerOptions(opts...),
 	)
 	adminUserServiceChangeUserPasswordHandler := connect.NewUnaryHandler(
@@ -532,18 +433,12 @@ func NewAdminUserServiceHandler(svc AdminUserServiceHandler, opts ...connect.Han
 			adminUserServiceBatchGetMembersHandler.ServeHTTP(w, r)
 		case AdminUserServiceGetUserRoleAssignmentsProcedure:
 			adminUserServiceGetUserRoleAssignmentsHandler.ServeHTTP(w, r)
-		case AdminUserServiceGetUserLocalRoleAssignmentsProcedure:
-			adminUserServiceGetUserLocalRoleAssignmentsHandler.ServeHTTP(w, r)
-		case AdminUserServiceListLocalRoleAssignmentsProcedure:
-			adminUserServiceListLocalRoleAssignmentsHandler.ServeHTTP(w, r)
+		case AdminUserServiceListRoleAssignmentsProcedure:
+			adminUserServiceListRoleAssignmentsHandler.ServeHTTP(w, r)
 		case AdminUserServiceAssignRoleProcedure:
 			adminUserServiceAssignRoleHandler.ServeHTTP(w, r)
 		case AdminUserServiceRevokeRoleProcedure:
 			adminUserServiceRevokeRoleHandler.ServeHTTP(w, r)
-		case AdminUserServiceAssignLocalRoleProcedure:
-			adminUserServiceAssignLocalRoleHandler.ServeHTTP(w, r)
-		case AdminUserServiceRevokeLocalRoleProcedure:
-			adminUserServiceRevokeLocalRoleHandler.ServeHTTP(w, r)
 		case AdminUserServiceChangeUserPasswordProcedure:
 			adminUserServiceChangeUserPasswordHandler.ServeHTTP(w, r)
 		case AdminUserServiceClearUsernameCooldownProcedure:
@@ -577,12 +472,8 @@ func (UnimplementedAdminUserServiceHandler) GetUserRoleAssignments(context.Conte
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminUserService.GetUserRoleAssignments is not implemented"))
 }
 
-func (UnimplementedAdminUserServiceHandler) GetUserLocalRoleAssignments(context.Context, *connect.Request[v1.GetUserLocalRoleAssignmentsRequest]) (*connect.Response[v1.GetUserLocalRoleAssignmentsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminUserService.GetUserLocalRoleAssignments is not implemented"))
-}
-
-func (UnimplementedAdminUserServiceHandler) ListLocalRoleAssignments(context.Context, *connect.Request[v1.ListLocalRoleAssignmentsRequest]) (*connect.Response[v1.ListLocalRoleAssignmentsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminUserService.ListLocalRoleAssignments is not implemented"))
+func (UnimplementedAdminUserServiceHandler) ListRoleAssignments(context.Context, *connect.Request[v1.ListRoleAssignmentsRequest]) (*connect.Response[v1.ListRoleAssignmentsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminUserService.ListRoleAssignments is not implemented"))
 }
 
 func (UnimplementedAdminUserServiceHandler) AssignRole(context.Context, *connect.Request[v1.AssignRoleRequest]) (*connect.Response[v1.AssignRoleResponse], error) {
@@ -591,14 +482,6 @@ func (UnimplementedAdminUserServiceHandler) AssignRole(context.Context, *connect
 
 func (UnimplementedAdminUserServiceHandler) RevokeRole(context.Context, *connect.Request[v1.RevokeRoleRequest]) (*connect.Response[v1.RevokeRoleResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminUserService.RevokeRole is not implemented"))
-}
-
-func (UnimplementedAdminUserServiceHandler) AssignLocalRole(context.Context, *connect.Request[v1.AssignLocalRoleRequest]) (*connect.Response[v1.AssignLocalRoleResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminUserService.AssignLocalRole is not implemented"))
-}
-
-func (UnimplementedAdminUserServiceHandler) RevokeLocalRole(context.Context, *connect.Request[v1.RevokeLocalRoleRequest]) (*connect.Response[v1.RevokeLocalRoleResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminUserService.RevokeLocalRole is not implemented"))
 }
 
 func (UnimplementedAdminUserServiceHandler) ChangeUserPassword(context.Context, *connect.Request[v1.ChangeUserPasswordRequest]) (*connect.Response[v1.ChangeUserPasswordResponse], error) {

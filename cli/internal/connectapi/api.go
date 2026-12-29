@@ -110,6 +110,7 @@ func handlerOptionsWithReadMax(readMaxBytes int, webserver config.WebserverConfi
 	return []connect.HandlerOption{
 		connect.WithReadMaxBytes(readMaxBytes),
 		sharedGzipCompression,
+		connect.WithConditionalHandlerOptions(roleJSONOptions),
 		connect.WithCompressMinBytes(compressionMinBytes),
 		connect.WithInterceptors(
 			internalErrorLoggingInterceptor(),

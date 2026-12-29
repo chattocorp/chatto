@@ -55,9 +55,7 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 			if viewerID == "" || v.GetUserId() != viewerID {
 				return nil
 			}
-			return privatePermissionChange(source, &realtimev1.ViewerPermissionsChangedEvent{
-				Change: &realtimev1.ViewerPermissionsChangedEvent_LocalRoleAssigned{LocalRoleAssigned: &realtimev1.LocalRoleAssignedEvent{}},
-			})
+			return privatePermissionChange(source)
 		}
 		target.Event = &realtimev1.RealtimeEvent_RoleAssigned{RoleAssigned: &realtimev1.RoleAssignedEvent{UserId: v.GetUserId(), RoleName: v.GetRoleName()}}
 	case *evtv1.Event_RbacRoleRevoked:
@@ -66,9 +64,7 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 			if viewerID == "" || v.GetUserId() != viewerID {
 				return nil
 			}
-			return privatePermissionChange(source, &realtimev1.ViewerPermissionsChangedEvent{
-				Change: &realtimev1.ViewerPermissionsChangedEvent_LocalRoleRevoked{LocalRoleRevoked: &realtimev1.LocalRoleRevokedEvent{}},
-			})
+			return privatePermissionChange(source)
 		}
 		target.Event = &realtimev1.RealtimeEvent_RoleRevoked{RoleRevoked: &realtimev1.RoleRevokedEvent{UserId: v.GetUserId(), RoleName: v.GetRoleName()}}
 	case *evtv1.Event_RbacPermissionGranted:
@@ -269,10 +265,10 @@ func projectRealtimePermissionChange(target *realtimev1.RealtimeEvent, viewerID 
 
 // A local change may concern a target that the viewer can no longer see.
 // Do not disclose the actor, role, target or a bot owner's assignment.
-func privatePermissionChange(source *evtv1.Event, change *realtimev1.ViewerPermissionsChangedEvent) *realtimev1.RealtimeEvent {
+func privatePermissionChange(source *evtv1.Event) *realtimev1.RealtimeEvent {
 	return &realtimev1.RealtimeEvent{
 		Id: source.GetId(), CreatedAt: source.GetCreatedAt(),
-		Event: &realtimev1.RealtimeEvent_ViewerPermissionsChanged{ViewerPermissionsChanged: change},
+		Event: &realtimev1.RealtimeEvent_ViewerPermissionsChanged{ViewerPermissionsChanged: &realtimev1.ViewerPermissionsChangedEvent{}},
 	}
 }
 

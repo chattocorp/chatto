@@ -144,7 +144,7 @@ export function refreshRoleQueries(serverId: string): void {
           'roles',
           'role',
           'role-members',
-          'local-roles',
+          'role-assignments',
           'role-permissions',
           'members',
           'member',
@@ -177,7 +177,7 @@ export function refreshAdminQueries(serverId: string): void {
 }
 
 export function removeAdminUserQueries(serverId: string, userId: string): void {
-  resetLocalRoles(serverId);
+  resetRoleAssignments(serverId);
   const isAdminUserQuery = (key: QueryKey): boolean =>
     isAdminQueryForServer(key, serverId) &&
     (key[5] === 'members' ||
@@ -293,15 +293,15 @@ export function reconcileAdminRoomGroupQueries(
 
 // A viewer can lose just one assignment scope without losing server authority.
 // Do not keep a cached roster visible during the recheck, even when offline.
-export function resetLocalRoles(serverId: string): void {
+export function resetRoleAssignments(serverId: string): void {
   void queryClient.resetQueries({
     predicate: ({ queryKey }) =>
-      isAdminQueryForServer(queryKey, serverId) && queryKey[5] === 'local-roles'
+      isAdminQueryForServer(queryKey, serverId) && queryKey[5] === 'role-assignments'
   });
 }
 
 queryCaches.server = {
-  resetLocalRoles,
+  resetRoleAssignments,
   remove: removeServerQueries,
   refresh: refreshServerQueries,
   removeAdmin: removeAdminQueries,

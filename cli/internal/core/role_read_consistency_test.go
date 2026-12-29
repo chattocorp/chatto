@@ -33,7 +33,7 @@ func TestRoleReadsWaitForAnotherReplica(t *testing.T) {
 	}
 	reads := map[string]func(context.Context) error{
 		"local roster": func(ctx context.Context) error {
-			_, _, err := replica.ListLocalRoleAssignments(ctx, viewer.Id, LocalRoleFilter{UserID: viewer.Id}, 50, 0)
+			_, _, err := replica.ListRoleAssignments(ctx, viewer.Id, RoleAssignmentFilter{UserID: viewer.Id}, 50, 0)
 			return err
 		},
 		"role":      func(ctx context.Context) error { _, err := replica.GetServerRole(ctx, "helper"); return err },

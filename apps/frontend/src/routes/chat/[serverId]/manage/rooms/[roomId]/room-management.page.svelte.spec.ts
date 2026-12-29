@@ -364,10 +364,10 @@ describe('room management page identity and realtime authority', () => {
     setReactiveLocale('en-GB');
   });
 
-  function enableLocalRoles(inspect = false) {
+  function enableRoleAssignments(inspect = false) {
     const users = mockService(AdminUserService);
     const roles = mockService(RoleService);
-    users.listLocalRoleAssignments.mockReturnValue({ assignments: [] });
+    users.listRoleAssignments.mockReturnValue({ assignments: [] });
     roles.listRoles.mockReturnValue({ roles: [] });
     server = createTestServerScope({
       serverId: 'server-a',
@@ -384,7 +384,7 @@ describe('room management page identity and realtime authority', () => {
   }
 
   it('opens Roles for an assigner without room management access', async () => {
-    enableLocalRoles();
+    enableRoleAssignments();
 
     mocks.getRoom.mockRejectedValue(new ConnectError('denied', Code.PermissionDenied));
     const view = renderSections('roles');
@@ -393,7 +393,7 @@ describe('room management page identity and realtime authority', () => {
   });
 
   it('keeps the retry action for a failed room read when Roles is available', async () => {
-    enableLocalRoles(true);
+    enableRoleAssignments(true);
     mocks.getRoom.mockRejectedValue(new ConnectError('unavailable', Code.Unavailable));
     const view = renderSections('general');
     await expect.element(view.getByRole('button', { name: 'Try again' })).toBeVisible();
@@ -476,7 +476,7 @@ describe('room management page identity and realtime authority', () => {
   });
 
   it('only offers the description field for a conversation', async () => {
-    enableLocalRoles(true);
+    enableRoleAssignments(true);
     mocks.getRoom.mockResolvedValue({
       ...managedRoom('', { isPrivate: true, showMembershipEvents: true }),
       format: RoomFormat.CHAT,

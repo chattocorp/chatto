@@ -55,7 +55,23 @@ func (s *viewerService) ActivatePrivilegedMode(ctx context.Context, _ *connect.R
 }
 
 func (s *viewerService) ActivatePrivilegedRoles(ctx context.Context, req *connect.Request[apiv1.ActivatePrivilegedRolesRequest]) (*connect.Response[apiv1.ActivatePrivilegedRolesResponse], error) {
-	result, err := s.activatePrivilegedRoles(ctx, readmodel.PrivilegedSelection{Roles: req.Msg.RoleNames}, core.ActivateSelectedPrivilegedRoles)
+	if len(req.Msg.ProtoReflect().GetUnknown()) > 0 {
+		return nil, core.ErrInvalidArgument
+	}
+	selection := readmodel.PrivilegedSelection{Roles: req.Msg.RoleNames}
+	action := core.ActivateSelectedPrivilegedRoles
+	if len(req.Msg.Assignments) > 0 {
+		if len(req.Msg.RoleNames) > 0 {
+			return nil, core.ErrInvalidArgument
+		}
+		var err error
+		selection, err = privilegedSelection(req.Msg.Assignments)
+		if err != nil {
+			return nil, err
+		}
+		action = core.ActivatePrivilegedAssignments
+	}
+	result, err := s.activatePrivilegedRoles(ctx, selection, action)
 	if err != nil {
 		return nil, err
 	}
@@ -150,11 +166,11 @@ func (a *API) privilegedModeState(ctx context.Context, userID string) *apiv1.Pri
 	roles, hasLocal := a.core.ProtectedRoleAvailability(userID)
 	state.Available = len(roles) > 0
 	state.RoleSelection.AvailableRoles = roles
-	state.RoleSelection.HasProtectedLocalAssignments = hasLocal
+	state.RoleSelection.HasProtectedScopedAssignments = hasLocal
 	if ok && credential.UserID == userID && time.Now().Before(credential.PrivilegedModeExpiresAt) {
 		state.Active = true
 		state.ExpiresAt = timestamppb.New(credential.PrivilegedModeExpiresAt)
-		state.ActiveSelection = &apiv1.PrivilegedAssignmentSelection{ServerRoleNames: credential.PrivilegedSelection.Roles, LocalAssignments: apiLocalRoleAssignments(credential.PrivilegedSelection.LocalAssignments)}
+		state.ActiveAssignments = apiRoleAssignments(credential.PrivilegedSelection)
 	}
 	return state
 }

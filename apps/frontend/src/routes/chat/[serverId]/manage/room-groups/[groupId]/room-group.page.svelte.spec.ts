@@ -170,10 +170,10 @@ describe('room-group management query lifecycle', () => {
     setReactiveLocale('en-GB');
   });
 
-  function enableLocalRoles(inspect = false) {
+  function enableRoleAssignments(inspect = false) {
     const users = mockService(AdminUserService);
     const roles = mockService(RoleService);
-    users.listLocalRoleAssignments.mockReturnValue({ assignments: [] });
+    users.listRoleAssignments.mockReturnValue({ assignments: [] });
     roles.listRoles.mockReturnValue({ roles: [] });
     createTestServerScope({
       serverId: 'server-a',
@@ -190,7 +190,7 @@ describe('room-group management query lifecycle', () => {
   }
 
   it('opens Roles for an assigner without group management access', async () => {
-    enableLocalRoles();
+    enableRoleAssignments();
     routeId += '/roles';
     mocks.getRoomGroup.mockRejectedValue(new ConnectError('denied', Code.PermissionDenied));
     const view = render(RoomGroupPage);
@@ -199,14 +199,14 @@ describe('room-group management query lifecycle', () => {
   });
 
   it('keeps the retry action for a failed group read when Roles is available', async () => {
-    enableLocalRoles(true);
+    enableRoleAssignments(true);
     mocks.getRoomGroup.mockRejectedValue(new ConnectError('unavailable', Code.Unavailable));
     const view = render(RoomGroupPage);
     await expect.element(view.getByRole('button', { name: 'Try again' })).toBeVisible();
   });
 
   it('keeps a role manager without room.manage on Roles', async () => {
-    enableLocalRoles(true);
+    enableRoleAssignments(true);
     routeId += '/roles';
     mocks.getRoomGroup.mockResolvedValue({ ...managedGroup('Lobby'), canManageGroup: false });
     const view = render(RoomGroupPage);

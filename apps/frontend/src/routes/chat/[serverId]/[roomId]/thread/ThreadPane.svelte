@@ -1,5 +1,5 @@
 <script lang="ts">
-  import LocalRoleAssignments from '$lib/components/rbac/LocalRoleAssignments.svelte';
+  import RoleAssignments from '$lib/components/rbac/RoleAssignments.svelte';
   import { useRoomWording } from '$lib/render/roomWording';
   import { untrack } from 'svelte';
   import { serverUi } from '$lib/state/server/serverUi';
@@ -387,7 +387,7 @@
       </PaneHeader>
       {#if rosterOpen}
         <div class="max-h-[50dvh] shrink-0 overflow-y-auto border-b border-border p-3">
-          <LocalRoleAssignments target={{ tier: 'thread', roomId, threadRootEventId }} />
+          <RoleAssignments target={{ tier: 'thread', roomId, threadRootEventId }} />
         </div>
       {/if}
     {/snippet}

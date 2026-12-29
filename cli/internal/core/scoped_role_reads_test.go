@@ -17,7 +17,7 @@ func TestLocalRoleRosterFiltersBeforePaging(t *testing.T) {
 	wrongRoom := RoleAssignmentTarget{RoomID: sibling.RoomID, ThreadRootEventID: thread.ThreadRootEventID}
 	_, err := f.GetUserLocalRoleAssignments(ctx, f.owner, f.member, wrongRoom)
 	require.ErrorIs(t, err, ErrNotFound)
-	_, _, err = f.ListLocalRoleAssignments(ctx, f.owner, LocalRoleFilter{Target: &wrongRoom}, 50, 0)
+	_, _, err = f.ListRoleAssignments(ctx, f.owner, RoleAssignmentFilter{Target: &wrongRoom}, 50, 0)
 	require.ErrorIs(t, err, ErrNotFound)
 	require.NoError(t, f.AssignServerRole(ctx, SystemActorID, f.member, "helper"))
 	for _, key := range []RoleAssignmentTarget{f.group, f.room, sibling, thread} {
@@ -26,10 +26,10 @@ func TestLocalRoleRosterFiltersBeforePaging(t *testing.T) {
 	for _, key := range []RoleAssignmentTarget{f.room, sibling} {
 		require.NoError(t, f.change(f.owner, f.manager, RoleOwner, key, false))
 	}
-	filter := LocalRoleFilter{UserID: f.member}
+	filter := RoleAssignmentFilter{UserID: f.member}
 	for _, active := range []bool{false, true} {
 		read := withPrivilegedSelection(ctx, f.manager, active, localOwnerSelection(sibling))
-		rows, total, err := f.ListLocalRoleAssignments(read, f.manager, filter, 50, 0)
+		rows, total, err := f.ListRoleAssignments(read, f.manager, filter, 50, 0)
 		require.NoError(t, err)
 		if !active {
 			require.Zero(t, total)
@@ -37,38 +37,38 @@ func TestLocalRoleRosterFiltersBeforePaging(t *testing.T) {
 		} else {
 			require.Equal(t, 1, total)
 			require.Len(t, rows, 1)
-			require.Equal(t, sibling, rows[0].Assignment.Target)
+			require.Equal(t, sibling, rows[0].Target)
 		}
 		_, err = f.GetUserLocalRoleAssignments(read, f.manager, "missing", f.room)
 		require.ErrorIs(t, err, ErrPermissionDenied)
 	}
 	read := withPrivilegedSelection(ctx, f.manager, true, localOwnerSelection(f.room))
 	for _, key := range []RoleAssignmentTarget{f.group, sibling, {RoomID: "missing"}} {
-		_, _, err := f.ListLocalRoleAssignments(read, f.manager, LocalRoleFilter{Target: &key}, 50, 0)
+		_, _, err := f.ListRoleAssignments(read, f.manager, RoleAssignmentFilter{Target: &key}, 50, 0)
 		require.ErrorIs(t, err, ErrPermissionDenied)
 	}
 	for i, key := range []RoleAssignmentTarget{f.room, thread} {
-		rows, total, err := f.ListLocalRoleAssignments(read, f.manager, LocalRoleFilter{RoleName: "helper"}, 1, i)
+		rows, total, err := f.ListRoleAssignments(read, f.manager, RoleAssignmentFilter{RoleName: "helper"}, 1, i)
 		require.NoError(t, err)
 		require.Equal(t, 2, total)
 		require.Len(t, rows, 1)
-		require.Equal(t, key, rows[0].Assignment.Target)
+		require.Equal(t, key, rows[0].Target)
 	}
-	rows, total, err := f.ListLocalRoleAssignments(read, f.manager, LocalRoleFilter{Target: &f.room, UserID: f.member, RoleName: "helper"}, 50, 0)
+	rows, total, err := f.ListRoleAssignments(read, f.manager, RoleAssignmentFilter{Target: &f.room, UserID: f.member, RoleName: "helper"}, 50, 0)
 	require.NoError(t, err)
 	require.Equal(t, 1, total)
 	require.Len(t, rows, 1)
-	require.Equal(t, f.room, rows[0].Assignment.Target)
-	rows, total, err = f.ListLocalRoleAssignments(read, f.manager, LocalRoleFilter{Target: &f.room}, 50, 0)
+	require.Equal(t, f.room, rows[0].Target)
+	rows, total, err = f.ListRoleAssignments(read, f.manager, RoleAssignmentFilter{Target: &f.room}, 50, 0)
 	require.NoError(t, err)
 	require.Equal(t, 2, total)
 	for _, row := range rows {
-		require.Equal(t, f.room, row.Assignment.Target)
+		require.Equal(t, f.room, row.Target)
 	}
-	_, _, err = f.ListLocalRoleAssignments(read, f.manager, LocalRoleFilter{}, 50, 0)
+	_, _, err = f.ListRoleAssignments(read, f.manager, RoleAssignmentFilter{ScopedOnly: true}, 50, 0)
 	require.ErrorIs(t, err, ErrInvalidArgument)
-	for _, query := range []LocalRoleFilter{{UserID: "missing"}, {RoleName: "missing"}, {Target: &f.room, UserID: f.member, RoleName: RoleOwner}} {
-		rows, total, err = f.ListLocalRoleAssignments(read, f.manager, query, 50, 0)
+	for _, query := range []RoleAssignmentFilter{{UserID: "missing"}, {RoleName: "missing"}, {Target: &f.room, UserID: f.member, RoleName: RoleOwner}} {
+		rows, total, err = f.ListRoleAssignments(read, f.manager, query, 50, 0)
 		require.NoError(t, err)
 		require.Zero(t, total)
 		require.Empty(t, rows)
@@ -80,19 +80,24 @@ func TestLocalRoleRosterFiltersBeforePaging(t *testing.T) {
 	require.Contains(t, state.AssignableRoleNames, RoleOwner)
 	require.NotContains(t, state.AssignableRoleNames, RoleEveryone)
 	require.NoError(t, f.change(f.owner, f.member, "helper", f.room, true))
-	rows, total, err = f.ListLocalRoleAssignments(ctx, f.owner, filter, 50, 0)
+	rows, total, err = f.ListRoleAssignments(ctx, f.owner, filter, 50, 0)
+	require.NoError(t, err)
+	require.Equal(t, 4, total)
+	require.Equal(t, RoleAssignmentTarget{}, rows[0].Target)
+	filter.ScopedOnly = true
+	rows, total, err = f.ListRoleAssignments(ctx, f.owner, filter, 50, 0)
 	require.NoError(t, err)
 	require.Equal(t, 3, total)
 	var remaining []RoleAssignmentTarget
 	for _, row := range rows {
-		remaining = append(remaining, row.Assignment.Target)
+		remaining = append(remaining, row.Target)
 	}
 	require.ElementsMatch(t, []RoleAssignmentTarget{f.group, sibling, thread}, remaining)
 	legacy, err := f.GetUserRoleAssignments(ctx, f.owner, f.member)
 	require.NoError(t, err)
 	require.Equal(t, []string{"helper"}, legacy.RoleNames)
 	require.NoError(t, f.change(f.owner, f.manager, RoleOwner, f.room, true))
-	rows, total, err = f.ListLocalRoleAssignments(read, f.manager, filter, 50, 0)
+	rows, total, err = f.ListRoleAssignments(read, f.manager, filter, 50, 0)
 	require.NoError(t, err)
 	require.Zero(t, total)
 	require.Empty(t, rows)
@@ -112,7 +117,7 @@ func TestLocalRoleReadHintsAndLifecycle(t *testing.T) {
 	require.Contains(t, state.AssignableRoleNames, "helper")
 	require.NoError(t, f.change(f.owner, f.member, "helper", thread, false))
 	require.Contains(t, state.RevocableRoleNames, "helper")
-	rows, total, err := f.ListLocalRoleAssignments(ctx, f.owner, LocalRoleFilter{Target: &thread}, 50, 0)
+	rows, total, err := f.ListRoleAssignments(ctx, f.owner, RoleAssignmentFilter{Target: &thread}, 50, 0)
 	require.NoError(t, err)
 	require.Equal(t, 1, total)
 	require.Len(t, rows, 1)
@@ -137,12 +142,12 @@ func TestLocalRoleReadHintsAndLifecycle(t *testing.T) {
 	require.NoError(t, f.roomLayout.MoveRoomToGroup(ctx, SystemActorID, f.room.RoomID, next.Id))
 	_, err = f.GetUserLocalRoleAssignments(ctx, f.manager, f.member, f.room)
 	require.ErrorIs(t, err, ErrPermissionDenied)
-	rows, total, err = f.ListLocalRoleAssignments(ctx, f.manager, LocalRoleFilter{UserID: f.member}, 50, 0)
+	rows, total, err = f.ListRoleAssignments(ctx, f.manager, RoleAssignmentFilter{UserID: f.member}, 50, 0)
 	require.NoError(t, err)
 	require.Zero(t, total)
 	require.Empty(t, rows)
 	require.NoError(t, f.SetUserDeactivated(ctx, f.owner, f.manager, true))
-	_, _, err = f.ListLocalRoleAssignments(ctx, f.manager, LocalRoleFilter{RoleName: "helper"}, 50, 0)
+	_, _, err = f.ListRoleAssignments(ctx, f.manager, RoleAssignmentFilter{RoleName: "helper"}, 50, 0)
 	require.ErrorIs(t, err, ErrPermissionDenied)
 }
 
@@ -194,7 +199,7 @@ func TestExplainLocalPermissionsSources(t *testing.T) {
 	for _, key := range []RoleAssignmentTarget{{RoomID: dm.Id}, {RoomID: conversation.Id}, {RoomID: "missing"}, {GroupID: "missing"}} {
 		_, _, err = f.ExplainLocalPermissions(ctx, f.owner, f.member, key)
 		require.ErrorIs(t, err, ErrPermissionDenied)
-		_, _, err = f.ListLocalRoleAssignments(ctx, f.manager, LocalRoleFilter{Target: &key}, 50, 0)
+		_, _, err = f.ListRoleAssignments(ctx, f.manager, RoleAssignmentFilter{Target: &key}, 50, 0)
 		require.ErrorIs(t, err, ErrPermissionDenied)
 	}
 	allowBotCreation(t, ctx, f.ChattoCore, f.manager)
@@ -205,7 +210,7 @@ func TestExplainLocalPermissionsSources(t *testing.T) {
 	_, sources, err = f.ExplainLocalPermissions(ctx, f.owner, bot.User.Id, f.room)
 	require.NoError(t, err)
 	require.Equal(t, []ExplainedRoleAssignment{{RoleName: RoleOwner, LocalTargets: []RoleAssignmentTarget{f.room}}}, sources)
-	_, _, err = f.ListLocalRoleAssignments(ctx, bot.User.Id, LocalRoleFilter{Target: &f.room}, 50, 0)
+	_, _, err = f.ListRoleAssignments(ctx, bot.User.Id, RoleAssignmentFilter{Target: &f.room}, 50, 0)
 	require.ErrorIs(t, err, ErrPermissionDenied)
 	_, err = f.GetUserLocalRoleAssignments(ctx, f.owner, bot.User.Id, f.room)
 	require.ErrorIs(t, err, ErrHumanAccountRequired)

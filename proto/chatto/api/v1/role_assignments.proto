@@ -4,9 +4,8 @@ package chatto.api.v1;
 
 import "buf/validate/validate.proto";
 
-// A local role assignment always names exactly one target. An absent or
-// unknown target is unsupported. It never selects the server.
-message RoleAssignmentTarget {
+// Exact group, room or thread. Reject an empty or unknown scope.
+message RoleAssignmentScope {
   oneof target {
     option (buf.validate.oneof).required = true;
 
@@ -26,9 +25,9 @@ message RoleAssignmentThread {
 }
 
 // One assignment for the user identified by the containing resource or request.
-message LocalRoleAssignment {
+message RoleAssignment {
   // Stable role name from the server role catalog.
   string role_name = 1 [(buf.validate.field).string.min_len = 1];
-  // Required exact local scope of this assignment.
-  RoleAssignmentTarget target = 2 [(buf.validate.field).required = true];
+  // Absent or JSON null means the server. A present scope needs one target.
+  RoleAssignmentScope scope = 2;
 }

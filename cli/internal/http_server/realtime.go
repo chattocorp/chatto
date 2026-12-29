@@ -1058,13 +1058,13 @@ func (s *HTTPServer) projectViewerRealtimeEvent(ctx context.Context, viewerID st
 			return nil, err
 		}
 		if viewer.GetIsBot() && rbacMayChangeBotAuthority(event, viewer.GetBotOwnerUserId(), viewerID) {
-			return privatePermissionChange(event, &realtimev1.ViewerPermissionsChangedEvent{}), nil
+			return privatePermissionChange(event), nil
 		}
 	}
 	if event.GetRoomAddedToGroup() != nil || event.GetRoomRemovedFromGroup() != nil || core.IsRBACEvent(event) {
 		projected := projectRealtimeEvent(viewerID, event)
 		if s.core.LocalRoleAccessChanged(viewerID, event, projected.GetRolePermissionsChanged().GetRoleName()) {
-			return privatePermissionChange(event, &realtimev1.ViewerPermissionsChangedEvent{}), nil
+			return privatePermissionChange(event), nil
 		}
 		return projected, nil
 	}

@@ -129,7 +129,7 @@ export class RoleUpdatedEvent extends Message<RoleUpdatedEvent> {
 
 /**
  * A role was deleted. Remove it from role catalogues and member role lists.
- * The role can have local assignments absent from member lists. Refresh
+ * The role can have scoped assignments absent from member lists. Refresh
  * private data even if the viewer has no server assignment for this role.
  *
  * @generated from message chatto.realtime.v1.RoleDeletedEvent
@@ -368,27 +368,6 @@ export class RolePermissionsChangedEvent extends Message<RolePermissionsChangedE
  * @generated from message chatto.realtime.v1.ViewerPermissionsChangedEvent
  */
 export class ViewerPermissionsChangedEvent extends Message<ViewerPermissionsChangedEvent> {
-  /**
-   * A local assignment changed for this viewer. No case is set for other
-   * changes, including inherited access after a move and bot owner changes.
-   * Refresh access even if the case is absent or unknown.
-   *
-   * @generated from oneof chatto.realtime.v1.ViewerPermissionsChangedEvent.change
-   */
-  change: {
-    /**
-     * @generated from field: chatto.realtime.v1.LocalRoleAssignedEvent local_role_assigned = 1;
-     */
-    value: LocalRoleAssignedEvent;
-    case: "localRoleAssigned";
-  } | {
-    /**
-     * @generated from field: chatto.realtime.v1.LocalRoleRevokedEvent local_role_revoked = 2;
-     */
-    value: LocalRoleRevokedEvent;
-    case: "localRoleRevoked";
-  } | { case: undefined; value?: undefined } = { case: undefined };
-
   constructor(data?: PartialMessage<ViewerPermissionsChangedEvent>) {
     super();
     proto3.util.initPartial(data, this);
@@ -397,8 +376,6 @@ export class ViewerPermissionsChangedEvent extends Message<ViewerPermissionsChan
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "chatto.realtime.v1.ViewerPermissionsChangedEvent";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "local_role_assigned", kind: "message", T: LocalRoleAssignedEvent, oneof: "change" },
-    { no: 2, name: "local_role_revoked", kind: "message", T: LocalRoleRevokedEvent, oneof: "change" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ViewerPermissionsChangedEvent {
@@ -415,74 +392,6 @@ export class ViewerPermissionsChangedEvent extends Message<ViewerPermissionsChan
 
   static equals(a: ViewerPermissionsChangedEvent | PlainMessage<ViewerPermissionsChangedEvent> | undefined, b: ViewerPermissionsChangedEvent | PlainMessage<ViewerPermissionsChangedEvent> | undefined): boolean {
     return proto3.util.equals(ViewerPermissionsChangedEvent, a, b);
-  }
-}
-
-/**
- * The viewer received a group, room or thread assignment. Keep server
- * badges unchanged. Read current assignments through authorized APIs.
- *
- * @generated from message chatto.realtime.v1.LocalRoleAssignedEvent
- */
-export class LocalRoleAssignedEvent extends Message<LocalRoleAssignedEvent> {
-  constructor(data?: PartialMessage<LocalRoleAssignedEvent>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.realtime.v1.LocalRoleAssignedEvent";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LocalRoleAssignedEvent {
-    return new LocalRoleAssignedEvent().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LocalRoleAssignedEvent {
-    return new LocalRoleAssignedEvent().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LocalRoleAssignedEvent {
-    return new LocalRoleAssignedEvent().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: LocalRoleAssignedEvent | PlainMessage<LocalRoleAssignedEvent> | undefined, b: LocalRoleAssignedEvent | PlainMessage<LocalRoleAssignedEvent> | undefined): boolean {
-    return proto3.util.equals(LocalRoleAssignedEvent, a, b);
-  }
-}
-
-/**
- * The viewer lost a group, room or thread assignment. The target can
- * already be hidden. Keep server badges unchanged.
- *
- * @generated from message chatto.realtime.v1.LocalRoleRevokedEvent
- */
-export class LocalRoleRevokedEvent extends Message<LocalRoleRevokedEvent> {
-  constructor(data?: PartialMessage<LocalRoleRevokedEvent>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.realtime.v1.LocalRoleRevokedEvent";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LocalRoleRevokedEvent {
-    return new LocalRoleRevokedEvent().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LocalRoleRevokedEvent {
-    return new LocalRoleRevokedEvent().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LocalRoleRevokedEvent {
-    return new LocalRoleRevokedEvent().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: LocalRoleRevokedEvent | PlainMessage<LocalRoleRevokedEvent> | undefined, b: LocalRoleRevokedEvent | PlainMessage<LocalRoleRevokedEvent> | undefined): boolean {
-    return proto3.util.equals(LocalRoleRevokedEvent, a, b);
   }
 }
 

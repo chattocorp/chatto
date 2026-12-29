@@ -8,12 +8,11 @@ import { ViewerService } from '@chatto/api-types/api/v1/viewer_connect';
 import {
   TimeFormat,
   type GetViewerResponse,
-  type PrivilegedAssignmentSelection,
   type PrivilegedModeState,
   type ServerViewerPermissions,
   type ViewerCapabilities as APIViewerCapabilities
 } from '@chatto/api-types/api/v1/viewer_pb';
-import type { LocalRoleAssignment } from '@chatto/api-types/api/v1/role_assignments_pb';
+import { type RoleAssignment, encodeAssignment, decodeAssignment } from './roleAssignment.js';
 import { presenceStatusOrOffline } from './enumDefaults.js';
 import { mapCustomStatus, type CustomUserStatus } from './userSummary.js';
 import { timeFormatOrAuto } from './timeFormat.js';
@@ -84,9 +83,9 @@ export type ViewerState = ViewerCapabilities & {
     /** Assigned protected roles. Absent on servers with legacy all-role activation. */
     availableRoles?: string[];
     /** List protected local keys separately when this hint is true. */
-    hasProtectedLocalAssignments?: boolean;
+    hasProtectedScopedAssignments?: boolean;
     /** Stored selection until expiry, including revoked entries. */
-    activeSelection?: PrivilegedAssignmentSelection;
+    activeAssignments?: RoleAssignment[];
     active: boolean;
     expiresAt: string | null;
   };
@@ -97,20 +96,20 @@ export const MAX_PRIVILEGED_ASSIGNMENTS = 64;
 
 /** True when this client can offer at least one privileged assignment. */
 export function canActivatePrivilegedMode(mode: PrivilegedModeState | undefined): boolean {
-  return !!(mode?.available || mode?.roleSelection?.hasProtectedLocalAssignments);
+  return !!(mode?.available || mode?.roleSelection?.hasProtectedScopedAssignments);
 }
 
 export type PrivilegedModeAPI = {
-  /** List a raw page of protected local assignments. Skip unsupported targets
+  /** List a raw page of protected assignments. Skip unsupported targets
    * for display, but count them when advancing the page offset. */
   listAssignments(
     offset: number,
     limit: number,
     options?: { signal?: AbortSignal }
-  ): Promise<{ assignments: LocalRoleAssignment[]; hasMore: boolean }>;
+  ): Promise<{ assignments: RoleAssignment[]; rawCount: number; hasMore: boolean }>;
   /** Pass exact assignments or server role names. Omit the argument to
    * activate all protected server roles. A scoped request never falls back. */
-  activate(selection?: string[] | PrivilegedAssignmentSelection): Promise<PrivilegedModeUpdate>;
+  activate(selection?: RoleAssignment[] | string[]): Promise<PrivilegedModeUpdate>;
   deactivate(): Promise<PrivilegedModeUpdate>;
   refresh(): Promise<GetViewerResponse>;
 };
@@ -126,15 +125,31 @@ export function createPrivilegedModeAPI(config: ConnectAPIConfig): PrivilegedMod
   return {
     async listAssignments(offset, limit, options) {
       const response = await client.listPrivilegedAssignments({ page: { offset, limit } }, options);
-      return { assignments: response.assignments, hasMore: response.page?.hasMore ?? false };
+      return {
+        rawCount: response.assignments.length,
+        assignments: response.assignments.flatMap((a) => {
+          try {
+            return [decodeAssignment(a)];
+          } catch {
+            return [];
+          }
+        }),
+        hasMore: response.page?.hasMore ?? false
+      };
     },
     async activate(selection) {
+      // A 0.6 reader must see no legacy names for a mixed selection.
+      const items = selection?.map((a) =>
+        encodeAssignment(typeof a === 'string' ? { roleName: a } : a)
+      );
       const response =
-        selection === undefined
+        items === undefined
           ? await client.activatePrivilegedMode({})
-          : Array.isArray(selection)
-            ? await client.activatePrivilegedRoles({ roleNames: selection })
-            : await client.activatePrivilegedAssignments({ selection });
+          : await client.activatePrivilegedRoles(
+              items.some((a) => a.scope !== undefined)
+                ? { assignments: items }
+                : { roleNames: items.map((a) => a.roleName) }
+            );
       if (!response.privilegedMode)
         throw new Error('privileged-mode response did not include state');
       if (!response.capabilities || !response.viewerPermissions)
@@ -249,9 +264,9 @@ export function viewerResponseToState(response: GetViewerResponse): ViewerState 
     ...viewerAuthorizationFromAPI(response.capabilities?.grants, response.viewerPermissions),
     viewerHasUnreadRooms: response.viewerState?.hasUnreadRooms ?? false,
     privilegedMode: {
-      hasProtectedLocalAssignments:
-        response.privilegedMode?.roleSelection?.hasProtectedLocalAssignments ?? false,
-      activeSelection: response.privilegedMode?.activeSelection,
+      hasProtectedScopedAssignments:
+        response.privilegedMode?.roleSelection?.hasProtectedScopedAssignments ?? false,
+      activeAssignments: response.privilegedMode?.activeAssignments?.map(decodeAssignment),
       availableRoles: response.privilegedMode?.roleSelection?.availableRoles,
       available: response.privilegedMode?.available ?? false,
       active: response.privilegedMode?.active ?? false,

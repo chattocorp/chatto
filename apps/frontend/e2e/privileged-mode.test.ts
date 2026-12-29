@@ -248,9 +248,9 @@ test('Room owner activates only one room and loses access on live revocation', a
   const groupId = await getDefaultRoomGroupIdViaConnect(page);
   const roomId = await createRestrictedRoom(page, groupId, 'local-vault');
   await createRestrictedRoom(page, groupId, 'sibling-vault');
-  const assignment = { roleName: 'owner', target: { roomId } };
-  for (const local of [assignment, { roleName: 'owner', target: { groupId } }]) {
-    await connectPost(page, 'chatto.admin.v1.AdminUserService/AssignLocalRole', {
+  const assignment = { roleName: 'owner', scope: { roomId } };
+  for (const local of [assignment, { roleName: 'owner', scope: { groupId } }]) {
+    await connectPost(page, 'chatto.admin.v1.AdminUserService/AssignRole', {
       userId: owner.id,
       assignment: local
     });
@@ -278,7 +278,7 @@ test('Room owner activates only one room and loses access on live revocation', a
   await expect(sibling).not.toBeVisible();
 
   await withBootstrapAdminRequest(serverURL, async (admin) => {
-    await connectPost(admin, 'chatto.admin.v1.AdminUserService/RevokeLocalRole', {
+    await connectPost(admin, 'chatto.admin.v1.AdminUserService/RevokeRole', {
       userId: owner.id,
       assignment
     });

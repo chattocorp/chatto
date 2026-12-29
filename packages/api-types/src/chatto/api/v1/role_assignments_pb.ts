@@ -7,14 +7,13 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3 } from "@bufbuild/protobuf";
 
 /**
- * A local role assignment always names exactly one target. An absent or
- * unknown target is unsupported. It never selects the server.
+ * Exact group, room or thread. Reject an empty or unknown scope.
  *
- * @generated from message chatto.api.v1.RoleAssignmentTarget
+ * @generated from message chatto.api.v1.RoleAssignmentScope
  */
-export class RoleAssignmentTarget extends Message<RoleAssignmentTarget> {
+export class RoleAssignmentScope extends Message<RoleAssignmentScope> {
   /**
-   * @generated from oneof chatto.api.v1.RoleAssignmentTarget.target
+   * @generated from oneof chatto.api.v1.RoleAssignmentScope.target
    */
   target: {
     /**
@@ -42,33 +41,33 @@ export class RoleAssignmentTarget extends Message<RoleAssignmentTarget> {
     case: "thread";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
-  constructor(data?: PartialMessage<RoleAssignmentTarget>) {
+  constructor(data?: PartialMessage<RoleAssignmentScope>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.api.v1.RoleAssignmentTarget";
+  static readonly typeName = "chatto.api.v1.RoleAssignmentScope";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "group_id", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
     { no: 2, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
     { no: 3, name: "thread", kind: "message", T: RoleAssignmentThread, oneof: "target" },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoleAssignmentTarget {
-    return new RoleAssignmentTarget().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoleAssignmentScope {
+    return new RoleAssignmentScope().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RoleAssignmentTarget {
-    return new RoleAssignmentTarget().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RoleAssignmentScope {
+    return new RoleAssignmentScope().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RoleAssignmentTarget {
-    return new RoleAssignmentTarget().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RoleAssignmentScope {
+    return new RoleAssignmentScope().fromJsonString(jsonString, options);
   }
 
-  static equals(a: RoleAssignmentTarget | PlainMessage<RoleAssignmentTarget> | undefined, b: RoleAssignmentTarget | PlainMessage<RoleAssignmentTarget> | undefined): boolean {
-    return proto3.util.equals(RoleAssignmentTarget, a, b);
+  static equals(a: RoleAssignmentScope | PlainMessage<RoleAssignmentScope> | undefined, b: RoleAssignmentScope | PlainMessage<RoleAssignmentScope> | undefined): boolean {
+    return proto3.util.equals(RoleAssignmentScope, a, b);
   }
 }
 
@@ -120,9 +119,9 @@ export class RoleAssignmentThread extends Message<RoleAssignmentThread> {
 /**
  * One assignment for the user identified by the containing resource or request.
  *
- * @generated from message chatto.api.v1.LocalRoleAssignment
+ * @generated from message chatto.api.v1.RoleAssignment
  */
-export class LocalRoleAssignment extends Message<LocalRoleAssignment> {
+export class RoleAssignment extends Message<RoleAssignment> {
   /**
    * Stable role name from the server role catalog.
    *
@@ -131,37 +130,37 @@ export class LocalRoleAssignment extends Message<LocalRoleAssignment> {
   roleName = "";
 
   /**
-   * Required exact local scope of this assignment.
+   * Absent or JSON null means the server. A present scope needs one target.
    *
-   * @generated from field: chatto.api.v1.RoleAssignmentTarget target = 2;
+   * @generated from field: chatto.api.v1.RoleAssignmentScope scope = 2;
    */
-  target?: RoleAssignmentTarget;
+  scope?: RoleAssignmentScope;
 
-  constructor(data?: PartialMessage<LocalRoleAssignment>) {
+  constructor(data?: PartialMessage<RoleAssignment>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chatto.api.v1.LocalRoleAssignment";
+  static readonly typeName = "chatto.api.v1.RoleAssignment";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "role_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "target", kind: "message", T: RoleAssignmentTarget },
+    { no: 2, name: "scope", kind: "message", T: RoleAssignmentScope },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LocalRoleAssignment {
-    return new LocalRoleAssignment().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoleAssignment {
+    return new RoleAssignment().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LocalRoleAssignment {
-    return new LocalRoleAssignment().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RoleAssignment {
+    return new RoleAssignment().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LocalRoleAssignment {
-    return new LocalRoleAssignment().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RoleAssignment {
+    return new RoleAssignment().fromJsonString(jsonString, options);
   }
 
-  static equals(a: LocalRoleAssignment | PlainMessage<LocalRoleAssignment> | undefined, b: LocalRoleAssignment | PlainMessage<LocalRoleAssignment> | undefined): boolean {
-    return proto3.util.equals(LocalRoleAssignment, a, b);
+  static equals(a: RoleAssignment | PlainMessage<RoleAssignment> | undefined, b: RoleAssignment | PlainMessage<RoleAssignment> | undefined): boolean {
+    return proto3.util.equals(RoleAssignment, a, b);
   }
 }

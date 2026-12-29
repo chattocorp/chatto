@@ -154,7 +154,7 @@ test('a server without the feature hides local roles and never receives a fallba
   const calls: string[] = [];
   page.on('request', (request) => {
     const method = new URL(request.url()).pathname.split('/').pop();
-    if (method && /LocalRole|^(Assign|Revoke)Role$/.test(method)) calls.push(method);
+    if (method && /RoleAssignments|^(Assign|Revoke)Role$/.test(method)) calls.push(method);
   });
   const catalog = page.waitForResponse(endpoint);
   await page.goto(`${routes.serverAdminRooms}/${room}/roles`);

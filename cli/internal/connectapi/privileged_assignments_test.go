@@ -22,23 +22,23 @@ func TestPrivilegedAssignmentWireSelection(t *testing.T) {
 		{RoleName: "owner", Target: core.RoleAssignmentTarget{RoomID: "r"}},
 		{RoleName: "owner", Target: core.RoleAssignmentTarget{RoomID: "r", ThreadRootEventID: "root"}},
 	}
-	msg := &apiv1.PrivilegedAssignmentSelection{ServerRoleNames: []string{"owner"}, LocalAssignments: apiLocalRoleAssignments(local)}
+	msg := &apiv1.ActivatePrivilegedRolesRequest{Assignments: apiRoleAssignments(readmodel.PrivilegedSelection{Roles: []string{"owner"}, LocalAssignments: local})}
 	data, err := proto.Marshal(msg)
 	require.NoError(t, err)
-	var parsed apiv1.PrivilegedAssignmentSelection
+	var parsed apiv1.ActivatePrivilegedRolesRequest
 	require.NoError(t, proto.Unmarshal(data, &parsed))
-	got, err := privilegedSelection(&parsed)
+	got, err := privilegedSelection(parsed.Assignments)
 	require.NoError(t, err)
 	require.Equal(t, readmodel.PrivilegedSelection{Roles: []string{"owner"}, LocalAssignments: local}, got)
 
 	future := apiRoleAssignmentTarget(core.RoleAssignmentTarget{RoomID: "r"})
 	future.ProtoReflect().SetUnknown([]byte{0x20, 1})
-	for _, target := range []*apiv1.RoleAssignmentTarget{nil, {}, future, {Target: &apiv1.RoleAssignmentTarget_Thread{Thread: &apiv1.RoleAssignmentThread{RoomId: "r"}}}} {
-		msg.LocalAssignments[0].Target = target
-		_, err = privilegedSelection(msg)
+	for _, target := range []*apiv1.RoleAssignmentScope{{}, future, {Target: &apiv1.RoleAssignmentScope_Thread{Thread: &apiv1.RoleAssignmentThread{RoomId: "r"}}}} {
+		msg.Assignments[1].Scope = target
+		_, err = privilegedSelection(msg.Assignments)
 		require.ErrorIs(t, err, core.ErrInvalidArgument)
 	}
-	for _, selection := range []*apiv1.PrivilegedAssignmentSelection{nil, {}, {ServerRoleNames: make([]string, 65)}} {
+	for _, selection := range [][]*apiv1.RoleAssignment{nil, {}, {nil}, make([]*apiv1.RoleAssignment, 65)} {
 		_, err = privilegedSelection(selection)
 		require.ErrorIs(t, err, core.ErrInvalidArgument)
 	}
@@ -55,12 +55,12 @@ func TestViewerPrivilegedAssignmentState(t *testing.T) {
 	mode := response.Msg.PrivilegedMode
 	require.False(t, mode.Available)
 	require.True(t, mode.Active)
-	got, err := privilegedSelection(mode.ActiveSelection)
+	got, err := privilegedSelection(mode.ActiveAssignments)
 	require.NoError(t, err)
 	require.Equal(t, selected, got, "revoked entries stay selected until expiry")
 	response, err = env.viewerService.GetViewer(privilegedModeContext(ctx, time.Now().Add(-time.Minute), selected), get)
 	require.NoError(t, err)
-	require.Nil(t, response.Msg.PrivilegedMode.ActiveSelection)
+	require.Nil(t, response.Msg.PrivilegedMode.ActiveAssignments)
 	require.False(t, response.Msg.PrivilegedMode.Active)
 }
 
@@ -84,7 +84,7 @@ func TestViewerLocalAssignmentPagesAndActivation(t *testing.T) {
 	viewer, err := env.viewerService.GetViewer(ctx, connect.NewRequest(&apiv1.GetViewerRequest{}))
 	require.NoError(t, err)
 	require.False(t, viewer.Msg.PrivilegedMode.Available)
-	require.True(t, viewer.Msg.PrivilegedMode.RoleSelection.HasProtectedLocalAssignments)
+	require.True(t, viewer.Msg.PrivilegedMode.RoleSelection.HasProtectedScopedAssignments)
 
 	request := connect.NewRequest(&apiv1.ListPrivilegedAssignmentsRequest{})
 	_, err = env.viewerService.ListPrivilegedAssignments(withCaller(ctx, owner), request)
@@ -102,23 +102,27 @@ func TestViewerLocalAssignmentPagesAndActivation(t *testing.T) {
 		require.Equal(t, i == 0, page.Msg.Page.HasMore)
 		require.Len(t, page.Msg.Assignments, 1)
 		require.Equal(t, core.RoleOwner, page.Msg.Assignments[0].RoleName)
-		require.True(t, proto.Equal(apiRoleAssignmentTarget(key), page.Msg.Assignments[0].Target))
+		require.True(t, proto.Equal(apiRoleAssignmentTarget(key), page.Msg.Assignments[0].Scope))
 	}
 
-	selection := &apiv1.PrivilegedAssignmentSelection{LocalAssignments: []*apiv1.LocalRoleAssignment{
-		{RoleName: core.RoleModerator, Target: apiRoleAssignmentTarget(local)},
-	}}
-	activate := connect.NewRequest(&apiv1.ActivatePrivilegedAssignmentsRequest{Selection: selection})
-	_, err = env.viewerService.ActivatePrivilegedAssignments(env.ctx, activate)
+	selection := []*apiv1.RoleAssignment{
+		{RoleName: core.RoleModerator, Scope: apiRoleAssignmentTarget(local)},
+	}
+	activate := connect.NewRequest(&apiv1.ActivatePrivilegedRolesRequest{Assignments: selection})
+	_, err = env.viewerService.ActivatePrivilegedRoles(env.ctx, activate)
 	requireConnectCode(t, err, connect.CodeUnauthenticated)
-	_, err = env.viewerService.ActivatePrivilegedAssignments(bot, activate)
+	_, err = env.viewerService.ActivatePrivilegedRoles(bot, activate)
 	requireConnectCode(t, err, connect.CodeFailedPrecondition)
-	_, err = env.viewerService.ActivatePrivilegedAssignments(ctx, activate)
+	_, err = env.viewerService.ActivatePrivilegedRoles(ctx, activate)
 	requireConnectCode(t, err, connect.CodePermissionDenied)
-	selection.LocalAssignments[0].RoleName = core.RoleOwner
-	active, err := env.viewerService.ActivatePrivilegedAssignments(ctx, activate)
+	selection[0].RoleName = core.RoleOwner
+	activate.Msg.RoleNames = []string{core.RoleOwner}
+	_, err = env.viewerService.ActivatePrivilegedRoles(ctx, activate)
+	requireConnectCode(t, err, connect.CodeInvalidArgument)
+	activate.Msg.RoleNames = nil
+	active, err := env.viewerService.ActivatePrivilegedRoles(ctx, activate)
 	require.NoError(t, err)
-	require.True(t, proto.Equal(selection, active.Msg.PrivilegedMode.ActiveSelection))
+	require.True(t, proto.Equal(selection[0], active.Msg.PrivilegedMode.ActiveAssignments[0]))
 	require.False(t, apiCapabilityGranted(active.Msg.Capabilities.Grants, viewerCapabilityAdminViewSystem))
 	validated, err := env.core.ValidatePublicBearerCredential(env.ctx, session.AccessToken)
 	require.NoError(t, err)
@@ -170,4 +174,36 @@ func TestLocalRoleDirectoryViewerGrants(t *testing.T) {
 	require.NoError(t, env.core.RevokeScopedRole(env.ctx, owner.Id, env.viewer.Id, core.RoleOwner, local))
 	check(local, false, false)
 	check(group, true, true)
+}
+
+func TestPrivilegedRoleServerAndScopedKeys(t *testing.T) {
+	env := newConnectAPITestEnv(t)
+	user := env.viewer.Id
+	require.NoError(t, env.core.AssignOwnerRole(env.ctx, user))
+	group := core.RoleAssignmentTarget{GroupID: env.defaultRoomGroupID(t)}
+	require.NoError(t, env.core.AssignScopedRole(env.ctx, user, user, core.RoleOwner, group))
+	session, err := env.core.CreateBearerSessionWithSource(env.ctx, user, "password_login")
+	require.NoError(t, err)
+	ctx := withBearerCredential(env.ctx, env.viewer, session.AccessToken)
+	page, err := env.viewerService.ListPrivilegedAssignments(ctx, connect.NewRequest(&apiv1.ListPrivilegedAssignmentsRequest{}))
+	require.NoError(t, err)
+	require.Len(t, page.Msg.Assignments, 2)
+	require.Nil(t, page.Msg.Assignments[0].Scope)
+	require.True(t, proto.Equal(apiRoleAssignmentTarget(group), page.Msg.Assignments[1].Scope))
+	activate := func(req *apiv1.ActivatePrivilegedRolesRequest) *apiv1.PrivilegedModeState {
+		t.Helper()
+		result, err := env.viewerService.ActivatePrivilegedRoles(ctx, connect.NewRequest(req))
+		require.NoError(t, err)
+		return result.Msg.PrivilegedMode
+	}
+	first := activate(&apiv1.ActivatePrivilegedRolesRequest{Assignments: page.Msg.Assignments[:1]})
+	retry := activate(&apiv1.ActivatePrivilegedRolesRequest{RoleNames: []string{core.RoleOwner}})
+	require.True(t, proto.Equal(first.ExpiresAt, retry.ExpiresAt))
+	_, err = env.viewerService.DeactivatePrivilegedMode(ctx, connect.NewRequest(&apiv1.DeactivatePrivilegedModeRequest{}))
+	require.NoError(t, err)
+	mixed := activate(&apiv1.ActivatePrivilegedRolesRequest{Assignments: page.Msg.Assignments})
+	require.Len(t, mixed.ActiveAssignments, 2)
+	for i, a := range page.Msg.Assignments {
+		require.True(t, proto.Equal(a, mixed.ActiveAssignments[i]))
+	}
 }
