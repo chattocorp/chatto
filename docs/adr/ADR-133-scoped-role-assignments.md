@@ -147,12 +147,33 @@ denial against the same authority.
 
 ## Compatibility
 
-Keep separate RPCs for local assignments. An older server could ignore
-a target added to a server assignment request and grant server ownership.
-Advertise support through `ListFeatures`. Never retry a rejected local
-request as a server assignment. Shield Mode selects each role and target
-together. Only server assignments produce public role changes. Send a
-private permission change to the holder for a local change.
+Use one role assignment in the API, client and frontend. Each assignment
+identifies a role and has an optional scope. Absence, including JSON null,
+means the server. A present scope must identify one group, room or thread.
+Reject empty, malformed and unknown scopes. Use the complete key for edits,
+permission explanations and Shield Mode. The same role can appear several
+times in an explanation but contributes only once to a permission check.
+
+Use the existing `AssignRole` and `RevokeRole` commands. Accept exactly one
+of the assignment and the legacy server role name. Clients can send the
+legacy name for a server assignment to support 0.6. For a scoped write,
+send only the nested assignment. A 0.6 server ignores the new field and
+rejects the empty name. A separate scope beside a legacy role name would
+let an old server grant server ownership to a room owner. Reject unknown
+JSON and binary fields on these commands, on `ListRoleAssignments` and
+on `ActivatePrivilegedRoles` to prevent silent loss of scope or filters.
+
+Advertise support through `ListFeatures`. Check the echoed scope on
+`GetUserRoleAssignments` and `ExplainPermissions`. Earlier servers can
+return server data for a scoped request. Filter the roster by authority
+before pagination. Membership lists and badges remain server-only.
+Scoped changes send a private permission refresh without assignment
+details to the holder and affected bots.
+
+For Shield Mode, send the complete selection to `ActivatePrivilegedRoles`.
+When any choice has a scope, send all assignments together and leave legacy
+names empty. A 0.6 server then rejects the entire selection. Never retry
+a scoped request as a server operation or activate all roles on failure.
 
 Store each fact as one Protobuf `Event`. Use field 4 (`target`) on
 `RbacRoleAssignedEvent` and `RbacRoleRevokedEvent`. An absent target means

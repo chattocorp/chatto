@@ -582,19 +582,18 @@ full reload. Role catalogue, individual role, and role-member reads wait for
 the committed RBAC boundary before the server reads its local projection. Thus
 a follow-up read can use a different replica from the realtime connection.
 
-Local assignment rosters are separate, paginated reads. Check
-`ServerInfoState.supportsScopedRoleAssignments` before using
-`createLocalRoleAPI` from `@chatto/client/api/localRoles`. Keep the exact
-target with each row. Refresh after a change and discard stale pages on
-authority loss. An unavailable local RPC must never trigger a server role
-operation. Server badges use only server assignments.
+Use `createRoleAssignmentAPI` from `@chatto/client/api/roleAssignments` for
+server and scoped roles. A role assignment contains a role name and an
+optional scope. Omit the scope for a server assignment. Check
+`ServerInfoState.supportsScopedRoleAssignments` for scoped operations.
+Keep the exact scope with each row. Discard a mismatched scope on reads.
+Refresh after a change and discard stale pages on authority loss. Never
+retry a scoped change as a server change.
 
-A holder receives `viewer_permissions_changed` with `local_role_assigned`
-or `local_role_revoked`. Neither includes an actor, role or target. Protocol 4
-clients that ignore the nested change still refresh access. A room move or
-permission change can also trigger a private refresh for a local holder or
-their bot. Other viewers get no roster updates for local assignments. Read
-the roster again when opening it or after an edit.
+A scoped change sends `viewer_permissions_changed` to the holder and
+affected bots. It contains no actor, role or scope. A room move or
+permission change can also trigger a private refresh. Other managers
+read the roster again when opening it or after an edit.
 
 Server assignment and removal events name the user and role so member lists can
 update. Role permission events name only the role; direct user permission

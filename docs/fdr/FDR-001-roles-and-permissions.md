@@ -1,7 +1,7 @@
 # FDR-001: Roles & Permissions (RBAC)
 
 **Status:** Active
-**Last reviewed:** 2026-12-27
+**Last reviewed:** 2026-12-29
 
 ## Overview
 
@@ -129,14 +129,15 @@ the backend permission catalog. Update both catalogs together.
   They are current hints: each command checks authority again. Tools read the
   state again after assignment, revocation, or permission changes.
 
-- Server rosters, assignment reads and badges show server assignments only.
-  When the server advertises `scopedRoleAssignments` in `ListFeatures`,
-  a human with effective `role.assign` at a local target can read its explicit
-  assignments and one user's grant and revoke limits there. Inherited roles
-  stay separate. A room filter excludes its threads. A user or role filter
-  can span targets. Only authorized assignments contribute to pages and
-  totals. A local roster gives user IDs, role names and targets. It contains
-  no account details. Clients must never retry a local operation at server scope.
+- A role assignment has an optional scope. Without a scope it applies
+  to the server. Member badges and server rosters show server roles only.
+  When the server advertises `scopedRoleAssignments`, a human with effective
+  `role.assign` can also inspect and edit explicit assignments at that scope.
+  The editor uses the same controls for each scope and keeps inherited roles
+  separate. A room filter excludes its threads. A user or role filter can
+  span server, group, room and thread assignments. Only authorized assignments
+  contribute to pages and totals. Rows contain no private account details.
+  Clients must never retry a scoped operation at server scope.
 - On these servers, group and room settings have a **Roles** tab. Select a
   person to edit assignments at this target. The editor uses the server's
   assign and revoke limits. It shows inherited roles separately and warns

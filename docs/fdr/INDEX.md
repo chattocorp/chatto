@@ -26,7 +26,7 @@ Run `mise sync-server-messages` after updating those texts.
 
 | #                                                           | Feature                               | Status       | Last reviewed |
 | ----------------------------------------------------------- | ------------------------------------- | ------------ | ------------- |
-| [FDR-001](FDR-001-roles-and-permissions.md)                 | Roles & Permissions (RBAC)            | Active       | 2026-12-27    |
+| [FDR-001](FDR-001-roles-and-permissions.md)                 | Roles & Permissions (RBAC)            | Active       | 2026-12-29    |
 | [FDR-002](FDR-002-replies-and-threads.md)                   | Replies & Threads                     | Active       | 2026-12-27    |
 | [FDR-003](FDR-003-thread-reply-echo.md)                     | Thread Reply Echo                     | Active       | 2026-09-18    |
 | [FDR-004](FDR-004-message-editing-and-deletion.md)          | Message Editing & Deletion            | Active       | 2026-12-22    |
@@ -49,7 +49,7 @@ Run `mise sync-server-messages` after updating those texts.
 | [FDR-021](FDR-021-admin-dashboard.md)                       | Admin Dashboard & System Monitoring   | Active       | 2026-12-20    |
 | [FDR-022](FDR-022-user-profile.md)                          | User Profile                          | Active       | 2026-12-28    |
 | [FDR-023](FDR-023-authentication-and-sessions.md)           | Authentication & Sessions             | Active       | 2026-12-26    |
-| [FDR-024](FDR-024-permission-inspection-tool.md)            | Permission Inspection Tool            | Active       | 2026-12-27    |
+| [FDR-024](FDR-024-permission-inspection-tool.md)            | Permission Inspection Tool            | Active       | 2026-12-29    |
 | [FDR-025](FDR-025-user-search-and-member-directory.md)      | User Search & Member Directory        | Active       | 2026-09-27    |
 | [FDR-026](FDR-026-last-room-memory.md)                      | Last-Room Memory                      | Active       | 2026-06-16    |
 | [FDR-027](FDR-027-pwa-and-service-worker.md)                | PWA & Service Worker                  | Active       | 2026-10-26    |
@@ -70,8 +70,8 @@ Run `mise sync-server-messages` after updating those texts.
 | [FDR-042](FDR-042-chatto-neighbors.md)                      | Chatto Neighbors                      | Experimental | 2026-10-27    |
 | [FDR-043](FDR-043-model-context-protocol-integration.md)    | Model Context Protocol Integration    | Experimental | 2026-10-08    |
 | [FDR-044](FDR-044-my-threads.md)                            | Threads                               | Active       | 2026-12-22    |
-| [FDR-045](FDR-045-realtime-event-stream.md)                 | Realtime Event Stream                 | Experimental | 2026-12-27    |
-| [FDR-046](FDR-046-privileged-mode.md)                       | Privileged Mode                       | Active       | 2026-12-27    |
+| [FDR-045](FDR-045-realtime-event-stream.md)                 | Realtime Event Stream                 | Experimental | 2026-12-29    |
+| [FDR-046](FDR-046-privileged-mode.md)                       | Privileged Mode                       | Active       | 2026-12-29    |
 | [FDR-047](FDR-047-first-run-setup.md)                       | First-Run Setup                       | Active       | 2026-10-10    |
 | [FDR-048](FDR-048-chatto-mobile.md)                         | Chatto Mobile                         | Experimental | 2026-12-22    |
 | [FDR-049](FDR-049-server-gutter.md)                         | Server Gutter                         | Active       | 2026-10-09    |

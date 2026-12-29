@@ -1,7 +1,7 @@
 # FDR-024: Permission Inspection Tool
 
 **Status:** Active
-**Last reviewed:** 2026-12-27
+**Last reviewed:** 2026-12-29
 
 ## Overview
 
@@ -19,9 +19,10 @@ The picker excludes bots. The API also supports inspection of bots.
 - `AdminPermissionService.ExplainPermissions` accepts a target user and a
   server, direct message or room scope. It returns every applicable permission.
   A room check uses all assignments that cover that room.
-- On servers that advertise `scopedRoleAssignments`, `ExplainLocalPermissions`
-  accepts a room group, a grouped channel room or one of its threads. It lists each named role
-  once with all its covering assignments, even if the role has no decision.
+- On servers that advertise `scopedRoleAssignments`, `ExplainPermissions`
+  also accepts an assignment scope for a group, grouped room or thread.
+  The result echoes the scope and lists each covering assignment, even
+  when its role has no decision. Each role contributes only once.
   For a bot these are the assignments of its human owner. It does not expose
   assignments in siblings or descendants. Thread explanations show only
   thread actions (FDR-001). A reply grant can show `message.post` in

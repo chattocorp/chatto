@@ -1,7 +1,7 @@
 # FDR-046: Privileged Mode
 
 **Status:** Active
-**Last reviewed:** 2026-12-27
+**Last reviewed:** 2026-12-29
 
 ## Overview
 
@@ -171,12 +171,12 @@ gap can remain stale until a later event or full recovery.
   Older clients see only server roles in the picker. A name selects only the
   server assignment. During a window with local selections, both legacy
   activation commands fail. End the window before changing the selection.
-- Scoped clients list protected local assignments separately and submit
-  server names and local keys together. They never retry a rejected scoped
-  selection as a server role name.
-
+- The picker lists protected server and scoped assignments together.
+  If any choice has a scope, the client sends the whole selection to
+  `ActivatePrivilegedRoles` as assignments. It leaves the legacy names
+  empty. It never retries a rejected selection as server roles.
 - The viewer reports a role selection even when the list is empty. Older servers omit the selection. The client uses all-role activation only when the viewer omits the selection or the caller explicitly requests legacy activation.
-- Clients that support selection send the chosen role names to `ActivatePrivilegedRoles`. Servers without this RPC reject the selection. Older replicas cannot use a selective activation to enable the owner override.
+- For a server-only selection clients send the chosen role names to `ActivatePrivilegedRoles`. Servers without this RPC reject the selection. Older replicas cannot use a selective activation to enable the owner override.
 - All replicas must run the new authorization code before an operator relies
   on the gate.
 

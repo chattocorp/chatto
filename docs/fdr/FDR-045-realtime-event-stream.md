@@ -1,7 +1,7 @@
 # FDR-045: Realtime Event Stream
 
 **Status:** Experimental
-**Last reviewed:** 2026-12-27
+**Last reviewed:** 2026-12-29
 
 ## Overview
 
@@ -204,9 +204,9 @@ reply references, actor, and plaintext. It leaves resource-only values empty,
 then replaces the row after `GetMessage` returns attachments, previews,
 reactions, pin state, thread details, and the timeline cursor.
 Room-layout changes use one refresh hint without hidden room references.
-A local role assignment or removal sends a private permission change to the
-holder. Their bots receive a generic permission change. Neither event names
-a role, target or actor. Only server assignments change member badges.
+A scoped assignment or removal sends the same private permission change
+to the holder and affected bots. It identifies no role, scope or actor.
+Only server assignments change member badges.
 A room move or role permission change also requests a private refresh when
 a local assignment can affect access. Clients recheck access on role deletion
 because the former local holders are no longer available.
