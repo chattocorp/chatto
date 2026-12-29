@@ -751,6 +751,18 @@ describe('renderMarkdown', () => {
       );
     });
 
+    it.each([
+      '<script lang="ts" generics="T extends Record<string, unknown>">let x: T;</script>',
+      "{`don't ${x}`}",
+      "{s.replace(/'/g, '')}",
+      "{x // it's }\n}",
+      "{() => { log('}') }}",
+      '{`a } ${b} {`}'
+    ])('highlights markup after the Svelte expression or script %s', async (code) => {
+      const html = await renderMarkdown('```svelte\n' + code + '\n<b>next</b>\n```');
+      expect(html).toContain('<span class="hljs-name">b</span>');
+    });
+
     it('loads Odin on demand and highlights its syntax without changing source', async () => {
       expect(isCodeLanguageLoaded('odin')).toBe(false);
       expect(CODE_LANGUAGE_OPTIONS).toContainEqual({ value: 'odin', label: 'ODIN' });

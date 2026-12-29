@@ -1,5 +1,5 @@
 import typescript from 'highlight.js/lib/languages/typescript';
-import type { LanguageFn } from 'highlight.js';
+import type { LanguageFn, Mode } from 'highlight.js';
 
 /** Highlight Svelte fences with the bundled markup, script and style grammars. */
 const svelte: LanguageFn = (hljs) => {
@@ -12,21 +12,39 @@ const svelte: LanguageFn = (hljs) => {
     });
     return { ...script, aliases: [] };
   });
+  // Only a brace outside a string or comment can close a template expression.
+  // Nested objects and template substitutions follow the same rule.
+  const nested: Mode = { begin: /\{/, end: /\}/, skip: true };
+  const substitution: Mode = { ...nested, begin: /\$\{/ };
+  const expressionTokens: Mode[] = [
+    { match: /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/, skip: true },
+    { ...hljs.C_LINE_COMMENT_MODE, skip: true },
+    { ...hljs.C_BLOCK_COMMENT_MODE, skip: true },
+    {
+      begin: /`/,
+      end: /`/,
+      skip: true,
+      contains: [{ ...hljs.BACKSLASH_ESCAPE, skip: true }, substitution]
+    },
+    nested
+  ];
+  nested.contains = expressionTokens;
+  substitution.contains = expressionTokens;
+
   return {
     name: 'Svelte',
-    aliases: ['.svelte'],
     subLanguage: 'xml',
     contains: [
       hljs.COMMENT('<!--', '-->'),
       {
-        begin: /<script(?=[\s>])[^>]*>/,
+        begin: /<script(?=[\s>])(?:"[^"]*"|'[^']*'|[^>"'])*>/,
         end: /<\/script\s*>/,
         excludeBegin: true,
         excludeEnd: true,
         subLanguage: 'svelte-script'
       },
       {
-        begin: /<style(?=[\s>])[^>]*>/,
+        begin: /<style(?=[\s>])(?:"[^"]*"|'[^']*'|[^>"'])*>/,
         end: /<\/style\s*>/,
         excludeBegin: true,
         excludeEnd: true,
@@ -36,13 +54,7 @@ const svelte: LanguageFn = (hljs) => {
         begin: /\{/,
         end: /\}/,
         subLanguage: 'svelte-script',
-        contains: [
-          { scope: 'keyword', match: /(?<=\{)[#:/@][a-z]+\b/ },
-          { begin: /\{/, end: /\}/, skip: true, contains: ['self'] },
-          { ...hljs.QUOTE_STRING_MODE, skip: true },
-          { ...hljs.APOS_STRING_MODE, skip: true },
-          { ...hljs.C_BLOCK_COMMENT_MODE, skip: true }
-        ]
+        contains: [{ scope: 'keyword', match: /(?<=\{)[#:/@][a-z]+\b/ }, ...expressionTokens]
       }
     ]
   };
