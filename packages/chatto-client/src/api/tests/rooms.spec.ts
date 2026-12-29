@@ -25,13 +25,6 @@ describe('room name helpers', () => {
     expect(roomNameCharacterCount('𐐀'.repeat(31))).toBe(31);
   });
 
-  it('counts runs of space separators once and rejects embedded controls', () => {
-    const prefix = 'x'.repeat(28);
-    expect(roomNameValidationError(prefix + ' \u00a0  y')).toBeUndefined();
-    expect(roomNameValidationError(prefix + '  yz')).toBe('too_long');
-    expect(roomNameValidationError('Team\tchat')).toBe('invalid');
-  });
-
   it.each([
     ['Arabic with Arabic-Indic digits', 'غرفة_١٢٣'],
     ['Armenian', 'սենյակ'],

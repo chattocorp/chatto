@@ -630,7 +630,9 @@ export class RoomSummary extends Message<RoomSummary> {
 export class CreateRoomRequest extends Message<CreateRoomRequest> {
   /**
    * Visible 1–30-code-point Unicode name of the new channel room. The server
-   * trims and stores it in NFC form. Control characters and Unicode line or
+   * checks the 30-code-point request limit before normalization. It trims the
+   * name, replaces each run of Unicode space separators with one space and
+   * stores it in NFC form. Control characters and Unicode line or
    * paragraph separators are rejected. A public room requires a name, and
    * ALREADY_EXISTS reports a public room with an equivalent name. A private
    * room in a group can have an empty or shared name. Leave the name empty
@@ -778,7 +780,9 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
 
   /**
    * New visible 1–30-code-point Unicode room name, when changing it. The server
-   * trims and stores it in NFC form. Control characters and Unicode line or
+   * checks the 30-code-point request limit before normalization. It trims the
+   * name, replaces each run of Unicode space separators with one space and
+   * stores it in NFC form. Control characters and Unicode line or
    * paragraph separators are rejected. An empty value removes the name of a
    * private room in a group. Conversations cannot have a name.
    * A public room requires a name. CreateRoomRequest.name

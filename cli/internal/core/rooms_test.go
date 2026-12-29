@@ -10,6 +10,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
@@ -700,10 +701,30 @@ func TestChattoCore_RoomNameExists(t *testing.T) {
 	}
 }
 
+func TestUpdatePreservesExistingRoomSpacing(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	const id, name = "legacy-spacing", "Team  chat"
+	event := newEvent(SystemActorID, roomCreatedEvent(id, name, "", evtv1.RoomKind_ROOM_KIND_CHANNEL))
+	if _, err := core.roomModel.appendDirectoryEventually(ctx, core.EventPublisher, evtstream.RoomAggregate(id), event); err != nil {
+		t.Fatal(err)
+	}
+	manager := newRoomManagerForTest(t, ctx, core, "legacy-manager", id)
+	updated, err := core.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{
+		ActorID: manager, RoomID: id, Name: new(name), Description: new("edited"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.Name != name || updated.Description != "edited" {
+		t.Fatal("description edit must keep the original room name")
+	}
+}
+
 func TestRoomNameSpacing(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
-	room, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "  Team"+strings.Repeat(" ", 30)+"chat ", "")
+	room, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "  Team   chat ", "")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -27,7 +27,7 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 	if options.conversation && (!options.private || groupID != "") {
 		return nil, invalidArgument("a conversation is a private room without a room group")
 	}
-	name = normalizeRoomName(name)
+	name = NormalizeNewRoomName(name)
 	if options.conversation && name != "" {
 		return nil, invalidArgument("conversations cannot have a name")
 	}

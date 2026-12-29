@@ -757,7 +757,9 @@ func (x *RoomSummary) GetName() string {
 type CreateRoomRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Visible 1–30-code-point Unicode name of the new channel room. The server
-	// trims and stores it in NFC form. Control characters and Unicode line or
+	// checks the 30-code-point request limit before normalization. It trims the
+	// name, replaces each run of Unicode space separators with one space and
+	// stores it in NFC form. Control characters and Unicode line or
 	// paragraph separators are rejected. A public room requires a name, and
 	// ALREADY_EXISTS reports a public room with an equivalent name. A private
 	// room in a group can have an empty or shared name. Leave the name empty
@@ -916,7 +918,9 @@ type UpdateRoomRequest struct {
 	// Required. Room to update.
 	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	// New visible 1–30-code-point Unicode room name, when changing it. The server
-	// trims and stores it in NFC form. Control characters and Unicode line or
+	// checks the 30-code-point request limit before normalization. It trims the
+	// name, replaces each run of Unicode space separators with one space and
+	// stores it in NFC form. Control characters and Unicode line or
 	// paragraph separators are rejected. An empty value removes the name of a
 	// private room in a group. Conversations cannot have a name.
 	// A public room requires a name. CreateRoomRequest.name
