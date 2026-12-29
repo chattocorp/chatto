@@ -41,8 +41,8 @@ languageImporters.set('isabelle', () => import('./isabelleHighlight'));
 // Load embedded grammars even when Svelte is the first fence on the page.
 languageImporters.set('svelte', async () => {
   const [grammar] = await Promise.all([
-    import('./svelteHighlight'),
-    ensureCodeLanguagesLoaded(['xml', 'css'])
+    import('highlight.svelte'),
+    ensureCodeLanguagesLoaded(['xml', 'javascript', 'typescript', 'css'])
   ]);
   return grammar;
 });

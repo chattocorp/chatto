@@ -281,6 +281,9 @@ importers:
       highlight.js:
         specifier: ^11.12.0
         version: 11.12.0
+      highlight.svelte:
+        specifier: ^0.1.3
+        version: 0.1.3
       highlightjs-lean:
         specifier: ^1.2.0
         version: 1.2.0
@@ -5533,6 +5536,9 @@ packages:
   highlight.js@11.12.0:
     resolution: {integrity: sha512-nbfWpyRMcMrPMmDwJB+dhX/eiaPKtc2RB+0QZskqJ3WjRA/FDS0e9hZrx8EC/lbEv8gXy98FcDbNa/dspAaJMg==}
     engines: {node: '>=12.0.0'}
+
+  highlight.svelte@0.1.3:
+    resolution: {integrity: sha512-OwRPl7P+EJ+/PJpqcsPmaeQ7if6hCpSkmk38AKZl0x88kA7M5g5jvs0linK1yGbdo+bgrdDryQFAYZv/uopLZQ==}
 
   highlightjs-lean@1.2.0:
     resolution: {integrity: sha512-GH4tsvbzzZVZiHfrZ7FyaSecnY1ba54XSZB19Iz7VG0N+YYeOPLf2vi0v7Sds+/shaTtRqqxK5Oss9f4wro+uQ==}
@@ -13933,6 +13939,8 @@ snapshots:
   highlight.js@11.11.2: {}
 
   highlight.js@11.12.0: {}
+
+  highlight.svelte@0.1.3: {}
 
   highlightjs-lean@1.2.0: {}
 

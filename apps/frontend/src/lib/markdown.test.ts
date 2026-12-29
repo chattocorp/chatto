@@ -740,10 +740,10 @@ describe('renderMarkdown', () => {
 
       expect(isCodeLanguageLoaded('svelte')).toBe(true);
       expect(html).toContain('<span class="hljs-built_in">number</span>');
-      expect(html).toContain('<span class="hljs-built_in">$state</span>');
+      expect(html).toContain('<span class="hljs-title function_">$state</span>');
       expect(html).toContain('<span class="hljs-name">p</span>');
       expect(html).toContain('<span class="hljs-keyword">#if</span>');
-      expect(html).toContain('<span class="hljs-keyword">:else</span>');
+      expect(html).toContain('<span class="hljs-keyword">else</span>');
       expect(html).toContain('<span class="hljs-keyword">/if</span>');
       expect(html).toContain('<span class="hljs-attribute">color</span>');
       expect(html).toContain(
