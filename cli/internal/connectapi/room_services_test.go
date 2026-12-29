@@ -155,7 +155,7 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 		t.Fatalf("invalid UpdateRoom name code = %v, want invalid argument", errorCode(err))
 	}
 
-	// A private room can have no name. A public room needs one.
+	// A private room can have no name. An open room needs one.
 	unnamed, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{GroupId: groupID, Private: true}))
 	if err != nil {
 		t.Fatalf("CreateRoom private without name: %v", err)
@@ -164,7 +164,7 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 		t.Fatalf("private room name = %q, want empty", got)
 	}
 	if _, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{GroupId: groupID})); errorCode(err) != connect.CodeInvalidArgument {
-		t.Fatalf("public CreateRoom without name code = %v, want invalid argument", errorCode(err))
+		t.Fatalf("open CreateRoom without name code = %v, want invalid argument", errorCode(err))
 	}
 
 	if _, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{
@@ -3492,7 +3492,7 @@ func TestRoomDirectoryListsMembersOfUnnamedPrivateRooms(t *testing.T) {
 }
 
 // A private room without a group is a conversation (ADR-134). A member who
-// can start DMs creates it; a public room still needs a group.
+// can start DMs creates it; an open room still needs a group.
 func TestCreateRoomCreatesConversationWithoutGroup(t *testing.T) {
 	env := newConnectAPITestEnv(t)
 	ctx := withCaller(env.ctx, env.viewer)
@@ -3513,9 +3513,9 @@ func TestCreateRoomCreatesConversationWithoutGroup(t *testing.T) {
 		t.Fatalf("new conversation member count = %d, want 1", count)
 	}
 
-	_, err = env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{Name: "public-without-group"}))
+	_, err = env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{Name: "open-without-group"}))
 	if errorCode(err) != connect.CodeInvalidArgument {
-		t.Fatalf("CreateRoom public without group code = %v, want InvalidArgument (err %v)", errorCode(err), err)
+		t.Fatalf("CreateRoom open without group code = %v, want InvalidArgument (err %v)", errorCode(err), err)
 	}
 }
 

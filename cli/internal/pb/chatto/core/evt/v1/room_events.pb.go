@@ -1397,7 +1397,7 @@ func (x *RoomInvitationDeclinedEvent) GetSenderId() string {
 // RoomDefaultChangedEvent changes automatic joins for future accounts only.
 type RoomDefaultChangedEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// ID of the public channel.
+	// ID of the open channel.
 	RoomId string `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	// Universal membership takes precedence while enabled.
 	DefaultRoom   bool `protobuf:"varint,2,opt,name=default_room,json=defaultRoom,proto3" json:"default_room,omitempty"`

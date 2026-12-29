@@ -5,7 +5,7 @@
 
 ## Overview
 
-Channel rooms are organized into **room groups** — named, ordered containers that act as both a UI grouping concept (collapsible sections in the sidebar) and the primary permission scope for room-level permissions. Every public channel room belongs to exactly one group. DMs and conversations, which are private rooms without a group (ADR-134), sit outside the group system. Groups can also contain sidebar links: operator-managed links rendered in the same ordered sidebar section as rooms.
+Channel rooms are organized into **room groups** — named, ordered containers that act as both a UI grouping concept (collapsible sections in the sidebar) and the primary permission scope for room-level permissions. Every open channel room belongs to exactly one group. DMs and conversations, which are private rooms without a group (ADR-134), sit outside the group system. Groups can also contain sidebar links: operator-managed links rendered in the same ordered sidebar section as rooms.
 
 ## Behavior
 
@@ -76,7 +76,7 @@ Channel rooms are organized into **room groups** — named, ordered containers t
   Leaving General with unsaved changes requires confirmation, including when
   switching tabs. Cancelling navigation keeps the draft.
 - Group names are limited to 80 bytes; group descriptions are limited to 500 bytes.
-- Every public channel room belongs to exactly one group. There's no "uncategorized" branch: creating a public room requires a group. A private room without a group is a conversation, and the sidebar shows it with the DMs ([ADR-134](../adr/ADR-134-conversations-are-private-rooms-without-a-group.md)). A conversation never goes back out of a group after a manager moves it into one.
+- Every open channel room belongs to exactly one group. There's no "uncategorized" branch: creating an open room requires a group. A private room without a group is a conversation, and the sidebar shows it with the DMs ([ADR-134](../adr/ADR-134-conversations-are-private-rooms-without-a-group.md)). A conversation never goes back out of a group after a manager moves it into one.
 - Sidebar links belong to exactly one group, carry a label and either an absolute `http`/`https` URL or a server-local path starting with `/`, and are visible to authenticated users who can see the server sidebar. The create and edit forms add `https://` when an operator enters a host name without a scheme. The forms trim both fields and check them before submission. The label must contain text and fit in 80 UTF-8 bytes. The URL, including any added scheme, must fit in 2048 UTF-8 bytes. The forms also reject addresses that the browser cannot parse, even if the server accepts them. An error appears under the affected field and prevents saving until the operator corrects it.
 - Sidebar links and links in rendered Markdown use the same navigation rule.
   Links under `/chat/<server>` on registered server hostnames are rewritten to local
@@ -143,7 +143,7 @@ Channel rooms are organized into **room groups** — named, ordered containers t
 ### 8. Sidebar entries follow room.list; sections follow membership
 
 **Decision:** Channel-room sidebar entries are based on `room.list` visibility and room-group layout, while membership controls which rooms appear before the viewer selects "+ N more". A group becomes a section only when the viewer has a joined room, an invitation, the current room, or a sidebar link in it. Managing a group does not make it a section.
-**Why:** Operators configure the sidebar through room groups. The count keeps rooms discoverable before users join them and keeps the default sidebar short. A group where every member can create rooms would otherwise show every member all public rooms in it. Membership-based sections need no group setting; per-member sidebar customization can later replace this default. The sidebar is the member's own view, so managers and members follow the same rule.
+**Why:** Operators configure the sidebar through room groups. The count keeps rooms discoverable before users join them and keeps the default sidebar short. A group where every member can create rooms would otherwise show every member all open rooms in it. Membership-based sections need no group setting; per-member sidebar customization can later replace this default. The sidebar is the member's own view, so managers and members follow the same rule.
 **Tradeoff:** The sidebar can show rooms the viewer cannot enter yet. Those rows need clear affordances so discovery does not look like broken navigation. Rooms in a group where the viewer has joined no room are not in the sidebar. The viewer finds them in the room directory, and the sidebar empty state links to it. The same applies to a manager of an empty group: **Group settings** in the room directory opens its settings.
 
 ### 9. Room directory reads are available over ConnectRPC

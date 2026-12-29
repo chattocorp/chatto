@@ -1297,7 +1297,7 @@ const SeedDefaultRoomGroupName = "Lobby"
 //
 //   - Completes legacy deletions that left a room in a group (ADR-086).
 //   - Creates the seed groups if no groups exist (see seedRoomGroups).
-//   - Every public channel room not currently in any group is moved into
+//   - Every open channel room not currently in any group is moved into
 //     the first group in the layout via MoveRoomToGroup (which emits the
 //     appropriate group events). Private rooms without a group are
 //     conversations and stay without a group (ADR-134).

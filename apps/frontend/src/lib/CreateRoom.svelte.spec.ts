@@ -159,7 +159,7 @@ describe('CreateRoom', () => {
     await vi.waitFor(() => expect(onclose).toHaveBeenCalled());
   });
 
-  it('joins a public room in the fixed group and waits for Open room', async () => {
+  it('joins an open room in the fixed group and waits for Open room', async () => {
     const { container, getByRole } = render(CreateRoom, { ...defaults });
 
     await fillNameAndSubmit(container);
@@ -207,6 +207,7 @@ describe('CreateRoom', () => {
     const submit = q(container, 'button[type="submit"]') as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
 
+    expect(q(container, 'button[role=radio]')).toHaveTextContent('Open');
     (q(container, 'button[role=radio]:last-child') as HTMLButtonElement).click();
     flushSync();
     expect(submit.disabled).toBe(false);
@@ -298,12 +299,12 @@ describe('CreateRoom', () => {
     }
   });
 
-  it('localises a duplicate public name on the field and clears it on edit', async () => {
+  it('localises a duplicate open name on the field and clears it on edit', async () => {
     mocks.createRoom.mockRejectedValueOnce(new ConnectError('raw error', Code.AlreadyExists));
     const { container, getByRole } = render(CreateRoom, defaults);
     await fillNameAndSubmit(container);
     await expect.element(getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
-    expect(container.textContent).toContain('A public room with this name already exists.');
+    expect(container.textContent).toContain('An open room with this name already exists.');
     expect(container.textContent).not.toContain('raw error');
     const submit = getByRole('button', { name: 'Create room' });
     await expect.element(submit).toBeDisabled();
@@ -323,7 +324,7 @@ describe('CreateRoom', () => {
     await expect.element(getByRole('button', { name: 'Create room' })).toBeDisabled();
   });
 
-  it('does not create another room if joining the new public room fails', async () => {
+  it('does not create another room if joining the new open room fails', async () => {
     mocks.joinRoom.mockRejectedValueOnce(new Error('Join failed'));
     const { container, getByRole } = render(CreateRoom, { ...defaults });
     await fillNameAndSubmit(container);

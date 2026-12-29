@@ -215,7 +215,7 @@ func (p *RoomCatalogProjection) Count() int {
 	return len(p.rooms)
 }
 
-// seedRoomSnapshot guards repeatable setup across replicas. Archived public
+// seedRoomSnapshot guards repeatable setup across replicas. Archived open
 // rooms count so that startup never recreates them.
 func (p *RoomCatalogProjection) seedRoomSnapshot(name string) (uint64, bool) {
 	target := canonicalRoomName(name)

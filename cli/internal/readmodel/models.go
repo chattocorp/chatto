@@ -36,7 +36,7 @@ type Room struct {
 	ThreadingMode evtv1.RoomThreadingMode
 	// Format is the channel room format. DMs report UNSPECIFIED.
 	Format evtv1.RoomFormat
-	// DefaultRoom adds eligible new people to this public channel.
+	// DefaultRoom adds eligible new people to this open channel.
 	DefaultRoom bool
 	// ShowMembershipEvents controls client timeline display, not membership delivery.
 	ShowMembershipEvents bool

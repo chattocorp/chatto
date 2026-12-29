@@ -40,7 +40,7 @@
   let isPrivate = $state(false);
   let name = $derived(initialName);
   let touched = $state(false);
-  // Older servers can reject duplicate public names.
+  // Older servers can reject duplicate open room names.
   let nameTaken = $state(false);
   const nameError = $derived.by(() => {
     if (!isPrivate && nameTaken) return m('room.create.name_taken');
@@ -108,9 +108,9 @@
             label={m('room.create.access_label')}
             options={[
               {
-                value: 'public',
-                label: m('room.create.public'),
-                description: m('room.create.public_hint')
+                value: 'open',
+                label: m('room.create.open_label'),
+                description: m('room.create.open_hint')
               },
               {
                 value: 'private',
@@ -118,7 +118,7 @@
                 description: m('room.create.private_hint')
               }
             ]}
-            value={isPrivate ? 'private' : 'public'}
+            value={isPrivate ? 'private' : 'open'}
             disabled={loading}
             dense
             onchange={(value) => {

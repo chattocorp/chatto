@@ -55,13 +55,13 @@ func TestRBACScenario_RoleOnlyRoomGroup(t *testing.T) {
 		privateRoomIDs = append(privateRoomIDs, room.Id)
 	}
 
-	publicGroup, err := core.roomLayout.CreateRoomGroup(ctx, SystemActorID, "Public Scenario", "")
+	openGroup, err := core.roomLayout.CreateRoomGroup(ctx, SystemActorID, "Open Scenario", "")
 	if err != nil {
-		t.Fatalf("CreateRoomGroup public: %v", err)
+		t.Fatalf("CreateRoomGroup open: %v", err)
 	}
-	publicRoom, err := core.CreateRoom(ctx, SystemActorID, KindChannel, publicGroup.Id, "public-scenario-room", "")
+	openRoom, err := core.CreateRoom(ctx, SystemActorID, KindChannel, openGroup.Id, "open-scenario-room", "")
 	if err != nil {
-		t.Fatalf("CreateRoom public: %v", err)
+		t.Fatalf("CreateRoom open: %v", err)
 	}
 
 	for _, roomID := range privateRoomIDs {
@@ -69,7 +69,7 @@ func TestRBACScenario_RoleOnlyRoomGroup(t *testing.T) {
 		assertRoomAccessScenario(t, core, outsider.Id, roomID, false, false)
 		assertRoomAccessScenario(t, core, admin.Id, roomID, false, false)
 	}
-	assertRoomAccessScenario(t, core, outsider.Id, publicRoom.Id, true, true)
+	assertRoomAccessScenario(t, core, outsider.Id, openRoom.Id, true, true)
 
 	if _, err := core.RoomCommands().JoinRoom(ctx, RoomIDInput{ActorID: member.Id, RoomID: privateRoomIDs[0]}); err != nil {
 		t.Fatalf("engineering member joins private room: %v", err)
@@ -82,7 +82,7 @@ func TestRBACScenario_RoleOnlyRoomGroup(t *testing.T) {
 	}
 }
 
-// A private room inside an otherwise public group needs room-local decisions:
+// A private room inside an otherwise open group needs room-local decisions:
 // deny room.list and room.join to everyone, then allow both for the chosen role.
 func TestRBACScenario_RoleOnlySpecificRoom(t *testing.T) {
 	core, _ := setupTestCore(t)
@@ -111,9 +111,9 @@ func TestRBACScenario_RoleOnlySpecificRoom(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateRoom private: %v", err)
 	}
-	publicSibling, err := core.CreateRoom(ctx, SystemActorID, KindChannel, group.Id, "mixed-access-public", "")
+	openSibling, err := core.CreateRoom(ctx, SystemActorID, KindChannel, group.Id, "mixed-access-open", "")
 	if err != nil {
-		t.Fatalf("CreateRoom public sibling: %v", err)
+		t.Fatalf("CreateRoom open sibling: %v", err)
 	}
 	for _, permission := range []Permission{PermRoomList, PermRoomJoin} {
 		if err := core.DenyRoomPermission(ctx, SystemActorID, privateRoom.Id, RoleEveryone, permission); err != nil {
@@ -126,7 +126,7 @@ func TestRBACScenario_RoleOnlySpecificRoom(t *testing.T) {
 
 	assertRoomAccessScenario(t, core, member.Id, privateRoom.Id, true, true)
 	assertRoomAccessScenario(t, core, outsider.Id, privateRoom.Id, false, false)
-	assertRoomAccessScenario(t, core, outsider.Id, publicSibling.Id, true, true)
+	assertRoomAccessScenario(t, core, outsider.Id, openSibling.Id, true, true)
 
 	if _, err := core.RoomCommands().JoinRoom(ctx, RoomIDInput{ActorID: member.Id, RoomID: privateRoom.Id}); err != nil {
 		t.Fatalf("project member joins private room: %v", err)

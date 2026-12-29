@@ -23,7 +23,7 @@ The seed-group design has these problems:
 
 - Only fresh servers get the group. An upgraded server needs an upgrade step
   that ADR-113 does not permit for a new capability.
-- `room.create` in the group also lets members create public rooms there.
+- `room.create` in the group also lets members create open rooms there.
 - The sidebar shows conversations as a room group, not near the DMs.
 - The creation flow must select a group, although a conversation does not
   need one.
@@ -34,9 +34,9 @@ then uses room and server decisions only.
 ## Decision
 
 1. **A room without a room group is a conversation.** A conversation is a
-   private channel room. A public channel room always belongs to exactly one
+   private channel room. An open channel room always belongs to exactly one
    room group. ADR-031's rule "every channel room belongs to exactly one
-   group" applies only to public rooms and to private rooms that an operator
+   group" applies only to open rooms and to private rooms that an operator
    puts in a group.
 2. **Create.** `CreateRoom` accepts an empty `group_id` only with
    `private = true`. A human who can start a DM can create a conversation:
@@ -54,9 +54,9 @@ then uses room and server decisions only.
 4. **Move.** A manager can move a conversation into a room group. It then
    becomes a private room in that group. The manager needs `room.manage` in
    the room and in the target group. A room in a group cannot move out of its
-   group. Thus no public room can be without a group.
+   group. Thus no open room can be without a group.
 5. **Startup.** The boot repair `ensureChannelRoomsAreInAGroup` moves only
-   public rooms without a group into the first group. It does not change
+   open rooms without a group into the first group. It does not change
    conversations.
 6. **No seed group.** Fresh servers get only the "Lobby" group. The unreleased
    "Conversations" seed group and its grant are removed. No upgrade step is
@@ -101,7 +101,7 @@ then uses room and server decisions only.
 - Upgraded and fresh servers get the same behavior without a migration or an
   upgrade grant.
 - Members can create conversations without `room.create`. Thus they cannot
-  create public rooms by accident.
+  create open rooms by accident.
 - The room kind shows the purpose: in a group means room, without a group
   means conversation.
 - The operator setting for conversations is the DM setting, which operators

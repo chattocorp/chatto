@@ -172,7 +172,7 @@ describe('createRoomCommandAPI', () => {
     expect(receivedRequest(mocks.createRoom)).toMatchObject({ private: true, universal: false });
   });
 
-  it('creates a conversation without a group and rejects a public room without one', async () => {
+  it('creates a conversation without a group and rejects an open room without one', async () => {
     vi.stubGlobal(
       'fetch',
       vi

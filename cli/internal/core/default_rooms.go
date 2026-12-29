@@ -29,7 +29,7 @@ var DefaultGlobalRooms = []DefaultGlobalRoom{
 
 func seedIfAbsent(o *createRoomOptions) { o.seedIfAbsent = true }
 
-// EnsureSeedRoom creates a public channel only if setup has not already
+// EnsureSeedRoom creates an open channel only if setup has not already
 // supplied it. Only startup and development fixtures use this guard.
 func (c *ChattoCore) EnsureSeedRoom(ctx context.Context, actorID, name, description string, opts ...CreateRoomOption) error {
 	_, err := c.CreateRoom(ctx, actorID, KindChannel, "", name, description, append(opts, seedIfAbsent)...)

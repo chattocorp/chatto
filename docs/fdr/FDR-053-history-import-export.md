@@ -39,7 +39,7 @@ subset and implementation limits.
 - Deleted content will stay deleted, including old versions of that content.
   Reactions and surviving replies may remain on tombstones.
 - Missing files and other losses will be explicit. Import will not silently
-  rename users, merge accounts, make private rooms public, or discard records.
+  rename users, merge accounts, make private rooms open, or discard records.
 - Import will not send historical notifications, invitations, or webhooks.
 - Realtime live delivery and resume replay do not send imported facts,
   including imported retractions and membership changes. The public event
