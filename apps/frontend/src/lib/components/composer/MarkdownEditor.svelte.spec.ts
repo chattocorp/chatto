@@ -2,6 +2,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { describe, expect, it, vi } from 'vitest';
 import '../../../app.css';
+import { dropZone } from '$lib/dom/dropZone.svelte';
 import MarkdownEditor from './MarkdownEditor.svelte';
 import type {
   ComposerEditorApi,
@@ -51,6 +52,45 @@ function pasteText(target: Element, text: string) {
 }
 
 describe('MarkdownEditor', () => {
+  it('still inserts dragged text', async () => {
+    await renderEditor();
+    const textbox = page.getByRole('textbox');
+    const { left, top } = textbox.element().getBoundingClientRect();
+    const dataTransfer = new DataTransfer();
+    dataTransfer.setData('text/plain', 'Dragged text');
+    textbox.element().dispatchEvent(
+      new DragEvent('drop', {
+        bubbles: true,
+        cancelable: true,
+        clientX: left + 5,
+        clientY: top + 5,
+        dataTransfer
+      })
+    );
+    await expect.element(textbox).toHaveTextContent('Dragged text');
+  });
+
+  it('passes dropped files to the attachment zone without reading them as text', async () => {
+    const { container } = await renderEditor();
+    const onDrop = vi.fn();
+    const detach = dropZone({ onDrop })(container);
+    const read = vi.spyOn(FileReader.prototype, 'readAsText');
+    try {
+      const dataTransfer = new DataTransfer();
+      const file = new File(['video'], 'clip.mp4', { type: 'video/mp4' });
+      dataTransfer.items.add(file);
+      page
+        .getByRole('textbox')
+        .element()
+        .dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));
+      expect(onDrop).toHaveBeenCalledExactlyOnceWith([file]);
+      expect(read).not.toHaveBeenCalled();
+    } finally {
+      read.mockRestore();
+      detach();
+    }
+  });
+
   it('focuses the end of a long draft without moving its caret', async () => {
     const readyApis: ComposerEditorApi[] = [];
     await renderEditor({ onReady: (api: ComposerEditorApi) => readyApis.push(api) });
