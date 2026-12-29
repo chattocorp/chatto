@@ -67,7 +67,7 @@ func (s *viewerService) activatePrivilegedRoles(ctx context.Context, requested [
 	if err != nil {
 		return nil, err
 	}
-	if credential, ok := authctx.CredentialForContext(ctx); ok && credential.Kind == authctx.RuntimeCredentialKindBotAPIKey {
+	if credential, ok := authctx.CredentialForContext(ctx); ok && !credential.Kind.IsSession() {
 		return nil, core.ErrHumanAccountRequired
 	}
 	activation, err := s.api.setPrivilegedMode(ctx, caller.UserID, action, requested...)
@@ -235,7 +235,7 @@ func (a *API) buildViewer(ctx context.Context, userID string) (*apiv1.GetViewerR
 		return err
 	})
 	group.Go(func() error {
-		if hasCredential && credential.Kind == authctx.RuntimeCredentialKindBotAPIKey {
+		if hasCredential && !credential.Kind.IsSession() {
 			privilegedMode = privilegedModeState(time.Time{})
 			return nil
 		}

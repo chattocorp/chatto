@@ -35,7 +35,7 @@ func BenchmarkGetViewer(b *testing.B) {
 				require.NoError(b, env.core.AssignServerRole(env.ctx, core.SystemActorID, env.viewer.Id, role))
 			}
 			ctx := authctx.WithCredential(withCaller(env.ctx, env.viewer), authctx.RuntimeCredential{
-				UserID: env.viewer.Id, Kind: authctx.RuntimeCredentialKindCookieSession,
+				UserID: env.viewer.Id, Kind: authctx.RuntimeCredentialKindCookieSession, Handle: "benchmark",
 			})
 			measure := func(b *testing.B, ctx context.Context) {
 				req := connect.NewRequest(&apiv1.GetViewerRequest{})

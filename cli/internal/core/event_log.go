@@ -389,6 +389,11 @@ func marshalEventLogPayloadJSON(event *evtv1.Event) ([]byte, error) {
 	if keyRotated := redacted.GetBotApiKeyRotated(); keyRotated != nil {
 		keyRotated.Verifier = nil
 	}
+	if key := redacted.GetPersonalApiKeyCreated(); key != nil {
+		key.Verifier = nil
+		key.EncryptedName = nil
+		key.ProtectedRoles = nil
+	}
 	if keyAdded := redacted.GetBotApiKeyAdded(); keyAdded != nil {
 		keyAdded.Verifier = nil
 	}

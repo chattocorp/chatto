@@ -1,4 +1,6 @@
+import '../../../../../app.css';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { page as browserPage } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { flushSync } from 'svelte';
 import { queryClient } from '$lib/query/client';
@@ -22,6 +24,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const api = {
+  changePassword: vi.fn().mockResolvedValue(undefined),
+  listApiKeys: vi.fn().mockResolvedValue({ keys: [], roles: ['owner'] }),
   list: mocks.listExternalIdentities,
   listVerifiedEmails: mocks.listVerifiedEmails,
   requestEmailVerification: mocks.requestEmailVerification,
@@ -84,6 +88,57 @@ describe('Account settings page', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('refreshes personal keys after changing a password', async () => {
+    Object.assign(server.scope.store.serverInfo, { supportsApiKeys: true });
+    api.listApiKeys.mockResolvedValueOnce({
+      keys: [{ id: 'one', name: 'Old integration', roles: [] }],
+      roles: []
+    });
+    const page = render(AccountPage);
+    await expect.element(page.getByText('Old integration')).toBeVisible();
+    await expect.element(page.getByText(/also revokes all your personal API keys/)).toBeVisible();
+    await page.getByLabelText('Current password', { exact: true }).fill('old-password');
+    await page.getByLabelText('New password', { exact: true }).fill('new-password-123');
+    await page.getByLabelText('Confirm password', { exact: true }).fill('new-password-123');
+    await page.getByRole('button', { name: 'Change password', exact: true }).click();
+    await expect.element(page.getByText('Old integration')).not.toBeInTheDocument();
+  });
+
+  it.each([375, 1280])('fits twenty keys and a long name at %i px', async (width) => {
+    await browserPage.viewport(width, 840);
+    Object.assign(server.scope.store.serverInfo, { supportsApiKeys: true });
+    const name = 'x'.repeat(64);
+    api.listApiKeys.mockResolvedValueOnce({
+      keys: Array.from({ length: 20 }, (_, i) => ({
+        id: String(i),
+        name: i === 0 ? name : 'Integration ' + i,
+        roles: []
+      })),
+      roles: []
+    });
+    const page = render(AccountPage);
+    await expect.element(page.getByText(name)).toBeVisible();
+    await expect.element(page.getByText('Integration 19')).toBeInTheDocument();
+    await expect
+      .element(page.getByRole('button', { name: 'Create API key' }))
+      .not.toBeInTheDocument();
+    const label = page.getByText(name).element();
+    expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+  });
+
+  it.each([375, 1280])('requires an expiry for protected roles at %i px', async (width) => {
+    await browserPage.viewport(width, 840);
+    Object.assign(server.scope.store.serverInfo, { supportsApiKeys: true });
+    const page = render(AccountPage);
+    await page.getByRole('button', { name: 'Create API key' }).click();
+    await expect
+      .element(document.querySelector<HTMLInputElement>('#personal-password'))
+      .toBeVisible();
+    await page.getByLabelText('Key name').fill('Automation');
+    await page.getByText('owner', { exact: true }).click();
+    await expect.element(page.getByLabelText('Expires')).toHaveAttribute('required');
   });
 
   it('shows the current user ID in account information', async () => {

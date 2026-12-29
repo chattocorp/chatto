@@ -323,6 +323,10 @@
     "featureCatalog": {
       "name": "功能目录",
       "description": "查看功能成熟度。"
+    },
+    "apiKeys": {
+      "name": "API 密钥",
+      "description": "管理个人和机器人的 API 密钥。"
     }
   }
 }

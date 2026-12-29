@@ -18,6 +18,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoregistry"
 
 	"github.com/chattocorp/chatto/cli/internal/assets"
+	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
@@ -46,6 +47,7 @@ func TestAPIHandlers(t *testing.T) {
 		"/" + apiv1connect.AssetServiceName + "/",
 		"/" + apiv1connect.AssetUploadServiceName + "/",
 		"/" + apiv1connect.CustomEmojiServiceName + "/",
+		"/" + apiv1connect.ApiKeyServiceName + "/",
 		"/" + apiv1connect.BotServiceName + "/",
 		"/" + adminv1connect.AdminServerServiceName + "/",
 		"/" + authv1connect.ExternalIdentityAuthServiceName + "/",
@@ -121,6 +123,7 @@ func TestAPIHandlerAuthPolicies(t *testing.T) {
 		"/" + apiv1connect.AssetServiceName + "/":                    AuthPolicyAuthenticatedUser,
 		"/" + apiv1connect.AssetUploadServiceName + "/":              AuthPolicyAuthenticatedUser,
 		"/" + apiv1connect.CustomEmojiServiceName + "/":              AuthPolicyAuthenticatedUser,
+		"/" + apiv1connect.ApiKeyServiceName + "/":                   AuthPolicyAuthenticatedUser,
 		"/" + apiv1connect.BotServiceName + "/":                      AuthPolicyAuthenticatedUser,
 		"/" + adminv1connect.AdminServerServiceName + "/":            AuthPolicyAuthenticatedUser,
 		"/" + authv1connect.ExternalIdentityAuthServiceName + "/":    AuthPolicyPublic,
@@ -185,6 +188,9 @@ func TestPublicReflectionResolver(t *testing.T) {
 	if _, err := resolver.FindDescriptorByName(protoreflect.FullName(discoveryv1connect.ServerDiscoveryServiceName)); err != nil {
 		t.Fatalf("FindDescriptorByName(%s): %v", discoveryv1connect.ServerDiscoveryServiceName, err)
 	}
+	if _, err := resolver.FindDescriptorByName(protoreflect.FullName(apiv1connect.ApiKeyServiceName)); err != nil {
+		t.Fatalf("FindDescriptorByName(%s): %v", apiv1connect.ApiKeyServiceName, err)
+	}
 	if _, err := resolver.FindDescriptorByName(protoreflect.FullName(apiv1connect.BotServiceName)); err != nil {
 		t.Fatalf("FindDescriptorByName(%s): %v", apiv1connect.BotServiceName, err)
 	}
@@ -212,6 +218,19 @@ func TestPublicReflectionResolver(t *testing.T) {
 }
 
 func TestRequireCaller(t *testing.T) {
+
+	t.Run("rejects an invalid or inconsistent principal", func(t *testing.T) {
+		ctx := authctx.WithCredential(t.Context(), authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindBearerToken, UserID: "human", Handle: "session"})
+		for _, caller := range []Caller{
+			{Kind: authctx.PrincipalKind(255), UserID: "human"},
+			{Kind: authctx.PrincipalHuman, UserID: "other"},
+			{Kind: authctx.PrincipalBot, UserID: "human"},
+		} {
+			_, err := requireCaller(authn.SetInfo(ctx, caller))
+			requireConnectCode(t, err, connect.CodeUnauthenticated)
+		}
+	})
+
 	t.Run("rejects missing authn info", func(t *testing.T) {
 		_, err := requireCaller(context.Background())
 		requireConnectCode(t, err, connect.CodeUnauthenticated)
@@ -228,7 +247,7 @@ func TestRequireCaller(t *testing.T) {
 	})
 
 	t.Run("returns typed caller", func(t *testing.T) {
-		caller, err := requireCaller(authn.SetInfo(context.Background(), Caller{UserID: "user-123"}))
+		caller, err := requireCaller(authn.SetInfo(context.Background(), Caller{Kind: authctx.PrincipalHuman, UserID: "user-123"}))
 		if err != nil {
 			t.Fatalf("requireCaller: %v", err)
 		}

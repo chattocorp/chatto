@@ -1,7 +1,8 @@
 import { updateMask } from './updateMask.js';
 import { createChattoClient, type ConnectAPIConfig } from './connect.js';
 import { BotService } from '@chatto/api-types/api/v1/bots_connect';
-import { CredentialLastUsedState, type Bot as APIBot } from '@chatto/api-types/api/v1/bots_pb';
+import { CredentialLastUsedState } from '@chatto/api-types/api/v1/credentials_pb';
+import { type Bot as APIBot } from '@chatto/api-types/api/v1/bots_pb';
 
 export type Bot = {
   id: string;
@@ -110,14 +111,6 @@ export function createBotAPI(config: ConnectAPIConfig) {
     },
     async deleteBot(botUserId: string): Promise<boolean> {
       return (await client.deleteBot({ botUserId })).deleted;
-    },
-    async createBotAPIKey(botUserId: string, name: string): Promise<{ bot: Bot; apiKey: string }> {
-      const response = await client.createBotApiKey({ botUserId, name });
-      return { bot: botFromAPI(requiredBot(response.bot)), apiKey: response.apiKey };
-    },
-    async revokeBotAPIKey(botUserId: string, keyId: string): Promise<Bot> {
-      const response = await client.revokeBotApiKey({ botUserId, keyId });
-      return botFromAPI(requiredBot(response.bot));
     },
     async createBotIncomingWebhook(
       botUserId: string,

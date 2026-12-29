@@ -323,6 +323,10 @@
     "featureCatalog": {
       "name": "Özellik kataloğu",
       "description": "Özelliklerin olgunluk düzeyini denetleyin."
+    },
+    "apiKeys": {
+      "name": "API anahtarları",
+      "description": "Kişisel API anahtarlarını ve bot API anahtarlarını yönetin."
     }
   }
 }

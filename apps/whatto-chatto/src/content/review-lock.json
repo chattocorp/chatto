@@ -87,7 +87,7 @@
     }
   },
   "permissions": {
-    "reviewed": "2026-12-25",
+    "reviewed": "2026-12-28",
     "records": {
       "ADR-031": "64b326ae1029",
       "ADR-040": "e98fdd8c1617",
@@ -95,18 +95,20 @@
       "ADR-080": "49fb94953fd3",
       "ADR-087": "6f5c692f2889",
       "ADR-095": "09905e82fff1",
-      "ADR-096": "4def42baf5d6",
-      "ADR-105": "c035d911f442",
+      "ADR-096": "21399f98acc1",
+      "ADR-105": "23d8f23734ae",
       "ADR-115": "574a52d763f5",
       "ADR-134": "5789a2815602",
+      "ADR-143": "f18c3dbe7aa6",
       "FDR-001": "c4146b5c63c4",
       "FDR-019": "52c6d3244c7c",
       "FDR-039": "e008a3eb1ab3",
-      "FDR-051": "cf3cb5c3e800"
+      "FDR-051": "cf3cb5c3e800",
+      "FDR-070": "b5dd84c45ca3"
     }
   },
   "encryption-and-deletion": {
-    "reviewed": "2026-12-26",
+    "reviewed": "2026-12-28",
     "records": {
       "ADR-007": "d0cad7592613",
       "ADR-050": "25c3631f6094",
@@ -116,7 +118,8 @@
       "FDR-018": "8fe9d402ddb8",
       "FDR-066": "66e6d2ae6401",
       "FDR-068": "36526ba6b35b",
-      "FDR-069": "129cc9a86862"
+      "FDR-069": "129cc9a86862",
+      "FDR-070": "b5dd84c45ca3"
     }
   },
   "background-work": {
@@ -150,7 +153,7 @@
     }
   },
   "more-than-one-process": {
-    "reviewed": "2026-12-26",
+    "reviewed": "2026-12-28",
     "records": {
       "ADR-033": "19fea2d157b5",
       "ADR-036": "1966ae7f280a",
@@ -161,7 +164,8 @@
       "ADR-115": "574a52d763f5",
       "ADR-117": "7d5d03e21b20",
       "ADR-123": "9eb1f852d7a2",
-      "ADR-127": "a637edbc0e7d"
+      "ADR-127": "a637edbc0e7d",
+      "ADR-143": "f18c3dbe7aa6"
     }
   },
   "how-chatto-scales": {
@@ -181,7 +185,7 @@
     }
   },
   "the-public-api": {
-    "reviewed": "2026-12-26",
+    "reviewed": "2026-12-28",
     "records": {
       "ADR-008": "d92294479305",
       "ADR-042": "705ba8ae978e",
@@ -189,7 +193,8 @@
       "ADR-045": "11eb3833f5c8",
       "ADR-084": "a76b923e17eb",
       "ADR-093": "4cb29864a9a1",
-      "FDR-031": "c7281776ae52"
+      "FDR-031": "c7281776ae52",
+      "FDR-070": "b5dd84c45ca3"
     }
   }
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"golang.org/x/oauth2"
 
+	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	configv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/config/v1"
@@ -729,6 +730,14 @@ func TestMCPHandlerRejectsHumanBearerWithoutValidMCPGrant(t *testing.T) {
 	generation, err := chattoCore.CurrentAuthGeneration(ctx, viewer.GetId())
 	if err != nil {
 		t.Fatalf("CurrentAuthGeneration: %v", err)
+	}
+	session := authctx.WithCredential(ctx, authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindBearerToken, UserID: viewer.Id, Handle: credentials.AccessToken, AuthGeneration: generation})
+	_, secret, err := chattoCore.CreatePersonalKey(session, viewer.Id, "automation", time.Time{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := verifier(ctx, secret, nil); err == nil {
+		t.Fatal("personal key was accepted as an MCP grant")
 	}
 	for _, scopes := range [][]string{nil, {"unknown"}, {config.MCPRoomsReadScope, "unknown"}} {
 		grant, err := chattoCore.CreateOAuthBearerSessionForClientGrant(ctx, viewer.GetId(), "https://agent.example/client.json", "https://chat.example/mcp", scopes, generation)

@@ -132,6 +132,7 @@ func (a *API) Handlers() []Handler {
 
 	accountPath, accountHandler := apiv1connect.NewMyAccountServiceHandler(&accountService{api: a}, uploadOptions...)
 	effectivePermissionPath, effectivePermissionHandler := apiv1connect.NewPermissionServiceHandler(&effectivePermissionService{api: a}, options...)
+	keyPath, keyHandler := apiv1connect.NewApiKeyServiceHandler(&apiKeyService{api: a}, options...)
 	// Connect JSON encodes bytes as base64. Assets enforces the decoded limit.
 	emojiReadLimit := uploadRequestMaxBytes(int64(base64.StdEncoding.EncodedLen(assets.MaxEmojiUploadBytes)))
 	emojiPath, emojiHandler := apiv1connect.NewCustomEmojiServiceHandler(&customEmojiService{api: a}, a.publicHandlerOptions(emojiReadLimit)...)
@@ -183,6 +184,7 @@ func (a *API) Handlers() []Handler {
 		{ServicePath: roomInvitationPath, Handler: roomInvitationHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: setupPath, Handler: setupHandler, AuthPolicy: AuthPolicyPublic},
 		{ServicePath: accountPath, Handler: accountHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
+		{ServicePath: keyPath, Handler: keyHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: emojiPath, Handler: emojiHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: botPath, Handler: botHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: effectivePermissionPath, Handler: effectivePermissionHandler, AuthPolicy: AuthPolicyAuthenticatedUser},

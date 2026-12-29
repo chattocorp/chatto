@@ -323,6 +323,10 @@
     "featureCatalog": {
       "name": "Catálogo de funciones",
       "description": "Consultar la madurez de cada función."
+    },
+    "apiKeys": {
+      "name": "Claves API",
+      "description": "Gestiona las claves de API personales y de bots."
     }
   }
 }

@@ -4,6 +4,8 @@ package chatto.api.v1;
 
 import "google/protobuf/field_mask.proto";
 import "buf/validate/validate.proto";
+import "chatto/api/v1/api_keys.proto";
+import "chatto/api/v1/credentials.proto";
 import "chatto/api/v1/pagination.proto";
 import "chatto/api/v1/users.proto";
 import "google/protobuf/timestamp.proto";
@@ -24,39 +26,12 @@ message Bot {
   // Active incoming webhook credentials, ordered by creation time.
   repeated BotIncomingWebhook incoming_webhooks = 6;
   // Active API keys, ordered by creation time.
-  repeated BotApiKey api_keys = 7;
+  repeated ApiKey api_keys = 7;
   // Time of the last username change that started the 30-day username
   // cooldown. Absent when no cooldown was started. The bot, its owner, and
   // bot managers cannot change the username again until the cooldown ends.
   // A caller with user.manage-accounts can change it at any time.
   google.protobuf.Timestamp last_login_change = 8;
-}
-
-// Availability of best-effort credential last-use telemetry.
-enum CredentialLastUsedState {
-  // The server did not return a last-use state.
-  CREDENTIAL_LAST_USED_STATE_UNSPECIFIED = 0;
-  // The server has no recorded use for the credential.
-  CREDENTIAL_LAST_USED_STATE_NO_USE_RECORDED = 1;
-  // last_used_at contains the most recent recorded authentication time.
-  CREDENTIAL_LAST_USED_STATE_RECORDED = 2;
-  // Last-use telemetry is temporarily unavailable.
-  CREDENTIAL_LAST_USED_STATE_UNAVAILABLE = 3;
-}
-
-// Safe metadata for one active bot API key. The raw key is returned only when
-// Chatto creates it.
-message BotApiKey {
-  // Stable API-key credential ID.
-  string id = 1;
-  // Manager-defined name.
-  string name = 2;
-  // Time the API key was created.
-  google.protobuf.Timestamp created_at = 3;
-  // Availability of best-effort last-use telemetry.
-  CredentialLastUsedState last_used_state = 4;
-  // Most recent recorded successful authentication time.
-  optional google.protobuf.Timestamp last_used_at = 5;
 }
 
 // Safe metadata for one active bot incoming webhook. The webhook URL is
@@ -139,7 +114,7 @@ message CreateBotResponse {
   // Newly issued API key.
   string api_key = 2;
   // Safe metadata for the newly issued API key.
-  BotApiKey api_key_metadata = 3;
+  ApiKey api_key_metadata = 3;
 }
 
 // Request deletion of a bot account.
@@ -152,39 +127,6 @@ message DeleteBotRequest {
 message DeleteBotResponse {
   // True when the bot was deleted.
   bool deleted = 1;
-}
-
-// Request creation of one named API key for a bot.
-message CreateBotApiKeyRequest {
-  // Required bot user ID.
-  string bot_user_id = 1 [(buf.validate.field).string.min_len = 1];
-  // Required manager-defined name. Names do not need to be unique.
-  string name = 2 [(buf.validate.field).string = {min_len: 1, max_len: 64}];
-}
-
-// Result of creating one API key. api_key is shown once and cannot be
-// retrieved later.
-message CreateBotApiKeyResponse {
-  // Updated bot metadata.
-  Bot bot = 1;
-  // Newly issued API key.
-  string api_key = 2;
-  // Safe metadata for the newly issued API key.
-  BotApiKey api_key_metadata = 3;
-}
-
-// Request irreversible revocation of one bot API key.
-message RevokeBotApiKeyRequest {
-  // Required bot user ID.
-  string bot_user_id = 1 [(buf.validate.field).string.min_len = 1];
-  // Required API-key credential ID.
-  string key_id = 2 [(buf.validate.field).string.min_len = 1];
-}
-
-// Result of revoking one bot API key.
-message RevokeBotApiKeyResponse {
-  // Updated bot metadata.
-  Bot bot = 1;
 }
 
 // Request creation of one named incoming webhook for a bot.
@@ -381,14 +323,6 @@ service BotService {
   rpc CreateBot(CreateBotRequest) returns (CreateBotResponse);
   // Deletes a bot and invalidates all of its API keys.
   rpc DeleteBot(DeleteBotRequest) returns (DeleteBotResponse) {
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Creates one named API key. A bot can have at most 20 active API keys.
-  // Requires bot ownership or bot.manage. The key uses the target bot's authority,
-  // which can exceed the caller's authority.
-  rpc CreateBotApiKey(CreateBotApiKeyRequest) returns (CreateBotApiKeyResponse);
-  // Revokes one API key without changing other active keys.
-  rpc RevokeBotApiKey(RevokeBotApiKeyRequest) returns (RevokeBotApiKeyResponse) {
     option idempotency_level = IDEMPOTENT;
   }
   // Creates a named incoming webhook. A bot can have at most 20 active

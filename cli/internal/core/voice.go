@@ -59,7 +59,7 @@ type participantMetadata struct {
 // deadline. The reference is bound to one LiveKit room, participant and user.
 func (c *ChattoCore) StoreCallRoleSelection(ctx context.Context, roomName, identity, userID string, now time.Time) (string, error) {
 	credential, ok := authctx.CredentialForContext(ctx)
-	if !ok || credential.Kind == authctx.RuntimeCredentialKindBotAPIKey || credential.UserID != userID {
+	if !ok || !credential.Kind.IsSession() || credential.UserID != userID {
 		return "", nil
 	}
 	ttl := credential.PrivilegedModeExpiresAt.Sub(now)

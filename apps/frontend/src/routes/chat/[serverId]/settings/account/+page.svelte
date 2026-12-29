@@ -12,6 +12,7 @@
   import { m } from '$lib/i18n/messages';
   import DeleteAccountSection from './DeleteAccountSection.svelte';
   import ExternalIdentitySettings from './ExternalIdentitySettings.svelte';
+  import PersonalKeys from './PersonalKeys.svelte';
   import PasswordSettings from './PasswordSettings.svelte';
   import VerifiedEmailSettings from './VerifiedEmailSettings.svelte';
   import SettingsColumns from '$lib/components/settings/SettingsColumns.svelte';
@@ -56,6 +57,15 @@
           {currentUser}
           directLoginEnabled={serverScope.store.serverInfo.directLoginEnabled}
           getAccountAPI={accountAPI}
+          onPasswordChanged={serverScope.store.serverInfo.supportsApiKeys
+            ? () =>
+                queryClient.invalidateQueries({
+                  queryKey: settingsQueryKeys.personalApiKeys(
+                    serverScope,
+                    serverScope.store.accountId ?? ''
+                  )
+                })
+            : undefined}
           onPasswordSet={() =>
             queryClient.invalidateQueries({
               queryKey: settingsQueryKeys.externalIdentities(
@@ -64,6 +74,11 @@
               )
             })}
         />
+        {#if serverScope.store.serverInfo.supportsApiKeys && serverScope.store.accountId}
+          {#key serverScope.store.accountId}
+            <PersonalKeys userId={serverScope.store.accountId} />
+          {/key}
+        {/if}
         <DeleteAccountSection
           days={currentUser.user?.deletionGraceDays ?? 0}
           canDeleteAccount={accountDeletionAvailabilityWithFallback(

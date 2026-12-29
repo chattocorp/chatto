@@ -323,6 +323,10 @@
     "featureCatalog": {
       "name": "Feature catalog",
       "description": "Check feature maturity."
+    },
+    "apiKeys": {
+      "name": "API keys",
+      "description": "Manage personal and bot API keys."
     }
   }
 }

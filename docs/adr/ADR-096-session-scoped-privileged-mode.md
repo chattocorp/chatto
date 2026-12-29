@@ -1,5 +1,7 @@
 # ADR-096: Require Session-Scoped Privileged Mode
 
+> [ADR-143](ADR-143-personal-api-keys.md) amends the target design. Personal keys use confirmed protected role selections independent of interactive activation.
+
 **Date:** 2026-09-03
 
 **Status:** Accepted

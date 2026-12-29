@@ -1,0 +1,115 @@
+syntax = "proto3";
+
+package chatto.api.v1;
+
+import "buf/validate/validate.proto";
+import "chatto/api/v1/credentials.proto";
+import "google/protobuf/timestamp.proto";
+
+// Safe metadata for one active API key. The raw key is returned only when
+// Chatto creates it.
+message ApiKey {
+  // Stable API-key credential ID.
+  string id = 1;
+  // Label chosen by the owner or bot manager.
+  string name = 2;
+  // Time the API key was created.
+  google.protobuf.Timestamp created_at = 3;
+  // Availability of best-effort last-use telemetry.
+  CredentialLastUsedState last_used_state = 4;
+  // Most recent recorded successful authentication time.
+  optional google.protobuf.Timestamp last_used_at = 5;
+  // Personal key deadline. Absent for bots and keys without a deadline.
+  google.protobuf.Timestamp expires_at = 6;
+  // Selected protected roles that still apply. Empty for bots.
+  repeated string protected_role_names = 7;
+}
+
+// A personal key always belongs to the authenticated user.
+message PersonalApiKeyOwner {
+  // Reject the request if the signed-in account has changed.
+  string expected_user_id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+// Creation options exclusive to the signed-in person's own keys.
+message PersonalApiKeyOptions {
+  // Reject the request if the signed-in account has changed.
+  string expected_user_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Future deadline. Required when selecting protected roles.
+  google.protobuf.Timestamp expires_at = 2;
+  // Distinct assigned protected roles the user explicitly confirmed.
+  repeated string protected_role_names = 3 [(buf.validate.field).repeated.unique = true];
+  // Optional current password for servers that allow password reauthentication.
+  string current_password = 4 [(buf.validate.field).string.max_len = 128];
+}
+
+// Select exactly one account.
+message ListApiKeysRequest {
+  oneof owner {
+    option (buf.validate.oneof).required = true;
+    // The signed-in person. The ID guards against account changes.
+    PersonalApiKeyOwner personal = 1;
+    // Stable ID of the managed bot.
+    string bot_user_id = 2 [(buf.validate.field).string.min_len = 1];
+  }
+}
+
+// Active keys only. Secrets cannot be retrieved.
+message ListApiKeysResponse {
+  // At most 20 keys, oldest first.
+  repeated ApiKey keys = 1;
+  // Protected roles available for personal key creation. Empty for bots.
+  repeated string available_protected_role_names = 2;
+}
+
+// Issue a credential with the selected account's authority.
+message CreateApiKeyRequest {
+  oneof owner {
+    option (buf.validate.oneof).required = true;
+    // The signed-in person. The ID guards against account changes.
+    PersonalApiKeyOptions personal = 1;
+    // Stable ID of the managed bot.
+    string bot_user_id = 2 [(buf.validate.field).string.min_len = 1];
+  }
+  // Nonblank label. Names need not be unique.
+  string name = 3 [(buf.validate.field).string = {min_len: 1, max_len: 64}];
+}
+
+// Store the secret securely. Retrying creates another key.
+message CreateApiKeyResponse {
+  // Safe metadata for the issued key.
+  ApiKey key = 1;
+  // Show-once bearer credential.
+  string secret = 2;
+}
+
+// Revoke one key without affecting other keys.
+message RevokeApiKeyRequest {
+  oneof owner {
+    option (buf.validate.oneof).required = true;
+    // The signed-in person. The ID guards against account changes.
+    PersonalApiKeyOwner personal = 1;
+    // Stable ID of the managed bot.
+    string bot_user_id = 2 [(buf.validate.field).string.min_len = 1];
+  }
+  // Stable ID from ListApiKeys.
+  string key_id = 3 [(buf.validate.field).string.min_len = 1];
+}
+
+// The key is no longer active.
+message RevokeApiKeyResponse {}
+
+// Manage personal and bot keys. Each account can have up to 20 active keys.
+service ApiKeyService {
+  // Personal keys require a human session. Bot keys require bot ownership,
+  // bot.manage or user.manage-accounts.
+  rpc ListApiKeys(ListApiKeysRequest) returns (ListApiKeysResponse);
+  // Personal keys require fresh first-party authentication. Bot keys require
+  // ownership or bot.manage and can exceed the caller's authority.
+  // A personal key cannot create keys for either account type.
+  rpc CreateApiKey(CreateApiKeyRequest) returns (CreateApiKeyResponse);
+  // Personal keys require a human session. Bot keys require ownership or bot.manage.
+  rpc RevokeApiKey(RevokeApiKeyRequest) returns (RevokeApiKeyResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}

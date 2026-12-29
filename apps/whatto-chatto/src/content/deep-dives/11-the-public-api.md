@@ -6,6 +6,10 @@ icon: icon-[lucide--file-code-2]
 
 Chatto has one public API. The bundled web app uses it, the example bots use it, and your own bot or frontend can use it. No private API for the web app exists.
 
+People and bots use the same `ApiKeyService` (FDR-070). A person creates
+a key in a session after a fresh sign-in. An integration can then use it
+without a browser. The service shows the secret only at creation.
+
 Protocol Buffers files define this API (ADR-042). Protocol Buffers, or protobuf, is a language for data schemas and a compact binary format. A `.proto` file gives each message, each field, and each service method. Tools make code for many programming languages from these files.
 
 ## Why protobuf

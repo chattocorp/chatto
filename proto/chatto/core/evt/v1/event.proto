@@ -228,6 +228,8 @@ message Event {
 
     UserSessionsRevokedEvent user_sessions_revoked = 730;
     UserVerifiedEmailRemovedEvent user_verified_email_removed = 731;
+    PersonalApiKeyCreatedEvent personal_api_key_created = 733;
+    PersonalApiKeyRevokedEvent personal_api_key_revoked = 734;
 
     // ----- RBAC (800-839, durable, evt.rbac.>) -----
     RbacRoleCreatedEvent rbac_role_created = 800;

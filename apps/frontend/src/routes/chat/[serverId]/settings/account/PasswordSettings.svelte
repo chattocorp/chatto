@@ -19,12 +19,15 @@
     currentUser,
     directLoginEnabled,
     getAccountAPI,
+    onPasswordChanged,
     onPasswordSet
   }: {
     currentUser: CurrentUserState;
     /** Server policy also controls password self-service. */
     directLoginEnabled: boolean;
     getAccountAPI: () => AccountAPI;
+    /** Refresh the key list after revoking keys with a password change. */
+    onPasswordChanged?: () => Promise<void>;
     /** Refresh identity actions after adding a new sign-in method. */
     onPasswordSet?: () => Promise<void>;
   } = $props();
@@ -79,6 +82,8 @@
       if (!wasChangingPassword) {
         await currentUser.load();
         await onPasswordSet?.();
+      } else {
+        await onPasswordChanged?.();
       }
       toast.success(
         wasChangingPassword
@@ -114,6 +119,9 @@
         {hasPassword
           ? m('settings.account.password.change_description')
           : m('settings.account.password.add_description')}
+        {#if hasPassword && onPasswordChanged}
+          {m('settings.account.keys.sign_out')}
+        {/if}
       </p>
     {/if}
     {#if hasPassword}
