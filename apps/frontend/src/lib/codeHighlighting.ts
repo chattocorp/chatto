@@ -38,11 +38,21 @@ languageImporters.set('odin', () => import('highlightjs-odinlang'));
 languageImporters.set('bend', () => import('./bendHighlight'));
 languageImporters.set('isabelle', () => import('./isabelleHighlight'));
 
+// Load embedded grammars even when Svelte is the first fence on the page.
+languageImporters.set('svelte', async () => {
+  const [grammar] = await Promise.all([
+    import('./svelteHighlight'),
+    ensureCodeLanguagesLoaded(['xml', 'css'])
+  ]);
+  return grammar;
+});
+
 // The generated aliases cover only the languages that Highlight.js bundles.
 const languageAliases: Record<string, string> = {
   ...bundledLanguageAliases,
   isar: 'isabelle',
-  thy: 'isabelle'
+  thy: 'isabelle',
+  '.svelte': 'svelte'
 };
 
 const languageLoadPromises = new Map<string, Promise<boolean>>();

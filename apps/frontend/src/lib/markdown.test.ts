@@ -727,6 +727,30 @@ describe('renderMarkdown', () => {
       expect(await renderMarkdown('````text\n```<svg/>```\n````')).toContain('```&lt;svg/&gt;```');
     });
 
+    it('loads Svelte on demand and preserves component source for copying', async () => {
+      expect(isCodeLanguageLoaded('svelte')).toBe(false);
+      expect(CODE_LANGUAGE_OPTIONS).toContainEqual({ value: 'svelte', label: 'SVELTE' });
+      const source = [
+        '<script lang="ts">let count: number = $state(1);</script>',
+        '{#if count}<p>{count}</p>{:else}Empty{/if}',
+        '<style>p { color: red }</style>'
+      ].join('\n');
+
+      const html = await renderMarkdown('```svelte\n' + source + '\n```');
+
+      expect(isCodeLanguageLoaded('svelte')).toBe(true);
+      expect(html).toContain('<span class="hljs-built_in">number</span>');
+      expect(html).toContain('<span class="hljs-built_in">$state</span>');
+      expect(html).toContain('<span class="hljs-name">p</span>');
+      expect(html).toContain('<span class="hljs-keyword">#if</span>');
+      expect(html).toContain('<span class="hljs-keyword">:else</span>');
+      expect(html).toContain('<span class="hljs-keyword">/if</span>');
+      expect(html).toContain('<span class="hljs-attribute">color</span>');
+      expect(html).toContain(
+        `data-copy-source="${source.replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}\n"`
+      );
+    });
+
     it('loads Odin on demand and highlights its syntax without changing source', async () => {
       expect(isCodeLanguageLoaded('odin')).toBe(false);
       expect(CODE_LANGUAGE_OPTIONS).toContainEqual({ value: 'odin', label: 'ODIN' });

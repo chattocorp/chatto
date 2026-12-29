@@ -376,6 +376,19 @@ describe('MarkdownEditor', () => {
     expect(container.querySelector('.cm-code-fence-close')).toBeNull();
   });
 
+  it('highlights a .svelte fence without changing the editable source', async () => {
+    const readyApis: ComposerEditorApi[] = [];
+    const { container } = await renderEditor({
+      onReady: (api: ComposerEditorApi) => readyApis.push(api)
+    });
+    await vi.waitFor(() => expect(readyApis).toHaveLength(1));
+    const source = '```.svelte\n{#each items as item}<Item {item} />{/each}\n```';
+    readyApis[0].setContent(source);
+    await expect.poll(() => container.querySelector('.hljs-keyword')?.textContent).toBe('#each');
+    expect(container.querySelector('.hljs-name')?.textContent).toBe('Item');
+    expect(readyApis[0].getText()).toBe(source);
+  });
+
   it('highlights Mermaid fences while preserving editable source', async () => {
     const readyApis: ComposerEditorApi[] = [];
     const { container } = await renderEditor({
