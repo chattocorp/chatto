@@ -288,8 +288,8 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 			return nil, err
 		}
 		name, description := room.GetName(), room.GetDescription()
-		if input.Name != nil {
-			name = normalizeRoomName(*input.Name)
+		if input.Name != nil && *input.Name != name {
+			name = NormalizeNewRoomName(*input.Name)
 			if isConversation(room) && name != "" {
 				return nil, invalidArgument("conversations cannot have a name")
 			}

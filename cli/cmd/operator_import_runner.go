@@ -260,6 +260,7 @@ func (m *cliArchiveImport) preflight(ctx context.Context) error {
 		if r.Visibility != "public" || core.ValidateRoomName(name) != nil || strings.TrimSpace(name) != name || core.ValidateRoomDescription(r.Topic) != nil || core.ValidateRoomDescription(r.Purpose) != nil {
 			return fmt.Errorf("rooms.jsonl record %d: unsupported channel", i+1)
 		}
+		name = core.NormalizeNewRoomName(name)
 		lower := strings.ToLower(name)
 		if roomNames[lower] {
 			return errors.New("import: duplicate destination channel")
