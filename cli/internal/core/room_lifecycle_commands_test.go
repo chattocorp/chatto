@@ -34,7 +34,7 @@ func TestRoomCommandModelLifecycleWithoutCoreCallbacks(t *testing.T) {
 	if got := commands.rbac.decision(ScopeRoom, room.Id, RoleEveryone, PermMessagePost); got != DecisionDeny {
 		t.Fatalf("default permission = %v", got)
 	}
-	if _, err := commands.createRoom(ctx, SystemActorID, KindChannel, "", room.Name, ""); !errors.Is(err, ErrRoomNameExists) {
+	if _, err := commands.createRoom(ctx, SystemActorID, KindChannel, "", room.Name, ""); err != nil {
 		t.Fatalf("duplicate name: %v", err)
 	}
 	for _, archived := range []bool{true, false} {

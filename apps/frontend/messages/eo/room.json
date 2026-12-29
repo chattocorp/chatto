@@ -79,6 +79,7 @@
       "access_label": "Kiu povas aliĝi?",
       "open_hint": "Homoj en ĉi tiu servilo povas trovi ĝin kaj aliĝi.",
       "private_hint": "Nur homoj, kiujn vi invitas, povas aliĝi. La ĉambro restos privata.",
+      "duplicate_name": "Alia ĉambro en ĉi tiu grupo havas la saman nomon.",
       "name_taken": "Malferma ĉambro kun ĉi tiu nomo jam ekzistas.",
       "permission_revoked": "Vi ne plu povas krei ĉambrojn en ĉi tiu grupo.",
       "ready_permissions": "Administrantoj de la servilo povas ŝanĝi tiujn rajtojn.",

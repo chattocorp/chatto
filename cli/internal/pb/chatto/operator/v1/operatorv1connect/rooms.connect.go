@@ -55,8 +55,8 @@ type OperatorRoomServiceClient interface {
 	// room membership. Pages are live reads; changes between requests can shift
 	// offsets. The service is available only on the Operator Unix socket.
 	ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error)
-	// Creates a channel room as Chatto's system actor. A repeated request for
-	// an existing name returns ALREADY_EXISTS.
+	// Creates a channel room as Chatto's system actor. Names can repeat.
+	// Reuse the operation key to retry without creating another room.
 	// The service is available only on the Operator Unix socket.
 	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.CreateRoomResponse], error)
 	// Adds an explicit channel member as Chatto's system actor. An existing
@@ -141,8 +141,8 @@ type OperatorRoomServiceHandler interface {
 	// room membership. Pages are live reads; changes between requests can shift
 	// offsets. The service is available only on the Operator Unix socket.
 	ListRooms(context.Context, *connect.Request[v1.ListRoomsRequest]) (*connect.Response[v1.ListRoomsResponse], error)
-	// Creates a channel room as Chatto's system actor. A repeated request for
-	// an existing name returns ALREADY_EXISTS.
+	// Creates a channel room as Chatto's system actor. Names can repeat.
+	// Reuse the operation key to retry without creating another room.
 	// The service is available only on the Operator Unix socket.
 	CreateRoom(context.Context, *connect.Request[v1.CreateRoomRequest]) (*connect.Response[v1.CreateRoomResponse], error)
 	// Adds an explicit channel member as Chatto's system actor. An existing

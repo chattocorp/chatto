@@ -342,7 +342,16 @@ describe('room management page identity and realtime authority', () => {
       serverId: 'server-a',
       permissions: { canManageRooms: true, canAdminManageRoles: true, canManageServer: true },
       serverInfo: { limitedFeatures: ['independentSlowMode'] },
-      store: { roomList: { rooms: [] }, adminRoomLayout: { refresh: mocks.refreshLayout } }
+      store: {
+        roomList: {
+          rooms: [
+            { id: 'shared-room', name: 'general' },
+            { id: 'other', name: 'Team chat 💬 / Küche!' }
+          ],
+          roomGroups: [{ id: 'group', roomIds: ['shared-room', 'other'] }]
+        },
+        adminRoomLayout: { refresh: mocks.refreshLayout }
+      }
     });
     mocks.refreshLayout.mockResolvedValue(undefined);
     mocks.goto.mockResolvedValue(undefined);
@@ -420,9 +429,11 @@ describe('room management page identity and realtime authority', () => {
     await settle();
 
     const nameInput = container.querySelector('#room-settings-name') as HTMLInputElement;
+    expect(container.textContent).not.toContain('Another room in this group has this name.');
     nameInput.value = 'Team chat 💬 / Ku\u0308che!';
     nameInput.dispatchEvent(new Event('input', { bubbles: true }));
     flushSync();
+    expect(container.textContent).toContain('Another room in this group has this name.');
 
     const submit = container.querySelector('form button[type="submit"]') as HTMLButtonElement;
     expect(submit.disabled).toBe(false);

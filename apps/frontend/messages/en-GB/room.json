@@ -79,6 +79,7 @@
       "access_label": "Who can join",
       "open_hint": "People on this server can find it and join.",
       "private_hint": "Only people you invite can join. It stays private.",
+      "duplicate_name": "Another room in this group has this name.",
       "name_taken": "An open room with this name already exists.",
       "permission_revoked": "You can no longer create rooms in this group.",
       "ready_permissions": "Server admins can change these permissions.",

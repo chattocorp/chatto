@@ -30,9 +30,7 @@ const (
 	MaxRoomSlowModeSeconds = 6 * 60 * 60
 )
 
-// ErrRoomNameExists is returned when a room with an equivalent normalized,
-// case-folded name already exists.
-var ErrRoomNameExists = errors.New("a room with this name already exists on this server")
+var errSeedRoomExists = errors.New("seed room already exists")
 
 var roomNameSpaces = regexp.MustCompile(`\p{Zs}+`)
 
@@ -49,7 +47,7 @@ func normalizeRoomName(name string) string {
 var roomNameCaseFolder = cases.Fold()
 
 // canonicalRoomName returns the compatibility-normalized, case-folded key used
-// for room-name uniqueness and name-based lookups. Room display names remain
+// for seed rooms and name-based lookups. Room display names remain
 // NFC-normalized; this derived key is never persisted or shown to users.
 func canonicalRoomName(name string) string {
 	compatibilityNormalized := norm.NFKC.String(normalizeRoomName(name))
@@ -104,14 +102,8 @@ func ValidateRoomDescription(description string) error {
 	return nil
 }
 
-// maxRoomNameClaimRetries bounds the OCC retry loop for cross-room
-// uniqueness checks. Each retry refreshes the projection and re-checks
-// the name; conflicts come from other processes publishing room events
-// concurrently. Five attempts with exponential backoff (~31ms worst
-// case) is generous for normal workloads.
-const maxRoomNameClaimRetries = 5
-
 type createRoomOptions struct {
+	seedIfAbsent bool
 	// Only the public grouped channel command supplies this check. It opts
 	// the creator into room grants and runs again on each commit attempt.
 	authorizeCreator           func() error
@@ -236,15 +228,7 @@ func collectCreateRoomOptions(opts []CreateRoomOption) createRoomOptions {
 // group in the layout (seed "Lobby" group on fresh deployments) — see
 // ADR-031. A conversation has no group (ADR-134).
 //
-// ADR-035 phase 6: event-only. Name uniqueness is enforced via
-// JetStream wildcard OCC against `evt.room.>` — the room service
-// reads a catalog snapshot containing both the name owner and the
-// applied evt.room.> sequence, then publishes RoomCreatedEvent, any selected
-// channel room-group membership fact, and any channel-room default permission
-// facts as one atomic batch with that seq as the expected-last for the filter.
-// Concurrent room mutations from any process (this one or another replica)
-// advance the filter's seq and cause our publish to fail; we re-check
-// uniqueness from the (now-caught-up) projection and retry.
+// The room ID identifies the room. Any number of rooms may share a name.
 func (c *ChattoCore) CreateRoom(ctx context.Context, actorID string, kind RoomKind, groupID, name, description string, opts ...CreateRoomOption) (*readmodel.Room, error) {
 	return c.roomCommands.createRoom(ctx, actorID, kind, groupID, name, description, opts...)
 }
@@ -520,18 +504,4 @@ func (m *RoomMembershipModel) ListMemberRooms(ctx context.Context, kind RoomKind
 		rooms[i] = r.room
 	}
 	return rooms, nil
-}
-
-// RoomNameExists reports whether a channel room with the given name exists
-// after trimming, Unicode compatibility normalization, and full case folding.
-// ADR-035 phase 6: served from RoomCatalog.FindByName.
-func (c *ChattoCore) RoomNameExists(_ context.Context, _ RoomKind, name string) (bool, error) {
-	return c.roomModel.roomIDByName(name) != "", nil
-}
-
-// RoomNameExistsExcluding is like RoomNameExists but treats
-// excludeRoomID as "free." Used by callers checking whether a rename
-// would collide.
-func (c *ChattoCore) RoomNameExistsExcluding(_ context.Context, _ RoomKind, name, excludeRoomID string) (bool, error) {
-	return c.roomModel.nameClaimSnapshot(name, excludeRoomID).ConflictingRoomID != "", nil
 }

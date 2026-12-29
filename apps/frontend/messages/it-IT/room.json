@@ -79,6 +79,7 @@
       "access_label": "Chi può entrare",
       "open_hint": "Le persone su questo server possono trovarla ed entrare.",
       "private_hint": "Possono entrare solo le persone che inviti. La stanza resterà privata.",
+      "duplicate_name": "Un’altra stanza di questo gruppo ha lo stesso nome.",
       "name_taken": "Esiste già una stanza aperta con questo nome.",
       "permission_revoked": "Non puoi più creare stanze in questo gruppo.",
       "ready_permissions": "Gli amministratori del server possono modificare questi permessi.",

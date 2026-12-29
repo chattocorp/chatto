@@ -33,11 +33,24 @@ func TestOperatorOperationsAcrossReplicas(t *testing.T) {
 	_, err := a.CreateHistoricalOperatorUser(ctx, key, "changed", "Import User", "import@example.test")
 	require.ErrorContains(t, err, "different arguments")
 	roomKey := uuid.NewString()
-	room, err := a.CreateHistoricalOperatorRoom(ctx, roomKey, "", "import-room", "")
+	for _, c := range []*ChattoCore{a, b} {
+		go func() {
+			r, err := c.CreateHistoricalOperatorRoom(ctx, roomKey, "", "import-room", "")
+			errs <- err
+			if err == nil {
+				ids <- r.Id
+			}
+		}()
+	}
+	require.NoError(t, <-errs)
+	require.NoError(t, <-errs)
+	roomID := <-ids
+	require.Equal(t, roomID, <-ids)
+	room, err := a.GetRoom(ctx, KindChannel, roomID)
 	require.NoError(t, err)
-	other, err := b.CreateHistoricalOperatorRoom(ctx, roomKey, "", "import-room", "")
+	_, err = a.CreateRoom(ctx, SystemActorID, KindChannel, "", "renamed", "")
 	require.NoError(t, err)
-	require.Equal(t, room.Id, other.Id)
+	require.NoError(t, a.ImportHistoricalRoomChange(ctx, HistoricalRoomChange{RoomID: room.Id, OperationKey: uuid.NewString(), Kind: "name", Value: "renamed"}))
 	requireCreatorDecisions(t, ctx, a, room.Id, SystemActorID, DecisionNone)
 	input := HistoricalMessageInput{RoomID: room.Id, AuthorID: userID, CreatedAt: time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC), Body: "before", OperationKey: uuid.NewString()}
 	for _, c := range []*ChattoCore{a, b} {

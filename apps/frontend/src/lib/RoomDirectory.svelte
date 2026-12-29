@@ -10,7 +10,7 @@
     directoryCandidates
   } from './roomSearch';
   import type { DirectoryVisit } from './state/server/roomDirectory';
-  import { canonicalRoomName, roomNameValidationError } from '@chatto/client/util/roomName';
+  import { roomNameValidationError } from '@chatto/client/util/roomName';
   import IsolatedText from '$lib/i18n/IsolatedText.svelte';
   import { shouldAutoFocus } from '$lib/utils/shouldAutoFocus';
   import { focusIfLost } from '$lib/utils/focusIfLost';
@@ -89,19 +89,9 @@
   function byName(a: DirectoryRoom, b: DirectoryRoom) {
     return collator.compare(a.name, b.name);
   }
-  const openRoomNames = $derived(
-    new Set(
-      candidates
-        .filter(({ room }) => !room.isPrivate)
-        .map(({ room }) => canonicalRoomName(room.name))
-    )
-  );
   const creationGroups = $derived(roomGroups.filter((group) => group.viewerCanCreateRoom));
   const canPropose = $derived(
-    proposedName &&
-      membershipFilter !== 'joined' &&
-      creationGroups.length &&
-      !openRoomNames.has(canonicalRoomName(proposedName))
+    proposedName && membershipFilter !== 'joined' && creationGroups.length
   );
 
   const indexRooms = createRoomIndex();

@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-func TestOperatorImportRejectsEquivalentRoomSpacingBeforeWrites(t *testing.T) {
+func TestOperatorImportAllowsEquivalentRoomNames(t *testing.T) {
 	env := newOperatorCLITestEnv(t)
 	a, err := interchange.ReadDirectory("../../schema/interchange/v1/examples/conversation")
 	require.NoError(t, err)
@@ -22,7 +22,10 @@ func TestOperatorImportRejectsEquivalentRoomSpacingBeforeWrites(t *testing.T) {
 	m, err := newCLIArchiveImport(a, importNaming{}, filepath.Join(t.TempDir(), "journal"))
 	require.NoError(t, err)
 	defer m.close()
-	require.ErrorContains(t, m.run(env.ctx, true, true), "duplicate destination channel")
+	require.NoError(t, m.run(env.ctx, false, true))
+	require.NotEmpty(t, m.rooms[other.ID])
+	require.NotEqual(t, m.rooms[a.Rooms[0].ID], m.rooms[other.ID])
+	require.NoError(t, m.run(env.ctx, false, true))
 }
 
 func TestOperatorImportRejectsUnreferencedFileBeforeWrites(t *testing.T) {

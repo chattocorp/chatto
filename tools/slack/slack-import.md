@@ -72,10 +72,8 @@ Unused accounts are skipped. Referenced bots or deactivated accounts stop the
 import. Account activation remains a separate operator action.
 
 Imported channels keep their source names. Use `--channel-prefix slack-` if you
-want a prefix. A source name that conflicts with a bootstrap channel stops
-import; prepare the blank instance so the names are available. Renamed bootstrap
-universal channels are accepted. The importer does not adopt an existing
-channel by name. Channel descriptions combine the source topic and purpose.
+want a prefix. An imported `general` can appear beside the default `general`.
+Each source channel gets its own room ID, even when names match. Channel descriptions combine the source topic and purpose.
 Archived channels and metadata that exceed Chatto limits stop the import.
 
 ## Obtain account emails from Slack
@@ -207,10 +205,10 @@ Additional API users outside the export do not change the fingerprint. Token
 rotation does not change it either. Do not add or remove API access halfway
 through an import. This option does not attach emails to an earlier offline import.
 
-User and room creation are resumable: after a lost response, the script looks up
-the pending deterministic login or channel name and records its ID. If absent,
-it retries creation. Existing names without a matching pending operation are
-never adopted. Email assignment is a separate journaled operation and can be
+After a lost response, the script checks the pending user login. For room
+creation it sends the same saved request and permanent operation key again.
+It never selects a room by name. Reload connected clients after the import
+to see new rooms. Email assignment is a separate journaled operation and can be
 retried safely, as can membership and reaction writes. Resume checks that
 completed email assignments still belong to their imported accounts.
 
@@ -220,6 +218,11 @@ and UUID and recovers the original ID. It does not refresh the first-attempt
 time. Retries stop at 29 minutes, leaving a margin before the server's fixed
 30-minute collision window. Keep the system clock correct; a detected backward
 clock jump also stops recovery. Server support is checked before any writes.
+
+If an older journal has a pending room creation without an operation key,
+verify the destination ID before resuming. Use the reconciliation procedure
+below with `"response": {"room": {"id": "RECOVERED_ID"}}`. A matching name
+alone cannot confirm the ID.
 
 Older journals with an unkeyed pending message and requests outside the retry
 window still require reconciliation instead of risking a duplicate. Inspect the

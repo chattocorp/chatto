@@ -166,7 +166,28 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 		}
 		return entries, nil
 	}
-	seqs, err := s.publishRoomEventWithNameOCCEntries(ctx, name, !options.private, createdEvent, room_id, additionalEntries)
+	aggregate := evtstream.RoomAggregate(room_id)
+	createdSubject := aggregate.SubjectFor(createdEvent)
+	seqs, err := retryOnConflict(ctx, "create room", s.waitForDirectoryAfterConflict, func(int) ([]uint64, error) {
+		expect := events.ExpectFilterSeq(aggregate.AllEventsFilter(), 0)
+		if options.seedIfAbsent {
+			seq, exists := s.rooms.directory.Projection().Catalog.seedRoomSnapshot(name)
+			if exists {
+				return nil, stopRetry(errSeedRoomExists)
+			}
+			expect = events.ExpectFilterSeq(evtstream.RoomSubjectFilter(), seq)
+		}
+		extra, err := additionalEntries(ctx)
+		if err != nil {
+			return nil, stopRetry(err)
+		}
+		if len(extra) == 0 {
+			seq, err := s.publisher.AppendAt(ctx, createdSubject, createdEvent, expect)
+			return []uint64{seq}, err
+		}
+		entries := []evtstream.BatchEntry{{Subject: createdSubject, Event: createdEvent, Expect: expect}}
+		return s.publisher.AppendBatch(ctx, append(entries, extra...))
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +195,6 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 
 	s.logger.Info("Room created", "kind", kind, "room_id", room_id, "group_id", groupID)
 
-	createdSubject := evtstream.RoomAggregate(room_id).SubjectFor(createdEvent)
 	if err := s.rooms.waitForDirectoryAndTimeline(ctx, events.SubjectPosition(createdSubject, createdSeq)); err != nil {
 		return nil, err
 	}
@@ -201,97 +221,6 @@ func (s *RoomCommandModel) createRoom(ctx context.Context, actorID string, kind 
 		}
 	}
 	return room, nil
-}
-
-// publishRoomEventWithNameOCCEntries publishes a name-claiming room event
-// (RoomCreated or RoomUpdated) with cluster-wide name uniqueness enforced via
-// JetStream wildcard OCC against `evt.room.>`. The name-claiming event and the
-// additional entries commit atomically.
-//
-// The flow per attempt:
-//  1. Read the catalog name-claim snapshot for the desired `name`;
-//     if any other room holds it, return ErrRoomNameExists immediately.
-//  2. Rebuild the additional entries, so that their expected positions and
-//     projection-derived facts describe the same event-log prefix as the
-//     commit attempt.
-//  3. Publish the event, and the additional entries, with the snapshot's
-//     applied evt.room.> seq.
-//     The projected state and OCC token describe the same observed
-//     event-log prefix.
-//  4. JetStream
-//     rejects with ErrConflict if any evt.room.> message landed in the
-//     read-publish window — backoff briefly and retry.
-//
-// excludeRoomID is the ID to exclude from the uniqueness check, so that a
-// room can keep a name it already holds.
-//
-// claimName is false for a private room. Private rooms do not claim names, so
-// the event then guards only its own room aggregate and skips the check.
-func (s *RoomCommandModel) publishRoomEventWithNameOCCEntries(
-	ctx context.Context,
-	name string,
-	claimName bool,
-	event *evtv1.Event,
-	excludeRoomID string,
-	buildAdditionalEntries func(context.Context) ([]evtstream.BatchEntry, error),
-) ([]uint64, error) {
-	// Determine publish subject from the event payload. Room events
-	// all target the per-room aggregate subject; this doesn't change
-	// across retries.
-	var roomID string
-	switch e := event.GetEvent().(type) {
-	case *evtv1.Event_RoomCreated:
-		roomID = e.RoomCreated.GetRoomId()
-	case *evtv1.Event_RoomUpdated:
-		roomID = e.RoomUpdated.GetRoomId()
-	default:
-		return nil, fmt.Errorf("publishRoomEventWithNameOCCEntries: unsupported event type %T", e)
-	}
-	publishSubject := evtstream.RoomAggregate(roomID).SubjectFor(event)
-	occFilter := evtstream.RoomSubjectFilter()
-	if !claimName {
-		occFilter = evtstream.RoomAggregate(roomID).AllEventsFilter()
-	}
-
-	return retryOnConflict(ctx, "publish room event with name claim", s.waitForDirectoryAfterConflict, func(int) ([]uint64, error) {
-		var snapshot RoomNameClaimSnapshot
-		if claimName {
-			snapshot = s.rooms.nameClaimSnapshot(name, excludeRoomID)
-			if snapshot.ConflictingRoomID != "" {
-				return nil, ErrRoomNameExists
-			}
-		} else {
-			position, err := s.publisher.LastSubjectPosition(ctx, occFilter)
-			if err != nil {
-				return nil, stopRetry(err)
-			}
-			snapshot.Seq = position.Seq
-		}
-		additionalEntries, err := buildAdditionalEntries(ctx)
-		if err != nil {
-			return nil, stopRetry(err)
-		}
-
-		var seqs []uint64
-		if len(additionalEntries) == 0 {
-			var seq uint64
-			seq, err = s.publisher.AppendAt(ctx, publishSubject, event, events.ExpectFilterSeq(occFilter, snapshot.Seq))
-			seqs = []uint64{seq}
-		} else {
-			entries := make([]evtstream.BatchEntry, 1, len(additionalEntries)+1)
-			entries[0] = evtstream.BatchEntry{
-				Subject: publishSubject,
-				Event:   event,
-				Expect:  events.ExpectFilterSeq(occFilter, snapshot.Seq),
-			}
-			entries = append(entries, additionalEntries...)
-			seqs, err = s.publisher.AppendBatch(ctx, entries)
-		}
-		if err != nil {
-			return nil, err
-		}
-		return seqs, nil
-	})
 }
 
 // waitForDirectoryAfterConflict waits until the room directory projection is

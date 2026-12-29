@@ -7,7 +7,7 @@ import (
 )
 
 // TestPrivateRoomNames covers the name rule from FDR-019: open channel rooms
-// need a unique name, and private rooms can have no name or a shared name.
+// need a name, private rooms can omit it, and both can share names.
 func TestPrivateRoomNames(t *testing.T) {
 	c, _ := setupTestCore(t)
 	ctx := testContext(t)
@@ -34,7 +34,7 @@ func TestPrivateRoomNames(t *testing.T) {
 	require.NoError(t, createPrivate("Secret"))
 	mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, "", "secret", "")
 	_, err = c.CreateRoom(ctx, SystemActorID, KindChannel, "", "FAMILY", "")
-	require.ErrorIs(t, err, ErrRoomNameExists)
+	require.NoError(t, err)
 
 	// A private room can remove its name and take a name that an open room has.
 	room, err := c.CreateRoom(ctx, creator.Id, KindChannel, "", "Book club", "", private)
@@ -50,12 +50,12 @@ func TestPrivateRoomNames(t *testing.T) {
 	require.Empty(t, got.Name)
 	require.NoError(t, rename(room.Id, "Friends"))
 
-	// An open room cannot remove its name or take another open room's name.
+	// An open room must keep a name but can share it.
 	openManagerID := newRoomManagerForTest(t, ctx, c, "open-name-manager", open.Id)
 	_, err = c.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{ActorID: openManagerID, RoomID: open.Id, Name: new("")})
 	require.ErrorIs(t, err, ErrInvalidArgument)
 	_, err = c.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{ActorID: openManagerID, RoomID: open.Id, Name: new("friends")})
-	require.ErrorIs(t, err, ErrRoomNameExists)
+	require.NoError(t, err)
 	// An open room can take a name that only private rooms have.
 	_, err = c.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{ActorID: openManagerID, RoomID: open.Id, Name: new("Book club")})
 	require.NoError(t, err)

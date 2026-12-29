@@ -760,9 +760,9 @@ type CreateRoomRequest struct {
 	// checks the 30-code-point request limit before normalization. It trims the
 	// name, replaces each run of Unicode space separators with one space and
 	// stores it in NFC form. Control characters and Unicode line or
-	// paragraph separators are rejected. An open room requires a name, and
-	// ALREADY_EXISTS reports an open room with an equivalent name. A private
-	// room in a group can have an empty or shared name. Leave the name empty
+	// paragraph separators are rejected. An open room requires a name. Names
+	// can repeat even in the same group. Identify rooms by ID. A private
+	// room in a group can have an empty name. Leave the name empty
 	// for a conversation. Clients show the names of the members instead.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Optional room description.
@@ -923,8 +923,7 @@ type UpdateRoomRequest struct {
 	// stores it in NFC form. Control characters and Unicode line or
 	// paragraph separators are rejected. An empty value removes the name of a
 	// private room in a group. Conversations cannot have a name.
-	// An open room requires a name. CreateRoomRequest.name
-	// describes the uniqueness rule.
+	// An open room requires a name. Room names can repeat.
 	Name *string `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
 	// New room description, when changing it. Empty clears the description.
 	Description *string `protobuf:"bytes,3,opt,name=description,proto3,oneof" json:"description,omitempty"`

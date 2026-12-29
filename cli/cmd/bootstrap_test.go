@@ -341,7 +341,7 @@ func TestApplyBootstrap_IsIdempotent(t *testing.T) {
 	}
 
 	// Bootstrap is idempotent at the room level: re-running shouldn't
-	// duplicate the default rooms (CreateRoom fails ErrRoomNameExists).
+	// duplicate the default rooms.
 	rooms, err := c.ListRooms(ctx, "channel")
 	if err != nil {
 		t.Fatalf("list rooms: %v", err)

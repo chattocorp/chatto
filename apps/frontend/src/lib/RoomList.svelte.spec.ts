@@ -121,6 +121,9 @@ const { mocks } = vi.hoisted(() => ({
         isInitialLoading: false,
         currentUserId: 'me'
       },
+      get roomList() {
+        return this.navigation;
+      },
       get projectionViewerId(): string | null {
         return this.navigation.currentUserId;
       },

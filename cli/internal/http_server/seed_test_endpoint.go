@@ -57,7 +57,7 @@ func registerSeedEndpoint(auth *gin.RouterGroup, s *HTTPServer) {
 		result, err := s.core.SeedData(c.Request.Context(), options)
 		if err != nil {
 			status := http.StatusInternalServerError
-			if errors.Is(err, core.ErrLoginAlreadyTaken) || errors.Is(err, core.ErrRoomNameExists) {
+			if errors.Is(err, core.ErrLoginAlreadyTaken) {
 				status = http.StatusConflict
 			}
 			if errors.Is(err, core.ErrInvalidArgument) {

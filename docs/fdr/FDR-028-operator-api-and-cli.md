@@ -1,7 +1,7 @@
 # FDR-028: Operator API & CLI
 
 **Status:** Active
-**Last reviewed:** 2026-10-26
+**Last reviewed:** 2026-12-29
 
 ## Overview
 
@@ -132,9 +132,9 @@ fixture remains separate so its workload stays comparable.
 
 ### 8. Channel creation and import scripts
 
-**Decision:** Channel creation accepts room fields and returns the created room ID. Import scripts keep their own mapping from source IDs to Chatto IDs and use channel lookup to recover from an uncertain response.
+**Decision:** Channel creation accepts room fields and returns the created room ID. Import scripts keep their own mapping from source IDs to Chatto IDs and reuse an operation key when they retry an import request.
 **Why:** Source identity and retry policy belong to each import script. The Operator API provides room creation and lookup without storing external source keys.
-**Tradeoff:** A script must resolve name matches when recovering an ID after a lost response. A repeated create request with the same name returns a conflict.
+**Tradeoff:** A script must resolve name matches when recovering an ID after a lost response. A repeated create request without an operation key creates another room, even with the same name.
 
 ### 9. Operator channel membership
 

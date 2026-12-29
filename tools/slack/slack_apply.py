@@ -160,6 +160,8 @@ class Journal:
             raise ApplyError("Uncertain write: inspect journal pending; reconcile before resuming.")
         if key in self.data["done"]:
             return self.data["done"][key]
+        if method == "CreateRoom":
+            request = dict(request, operationKey=str(uuid.uuid4()))
         self.data["pending"] = {"key": key, "service": service, "method": method, "request": request}
         if method == "ImportMessage":
             request = dict(request, idempotencyKey=str(uuid.uuid4()))
@@ -173,11 +175,7 @@ class Journal:
         return response
 
     def recover(self, users, rooms, api):
-        """Resolve uncertain unique-name creates; retry idempotent operations.
-
-        Only a persisted pending create permits name-based recovery. An
-        arbitrary existing account or channel is never adopted by name.
-        """
+        """Recover users by login and rooms by permanent operation key."""
         pending = self.data["pending"]
         if not pending:
             return
@@ -194,8 +192,12 @@ class Journal:
             matches = [u for u in users.values() if u["login"].lower() == request["login"].lower()]
             response = {"member": {"user": matches[0]}} if matches else None
         elif method == "CreateRoom":
-            matches = [r for r in rooms.values() if r["name"] == request["name"]]
-            response = {"room": matches[0]} if matches else None
+            if not request.get("operationKey"):
+                raise ApplyError("Unkeyed room creation: reconcile before resuming.")
+            response = api.call("Room", "CreateRoom", request)
+            room = response["room"]
+            # The first attempt may have failed before dispatch.
+            rooms[room["id"]] = room
         elif method in ("AddMember", "ImportReaction", "AddVerifiedEmail"):
             response = None
         else:
@@ -647,7 +649,18 @@ def apply(plan, api, journal, allow_missing_files=False, skip_canvases=False, al
     # Verify known destination identities before recovery can replay a write.
     if not imported_users <= by_id.keys() or not imported_rooms <= rooms.keys():
         raise ApplyError("Imported destination objects are missing; refusing to resume.")
-    if journal.data["pending"] and journal.data["pending"]["method"] == "ImportMessage":
+    pending = journal.data["pending"]
+    if pending and pending["method"] == "CreateRoom":
+        # At most one new room can belong to the pending operation. The
+        # exact ID check after replay rejects any unrelated addition.
+        extra = set(rooms) - set(baseline["rooms"]) - imported_rooms
+        if set(by_id) != set(baseline["users"]) | imported_users or len(extra) > 1:
+            raise ApplyError("Destination objects changed outside this import; refusing to retry.")
+        if extra:
+            expected = " ".join(pending["request"]["name"].split())
+            if rooms[next(iter(extra))]["name"] != expected:
+                raise ApplyError("Destination objects changed outside this import; refusing to retry.")
+    if pending and pending["method"] == "ImportMessage":
         if (set(by_id) != set(baseline["users"]) | imported_users
                 or set(rooms) != set(baseline["rooms"]) | imported_rooms):
             raise ApplyError("Destination objects changed outside this import; refusing to retry.")
@@ -697,7 +710,6 @@ def apply(plan, api, journal, allow_missing_files=False, skip_canvases=False, al
             raise ApplyError("Thread root must precede its replies.")
         seen.add(message["source_key"])
     room_targets, room_requests = {}, {}
-    occupied_rooms = {unicodedata.normalize("NFC", r["name"].strip()).casefold() for r in rooms.values()}
     for room in plan["rooms"]:
         key = room["source_id"]
         saved = journal.data["done"].get("room:" + key)
@@ -713,10 +725,9 @@ def apply(plan, api, journal, allow_missing_files=False, skip_canvases=False, al
             def text(value):
                 return value.get("value", "") if isinstance(value, dict) else value or ""
             description = "\n\n".join(filter(None, [text(room["topic"]), text(room["purpose"])]))
-            if (name.casefold() in occupied_rooms or not 1 <= len(name) <= 30 or len(description.encode()) > 500
+            if (not 1 <= len(name) <= 30 or len(description.encode()) > 500
                     or any(unicodedata.category(c).startswith("C") or c in "\u2028\u2029" for c in name)):
-                raise ApplyError("Source room name conflicts or its metadata exceeds limits.")
-            occupied_rooms.add(name.casefold())
+                raise ApplyError("Invalid source room name or metadata exceeds limits.")
             room_requests[key] = {"name": name, "description": description}
     # Invalid probe cannot write, even on servers that ignore the new fields.
     try:

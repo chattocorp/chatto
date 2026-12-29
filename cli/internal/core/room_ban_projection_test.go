@@ -103,7 +103,8 @@ func TestRoomDirectoryForgetsSuspensionsOfDeletedAccounts(t *testing.T) {
 	require.NoError(t, p.Apply(&evtv1.Event{Event: &evtv1.Event_UserAccountDeleted{
 		UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: "deleted"},
 	}}, 4))
-	require.EqualValues(t, 3, p.Catalog.NameClaimSnapshot("name", "").Seq, "account deletion is not a room event")
+	seq, _ := p.Catalog.seedRoomSnapshot("name")
+	require.EqualValues(t, 3, seq, "account deletion is not a room event")
 
 	data, err := p.Snapshot()
 	require.NoError(t, err)

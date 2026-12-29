@@ -79,6 +79,7 @@
       "access_label": "Kas var pievienoties?",
       "open_hint": "Šī servera dalībnieki var atrast telpu un tai pievienoties.",
       "private_hint": "Var pievienoties tikai jūsu uzaicinātie cilvēki. Telpa paliks privāta.",
+      "duplicate_name": "Citai telpai šajā grupā ir tāds pats nosaukums.",
       "name_taken": "Atvērta telpa ar šādu nosaukumu jau pastāv.",
       "permission_revoked": "Jūs vairs nevarat izveidot telpas šajā grupā.",
       "ready_permissions": "Servera administratori var mainīt šīs atļaujas.",

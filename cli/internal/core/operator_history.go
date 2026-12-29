@@ -42,8 +42,7 @@ func historicalEvent(actor string, at *time.Time, hidden bool) (*evtv1.Event, er
 	return e, nil
 }
 
-// ImportHistoricalRoomChange applies a single historical room transition. Room
-// name claims use the complete room boundary; no archive state is kept here.
+// ImportHistoricalRoomChange applies a single historical room transition.
 func (c *ChattoCore) ImportHistoricalRoomChange(ctx context.Context, in HistoricalRoomChange) error {
 	_, err := c.ImportHistoricalRoomEvent(ctx, in)
 	return err
@@ -60,7 +59,7 @@ func (c *ChattoCore) ImportHistoricalRoomEvent(ctx context.Context, in Historica
 
 func (c *ChattoCore) importHistoricalRoomChange(ctx context.Context, in HistoricalRoomChange, id *string) error {
 	wait := func() error {
-		pos, err := c.EventPublisher.LastSubjectPosition(ctx, evtstream.RoomSubjectFilter())
+		pos, err := c.EventPublisher.LastSubjectPosition(ctx, evtstream.RoomAggregate(in.RoomID).AllEventsFilter())
 		if err != nil {
 			return err
 		}
@@ -80,7 +79,7 @@ func (c *ChattoCore) importHistoricalRoomChange(ctx context.Context, in Historic
 			}
 			return wait()
 		}
-		pos, err := c.EventPublisher.LastSubjectPosition(ctx, evtstream.RoomSubjectFilter())
+		pos, err := c.EventPublisher.LastSubjectPosition(ctx, evtstream.RoomAggregate(in.RoomID).AllEventsFilter())
 		if err != nil {
 			return err
 		}
@@ -127,9 +126,7 @@ func (c *ChattoCore) importHistoricalRoomChange(ctx context.Context, in Historic
 				if isConversation(room) && name != "" {
 					return invalidArgument("conversations cannot have a name")
 				}
-				if !room.Private && c.roomModel.nameClaimSnapshot(name, in.RoomID).ConflictingRoomID != "" {
-					return ErrRoomNameExists
-				}
+
 			case "topic":
 				topic = in.Value
 			case "purpose":
@@ -149,7 +146,7 @@ func (c *ChattoCore) importHistoricalRoomChange(ctx context.Context, in Historic
 		default:
 			return invalidArgument("unsupported historical room change")
 		}
-		entries := []evtstream.BatchEntry{{Subject: evtstream.RoomAggregate(in.RoomID).SubjectFor(e), Event: e, Expect: events.ExpectFilterSeq(evtstream.RoomSubjectFilter(), pos.Seq)}, o.receipt(e.Id)}
+		entries := []evtstream.BatchEntry{{Subject: evtstream.RoomAggregate(in.RoomID).SubjectFor(e), Event: e, Expect: events.ExpectFilterSeq(evtstream.RoomAggregate(in.RoomID).AllEventsFilter(), pos.Seq)}, o.receipt(e.Id)}
 		_, err = c.EventPublisher.AppendBatch(ctx, entries)
 		if err == nil {
 			*id = e.Id

@@ -60,6 +60,7 @@
         }
       },
       onRoomAccessLost: () => () => {},
+      roomList: { rooms: [], roomGroups: [] },
       projection: { users: new Map() },
       permissions: { canStartDMs: true },
       ensureRoomAvailable: async () => {}

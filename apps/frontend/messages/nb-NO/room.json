@@ -79,6 +79,7 @@
       "access_label": "Hvem kan bli med?",
       "open_hint": "Alle på serveren kan finne rommet og bli med.",
       "private_hint": "Bare de du inviterer kan bli med. Rommet forblir privat.",
+      "duplicate_name": "Et annet rom i denne gruppen har samme navn.",
       "name_taken": "Det finnes allerede et åpent rom med dette navnet.",
       "permission_revoked": "Du kan ikke lenger opprette rom i denne gruppen.",
       "ready_permissions": "Serveradministratorer kan endre disse rettighetene.",

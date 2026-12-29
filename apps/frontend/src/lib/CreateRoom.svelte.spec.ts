@@ -26,6 +26,7 @@ const { mocks } = vi.hoisted(() => ({
     invite: vi.fn(),
     accessLost: vi.fn(),
     ensureRoomAvailable: vi.fn(),
+    visibleRooms: () => [] as { id: string; name: string }[],
     supportsRoomFormats: false,
     supportsPrivateRooms: false
   }
@@ -39,6 +40,19 @@ vi.mock('$lib/state/server/scope.svelte', () => ({
       onRoomAccessLost: mocks.accessLost,
       permissions: { canStartDMs: mocks.canStartDMs, canManageServer: mocks.canManageServer },
       projectionViewerId: 'viewer',
+      roomList: {
+        get rooms() {
+          return [
+            ...mocks.visibleRooms(),
+            { id: 'a', name: 'Straße chat' },
+            { id: 'b', name: 'Other' }
+          ];
+        },
+        roomGroups: [
+          { id: 'group-1', roomIds: ['a', 'room-1'] },
+          { id: 'group-2', roomIds: ['b'] }
+        ]
+      },
       projection: { users: mocks.users },
       ensureRoomAvailable: mocks.ensureRoomAvailable,
       get serverInfo() {
@@ -252,6 +266,37 @@ describe('CreateRoom', () => {
     await fillNameAndSubmit(container);
     await expect.element(getByRole('dialog', { name: '#general is ready' })).toBeVisible();
     expect(container.textContent).not.toContain('Server admins');
+  });
+
+  it('warns only for another room in this group and still allows creation', async () => {
+    const { container, getByRole } = render(CreateRoom, defaults);
+    const warning = 'Another room in this group has this name.';
+    fillName(container, 'Other');
+    expect(container.textContent).not.toContain(warning);
+    fillName(container, 'STRASSE  chat');
+    expect(container.textContent).toContain(warning);
+    await getByRole('button', { name: 'Create room' }).click();
+    expect(mocks.createRoom).toHaveBeenCalledOnce();
+  });
+
+  it('does not warn when the new room arrives before creation finishes', async () => {
+    const ready = Promise.withResolvers<void>();
+    let rooms = $state<{ id: string; name: string }[]>([]);
+    mocks.visibleRooms = () => rooms;
+    mocks.ensureRoomAvailable.mockReturnValueOnce(ready.promise);
+    try {
+      const { container, getByRole } = render(CreateRoom, defaults);
+      await fillNameAndSubmit(container);
+      await vi.waitFor(() => expect(mocks.ensureRoomAvailable).toHaveBeenCalledWith('room-1'));
+      rooms = [{ id: 'room-1', name: 'general' }];
+      flushSync();
+      expect(container.textContent).not.toContain('Another room in this group has this name.');
+      ready.resolve();
+      await expect.element(getByRole('dialog', { name: '#general is ready' })).toBeVisible();
+    } finally {
+      mocks.visibleRooms = () => [];
+      ready.resolve();
+    }
   });
 
   it('localises a duplicate open name on the field and clears it on edit', async () => {

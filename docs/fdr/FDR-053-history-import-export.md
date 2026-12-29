@@ -1,7 +1,7 @@
 # FDR-053: History Import and Export
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-28
+**Last reviewed:** 2026-12-29
 
 ## Overview
 
@@ -20,6 +20,7 @@ subset and implementation limits.
 - `chatto operator import PATH` reads a local directory and calls individual
   resource APIs through the configured operator socket. It creates new channels.
   Repeating the same immutable import with its local journal resumes it.
+  Channel names can repeat. A new journal can create another set of rooms.
 - `--validate-only` checks the archive and destination over the local operator
   socket without server writes. Before creating any records, the importer checks new usernames, including prefixes and suffixes, against the destination login length limit. Invalid references,
   invalid history, missing files, and file integrity failures stop validation.

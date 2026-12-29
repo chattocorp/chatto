@@ -43,8 +43,7 @@ Commit each structural command as one atomic EVT batch:
 - Room-group deletion commits `RoomGroupDeletedEvent` and the resulting
   `RoomGroupsReorderedEvent` together.
 
-Each batch uses OCC for every projected state boundary used to build it. Room
-name claims use the `evt.room.>` tail. Group membership and lifecycle use the
+Each batch uses OCC for every projected state boundary used to build it. Room creation guards the new room ID. Only repeatable room seeding checks for an existing name and guards the `evt.room.>` tail (FDR-019). Group membership and lifecycle use the
 `evt.group.>` tail. Global group order uses the `evt.layout.>` tail. Commands
 through user-authorized group and layout entry points also validate stable
 request-time authorization inputs. They repeat the complete decision after a

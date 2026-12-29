@@ -79,6 +79,7 @@
       "access_label": "谁可以加入",
       "open_hint": "此服务器的成员可以找到并加入聊天室。",
       "private_hint": "只有你邀请的人才能加入。聊天室将始终保持私密。",
+      "duplicate_name": "此群组中已有同名房间。",
       "name_taken": "已存在同名的开放房间。",
       "permission_revoked": "你不能再在此群组中创建房间。",
       "ready_permissions": "服务器管理员可以更改这些权限。",
