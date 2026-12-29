@@ -5,6 +5,7 @@
     "formatting_options": "Επιλογές μορφοποίησης",
     "send": "Αποστολή μηνύματος",
     "send_label": "Αποστολή",
+    "send_shortcut_hint": "{shortcut} για αποστολή",
     "also_send_to_channel": "Αποστολή και στο κανάλι",
     "also_send_to_conversation": "Αποστολή και στη συνομιλία",
     "post_as_thread": "Δημοσίευση ως νήμα",

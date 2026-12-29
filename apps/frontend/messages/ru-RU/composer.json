@@ -5,6 +5,7 @@
     "formatting_options": "Параметры форматирования",
     "send": "Отправить сообщение",
     "send_label": "Отправить",
+    "send_shortcut_hint": "{shortcut} — отправить",
     "also_send_to_channel": "Также отправь на канал",
     "also_send_to_conversation": "Также отправь в беседу",
     "post_as_thread": "Опубликовать как тему",

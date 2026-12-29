@@ -1,6 +1,6 @@
 <script lang="ts">
   import { useRoomWording } from '$lib/render/roomWording';
-  import { untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { serverUi } from '$lib/state/server/serverUi';
   import { sidebarNav } from '$lib/state/globals.svelte';
   import { threadDismissSwipe } from '$lib/hooks/useSidebarSwipe.svelte';
@@ -49,6 +49,7 @@
     composerInput = null,
     presentation = 'overlay',
     threadingMode = RoomThreadingMode.ENABLED,
+    headerTitle,
     onOpenProfile,
     onHighlightComplete,
     onComposerInputConsumed
@@ -71,6 +72,11 @@
     /** Resolved layout after the preferred mode and available width are applied. */
     presentation?: ThreadPanePresentation;
     threadingMode?: RoomThreadingMode;
+    /**
+     * Replaces the "Thread in room" header title, as a Forum topic title does
+     * (FDR-070). `text` is the accessible name and the resize label.
+     */
+    headerTitle?: { text: string; content?: Snippet; afterTitle?: Snippet };
     onOpenProfile?: (userId: string) => void;
     onHighlightComplete?: (highlight: PendingHighlight) => void;
     onComposerInputConsumed?: (input: PendingComposerInput) => void;
@@ -199,6 +205,8 @@
         : m('room.thread.title', { room: roomName })
   );
 
+  const headerText = $derived(headerTitle?.text ?? threadTitle);
+
   const threadFollow = new ThreadFollowState({
     getConnection: () => serverScope.connection,
     getSnapshot: () => {
@@ -239,7 +247,7 @@
       onResize={(width) => threadPaneWidth.set(width)}
       onReset={() => threadPaneWidth.reset()}
       edge="start"
-      label={`${m('ui.resize_handle.resize')}: ${threadTitle}`}
+      label={`${m('ui.resize_handle.resize')}: ${headerText}`}
     />
   {/if}
   <ConversationPane
@@ -277,8 +285,13 @@
         />{unprefixedTitle[1]}
       {/snippet}
       <PaneHeader
-        title={threadTitle}
-        titleContent={isCallRoom ? callRoomThreadTitle : undefined}
+        title={headerText}
+        titleContent={headerTitle
+          ? headerTitle.content
+          : isCallRoom
+            ? callRoomThreadTitle
+            : undefined}
+        afterTitle={headerTitle?.afterTitle}
         onBack={onClose}
         backLabel={wording.back}
       >

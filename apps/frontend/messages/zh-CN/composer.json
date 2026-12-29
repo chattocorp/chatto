@@ -5,6 +5,7 @@
     "formatting_options": "格式选项",
     "send": "发送消息",
     "send_label": "发送",
+    "send_shortcut_hint": "按 {shortcut} 发送",
     "also_send_to_channel": "同时发送到频道",
     "also_send_to_conversation": "同时发送到对话",
     "post_as_thread": "作为讨论串发布",

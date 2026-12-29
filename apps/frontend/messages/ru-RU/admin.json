@@ -499,6 +499,7 @@
       "link_preview_media": "Преобразование GIF в предпросмотре ссылок",
       "neighborhood_refresh": "Обновление соседства",
       "message_body_erasure": "Удаление содержимого сообщений",
+      "thread_title_erasure": "Удаление названий веток",
       "emoji_cleanup": "Очистка эмодзи",
       "emoji_upload_check": "Проверка загруженных эмодзи",
       "direct_upload_check": "Проверка загруженных файлов",

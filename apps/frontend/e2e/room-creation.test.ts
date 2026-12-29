@@ -97,7 +97,8 @@ test('creates a private room with a lock and shows it to a new member only after
     const chat = dialog.getByRole('radio', { name: 'Chat room' });
     const voice = dialog.getByRole('radio', { name: 'Voice room' });
     await expect(chat).toBeChecked();
-    await expect(dialog.getByRole('radio')).toHaveCount(4);
+    // Public, Private, Chat room, Voice room and Forum.
+    await expect(dialog.getByRole('radio')).toHaveCount(5);
     await expect(dialog.getByRole('combobox', { name: 'Invite people' })).not.toBeAttached();
     await chat.press('ArrowRight');
     await expect(voice).toBeChecked();

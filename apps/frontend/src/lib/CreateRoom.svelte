@@ -1,9 +1,10 @@
-<!-- @component Create a chat or voice room in a fixed room group. -->
+<!-- @component Create a chat, voice, or forum room in a fixed room group. -->
 <script lang="ts">
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { normalizeRoomName, roomNameValidationError } from '@chatto/client/util/roomName';
   import IsolatedText from '$lib/i18n/IsolatedText.svelte';
   import RoomCreationForm from '$lib/components/chat/RoomCreationForm.svelte';
+  import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import { m } from '$lib/i18n/messages';
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { ChoiceGroup, Hint, SegmentedControl } from '$lib/ui';
@@ -32,7 +33,8 @@
 
   const scope = useServerScope();
   const info = $derived(scope.store.serverInfo);
-  let format = $state<'chat' | 'call'>('chat');
+  let format = $state<'chat' | 'call' | 'forum'>('chat');
+  const formats = { chat: undefined, call: RoomFormat.CALL, forum: RoomFormat.FORUM } as const;
   let isPrivate = $state(false);
   let name = $derived(initialName);
   let touched = $state(false);
@@ -46,7 +48,8 @@
   });
   const valid = $derived(
     canCreate &&
-      (format === 'chat' || !!info?.supportsRoomFormats) &&
+      (format === 'chat' ||
+        !!(format === 'forum' ? info?.supportsForumRooms : info?.supportsRoomFormats)) &&
       (!isPrivate || !!info?.supportsPrivateRooms) &&
       !nameError
   );
@@ -61,7 +64,9 @@
     name: normalizeRoomName(name),
     groupId: group.id,
     private: isPrivate,
-    format: format === 'call' ? RoomFormat.CALL : undefined
+    // A Forum room always uses Required threading (FDR-070).
+    ...(format === 'forum' && { threadingMode: RoomThreadingMode.REQUIRED }),
+    format: formats[format]
   }}
   {valid}
   onnameconflict={() => (nameTaken = true)}
@@ -127,7 +132,10 @@
             label={m('room.format.label')}
             options={[
               { value: 'chat', label: m('room.create.chat') },
-              { value: 'call', label: m('room.create.call'), disabled: !info?.supportsRoomFormats }
+              { value: 'call', label: m('room.create.call'), disabled: !info?.supportsRoomFormats },
+              ...(info?.supportsForumRooms || format === 'forum'
+                ? ([{ value: 'forum', label: m('room.format.forum') }] as const)
+                : [])
             ] as const}
             value={format}
             disabled={loading || !canCreate}
@@ -142,7 +150,9 @@
             ? m('room.create.call_unsupported')
             : format === 'call'
               ? m('room.create.call_hint')
-              : m('room.create.chat_hint')}</Hint
+              : format === 'forum'
+                ? m('room.create.forum_hint')
+                : m('room.create.chat_hint')}</Hint
         >
       </div>
     </div>

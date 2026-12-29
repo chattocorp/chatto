@@ -8,6 +8,7 @@
   "allSessionsSignOut": "stable",
   "defaultRooms": "stable",
   "roomFormats": "stable",
+  "forumRooms": "stable",
   "privateRooms": "stable",
   "privateRoomHistory": "stable",
   "markServerRead": "experimental",

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/charmbracelet/log"
 	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/cli/internal/parallel"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
@@ -116,6 +117,11 @@ func followedThreadsResponse(ctx context.Context, api *API, viewerID string, pag
 		following := true
 		viewerState := apiThreadViewerState(following, thread.HasUnreadReplies)
 		viewerState.SlowModeNextPostAt = rootMessage.GetViewerState().GetThreadSlowModeNextPostAt()
+		// A thread without a visible root message reports no title.
+		var title *string
+		if rootThread := rootMessage.GetThread(); rootThread != nil {
+			title = rootThread.Title
+		}
 		return &apiv1.FollowedThread{
 			RootMessage:                     rootMessage,
 			LatestReply:                     latestReply,
@@ -128,6 +134,7 @@ func followedThreadsResponse(ctx context.Context, api *API, viewerID string, pag
 				ParticipantPreviewUserIds: participantPreviewUserIDs,
 				ParticipantCount:          int32(thread.ParticipantCount),
 				ViewerState:               viewerState,
+				Title:                     title,
 			},
 		}, nil
 	})
@@ -152,4 +159,19 @@ func apiThreadViewerState(following, hasUnreadReplies bool) *apiv1.ThreadViewerS
 		IsFollowing:      &following,
 		HasUnreadReplies: &hasUnreadReplies,
 	}
+}
+
+// apiThreadTitle returns the current title of a thread for an API response,
+// or nil when it has none. A corrupt title envelope is logged without
+// content and omitted, so one damaged title cannot block the whole read.
+func apiThreadTitle(ctx context.Context, api *API, threadRootEventID string) (*string, error) {
+	title, ok, err := api.core.ThreadTitle(ctx, threadRootEventID)
+	if errors.Is(err, core.ErrMessageBodyCorrupt) {
+		log.Warn("Failed to hydrate thread title", "thread_root_event_id", threadRootEventID, "error", err)
+		return nil, nil
+	}
+	if err != nil || !ok {
+		return nil, err
+	}
+	return &title, nil
 }

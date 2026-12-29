@@ -116,7 +116,7 @@ export class Job extends Message<Job> {
 
   /**
    * Registered work type: webhook, media, link_preview_media, account_deletion_cleanup, asset_cleanup, branding_cleanup, call_key_cleanup, emoji_cleanup, emoji_upload_check, direct_upload_check,
-   * message_body_erasure, neighborhood_refresh, push_subscription_cleanup, report_key_erasure, runtime_credential_cleanup, user_key_shredding, notification_alert, notification_update, or email.
+   * message_body_erasure, thread_title_erasure, neighborhood_refresh, push_subscription_cleanup, report_key_erasure, runtime_credential_cleanup, user_key_shredding, notification_alert, notification_update, or email.
    * Clients can encounter future types.
    *
    * @generated from field: string type = 2;

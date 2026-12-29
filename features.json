@@ -493,6 +493,13 @@
       "maturity": "stable"
     },
     {
+      "id": "forumRooms",
+      "fdr": "FDR-070",
+      "name": "Forum Rooms",
+      "category": "Messaging",
+      "maturity": "stable"
+    },
+    {
       "id": "customEmoji",
       "fdr": "FDR-071",
       "name": "Custom Emoji",
@@ -560,6 +567,11 @@
       "id": "roomFormats",
       "introducedVersion": "0.7.0-beta.0",
       "feature": "rooms"
+    },
+    {
+      "id": "forumRooms",
+      "introducedVersion": "0.7.0-beta.0",
+      "feature": "forumRooms"
     },
     {
       "id": "privateRooms",

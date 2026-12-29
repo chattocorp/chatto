@@ -34,6 +34,11 @@ change the settings goes to the Members section instead.
   const detail = useRoomManagement();
   /** Each section exposes its current draft state directly to the navigation guard. */
   type SettingsSection = { hasChanges(): boolean };
+  const knownFormat = $derived(
+    detail.room.format === RoomFormat.CHAT ||
+      detail.room.format === RoomFormat.CALL ||
+      detail.room.format === RoomFormat.FORUM
+  );
   let nameSection = $state<SettingsSection>();
   let formatSection = $state<SettingsSection>();
   let visibilitySection = $state<SettingsSection>();
@@ -130,7 +135,7 @@ change the settings goes to the Members section instead.
 {#if detail.canManageRoom}
   {#key detail.room.id}
     <RoomNameSettingsPanel bind:this={nameSection} room={detail.room} onSave={saveSettings} />
-    {#if detail.room.format === RoomFormat.CHAT || detail.room.format === RoomFormat.CALL}
+    {#if knownFormat}
       <RoomFormatSettingsPanel bind:this={formatSection} room={detail.room} onSave={saveSettings} />
     {/if}
     <RoomVisibilitySettingsPanel
@@ -154,6 +159,7 @@ change the settings goes to the Members section instead.
     <RoomThreadingModeSettingsPanel
       bind:this={threadingSection}
       room={detail.room}
+      forum={detail.room.format === RoomFormat.FORUM}
       onSave={saveSettings}
     />
     <RoomMembershipEventsSettingsPanel

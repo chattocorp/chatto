@@ -95,6 +95,12 @@ message ThreadSnapshot {
   repeated ThreadTimelineEntrySnapshot entries = 2;
   // The owner is required even if the root has no message mapping.
   string room_id = 3;
+  // Root author whose DEK encrypts the title. Empty without title events.
+  string title_key_owner_id = 4;
+  // EVT sequences of all retained title events, in stream order.
+  repeated uint64 title_sequences = 5;
+  // EVT sequence of the current title. Zero when the title is cleared.
+  uint64 current_title_sequence = 6;
 }
 
 // Each reply occurs once, under its thread root. Retractions keep their

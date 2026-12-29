@@ -70,9 +70,6 @@ func (c *ChattoCore) retractedMessageBodySeqs(messageID string) []uint64 {
 }
 
 func (c *ChattoCore) secureDeleteMessageBodyEvents(ctx context.Context, seqs []uint64) error {
-	if len(seqs) == 0 {
-		return nil
-	}
 	var result error
 	for _, seq := range seqs {
 		if seq == 0 {
@@ -85,16 +82,23 @@ func (c *ChattoCore) secureDeleteMessageBodyEvents(ctx context.Context, seqs []u
 		if keep {
 			continue
 		}
-		if err := secureDeleteStreamMessage(ctx, c.storage.serverEvtStream, seq); err != nil {
+		if err := c.secureDeleteEvent(ctx, seq); err != nil {
 			result = errors.Join(result, fmt.Errorf("erase message body at sequence %d: %w", seq, err))
 			if ctx.Err() != nil {
 				break
 			}
-			continue
 		}
-		c.eventReader.Forget(seq)
 	}
 	return result
+}
+
+// secureDeleteEvent erases one EVT message and its cached copy.
+func (c *ChattoCore) secureDeleteEvent(ctx context.Context, seq uint64) error {
+	if err := secureDeleteStreamMessage(ctx, c.storage.serverEvtStream, seq); err != nil {
+		return err
+	}
+	c.eventReader.Forget(seq)
+	return nil
 }
 
 func (c *ChattoCore) secureDeleteObsoleteProjectedMessageBodyEvents(ctx context.Context) {

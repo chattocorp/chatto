@@ -5,6 +5,7 @@ Renders the room list in the server sidebar. When a room layout is configured,
 rooms are organized into collapsible sections. Otherwise, rooms display alphabetically.
 -->
 <script lang="ts">
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import { roomActionsLabel, archiveRoomLabel, archiveRoomPrompt } from '$lib/render/roomWording';
   import { isPlainClick } from '$lib/navigation/isPlainClick';
   import {
@@ -622,8 +623,9 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
           class={['sidebar-icon', icon.className, showUnread ? 'text-text-top' : 'text-muted']}
           role={iconLabel ? 'img' : undefined}
           aria-label={iconLabel}
-          title={room.isUniversal && !isCallRoom ? m('room.directory.universal_title') : iconLabel}
-          >{icon.text}</span
+          title={room.isUniversal && !hasFormatIcon(room.format)
+            ? m('room.directory.universal_title')
+            : iconLabel}>{icon.text}</span
         >
       {:else}
         {@render roomAccessIcon(room)}

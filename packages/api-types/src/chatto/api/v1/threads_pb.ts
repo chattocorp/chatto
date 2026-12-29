@@ -4,7 +4,7 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3 } from "@bufbuild/protobuf";
+import { FieldMask, Message, proto3 } from "@bufbuild/protobuf";
 import { Message as Message$1, ThreadSummary } from "./message_types_pb.js";
 import { RoomSummary } from "./rooms_pb.js";
 import { PageInfo, PageRequest } from "./pagination_pb.js";
@@ -521,6 +521,232 @@ export class ListFollowedThreadsResponse extends Message<ListFollowedThreadsResp
 
   static equals(a: ListFollowedThreadsResponse | PlainMessage<ListFollowedThreadsResponse> | undefined, b: ListFollowedThreadsResponse | PlainMessage<ListFollowedThreadsResponse> | undefined): boolean {
     return proto3.util.equals(ListFollowedThreadsResponse, a, b);
+  }
+}
+
+/**
+ * Request to change thread metadata. update_mask selects fields to apply or
+ * reset. Fields outside the mask stay unchanged.
+ *
+ * @generated from message chatto.api.v1.UpdateThreadRequest
+ */
+export class UpdateThreadRequest extends Message<UpdateThreadRequest> {
+  /**
+   * Required. Room containing the thread.
+   *
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  /**
+   * Required. Event ID of the root message for the thread.
+   *
+   * @generated from field: string thread_root_event_id = 2;
+   */
+  threadRootEventId = "";
+
+  /**
+   * New title: 1–200 visible code points, trimmed and stored in NFC form.
+   * An empty or reset title removes it. A thread in a FORUM room must keep
+   * a title.
+   *
+   * @generated from field: optional string title = 3;
+   */
+  title?: string;
+
+  /**
+   * Editable fields to apply or reset: title.
+   * Omit to infer populated fields; * selects all editable fields. An explicit
+   * empty mask is invalid. Unselected values are ignored. Selected absent values
+   * reset the field to its default, subject to field validation.
+   *
+   * @generated from field: google.protobuf.FieldMask update_mask = 4;
+   */
+  updateMask?: FieldMask;
+
+  constructor(data?: PartialMessage<UpdateThreadRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.UpdateThreadRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "thread_root_event_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 4, name: "update_mask", kind: "message", T: FieldMask },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UpdateThreadRequest {
+    return new UpdateThreadRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UpdateThreadRequest {
+    return new UpdateThreadRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UpdateThreadRequest {
+    return new UpdateThreadRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UpdateThreadRequest | PlainMessage<UpdateThreadRequest> | undefined, b: UpdateThreadRequest | PlainMessage<UpdateThreadRequest> | undefined): boolean {
+    return proto3.util.equals(UpdateThreadRequest, a, b);
+  }
+}
+
+/**
+ * Result of changing thread metadata.
+ *
+ * @generated from message chatto.api.v1.UpdateThreadResponse
+ */
+export class UpdateThreadResponse extends Message<UpdateThreadResponse> {
+  /**
+   * Thread state after the change.
+   *
+   * @generated from field: chatto.api.v1.ThreadSummary thread = 1;
+   */
+  thread?: ThreadSummary;
+
+  constructor(data?: PartialMessage<UpdateThreadResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.UpdateThreadResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "thread", kind: "message", T: ThreadSummary },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UpdateThreadResponse {
+    return new UpdateThreadResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UpdateThreadResponse {
+    return new UpdateThreadResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UpdateThreadResponse {
+    return new UpdateThreadResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: UpdateThreadResponse | PlainMessage<UpdateThreadResponse> | undefined, b: UpdateThreadResponse | PlainMessage<UpdateThreadResponse> | undefined): boolean {
+    return proto3.util.equals(UpdateThreadResponse, a, b);
+  }
+}
+
+/**
+ * Request for a page of the threads in one room.
+ *
+ * @generated from message chatto.api.v1.ListRoomThreadsRequest
+ */
+export class ListRoomThreadsRequest extends Message<ListRoomThreadsRequest> {
+  /**
+   * Required. Room whose threads to list.
+   *
+   * @generated from field: string room_id = 1;
+   */
+  roomId = "";
+
+  /**
+   * Sort before pagination. Defaults to newest activity first.
+   *
+   * @generated from field: chatto.api.v1.ThreadOrder order = 2;
+   */
+  order = ThreadOrder.UNSPECIFIED;
+
+  /**
+   * Defaults to 20 results when absent or limit is zero. Maximum: 100.
+   *
+   * @generated from field: chatto.api.v1.PageRequest page = 3;
+   */
+  page?: PageRequest;
+
+  constructor(data?: PartialMessage<ListRoomThreadsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.ListRoomThreadsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "order", kind: "enum", T: proto3.getEnumType(ThreadOrder) },
+    { no: 3, name: "page", kind: "message", T: PageRequest },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListRoomThreadsRequest {
+    return new ListRoomThreadsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListRoomThreadsRequest {
+    return new ListRoomThreadsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListRoomThreadsRequest {
+    return new ListRoomThreadsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListRoomThreadsRequest | PlainMessage<ListRoomThreadsRequest> | undefined, b: ListRoomThreadsRequest | PlainMessage<ListRoomThreadsRequest> | undefined): boolean {
+    return proto3.util.equals(ListRoomThreadsRequest, a, b);
+  }
+}
+
+/**
+ * Response containing one page of room threads.
+ *
+ * @generated from message chatto.api.v1.ListRoomThreadsResponse
+ */
+export class ListRoomThreadsResponse extends Message<ListRoomThreadsResponse> {
+  /**
+   * Root messages in the requested order. Each includes its thread summary.
+   *
+   * @generated from field: repeated chatto.api.v1.Message root_messages = 1;
+   */
+  rootMessages: Message$1[] = [];
+
+  /**
+   * Users referenced by this page.
+   *
+   * @generated from field: chatto.api.v1.RoomTimelineIncludes includes = 2;
+   */
+  includes?: RoomTimelineIncludes;
+
+  /**
+   * Page metadata.
+   *
+   * @generated from field: chatto.api.v1.PageInfo page = 3;
+   */
+  page?: PageInfo;
+
+  constructor(data?: PartialMessage<ListRoomThreadsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.api.v1.ListRoomThreadsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "root_messages", kind: "message", T: Message$1, repeated: true },
+    { no: 2, name: "includes", kind: "message", T: RoomTimelineIncludes },
+    { no: 3, name: "page", kind: "message", T: PageInfo },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListRoomThreadsResponse {
+    return new ListRoomThreadsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListRoomThreadsResponse {
+    return new ListRoomThreadsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListRoomThreadsResponse {
+    return new ListRoomThreadsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListRoomThreadsResponse | PlainMessage<ListRoomThreadsResponse> | undefined, b: ListRoomThreadsResponse | PlainMessage<ListRoomThreadsResponse> | undefined): boolean {
+    return proto3.util.equals(ListRoomThreadsResponse, a, b);
   }
 }
 

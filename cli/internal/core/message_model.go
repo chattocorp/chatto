@@ -28,7 +28,10 @@ type MessagePostInput struct {
 	InReplyTo               string
 	AlsoSendToChannel       bool
 	CreateThread            bool
-	LinkPreview             *evtv1.LinkPreview
+	// ThreadTitle is the title of the thread that this post establishes.
+	// Forum rooms require it for every root (FDR-070).
+	ThreadTitle string
+	LinkPreview *evtv1.LinkPreview
 	// LinkPreviewToken is resolved only when a new write is needed. Exact
 	// retries remain valid after the original preview token expires.
 	LinkPreviewToken string
@@ -49,15 +52,17 @@ type MessageAttachmentDescriptionInput struct {
 // user-facing message post. HasAttachments covers attachments that have not yet
 // been uploaded and therefore do not have asset IDs.
 type MessagePostAuthorizationInput struct {
-	ActorID                 string
-	RoomID                  string
-	Body                    string
-	HasAttachments          bool
-	HasUI                   bool
-	ThreadRootEventID       string
-	InReplyTo               string
-	AlsoSendToChannel       bool
-	CreateThread            bool
+	ActorID           string
+	RoomID            string
+	Body              string
+	HasAttachments    bool
+	HasUI             bool
+	ThreadRootEventID string
+	InReplyTo         string
+	AlsoSendToChannel bool
+	CreateThread      bool
+	// ThreadTitle is the raw title input. AuthorizePost validates it.
+	ThreadTitle             string
 	automaticThreadCreation bool
 }
 
@@ -72,6 +77,7 @@ func authorizationInputForPost(input MessagePostInput, threadRootEventID string)
 		InReplyTo:               input.InReplyTo,
 		AlsoSendToChannel:       input.AlsoSendToChannel,
 		CreateThread:            input.CreateThread,
+		ThreadTitle:             input.ThreadTitle,
 		automaticThreadCreation: input.automaticThreadCreation,
 	}
 }
@@ -253,6 +259,13 @@ func (s *MessageModel) postMessage(ctx context.Context, input MessagePostInput, 
 	if input.CreateThread {
 		options = append(options, WithThreadCreation())
 	}
+	threadTitle, err := normalizeThreadTitle(input.ThreadTitle)
+	if err != nil {
+		return nil, err
+	}
+	if threadTitle != "" {
+		options = append(options, func(options *postMessageOptions) { options.threadTitle = threadTitle })
+	}
 	options = append(options, withPostMessageCommitAuthorization(func(attemptCtx context.Context, effectiveThreadRootEventID string) error {
 		if input.InitialUI != "" {
 			if err := s.core.requireUIPublisher(attemptCtx, input.ActorID, kind, input.RoomID); err != nil {
@@ -410,6 +423,13 @@ func (s *MessageModel) AuthorizePost(ctx context.Context, input MessagePostAutho
 	if input.CreateThread && strings.TrimSpace(input.ThreadRootEventID) != "" {
 		return nil, invalidArgument("create_thread cannot be combined with thread_root_event_id")
 	}
+	threadTitle, err := normalizeThreadTitle(input.ThreadTitle)
+	if err != nil {
+		return nil, err
+	}
+	if threadTitle != "" && !input.CreateThread {
+		return nil, invalidArgument("thread_title requires a post that starts a thread")
+	}
 
 	room, err := s.core.FindRoomByID(ctx, input.RoomID)
 	if err != nil {
@@ -524,6 +544,17 @@ func (s *MessageModel) validateRoomThreadingPolicy(ctx context.Context, room *re
 	mode := EffectiveRoomThreadingMode(room)
 	threadRootID := strings.TrimSpace(input.ThreadRootEventID)
 	inReplyTo := strings.TrimSpace(input.InReplyTo)
+
+	if IsForumRoom(room) {
+		// A Forum room lists titled topics and has no room timeline for
+		// echoes. Every root starts a titled thread (FDR-070).
+		if input.AlsoSendToChannel {
+			return fmt.Errorf("%w: channel echoes are disabled in forum rooms", ErrRoomThreadingPolicy)
+		}
+		if input.CreateThread && strings.TrimSpace(input.ThreadTitle) == "" {
+			return invalidArgument("topics in forum rooms require a thread title")
+		}
+	}
 
 	if input.automaticThreadCreation && mode != evtv1.RoomThreadingMode_ROOM_THREADING_MODE_REQUIRED {
 		return fmt.Errorf("%w: threading mode changed while preparing the message", ErrRoomThreadingPolicy)

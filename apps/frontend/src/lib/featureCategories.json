@@ -1,5 +1,6 @@
 {
   "backgroundJobs": "Administration",
+  "forumRooms": "Messaging",
   "messageReports": "Administration",
   "customEmoji": "Messaging",
   "botAccounts": "Integrations",

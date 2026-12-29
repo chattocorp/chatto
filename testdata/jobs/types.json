@@ -18,6 +18,7 @@
     "push_subscription_cleanup",
     "report_key_erasure",
     "runtime_credential_cleanup",
+    "thread_title_erasure",
     "user_key_shredding",
     "webhook"
   ]

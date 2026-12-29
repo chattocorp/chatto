@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import { sidebarNav } from '$lib/state/globals.svelte';
   import { provideRoomWording } from '$lib/render/roomWording';
   import { eventChord, shortcutPreferences } from '$lib/state/shortcutPreferences.svelte';
@@ -39,7 +40,9 @@
   import { PageTitle, PaneHeader, IconButton } from '$lib/ui';
   import { tick } from 'svelte';
   import ChatRoomView from './formats/chat/ChatRoomView.svelte';
-  import { roomFormatView } from './formats/roomFormatView';
+  import ForumRoomView from './formats/forum/ForumRoomView.svelte';
+  import ForumChatNotice from './formats/forum/ForumChatNotice.svelte';
+  import { isForumRoom, roomFormatView } from './formats/roomFormatView';
   import { callRoomConversationView, callRoomRoute } from './formats/call/callRoomRoute';
   import RoomWindowLifecycle from './RoomWindowLifecycle.svelte';
   import RoomRouteHighlight from './RoomRouteHighlight.svelte';
@@ -57,13 +60,19 @@
   import RoomNotificationButton from '$lib/components/menus/RoomNotificationButton.svelte';
   import { roomNameById, listedRoom } from '$lib/render/roomName';
   import type { ThreadOpenOptions } from './thread/threadOpenOptions';
-  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 
   let {
     roomId,
     threadId,
-    routeMessageId
-  }: { roomId: string; threadId?: string; routeMessageId?: string } = $props();
+    routeMessageId,
+    newTopic = false
+  }: {
+    roomId: string;
+    threadId?: string;
+    routeMessageId?: string;
+    /** The route shows the new-topic page of a Forum room. */
+    newTopic?: boolean;
+  } = $props();
 
   const serverScope = useServerScope();
   const roomMembersStore = $derived(serverScope.store.rooms.members(roomId));
@@ -228,7 +237,31 @@
   });
 
   const highlightParam = $derived(page.url.searchParams.get('highlight'));
-  const formatView = $derived(roomFormatView(room.roomData?.room.format));
+  const forumRoom = $derived(
+    isForumRoom(room.roomData?.room.format, serverInfo.supportsForumRooms)
+  );
+  // A room-level message target in a Forum room is an older chat message.
+  // The chat timeline shows it (FDR-070).
+  const hasRoomMessageTarget = $derived(
+    !threadId && (!!routeMessageId || !!highlightParam || !!navigation.highlightFor(roomId, null))
+  );
+  const formatView = $derived(
+    roomFormatView(room.roomData?.room.format, {
+      forumAvailable: serverInfo.supportsForumRooms,
+      viewParam: hasRoomMessageTarget ? 'chat' : page.url.searchParams.get('view')
+    })
+  );
+  /** The new-topic page of a Forum room titles the header; the room is the subtitle. */
+  const newTopicTitle = $derived(
+    newTopic && formatView === 'forum' ? m('room.forum.new_topic_title') : null
+  );
+  // In a Forum room, the new-topic page and the chat timeline lead back to
+  // the topic list from the header. An open topic closes like a thread.
+  const topicsBackHref = $derived(
+    forumRoom && (formatView === 'chat' || newTopicTitle !== null)
+      ? conversationPath(activeServerId, roomId, { store: stores })
+      : undefined
+  );
   const callRoom = $derived(
     callRoomRoute({
       format: room.roomData?.room.format,
@@ -271,7 +304,8 @@
     const path = conversationPath(activeServerId, targetRoomId, {
       threadId: targetThreadId,
       store: stores,
-      view: callRoomConversationView(callRoom, targetThreadId)
+      view:
+        forumRoom && !targetThreadId ? 'chat' : callRoomConversationView(callRoom, targetThreadId)
     });
     try {
       replaceState(path, page.state);
@@ -557,6 +591,11 @@
     }
   }
 
+  /** Show the topic list of a Forum room. */
+  function showTopics(): void {
+    void goto(conversationPath(activeServerId, roomId, { store: stores }));
+  }
+
   /** Record that the viewer dismissed the default wide view on this room visit. */
   function showRoomTimeline(): void {
     void goto(conversationPath(activeServerId, roomId, { store: stores, view: 'chat' }));
@@ -583,6 +622,10 @@
       openThread(threadRootEventId, { highlightEventId: messageEventId });
     } else {
       navigation.beginHighlight(roomId, null, messageEventId);
+      // Messages outside topics are in the chat timeline of a Forum room.
+      if (forumRoom && formatView === 'forum') {
+        void goto(conversationPath(activeServerId, roomId, { store: stores, view: 'chat' }));
+      }
     }
     if (closeMobile) {
       appUi.closeMobileRoomSidebarPanel();
@@ -654,7 +697,9 @@
   rendering in that case to avoid a flash of the previous room's UI under
   the new (empty) data.
 -->
-<PageTitle title={presentation.pageTitle} />
+<PageTitle
+  title={newTopicTitle ? `${newTopicTitle} · ${presentation.pageTitle}` : presentation.pageTitle}
+/>
 
 {#if room.roomData?.room.id === roomId}
   {#key routeHighlightKey}
@@ -681,7 +726,9 @@
   {/if}
 {/key}
 
-<!-- Room header that the format view renders above its content. -->
+<!-- Room header that the format view renders above its content. On the
+new-topic page of a Forum room, "New topic" is the title and the room moves to
+the subtitle. -->
 {#snippet roomHeader()}
   {#snippet roomPanelActions(panels: RoomSidebarPanel[])}
     <RoomSidebarToggle
@@ -715,17 +762,22 @@
     {/if}
   {/snippet}
   <PaneHeader
-    title={presentation.title}
-    titleContent={room.isDM
-      ? room.dmData?.participants.length
-        ? directMessageTitle
-        : undefined
-      : room.roomData?.room.isPrivate || room.roomData?.room.format === RoomFormat.CALL
-        ? channelRoomTitle
-        : undefined}
-    subtitle={presentation.description}
+    title={newTopicTitle ?? presentation.title}
+    titleContent={newTopicTitle
+      ? undefined
+      : room.isDM
+        ? room.dmData?.participants.length
+          ? directMessageTitle
+          : undefined
+        : room.roomData?.room.isPrivate || hasFormatIcon(room.roomData?.room.format)
+          ? channelRoomTitle
+          : undefined}
+    subtitle={newTopicTitle ? presentation.title : presentation.description}
+    subtitleContent={newTopicTitle ? channelRoomTitle : undefined}
     collapseActions="wide"
     hideOnKeyboard
+    backHref={topicsBackHref}
+    backLabel={topicsBackHref ? m('room.forum.back_to_topics') : undefined}
     actionsLabel={wording.actions(roomName)}
   >
     {#snippet actions()}
@@ -796,6 +848,12 @@
   {/if}
 {/snippet}
 
+<!-- The chat timeline of a Forum room: its messages from before the Forum format. -->
+{#snippet forumChatHeader()}
+  {@render roomHeader()}
+  <ForumChatNotice />
+{/snippet}
+
 {#if room.roomData !== null}
   <div
     class="flex min-h-0 min-w-0 flex-1"
@@ -813,13 +871,12 @@
       data-thread-dismiss-surface
       {@attach observeThreadLayout}
     >
-      {#if formatView === 'chat'}
-        <ChatRoomView
+      {#if formatView === 'forum' && room.roomData}
+        <ForumRoomView
           {roomId}
           {threadId}
+          {newTopic}
           roomData={room.roomData}
-          isDirectMessage={room.isDM}
-          roomTitle={room.isDM ? presentation.title : roomName}
           {permissions}
           {canReadMessages}
           {composerCanAttach}
@@ -827,8 +884,27 @@
           {splitThreadLayout}
           {threadPanePresentation}
           {hasMobileRoomSidebar}
-          autoFocusComposer={!hasMobileRoomSidebar && !isCallMaximized}
           header={roomHeader}
+          onOpenTopic={openThread}
+          onShowTopics={showTopics}
+          onOpenProfile={(userId) => appUi.openMemberProfile(userId)}
+        />
+      {:else if formatView === 'chat'}
+        <ChatRoomView
+          {roomId}
+          {threadId}
+          roomData={room.roomData}
+          isDirectMessage={room.isDM}
+          roomTitle={room.isDM ? presentation.title : roomName}
+          permissions={forumRoom ? { ...permissions, canPostMessage: false } : permissions}
+          {canReadMessages}
+          {composerCanAttach}
+          {navigation}
+          {splitThreadLayout}
+          {threadPanePresentation}
+          {hasMobileRoomSidebar}
+          autoFocusComposer={!hasMobileRoomSidebar && !isCallMaximized}
+          header={forumRoom ? forumChatHeader : roomHeader}
           onOpenThread={openThread}
           onCloseThread={closeThread}
           onOpenCall={openRoomCall}

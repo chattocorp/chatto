@@ -50,6 +50,11 @@ export class ServerInfoState {
     return this.#features.get().get(id);
   }
 
+  /** True when this server advertises Forum rooms, thread titles, and room thread lists. */
+  get supportsForumRooms(): boolean {
+    return this.error === null && this.#features.get().has('forumRooms');
+  }
+
   /** True only when this server advertises the server-wide read RPC. */
   get supportsMarkServerRead(): boolean {
     return this.error === null && this.#features.get().has('markServerRead');

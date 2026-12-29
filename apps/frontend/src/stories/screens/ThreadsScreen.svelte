@@ -43,6 +43,7 @@
       isDirectMessage: false,
       directMessageParticipants: [],
       threadRootEventId: id,
+      title: null,
       rootMessage: message(id, author, lastReplyAt, body),
       latestReply: message(`${id}-reply`, repliers[0], lastReplyAt, 'Sounds good.'),
       replyCount: repliers.length,

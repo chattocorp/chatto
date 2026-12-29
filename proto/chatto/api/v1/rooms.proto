@@ -31,6 +31,9 @@ enum RoomFormat {
   ROOM_FORMAT_CHAT = 1;
   // Opens the call view by default.
   ROOM_FORMAT_CALL = 2;
+  // Lists titled topics. Every root message starts a titled thread, and the
+  // Threading Mode is always REQUIRED.
+  ROOM_FORMAT_FORUM = 3;
 }
 
 // Public room metadata returned by room commands.

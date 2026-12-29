@@ -19,9 +19,9 @@ action, so this component does not depend on app-shell state.
 </script>
 
 <script lang="ts">
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import { resolve } from '$app/paths';
   import CallParticipantAvatars from '$lib/components/voice/CallParticipantAvatars.svelte';
-  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { m } from '$lib/i18n/messages';
   import type { CatchUpRoom } from '$lib/serverOverview';
@@ -101,7 +101,7 @@ action, so this component does not depend on app-shell state.
               otherCount={room.otherCount}
               {onopennotification}
             >
-              {#if room.format === RoomFormat.CALL || room.isPrivate}
+              {#if hasFormatIcon(room.format) || room.isPrivate}
                 <span class="min-w-0 flex-1 font-medium">
                   <RoomName {...room} truncate />
                 </span>

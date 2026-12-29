@@ -1,10 +1,10 @@
 <script lang="ts">
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import { bindingText, shortcutPreferences } from '$lib/state/shortcutPreferences.svelte';
   import IsolatedText from '$lib/i18n/IsolatedText.svelte';
   import SearchMatch from '$lib/SearchMatch.svelte';
   import { useDebounce } from '$lib/hooks/useDebounce.svelte';
   import RoomName from '$lib/components/chat/RoomName.svelte';
-  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
   import DirectMessageName from '$lib/components/users/DirectMessageName.svelte';
@@ -214,7 +214,7 @@
                       data-testid="message-search-provenance"
                       dir="auto"
                       class="mt-0.5 block truncate text-muted"
-                      >{#if item.roomFormat === RoomFormat.CALL && item.message?.roomName}<RoomName
+                      >{#if hasFormatIcon(item.roomFormat) && item.message?.roomName}<RoomName
                           name={item.message.roomName}
                           format={item.roomFormat}
                           truncate
@@ -240,7 +240,7 @@
               {:else if item.kind === 'room'}
                 {@const match = item.discovery?.match}
                 <span class="flex min-w-0 flex-1 items-baseline">
-                  {#if item.roomFormat === RoomFormat.CALL || item.roomIsPrivate}
+                  {#if hasFormatIcon(item.roomFormat) || item.roomIsPrivate}
                     <RoomName
                       name={item.label}
                       ranges={match?.name}

@@ -99,6 +99,8 @@ func roomIDOfEvent(event *evtv1.Event) string {
 		return e.ThreadFollowed.GetRoomId()
 	case *evtv1.Event_ThreadUnfollowed:
 		return e.ThreadUnfollowed.GetRoomId()
+	case *evtv1.Event_ThreadTitleChanged:
+		return e.ThreadTitleChanged.GetRoomId()
 	case *evtv1.Event_AssetCreated:
 		return ""
 	case *evtv1.Event_ReactionAdded:
@@ -203,6 +205,7 @@ func (c *ChattoCore) MessageReadProtectedEventRoomID(event *evtv1.Event) (string
 		*evtv1.Event_ThreadCreated,
 		*evtv1.Event_ThreadFollowed,
 		*evtv1.Event_ThreadUnfollowed,
+		*evtv1.Event_ThreadTitleChanged,
 		*evtv1.Event_ReactionAdded,
 		*evtv1.Event_ReactionRemoved:
 		roomID := roomIDOfEvent(event)
@@ -283,6 +286,8 @@ func (c *ChattoCore) MessageEventSourceMessageID(roomID string, event *evtv1.Eve
 		messageEventID = payload.ThreadFollowed.GetThreadRootEventId()
 	case *evtv1.Event_ThreadUnfollowed:
 		messageEventID = payload.ThreadUnfollowed.GetThreadRootEventId()
+	case *evtv1.Event_ThreadTitleChanged:
+		messageEventID = payload.ThreadTitleChanged.GetThreadRootEventId()
 	case *evtv1.Event_ReactionAdded:
 		messageEventID = payload.ReactionAdded.GetMessageEventId()
 	case *evtv1.Event_ReactionRemoved:
@@ -480,6 +485,7 @@ func isDeliverableLiveEVTRoomEventType(eventType string) bool {
 		evtstream.EventThreadCreated,
 		evtstream.EventThreadFollowed,
 		evtstream.EventThreadUnfollowed,
+		evtstream.EventThreadTitleChanged,
 		evtstream.EventMessagePosted,
 		evtstream.EventMessageEdited,
 		evtstream.EventMessageRetracted,
@@ -650,7 +656,8 @@ func eventNeedsThreadProjection(event *evtv1.Event) bool {
 	switch event.GetEvent().(type) {
 	case *evtv1.Event_RoomCreated, *evtv1.Event_RoomDeleted,
 		*evtv1.Event_UserJoinedRoom, *evtv1.Event_UserLeftRoom, *evtv1.Event_RoomMemberBanned,
-		*evtv1.Event_ThreadCreated, *evtv1.Event_ThreadFollowed, *evtv1.Event_ThreadUnfollowed:
+		*evtv1.Event_ThreadCreated, *evtv1.Event_ThreadFollowed, *evtv1.Event_ThreadUnfollowed,
+		*evtv1.Event_ThreadTitleChanged:
 		return true
 	case *evtv1.Event_MessagePosted:
 		return true

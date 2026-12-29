@@ -600,9 +600,15 @@ type ThreadSnapshot struct {
 	// Replies in EVT order. An explicitly created thread can have no replies.
 	Entries []*ThreadTimelineEntrySnapshot `protobuf:"bytes,2,rep,name=entries,proto3" json:"entries,omitempty"`
 	// The owner is required even if the root has no message mapping.
-	RoomId        string `protobuf:"bytes,3,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	RoomId string `protobuf:"bytes,3,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	// Root author whose DEK encrypts the title. Empty without title events.
+	TitleKeyOwnerId string `protobuf:"bytes,4,opt,name=title_key_owner_id,json=titleKeyOwnerId,proto3" json:"title_key_owner_id,omitempty"`
+	// EVT sequences of all retained title events, in stream order.
+	TitleSequences []uint64 `protobuf:"varint,5,rep,packed,name=title_sequences,json=titleSequences,proto3" json:"title_sequences,omitempty"`
+	// EVT sequence of the current title. Zero when the title is cleared.
+	CurrentTitleSequence uint64 `protobuf:"varint,6,opt,name=current_title_sequence,json=currentTitleSequence,proto3" json:"current_title_sequence,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *ThreadSnapshot) Reset() {
@@ -654,6 +660,27 @@ func (x *ThreadSnapshot) GetRoomId() string {
 		return x.RoomId
 	}
 	return ""
+}
+
+func (x *ThreadSnapshot) GetTitleKeyOwnerId() string {
+	if x != nil {
+		return x.TitleKeyOwnerId
+	}
+	return ""
+}
+
+func (x *ThreadSnapshot) GetTitleSequences() []uint64 {
+	if x != nil {
+		return x.TitleSequences
+	}
+	return nil
+}
+
+func (x *ThreadSnapshot) GetCurrentTitleSequence() uint64 {
+	if x != nil {
+		return x.CurrentTitleSequence
+	}
+	return 0
 }
 
 // Each reply occurs once, under its thread root. Retractions keep their
@@ -5444,11 +5471,14 @@ const file_chatto_core_projection_v1_projection_snapshots_proto_rawDesc = "" +
 	"\x10channel_room_ids\x18\x06 \x03(\tR\x0echannelRoomIds\x12L\n" +
 	"\bmessages\x18\a \x03(\v20.chatto.core.projection.v1.ThreadMessageSnapshotR\bmessages\x12X\n" +
 	"\finteractions\x18\b \x03(\v24.chatto.core.projection.v1.ThreadInteractionSnapshotR\finteractions\x12c\n" +
-	"\x14direct_message_rooms\x18\t \x03(\v21.chatto.core.projection.v1.RoomMembershipSnapshotR\x12directMessageRooms\"\x9f\x01\n" +
+	"\x14direct_message_rooms\x18\t \x03(\v21.chatto.core.projection.v1.RoomMembershipSnapshotR\x12directMessageRooms\"\xab\x02\n" +
 	"\x0eThreadSnapshot\x12\"\n" +
 	"\rroot_event_id\x18\x01 \x01(\tR\vrootEventId\x12P\n" +
 	"\aentries\x18\x02 \x03(\v26.chatto.core.projection.v1.ThreadTimelineEntrySnapshotR\aentries\x12\x17\n" +
-	"\aroom_id\x18\x03 \x01(\tR\x06roomId\"\xd5\x01\n" +
+	"\aroom_id\x18\x03 \x01(\tR\x06roomId\x12+\n" +
+	"\x12title_key_owner_id\x18\x04 \x01(\tR\x0ftitleKeyOwnerId\x12'\n" +
+	"\x0ftitle_sequences\x18\x05 \x03(\x04R\x0etitleSequences\x124\n" +
+	"\x16current_title_sequence\x18\x06 \x01(\x04R\x14currentTitleSequence\"\xd5\x01\n" +
 	"\x1bThreadTimelineEntrySnapshot\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12'\n" +
 	"\x0fstream_sequence\x18\x02 \x01(\x04R\x0estreamSequence\x12\x19\n" +

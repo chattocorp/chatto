@@ -1,5 +1,6 @@
 <!-- @component Presents an invitation without loading protected room content. -->
 <script lang="ts">
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
@@ -17,15 +18,14 @@
   import { m } from '$lib/i18n/messages';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
-  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { roomListName } from '$lib/render/roomName';
 
   let { room, serverSegment }: { room: RoomsListItem; serverSegment: string } = $props();
-  const isCallRoom = $derived(room.format === RoomFormat.CALL);
+  const showsFormatIcon = $derived(hasFormatIcon(room.format));
   const scope = useServerScope();
   const name = $derived(roomListName(room, scope.store.projectionViewerId));
-  const title = $derived(room.isPrivate || isCallRoom ? name : `#${name}`);
+  const title = $derived(room.isPrivate || showsFormatIcon ? name : `#${name}`);
   const session = createSessionGuard(scope);
   const invitation = $derived(room.viewerInvitation);
   let answering = $state(false);
@@ -85,7 +85,7 @@
     <span class="iconify mb-4 icon-[uil--envelope-alt] text-3xl text-action" aria-hidden="true"
     ></span>
     <h1 class="title-page">
-      {#if room.isPrivate || isCallRoom}
+      {#if room.isPrivate || showsFormatIcon}
         <RoomName {...room} {name} />
       {:else}
         <bdi>{title}</bdi>

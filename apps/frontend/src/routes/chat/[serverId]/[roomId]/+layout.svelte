@@ -10,6 +10,7 @@
   import { useServerScope } from '$lib/state/server/scope.svelte';
   import { captureMutationCompletion } from '$lib/navigation/mutationCompletion';
   import Room from './Room.svelte';
+  import { isForumRoom } from './formats/roomFormatView';
   import RoomInvitationScreen from './RoomInvitationScreen.svelte';
   import RoomJoinScreen from './RoomJoinScreen.svelte';
   import { PageTitle } from '$lib/ui';
@@ -62,7 +63,19 @@
         timelineAPI,
         highlights,
         (threadId) =>
-          conversationPath(activeServerId, selectedRoomId, { threadId, store: serverStore }),
+          conversationPath(activeServerId, selectedRoomId, {
+            threadId,
+            store: serverStore,
+            // A message outside a topic is in the chat timeline of a Forum room.
+            view:
+              !threadId &&
+              isForumRoom(
+                serverStore.projection.rooms.get(selectedRoomId)?.room?.format,
+                serverStore.serverInfo.supportsForumRooms
+              )
+                ? 'chat'
+                : undefined
+          }),
         selectedRoomId,
         page.params.messageId!,
         () => !cancelled && isCurrent()
@@ -91,7 +104,12 @@
   {/key}
 {:else if canRenderRoom && roomId && !isMessageLinkMode}
   <!-- Keep the conversation mounted across room and thread URLs. -->
-  <Room {roomId} {threadId} routeMessageId={page.params.messageId} />
+  <Room
+    {roomId}
+    {threadId}
+    routeMessageId={page.params.messageId}
+    newTopic={page.route.id === '/chat/[serverId]/[roomId]/new'}
+  />
 {:else}
   <PageTitle />
 {/if}

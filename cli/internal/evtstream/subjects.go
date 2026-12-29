@@ -111,6 +111,7 @@ const (
 	EventThreadCreated            = "thread_created"
 	EventThreadFollowed           = "thread_followed"
 	EventThreadUnfollowed         = "thread_unfollowed"
+	EventThreadTitleChanged       = "thread_title_changed"
 	EventAssetCreated             = "asset_created"
 	EventAssetProcessingStarted   = "asset_processing_started"
 	EventAssetProcessingSucceeded = "asset_processing_succeeded"
@@ -353,6 +354,8 @@ func EventTypeOf(e *evtv1.Event) string {
 		return EventThreadFollowed
 	case *evtv1.Event_ThreadUnfollowed:
 		return EventThreadUnfollowed
+	case *evtv1.Event_ThreadTitleChanged:
+		return EventThreadTitleChanged
 	case *evtv1.Event_AssetCreated:
 		return EventAssetCreated
 	case *evtv1.Event_AssetProcessingStarted:

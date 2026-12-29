@@ -1,3 +1,4 @@
+import { hasFormatIcon } from '$lib/render/roomIcon';
 /**
  * View logic for the server Overview page: the setup reminder for
  * administrators and the rooms and conversations to display.
@@ -62,7 +63,7 @@ export function catchUpRooms(
     .map((room) => ({
       id: room.id,
       name: nameOf(room),
-      ...(room.format === RoomFormat.CALL && { format: room.format }),
+      ...(hasFormatIcon(room.format) && { format: room.format }),
       ...(room.isPrivate && { isPrivate: true }),
       ...(room.isConversation && { isConversation: true }),
       importantCount: room.viewerImportantNotificationCount,

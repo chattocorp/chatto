@@ -52,6 +52,10 @@
       "name": "Histórico de salas privadas",
       "description": "Novos membros podem ler as conversas que começarem depois que entrarem na sala."
     },
+    "forumRooms": {
+      "name": "Salas de fórum",
+      "description": "Organize as salas de canal como fóruns com tópicos com título."
+    },
     "messageReports": {
       "name": "Denúncias",
       "description": "Denuncie mensagens à moderação do servidor."

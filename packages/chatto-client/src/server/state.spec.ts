@@ -151,6 +151,25 @@ describe('ServerInfoState.init()', () => {
     expect(state.supportsAllSessionsSignOut).toBe(false);
   });
 
+  it('reads Forum room support from the feature catalog', async () => {
+    vi.mocked(serverApi.listServerFeatures).mockResolvedValue([
+      { id: 'forumRooms', name: 'Forum', description: 'Topics', introducedVersion: '0.7.0-beta.0' }
+    ]);
+    const state = new ServerInfoState(
+      'https://acme.test',
+      async () => publicServerInfo(),
+      () => null,
+      true,
+      true
+    );
+    expect(state.supportsForumRooms).toBe(false);
+    await state.init();
+    await vi.waitFor(() => expect(state.supportsForumRooms).toBe(true));
+    vi.mocked(serverApi.listServerFeatures).mockResolvedValue([]);
+    await state.refreshProfile();
+    await vi.waitFor(() => expect(state.supportsForumRooms).toBe(false));
+  });
+
   it('keeps maturity per server and drops it when discovery fails', async () => {
     const feature = {
       id: 'customEmoji',

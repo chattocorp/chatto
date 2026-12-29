@@ -5,6 +5,7 @@
     "formatting_options": "Biçimlendirme seçenekleri",
     "send": "Mesaj gönder",
     "send_label": "Gönder",
+    "send_shortcut_hint": "Göndermek için {shortcut}",
     "also_send_to_channel": "Ayrıca kanala gönder",
     "also_send_to_conversation": "Ayrıca konuşmaya gönder",
     "post_as_thread": "Konu olarak gönder",

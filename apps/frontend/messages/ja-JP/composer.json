@@ -5,6 +5,7 @@
     "formatting_options": "書式設定オプション",
     "send": "メッセージを送信",
     "send_label": "送信",
+    "send_shortcut_hint": "{shortcut} で送信",
     "also_send_to_channel": "チャンネルにも送信します",
     "also_send_to_conversation": "会話にも送信します",
     "post_as_thread": "スレッドとして投稿",

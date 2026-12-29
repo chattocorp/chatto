@@ -15,6 +15,7 @@
       "label": "מבנה החדר",
       "chat": "צ׳אט",
       "call": "שיחה",
+      "forum": "פורום",
       "description": "אפשר לבחור איך החדר יהיה מאורגן."
     },
     "notice": {
@@ -64,6 +65,7 @@
       "chat_hint": "צ׳אט לצוות שלך או לנושא מסוים.",
       "call": "חדר קולי",
       "call_hint": "דבר וכתוב בו־זמנית.",
+      "forum_hint": "נושאים עם כותרת, ולכל אחד תגובות משלו.",
       "call_unsupported": "השרת הזה לא תומך בחדרים קוליים.",
       "public": "ציבורי",
       "private": "פרטי",
@@ -490,6 +492,46 @@
       "decline_title": "דחיית ההזמנה",
       "decline_join_later": "אפשר להצטרף לחדר הזה מאוחר יותר.",
       "decline_need_invite": "כדי להצטרף לחדר הזה תידרש הזמנה חדשה."
+    },
+    "forum": {
+      "topics_label": "נושאים",
+      "unread_topic": "לא נקרא",
+      "replies_count": {
+        "one": "{count} תשובה",
+        "two": "{count} תשובות",
+        "other": "{count} תשובות"
+      },
+      "last_activity": "פעילות אחרונה {time}",
+      "sort_label": "מיון נושאים",
+      "sort_activity": "הפעילות האחרונה",
+      "sort_created": "הנושאים החדשים ביותר",
+      "new_topic": "נושא חדש",
+      "updated_topics_count": {
+        "one": "{count} נושא מעודכן",
+        "two": "{count} נושאים מעודכנים",
+        "other": "{count} נושאים מעודכנים"
+      },
+      "load_failed": "לא ניתן לטעון את הנושאים.",
+      "empty_title": "אין עדיין נושאים",
+      "empty_body": "פתח את הנושא הראשון בפורום הזה.",
+      "empty_body_read_only": "אין לך אפשרות לפתוח נושאים בפורום הזה.",
+      "chat_notice": "אתה קורא את ההודעות הקודמות של הפורום הזה.",
+      "back_to_topics": "חזרה לנושאים",
+      "title_label": "כותרת",
+      "title_placeholder": "על מה הנושא הזה?",
+      "edit_title": "עריכת כותרת",
+      "save_title": "שמירת כותרת",
+      "update_title_failed": "לא ניתן לשנות את הכותרת.",
+      "title_required": "הזן כותרת.",
+      "title_too_long": "כותרת יכולה להכיל עד {max} תווים.",
+      "new_topic_title": "נושא חדש",
+      "body_placeholder": "כתוב את הפוסט הראשון",
+      "convert_title": "לשנות את החדר הזה לפורום?",
+      "convert_body": "החברים יראו רשימת נושאים במקום ציר הזמן של הצ׳אט. כל פוסט חדש פותח נושא עם כותרת. מצב השרשורים ישתנה ל״נדרש״. הודעות קודמות יישארו זמינות דרך קישורים וחיפוש.",
+      "convert_action": "שנה לפורום",
+      "threading_locked": "חדר פורום משתמש תמיד במצב השרשורים ״נדרש״. כדי לבחור מצב אחר, שנה את מבנה החדר.",
+      "create_topic": "צור נושא",
+      "untitled_topic": "נושא ללא כותרת"
     },
     "conversation": {
       "actions": "פעולות עבור {room}",

@@ -52,6 +52,10 @@
       "name": "Historie soukromých místností",
       "description": "Noví členové mohou číst konverzace zahájené po jejich připojení."
     },
+    "forumRooms": {
+      "name": "Místnosti fóra",
+      "description": "Uspořádejte místnosti kanálů jako fóra s pojmenovanými tématy."
+    },
     "messageReports": {
       "name": "Hlášení",
       "description": "Nahlaste zprávy moderátorům serveru."

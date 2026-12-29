@@ -185,6 +185,7 @@ message RealtimeEvent {
     RoomDefaultChangedEvent room_default_changed = 80;
     MessageUIChangedEvent message_ui_changed = 81;
     MessageUIInteractionRequestedEvent message_ui_interaction_requested = 82;
+    ThreadTitleChangedEvent thread_title_changed = 83;
   }
 }
 

@@ -62,3 +62,36 @@ message ThreadUnfollowedEvent {
   // User whose follow state changed.
   string user_id = 3;
 }
+
+// ThreadTitleChangedEvent sets or clears the title of a thread. The envelope
+// actor is the user who changed the title. The title is encrypted with the
+// message-body DEK of the root author, also when another user sets it, so
+// that it follows the lifecycle of the root content: crypto-shredding of the
+// root author removes it. An absent title clears the thread title.
+message ThreadTitleChangedEvent {
+  // Room ID - identifies which room owns the thread.
+  string room_id = 1;
+
+  // Event ID of the root MessagePostedEvent that identifies this thread.
+  string thread_root_event_id = 2;
+
+  // User whose message-body DEK encrypted the title: the root author.
+  string key_owner_id = 3;
+
+  // Encrypted title. Absent when the title is cleared.
+  EncryptedThreadTitle title = 4;
+}
+
+// EncryptedThreadTitle stores one thread title in the privacy and
+// secure-deletion lifecycle of the root message content.
+message EncryptedThreadTitle {
+  // Encryption envelope version. Version 2 uses XChaCha20-Poly1305 with the
+  // referenced message-body DEK epoch of the key owner.
+  int32 encryption_version = 1;
+  // Per-user message-body DEK epoch that encrypted this title.
+  int32 content_key_epoch = 2;
+  // Encrypted title ciphertext with authentication tag.
+  bytes encrypted_title = 3;
+  // XChaCha20-Poly1305 nonce for encrypted_title.
+  bytes encryption_nonce = 4;
+}

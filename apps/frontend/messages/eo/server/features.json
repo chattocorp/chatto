@@ -52,6 +52,10 @@
       "name": "Historio de privataj ĉambroj",
       "description": "Novaj membroj povas legi konversaciojn komencitajn post sia aliĝo."
     },
+    "forumRooms": {
+      "name": "Forumaj ĉambroj",
+      "description": "Organizu kanalajn ĉambrojn kiel forumojn kun titolitaj temoj."
+    },
     "messageReports": {
       "name": "Raportoj",
       "description": "Raportu mesaĝojn al la moderigantoj de la servilo."

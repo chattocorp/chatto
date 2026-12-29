@@ -364,7 +364,7 @@ func (c *ChattoCore) ImportHistoricalMessage(ctx context.Context, input Historic
 	}
 	if input.CreateThread {
 		_, err = c.appendRootMessageWithThread(ctx, evtstream.RoomAggregate(input.RoomID), bodyEvent, postedEvent,
-			threadCreated, nil, attachedEvents, processingEvents, authorize, nil, claim)
+			threadCreated, nil, nil, attachedEvents, processingEvents, authorize, nil, claim)
 	} else {
 		_, err = c.appendMessageWithOptionalThreadCreated(ctx, evtstream.RoomAggregate(input.RoomID), bodyEvent, postedEvent,
 			threadCreated, input.ThreadRootEventID, false, attachedEvents, processingEvents, authorize, nil, claim)

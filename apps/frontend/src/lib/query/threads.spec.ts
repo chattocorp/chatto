@@ -21,6 +21,7 @@ function thread(
     isDirectMessage: false,
     directMessageParticipants: [],
     threadRootEventId,
+    title: null,
     rootMessage: null,
     latestReply: null,
     replyCount: 1,

@@ -1,8 +1,8 @@
 <!-- @component Active room suspensions and the lift dialog. -->
 <script lang="ts">
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import { roomReference } from '$lib/render/roomWording';
   import RoomName from '$lib/components/chat/RoomName.svelte';
-  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import { flattenUniquePages, nextOffset } from '$lib/query/pagination';
   import { onDestroy } from 'svelte';
@@ -185,7 +185,7 @@
       </td>
       <td class="max-w-56 px-3 py-2">
         <div class="truncate">
-          {#if ban.room?.format === RoomFormat.CALL || ban.room?.isPrivate}
+          {#if ban.room && (hasFormatIcon(ban.room.format) || ban.room.isPrivate)}
             <RoomName
               name={ban.room.name || m('common.group_conversation')}
               format={ban.room.format}

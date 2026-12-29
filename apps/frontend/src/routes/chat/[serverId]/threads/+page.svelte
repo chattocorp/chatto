@@ -1,6 +1,6 @@
 <script lang="ts">
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import RoomName from '$lib/components/chat/RoomName.svelte';
-  import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { serverUi } from '$lib/state/server/serverUi';
@@ -455,7 +455,7 @@
                             currentUserId={serverStore.viewerId}
                             getDisplayName={getLiveDisplayName}
                           />
-                        {:else if roomFormat === RoomFormat.CALL || roomEntry?.isPrivate}
+                        {:else if hasFormatIcon(roomFormat) || roomEntry?.isPrivate}
                           <RoomName
                             name={roomName}
                             format={roomFormat}

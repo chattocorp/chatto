@@ -256,6 +256,7 @@ a snapshot or a ConnectRPC resource.
 | `event.room_default_changed` | [`RoomDefaultChangedEvent`](#chatto-realtime-v1-RoomDefaultChangedEvent) | No field description provided. |
 | `event.message_ui_changed` | [`MessageUIChangedEvent`](#chatto-realtime-v1-MessageUIChangedEvent) | No field description provided. |
 | `event.message_ui_interaction_requested` | [`MessageUIInteractionRequestedEvent`](#chatto-realtime-v1-MessageUIInteractionRequestedEvent) | No field description provided. |
+| `event.thread_title_changed` | [`ThreadTitleChangedEvent`](#chatto-realtime-v1-ThreadTitleChangedEvent) | No field description provided. |
 
 <a id="chatto-realtime-v1-AllMessageMention"></a>
 
@@ -917,6 +918,19 @@ Read thread resources for current thread state.
 | --- | --- | --- |
 | `room_id` | `string` | ID of the affected room. |
 | `thread_root_event_id` | `string` | Root message ID of the affected thread. |
+
+<a id="chatto-realtime-v1-ThreadTitleChangedEvent"></a>
+
+### ThreadTitleChangedEvent
+
+ThreadTitleChangedEvent reports a new or removed thread title. Only viewers
+who can read the thread receive it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | ID of the affected room. |
+| `thread_root_event_id` | `string` | Root message ID of the affected thread. |
+| `title` | `optional string` | New title. Absent when the title was removed or is not available. |
 
 <a id="chatto-realtime-v1-ThreadViewerStateChangedEvent"></a>
 

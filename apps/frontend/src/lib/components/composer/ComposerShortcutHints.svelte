@@ -6,15 +6,22 @@ handlers. The editor and send preference determine the descriptions when help op
   import { onMount } from 'svelte';
   import { getKeyboardShortcuts, type ShortcutDescription } from '$lib/keyboardShortcuts';
   import { m } from '$lib/i18n/messages';
-  import { userPreferences } from '$lib/state/userPreferences.svelte';
+  import { type ComposerSendMode, userPreferences } from '$lib/state/userPreferences.svelte';
   import { usesAppleShortcutModifier } from '$lib/utils/platformShortcuts';
 
-  let { disabled = false }: { disabled?: boolean } = $props();
+  let {
+    disabled = false,
+    sendMode
+  }: {
+    disabled?: boolean;
+    /** The composer's send mode, which can differ from the preference. */
+    sendMode: ComposerSendMode;
+  } = $props();
   const registry = getKeyboardShortcuts();
 
   function descriptions(): ShortcutDescription[] {
     if (disabled) return [];
-    const commandSends = userPreferences.composerSendMode === 'modifier-enter';
+    const commandSends = sendMode === 'modifier-enter';
     const visual = userPreferences.composerEditor === 'visual';
     const apple = usesAppleShortcutModifier();
     const entries: Omit<ShortcutDescription, 'group'>[] = [

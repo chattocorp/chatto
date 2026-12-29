@@ -22,6 +22,7 @@
     minlength,
     maxlength,
     autofocus = false,
+    surface = 'field',
     leadingIcon,
     leadingText,
     trailingText,
@@ -52,6 +53,12 @@
     minlength?: number;
     maxlength?: number;
     autofocus?: boolean;
+    /**
+     * `field` is the recessed form-field frame. `composer` matches the
+     * message composer's input surface, for a field that forms one form
+     * with a composer, such as a new topic's title.
+     */
+    surface?: 'field' | 'composer';
     /** Iconify class name (e.g. `'icon-[uil--search]'`). Renders a leading icon inside the input. */
     leadingIcon?: string;
     /** Decorative prefix of up to two digits. Clicks pass through to the input. */
@@ -104,7 +111,7 @@
       {onkeydown}
       {oninput}
       class={[
-        'input',
+        surface === 'composer' ? 'chat-input-field' : 'input',
         prominent && 'min-h-12 text-xl font-medium placeholder:font-normal',
         leadingIcon && 'ps-8',
         (leading || leadingText) && 'ps-10',

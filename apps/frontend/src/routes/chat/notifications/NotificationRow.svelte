@@ -1,5 +1,6 @@
 <!-- @component One consolidated notification group in the notifications list. Presentational only: the page resolves summaries, targets, and mutations. -->
 <script lang="ts">
+  import { hasFormatIcon } from '$lib/render/roomIcon';
   import type { AccountNameIdentity } from '@chatto/client/timeline/accountName';
   import { NotificationSignalKind, type NotificationActor } from '@chatto/client/api/notifications';
   import { ActivityListRow, IconButton } from '$lib/ui';
@@ -87,7 +88,7 @@
 </script>
 
 {#snippet location()}
-  {#if roomName && (roomFormat === RoomFormat.CALL || roomIsPrivate)}
+  {#if roomName && (hasFormatIcon(roomFormat) || roomIsPrivate)}
     <RoomName
       name={roomName}
       format={roomFormat}

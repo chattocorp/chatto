@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 
 	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
@@ -32,6 +33,11 @@ func (p *ThreadProjection) Snapshot() ([]byte, error) {
 		thread := &projectionv1.ThreadSnapshot{
 			RootEventId: p.eventIDs.Resolve(root),
 			RoomId:      p.principalIDs.Resolve(p.summaryByThread[root].room),
+		}
+		if title := p.titles[root]; title != nil {
+			thread.TitleKeyOwnerId = p.principalIDs.Resolve(title.keyOwner)
+			thread.TitleSequences = slices.Clone(title.seqs)
+			thread.CurrentTitleSequence = title.current
 		}
 		for _, entry := range p.byThread[root] {
 			row := &projectionv1.ThreadTimelineEntrySnapshot{
@@ -216,6 +222,17 @@ func (p *ThreadProjection) loadSnapshot(snapshot *projectionv1.ThreadProjectionS
 			p.applyReplyToSummaryLocked(summary, entry)
 		}
 		p.byThread[root] = entries
+		if len(thread.GetTitleSequences()) > 0 {
+			current := thread.GetCurrentTitleSequence()
+			if thread.GetTitleKeyOwnerId() == "" || (current != 0 && !slices.Contains(thread.GetTitleSequences(), current)) {
+				return fmt.Errorf("Thread projection snapshot has invalid title in thread %q", rootID)
+			}
+			p.titles[root] = &threadTitleState{
+				keyOwner: p.principalIDs.Intern(thread.GetTitleKeyOwnerId()),
+				seqs:     slices.Clone(thread.GetTitleSequences()),
+				current:  current,
+			}
+		}
 	}
 
 	for _, follow := range snapshot.GetFollows() {

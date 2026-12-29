@@ -2,6 +2,8 @@
 @component
 
 Threading Mode of a room. Selecting a mode edits a draft until the form submits.
+A Forum room always uses Required threading, so the panel shows that mode
+without a choice (FDR-070).
 -->
 <script lang="ts">
   import { DraftField } from '$lib/components/settings/DraftField.svelte';
@@ -15,9 +17,12 @@ Threading Mode of a room. Selecting a mode edits a draft until the form submits.
 
   let {
     room,
+    forum = false,
     onSave
   }: {
     room: AdminManagedRoom;
+    /** The room is a Forum room: Threading Mode stays Required. */
+    forum?: boolean;
     /** Saves a sparse patch. Resolves to true when the room accepted it. */
     onSave: (patch: RoomSettingsPatch) => Promise<boolean>;
   } = $props();
@@ -70,14 +75,16 @@ Threading Mode of a room. Selecting a mode edits a draft until the form submits.
         label={m('admin.rooms_admin.settings.threading_title')}
         {options}
         value={mode.value}
-        disabled={saving}
+        disabled={saving || forum}
         onchange={(value) => (mode.value = value)}
       />
       <Hint
         >{m(
-          room.isConversation
-            ? 'room.conversation.threading_help'
-            : 'admin.rooms_admin.settings.threading_help'
+          forum
+            ? 'room.forum.threading_locked'
+            : room.isConversation
+              ? 'room.conversation.threading_help'
+              : 'admin.rooms_admin.settings.threading_help'
         )}</Hint
       >
     {/snippet}

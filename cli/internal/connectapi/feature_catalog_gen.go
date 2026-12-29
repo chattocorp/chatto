@@ -16,6 +16,7 @@ func discoveryFeatures() []*discoveryv1.ServerFeature {
 		{Id: "allSessionsSignOut", ProductId: "authentication", ClientOnly: new(false), IntroducedVersion: "0.7.0-beta.0", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_STABLE},
 		{Id: "defaultRooms", ProductId: "rooms", ClientOnly: new(false), IntroducedVersion: "0.7.0-beta.0", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_STABLE},
 		{Id: "roomFormats", ProductId: "rooms", ClientOnly: new(false), IntroducedVersion: "0.7.0-beta.0", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_STABLE},
+		{Id: "forumRooms", ProductId: "forumRooms", ClientOnly: new(false), IntroducedVersion: "0.7.0-beta.0", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_STABLE},
 		{Id: "privateRooms", ProductId: "rooms", ClientOnly: new(false), IntroducedVersion: "0.7.0-beta.0", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_STABLE},
 		{Id: "privateRoomHistory", ProductId: "rooms", ClientOnly: new(false), IntroducedVersion: "0.7.0-beta.0", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_STABLE},
 		{Id: "markServerRead", ProductId: "notifications", ClientOnly: new(false), IntroducedVersion: "0.7.0-beta.0", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_EXPERIMENTAL},

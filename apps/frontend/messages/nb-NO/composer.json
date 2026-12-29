@@ -5,6 +5,7 @@
     "formatting_options": "Formateringsalternativer",
     "send": "Send melding",
     "send_label": "Send",
+    "send_shortcut_hint": "{shortcut} for å sende",
     "also_send_to_channel": "Send også til kanalen",
     "also_send_to_conversation": "Send også til samtalen",
     "post_as_thread": "Publiser som tråd",

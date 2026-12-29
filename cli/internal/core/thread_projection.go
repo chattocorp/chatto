@@ -241,6 +241,26 @@ type threadProjectionState struct {
 	followedInRoom *table.Index[threadFollowScope, threadFollow]
 	replayGuard    projectionReplayGuard
 	shreddedUsers  map[string]struct{}
+	// titles holds stream references to the encrypted title events of each
+	// thread. The projection never holds a decrypted title.
+	titles map[eventHandle]*threadTitleState
+	// roomThreads holds the set of thread roots of each room, keyed by the
+	// principalIDs room handle.
+	roomThreads map[principalHandle]map[eventHandle]struct{}
+}
+
+// threadTitleState references the title events of one thread by EVT
+// sequence. Reads load and decrypt the current event on demand.
+type threadTitleState struct {
+	// keyOwner is the principalIDs handle of the root author, whose
+	// message-body DEK encrypts the title.
+	keyOwner principalHandle
+	// seqs lists every title event of the thread in stream order, including
+	// clears. Erasure uses it to find obsolete payloads.
+	seqs []uint64
+	// current is the sequence of the event that holds the current title, or
+	// zero when the latest event cleared the title.
+	current uint64
 }
 
 // newThreadProjection returns an empty projection that interns event IDs in
@@ -274,6 +294,8 @@ func newThreadProjectionState() threadProjectionState {
 		}),
 		replayGuard:   newProjectionReplayGuard(),
 		shreddedUsers: make(map[string]struct{}),
+		titles:        make(map[eventHandle]*threadTitleState),
+		roomThreads:   make(map[principalHandle]map[eventHandle]struct{}),
 	}
 }
 
@@ -290,6 +312,7 @@ func (p *ThreadProjection) Subjects() []string {
 		evtstream.RoomEventTypeFilter(evtstream.EventThreadCreated),
 		evtstream.RoomEventTypeFilter(evtstream.EventThreadFollowed),
 		evtstream.RoomEventTypeFilter(evtstream.EventThreadUnfollowed),
+		evtstream.RoomEventTypeFilter(evtstream.EventThreadTitleChanged),
 		evtstream.RoomEventTypeFilter(evtstream.EventMessagePosted),
 		evtstream.RoomEventTypeFilter(evtstream.EventMessageEdited),
 		evtstream.RoomEventTypeFilter(evtstream.EventMessageRetracted),
@@ -318,6 +341,8 @@ func (p *ThreadProjection) ReplaySubjects() []string {
 //     the fact applied; latest body state lives in RoomTimelineProjection.
 //   - MessageRetractedEvent whose target event_id is a known thread reply →
 //     fold the retraction into the thread summary.
+//   - ThreadTitleChangedEvent → remember the EVT sequence of the encrypted
+//     title. Reads decrypt it on demand.
 //
 // Room lifecycle and DM membership establish the recipient set for message
 // interactions. Edits/retracts of non-reply messages are silently ignored.
@@ -402,6 +427,28 @@ func (p *ThreadProjection) Apply(event *evtv1.Event, seq uint64) error {
 		p.setThreadFollowStateLocked(unfollow.GetUserId(), unfollow.GetRoomId(), unfollow.GetThreadRootEventId(), ThreadFollowStateUnfollowed, seq)
 		markApplied()
 
+	case *evtv1.Event_ThreadTitleChanged:
+		change := e.ThreadTitleChanged
+		root, ok := p.eventIDs.Lookup(change.GetThreadRootEventId())
+		if !ok {
+			return nil
+		}
+		if _, exists := p.byThread[root]; !exists {
+			return nil
+		}
+		state := p.titles[root]
+		if state == nil {
+			state = &threadTitleState{}
+			p.titles[root] = state
+		}
+		state.keyOwner = p.principalIDs.Intern(change.GetKeyOwnerId())
+		state.seqs = append(state.seqs, seq)
+		state.current = 0
+		if change.GetTitle() != nil {
+			state.current = seq
+		}
+		markApplied()
+
 	case *evtv1.Event_MessagePosted:
 		m := e.MessagePosted
 		if event.GetId() == "" || m.GetRoomId() == "" {
@@ -459,9 +506,16 @@ func (p *ThreadProjection) ensureThreadLocked(root eventHandle, roomID string) *
 	if summary := p.summaryByThread[root]; summary != nil {
 		return summary
 	}
-	summary := &threadSummary{room: p.principalIDs.Intern(roomID)}
+	room := p.principalIDs.Intern(roomID)
+	summary := &threadSummary{room: room}
 	p.byThread[root] = nil
 	p.summaryByThread[root] = summary
+	roots := p.roomThreads[room]
+	if roots == nil {
+		roots = make(map[eventHandle]struct{})
+		p.roomThreads[room] = roots
+	}
+	roots[root] = struct{}{}
 	return summary
 }
 
@@ -575,15 +629,15 @@ func (p *ThreadProjection) removeRoomStateLocked(roomID string) {
 	if !ok {
 		return
 	}
-	for root, summary := range p.summaryByThread {
-		if summary.room == room {
-			for _, entry := range p.byThread[root] {
-				delete(p.replyRoots, entry.event)
-			}
-			delete(p.byThread, root)
-			delete(p.summaryByThread, root)
+	for root := range p.roomThreads[room] {
+		for _, entry := range p.byThread[root] {
+			delete(p.replyRoots, entry.event)
 		}
+		delete(p.byThread, root)
+		delete(p.summaryByThread, root)
+		delete(p.titles, root)
 	}
+	delete(p.roomThreads, room)
 	// Explicit unfollows have no secondary index. Collect the keys before
 	// changing the table, since deletion can move other rows.
 	var keys []threadFollowKey
@@ -891,4 +945,73 @@ func (p *ThreadProjection) replyParticipantsLocked(summary *threadSummary, rootA
 		}
 	}
 	return ids, count
+}
+
+// threadTitleRef identifies the current encrypted title of one thread.
+type threadTitleRef struct {
+	// Seq is the EVT sequence of the title event. Zero means no title.
+	Seq uint64
+	// KeyOwnerID is the root author whose DEK encrypts the title.
+	KeyOwnerID string
+}
+
+// CurrentTitle returns the reference to the current title of a thread. The
+// result has a zero Seq when the thread has no title, or when the key owner
+// was crypto-shredded.
+func (p *ThreadProjection) CurrentTitle(rootEventID string) threadTitleRef {
+	p.RLock()
+	defer p.RUnlock()
+	root, ok := p.eventIDs.Lookup(rootEventID)
+	if !ok {
+		return threadTitleRef{}
+	}
+	state := p.titles[root]
+	if state == nil || state.current == 0 {
+		return threadTitleRef{}
+	}
+	owner := p.principalIDs.Resolve(state.keyOwner)
+	if _, shredded := p.shreddedUsers[owner]; shredded {
+		return threadTitleRef{}
+	}
+	return threadTitleRef{Seq: state.current, KeyOwnerID: owner}
+}
+
+// ObsoleteTitleSeqs returns the title event sequences of a thread that do
+// not hold its current title. With all set, it returns every title sequence,
+// for example after the root message was retracted.
+func (p *ThreadProjection) ObsoleteTitleSeqs(rootEventID string, all bool) []uint64 {
+	p.RLock()
+	defer p.RUnlock()
+	root, ok := p.eventIDs.Lookup(rootEventID)
+	if !ok {
+		return nil
+	}
+	state := p.titles[root]
+	if state == nil {
+		return nil
+	}
+	result := make([]uint64, 0, len(state.seqs))
+	for _, seq := range state.seqs {
+		if all || seq != state.current {
+			result = append(result, seq)
+		}
+	}
+	return result
+}
+
+// RoomThreadRoots returns the root event IDs of all established threads of a
+// room in no particular order. Callers apply read authorization and order.
+func (p *ThreadProjection) RoomThreadRoots(roomID string) []string {
+	p.RLock()
+	defer p.RUnlock()
+	room, ok := p.principalIDs.Lookup(roomID)
+	if !ok {
+		return nil
+	}
+	roots := p.roomThreads[room]
+	result := make([]string, 0, len(roots))
+	for root := range roots {
+		result = append(result, p.eventIDs.Resolve(root))
+	}
+	return result
 }
