@@ -55,7 +55,7 @@ const (
 
 // AssetUploadServiceClient is a client for the chatto.api.v1.AssetUploadService service.
 type AssetUploadServiceClient interface {
-	// Starts a room-scoped attachment upload for the authenticated user.
+	// Starts a room-scoped attachment upload for the caller or mapped author.
 	CreateUpload(context.Context, *connect.Request[v1.CreateUploadRequest]) (*connect.Response[v1.CreateUploadResponse], error)
 	// Appends one chunk at the upload's current committed offset. Returns
 	// FAILED_PRECONDITION for a direct upload.
@@ -79,6 +79,7 @@ type AssetUploadServiceClient interface {
 	// upload is already complete. A direct upload also returns INVALID_ARGUMENT if
 	// the storage configuration of the server changed during the upload. Create a
 	// new upload in this case.
+	// Import uploads return asset metadata without URLs or video processing state.
 	CompleteUpload(context.Context, *connect.Request[v1.CompleteUploadRequest]) (*connect.Response[v1.CompleteUploadResponse], error)
 	// Cancels an incomplete upload and releases temporary storage.
 	CancelUpload(context.Context, *connect.Request[v1.CancelUploadRequest]) (*connect.Response[v1.CancelUploadResponse], error)
@@ -176,7 +177,7 @@ func (c *assetUploadServiceClient) CancelUpload(ctx context.Context, req *connec
 
 // AssetUploadServiceHandler is an implementation of the chatto.api.v1.AssetUploadService service.
 type AssetUploadServiceHandler interface {
-	// Starts a room-scoped attachment upload for the authenticated user.
+	// Starts a room-scoped attachment upload for the caller or mapped author.
 	CreateUpload(context.Context, *connect.Request[v1.CreateUploadRequest]) (*connect.Response[v1.CreateUploadResponse], error)
 	// Appends one chunk at the upload's current committed offset. Returns
 	// FAILED_PRECONDITION for a direct upload.
@@ -200,6 +201,7 @@ type AssetUploadServiceHandler interface {
 	// upload is already complete. A direct upload also returns INVALID_ARGUMENT if
 	// the storage configuration of the server changed during the upload. Create a
 	// new upload in this case.
+	// Import uploads return asset metadata without URLs or video processing state.
 	CompleteUpload(context.Context, *connect.Request[v1.CompleteUploadRequest]) (*connect.Response[v1.CompleteUploadResponse], error)
 	// Cancels an incomplete upload and releases temporary storage.
 	CancelUpload(context.Context, *connect.Request[v1.CancelUploadRequest]) (*connect.Response[v1.CancelUploadResponse], error)

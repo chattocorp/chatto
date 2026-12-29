@@ -229,6 +229,18 @@ const categories = [
         description: 'Role catalog and role definition administration RPCs.'
       },
       {
+        name: 'AdminImportService',
+        slug: 'admin-imports',
+        title: 'Admin Imports',
+        description: 'Import historical accounts, channels, messages and reactions.'
+      },
+      {
+        name: 'AdminExternalIdentityService',
+        slug: 'admin-external-identities',
+        title: 'Admin External Identities',
+        description: 'List, link and unlink external identities during account recovery.'
+      },
+      {
         name: 'AdminRoomLayoutService',
         slug: 'admin-room-layout',
         title: 'Admin Room Layout',

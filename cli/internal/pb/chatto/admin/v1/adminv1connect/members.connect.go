@@ -33,6 +33,15 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// AdminUserServiceCreateUserProcedure is the fully-qualified name of the AdminUserService's
+	// CreateUser RPC.
+	AdminUserServiceCreateUserProcedure = "/chatto.admin.v1.AdminUserService/CreateUser"
+	// AdminUserServiceAddVerifiedEmailProcedure is the fully-qualified name of the AdminUserService's
+	// AddVerifiedEmail RPC.
+	AdminUserServiceAddVerifiedEmailProcedure = "/chatto.admin.v1.AdminUserService/AddVerifiedEmail"
+	// AdminUserServiceGetLoginPolicyProcedure is the fully-qualified name of the AdminUserService's
+	// GetLoginPolicy RPC.
+	AdminUserServiceGetLoginPolicyProcedure = "/chatto.admin.v1.AdminUserService/GetLoginPolicy"
 	// AdminUserServiceListMembersProcedure is the fully-qualified name of the AdminUserService's
 	// ListMembers RPC.
 	AdminUserServiceListMembersProcedure = "/chatto.admin.v1.AdminUserService/ListMembers"
@@ -67,6 +76,18 @@ const (
 
 // AdminUserServiceClient is a client for the chatto.admin.v1.AdminUserService service.
 type AdminUserServiceClient interface {
+	// Requires user.manage-accounts. Initial roles require role.assign and
+	// authority to grant each role. A verified email also requires
+	// user.manage-identities and a fresh sign-in. A configured owner email grants the owner role.
+	// After an uncertain response, look up the login before retrying.
+	// A taken login or email returns ALREADY_EXISTS. An unknown role returns NOT_FOUND.
+	CreateUser(context.Context, *connect.Request[v1.CreateUserRequest]) (*connect.Response[v1.CreateUserResponse], error)
+	// Requires user.manage-identities and a fresh sign-in. Self-targeting is forbidden. Verify another user's address without a challenge. A configured
+	// owner address grants the owner role. Repeating the same claim succeeds.
+	// An address claimed by another account returns ALREADY_EXISTS.
+	AddVerifiedEmail(context.Context, *connect.Request[v1.AddVerifiedEmailRequest]) (*connect.Response[v1.AddVerifiedEmailResponse], error)
+	// Requires user.manage-accounts. Read the current login length limit.
+	GetLoginPolicy(context.Context, *connect.Request[v1.GetLoginPolicyRequest]) (*connect.Response[v1.GetLoginPolicyResponse], error)
 	// Lists server members for the admin members screen. Requires
 	// admin.view-users.
 	ListMembers(context.Context, *connect.Request[v1.ListMembersRequest]) (*connect.Response[v1.ListMembersResponse], error)
@@ -87,7 +108,7 @@ type AdminUserServiceClient interface {
 	// only revoke roles whose permission decisions are within their authority.
 	RevokeRole(context.Context, *connect.Request[v1.RevokeRoleRequest]) (*connect.Response[v1.RevokeRoleResponse], error)
 	// Updates another user's password as an admin action. Requires
-	// user.manage-accounts and a fresh credential for the caller; the caller
+	// user.manage-identities and a fresh credential for the caller; the caller
 	// cannot target their own account.
 	ChangeUserPassword(context.Context, *connect.Request[v1.ChangeUserPasswordRequest]) (*connect.Response[v1.ChangeUserPasswordResponse], error)
 	// Clears the target user's self-service username-change cooldown. Requires
@@ -119,6 +140,24 @@ func NewAdminUserServiceClient(httpClient connect.HTTPClient, baseURL string, op
 	baseURL = strings.TrimRight(baseURL, "/")
 	adminUserServiceMethods := v1.File_chatto_admin_v1_members_proto.Services().ByName("AdminUserService").Methods()
 	return &adminUserServiceClient{
+		createUser: connect.NewClient[v1.CreateUserRequest, v1.CreateUserResponse](
+			httpClient,
+			baseURL+AdminUserServiceCreateUserProcedure,
+			connect.WithSchema(adminUserServiceMethods.ByName("CreateUser")),
+			connect.WithClientOptions(opts...),
+		),
+		addVerifiedEmail: connect.NewClient[v1.AddVerifiedEmailRequest, v1.AddVerifiedEmailResponse](
+			httpClient,
+			baseURL+AdminUserServiceAddVerifiedEmailProcedure,
+			connect.WithSchema(adminUserServiceMethods.ByName("AddVerifiedEmail")),
+			connect.WithClientOptions(opts...),
+		),
+		getLoginPolicy: connect.NewClient[v1.GetLoginPolicyRequest, v1.GetLoginPolicyResponse](
+			httpClient,
+			baseURL+AdminUserServiceGetLoginPolicyProcedure,
+			connect.WithSchema(adminUserServiceMethods.ByName("GetLoginPolicy")),
+			connect.WithClientOptions(opts...),
+		),
 		listMembers: connect.NewClient[v1.ListMembersRequest, v1.ListMembersResponse](
 			httpClient,
 			baseURL+AdminUserServiceListMembersProcedure,
@@ -184,6 +223,9 @@ func NewAdminUserServiceClient(httpClient connect.HTTPClient, baseURL string, op
 
 // adminUserServiceClient implements AdminUserServiceClient.
 type adminUserServiceClient struct {
+	createUser             *connect.Client[v1.CreateUserRequest, v1.CreateUserResponse]
+	addVerifiedEmail       *connect.Client[v1.AddVerifiedEmailRequest, v1.AddVerifiedEmailResponse]
+	getLoginPolicy         *connect.Client[v1.GetLoginPolicyRequest, v1.GetLoginPolicyResponse]
 	listMembers            *connect.Client[v1.ListMembersRequest, v1.ListMembersResponse]
 	getMember              *connect.Client[v1.GetMemberRequest, v1.GetMemberResponse]
 	batchGetMembers        *connect.Client[v1.BatchGetMembersRequest, v1.BatchGetMembersResponse]
@@ -194,6 +236,21 @@ type adminUserServiceClient struct {
 	clearUsernameCooldown  *connect.Client[v1.ClearUsernameCooldownRequest, v1.ClearUsernameCooldownResponse]
 	deleteUser             *connect.Client[v1.DeleteUserRequest, v1.DeleteUserResponse]
 	setUserDeactivated     *connect.Client[v1.SetUserDeactivatedRequest, v1.SetUserDeactivatedResponse]
+}
+
+// CreateUser calls chatto.admin.v1.AdminUserService.CreateUser.
+func (c *adminUserServiceClient) CreateUser(ctx context.Context, req *connect.Request[v1.CreateUserRequest]) (*connect.Response[v1.CreateUserResponse], error) {
+	return c.createUser.CallUnary(ctx, req)
+}
+
+// AddVerifiedEmail calls chatto.admin.v1.AdminUserService.AddVerifiedEmail.
+func (c *adminUserServiceClient) AddVerifiedEmail(ctx context.Context, req *connect.Request[v1.AddVerifiedEmailRequest]) (*connect.Response[v1.AddVerifiedEmailResponse], error) {
+	return c.addVerifiedEmail.CallUnary(ctx, req)
+}
+
+// GetLoginPolicy calls chatto.admin.v1.AdminUserService.GetLoginPolicy.
+func (c *adminUserServiceClient) GetLoginPolicy(ctx context.Context, req *connect.Request[v1.GetLoginPolicyRequest]) (*connect.Response[v1.GetLoginPolicyResponse], error) {
+	return c.getLoginPolicy.CallUnary(ctx, req)
 }
 
 // ListMembers calls chatto.admin.v1.AdminUserService.ListMembers.
@@ -248,6 +305,18 @@ func (c *adminUserServiceClient) SetUserDeactivated(ctx context.Context, req *co
 
 // AdminUserServiceHandler is an implementation of the chatto.admin.v1.AdminUserService service.
 type AdminUserServiceHandler interface {
+	// Requires user.manage-accounts. Initial roles require role.assign and
+	// authority to grant each role. A verified email also requires
+	// user.manage-identities and a fresh sign-in. A configured owner email grants the owner role.
+	// After an uncertain response, look up the login before retrying.
+	// A taken login or email returns ALREADY_EXISTS. An unknown role returns NOT_FOUND.
+	CreateUser(context.Context, *connect.Request[v1.CreateUserRequest]) (*connect.Response[v1.CreateUserResponse], error)
+	// Requires user.manage-identities and a fresh sign-in. Self-targeting is forbidden. Verify another user's address without a challenge. A configured
+	// owner address grants the owner role. Repeating the same claim succeeds.
+	// An address claimed by another account returns ALREADY_EXISTS.
+	AddVerifiedEmail(context.Context, *connect.Request[v1.AddVerifiedEmailRequest]) (*connect.Response[v1.AddVerifiedEmailResponse], error)
+	// Requires user.manage-accounts. Read the current login length limit.
+	GetLoginPolicy(context.Context, *connect.Request[v1.GetLoginPolicyRequest]) (*connect.Response[v1.GetLoginPolicyResponse], error)
 	// Lists server members for the admin members screen. Requires
 	// admin.view-users.
 	ListMembers(context.Context, *connect.Request[v1.ListMembersRequest]) (*connect.Response[v1.ListMembersResponse], error)
@@ -268,7 +337,7 @@ type AdminUserServiceHandler interface {
 	// only revoke roles whose permission decisions are within their authority.
 	RevokeRole(context.Context, *connect.Request[v1.RevokeRoleRequest]) (*connect.Response[v1.RevokeRoleResponse], error)
 	// Updates another user's password as an admin action. Requires
-	// user.manage-accounts and a fresh credential for the caller; the caller
+	// user.manage-identities and a fresh credential for the caller; the caller
 	// cannot target their own account.
 	ChangeUserPassword(context.Context, *connect.Request[v1.ChangeUserPasswordRequest]) (*connect.Response[v1.ChangeUserPasswordResponse], error)
 	// Clears the target user's self-service username-change cooldown. Requires
@@ -296,6 +365,24 @@ type AdminUserServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewAdminUserServiceHandler(svc AdminUserServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	adminUserServiceMethods := v1.File_chatto_admin_v1_members_proto.Services().ByName("AdminUserService").Methods()
+	adminUserServiceCreateUserHandler := connect.NewUnaryHandler(
+		AdminUserServiceCreateUserProcedure,
+		svc.CreateUser,
+		connect.WithSchema(adminUserServiceMethods.ByName("CreateUser")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminUserServiceAddVerifiedEmailHandler := connect.NewUnaryHandler(
+		AdminUserServiceAddVerifiedEmailProcedure,
+		svc.AddVerifiedEmail,
+		connect.WithSchema(adminUserServiceMethods.ByName("AddVerifiedEmail")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminUserServiceGetLoginPolicyHandler := connect.NewUnaryHandler(
+		AdminUserServiceGetLoginPolicyProcedure,
+		svc.GetLoginPolicy,
+		connect.WithSchema(adminUserServiceMethods.ByName("GetLoginPolicy")),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminUserServiceListMembersHandler := connect.NewUnaryHandler(
 		AdminUserServiceListMembersProcedure,
 		svc.ListMembers,
@@ -358,6 +445,12 @@ func NewAdminUserServiceHandler(svc AdminUserServiceHandler, opts ...connect.Han
 	)
 	return "/chatto.admin.v1.AdminUserService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case AdminUserServiceCreateUserProcedure:
+			adminUserServiceCreateUserHandler.ServeHTTP(w, r)
+		case AdminUserServiceAddVerifiedEmailProcedure:
+			adminUserServiceAddVerifiedEmailHandler.ServeHTTP(w, r)
+		case AdminUserServiceGetLoginPolicyProcedure:
+			adminUserServiceGetLoginPolicyHandler.ServeHTTP(w, r)
 		case AdminUserServiceListMembersProcedure:
 			adminUserServiceListMembersHandler.ServeHTTP(w, r)
 		case AdminUserServiceGetMemberProcedure:
@@ -386,6 +479,18 @@ func NewAdminUserServiceHandler(svc AdminUserServiceHandler, opts ...connect.Han
 
 // UnimplementedAdminUserServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAdminUserServiceHandler struct{}
+
+func (UnimplementedAdminUserServiceHandler) CreateUser(context.Context, *connect.Request[v1.CreateUserRequest]) (*connect.Response[v1.CreateUserResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminUserService.CreateUser is not implemented"))
+}
+
+func (UnimplementedAdminUserServiceHandler) AddVerifiedEmail(context.Context, *connect.Request[v1.AddVerifiedEmailRequest]) (*connect.Response[v1.AddVerifiedEmailResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminUserService.AddVerifiedEmail is not implemented"))
+}
+
+func (UnimplementedAdminUserServiceHandler) GetLoginPolicy(context.Context, *connect.Request[v1.GetLoginPolicyRequest]) (*connect.Response[v1.GetLoginPolicyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminUserService.GetLoginPolicy is not implemented"))
+}
 
 func (UnimplementedAdminUserServiceHandler) ListMembers(context.Context, *connect.Request[v1.ListMembersRequest]) (*connect.Response[v1.ListMembersResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.admin.v1.AdminUserService.ListMembers is not implemented"))

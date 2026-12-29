@@ -179,9 +179,11 @@ const (
 	// PermUserManageInvites allows listing, creating, copying, and revoking all codes.
 	PermUserManageInvites Permission = "user.manage-invites"
 
-	// PermUserManageAccounts allows account lifecycle and recovery operations
-	// for other users, such as creating accounts, admin profile edits, password
-	// resets, verified-email attachment, and login-cooldown resets.
+	// PermUserManageIdentities controls sign-in methods for any other account,
+	// including owners. A holder can take control of the target account.
+	PermUserManageIdentities Permission = "user.manage-identities"
+
+	// PermUserManageAccounts controls account creation, profiles and lifecycle.
 	PermUserManageAccounts Permission = "user.manage-accounts"
 
 	// PermUserManagePermissions allows editing direct per-user permission
@@ -268,6 +270,7 @@ var allPermissions = []PermissionMetadata{
 	{Permission: PermUserDeleteSelf, Category: CategoryUser, Scopes: []PermissionScope{ScopeServer}},
 	{Permission: PermUserInvite, Category: CategoryUser, Scopes: []PermissionScope{ScopeServer}},
 	{Permission: PermUserManageInvites, Category: CategoryUser, Scopes: []PermissionScope{ScopeServer}},
+	{Permission: PermUserManageIdentities, Category: CategoryUser, Scopes: []PermissionScope{ScopeServer}},
 	{Permission: PermUserManageAccounts, Category: CategoryUser, Scopes: []PermissionScope{ScopeServer}},
 	{Permission: PermUserManagePermissions, Category: CategoryUser, Scopes: []PermissionScope{ScopeServer}},
 

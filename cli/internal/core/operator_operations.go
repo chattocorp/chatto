@@ -28,6 +28,9 @@ type operatorOperation struct {
 	subject, fingerprint, resource string
 }
 
+// Socket and public imports share receipts. The method string, JSON field
+// names and order, timestamp representation and nil slices are part of the
+// stored identity. Preserve them when changing the input types or adapters.
 func (c *ChattoCore) operatorOperation(ctx context.Context, key, method string, input any) (*operatorOperation, error) {
 	id, err := uuid.Parse(key)
 	if err != nil || len(key) != 36 || id == uuid.Nil {
@@ -99,7 +102,7 @@ func (c *ChattoCore) CreateHistoricalOperatorUser(ctx context.Context, key, logi
 		display = LoginDisplayName(login)
 	}
 	user, err := c.createUserWithOptions(ctx, SystemActorID, login, display, "", userCreationOptions{
-		importEmails: nonemptyOperatorEmail(email), importReceipt: o.receipt, importContext: &evtv1.ImportContext{HiddenTimeline: true, UnknownTime: true},
+		trustedEmails: nonemptyOperatorEmail(email), importReceipt: o.receipt, importContext: &evtv1.ImportContext{HiddenTimeline: true, UnknownTime: true},
 	})
 	if err != nil {
 		if loadErr := o.load(ctx); loadErr != nil {
@@ -167,7 +170,7 @@ func (c *ChattoCore) ImportHistoricalUser(ctx context.Context, key string, input
 	user, err := c.createUserWithOptions(ctx, SystemActorID, input.Login, display, "", userCreationOptions{
 		isBot: input.BotOwnerID != "", botOwnerID: input.BotOwnerID, credentialFreeBot: true,
 		initialDeactivated: input.Deactivated, authorize: authorize,
-		importEmails: nonemptyOperatorEmail(input.Email), importReceipt: o.receipt,
+		trustedEmails: nonemptyOperatorEmail(input.Email), importReceipt: o.receipt,
 		importContext: &evtv1.ImportContext{HiddenTimeline: true, UnknownTime: true},
 	})
 	if err != nil {
@@ -226,4 +229,31 @@ func nonemptyOperatorEmail(email string) []string {
 		return nil
 	}
 	return []string{email}
+}
+
+// AuthorizeImport restricts public historical writes to active owners and
+// public channels. The local Operator API has a separate trust boundary.
+func (c *ChattoCore) AuthorizeImport(ctx context.Context, actor, roomID string) error {
+	if actor == "" {
+		return ErrNotAuthenticated
+	}
+	return c.authorizeAtStableInputs(ctx, func() error {
+		ok, err := c.authorization.hasActiveOwnerRole(ctx, actor)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return ErrPermissionDenied
+		}
+		if roomID != "" {
+			room, err := c.GetRoom(ctx, KindChannel, roomID)
+			if err != nil {
+				return err
+			}
+			if room.Private {
+				return ErrPermissionDenied
+			}
+		}
+		return nil
+	})
 }

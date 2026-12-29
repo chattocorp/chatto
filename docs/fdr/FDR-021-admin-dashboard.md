@@ -1,7 +1,7 @@
 # FDR-021: Admin Dashboard & System Monitoring
 
 **Status:** Active
-**Last reviewed:** 2026-12-22
+**Last reviewed:** 2026-12-28
 
 ## Overview
 
@@ -150,7 +150,8 @@ when the manager leaves the page.
 - `role.manage` — configures roles and role permission decisions, including scoped room and room-group matrices without granting general room-management authority.
 - `role.assign` — gates user role assignment and revocation; non-owner assignments remain bounded by the actor's own scoped authority.
 - `room.manage` — gates general room and room-group settings at the effective resource scope; server-scope grants also gate global room-group creation and ordering.
-- `user.manage-accounts` — gates user creation, cross-user identity edits of humans, password resets, verified-email attachment, and login-cooldown resets.
+- `user.manage-accounts` — create accounts, edit profiles, manage account access and clear login cooldowns.
+- `user.manage-identities` — reset passwords, attach verified emails and manage external sign-in methods. A holder can take over any other account, including an owner’s. Changes require a fresh sign-in.
 
 A protected role grants these permissions when selected in privileged mode. Owner-only diagnostics require the selected owner role. The server configuration entry remains
 discoverable from entitlement while protected pages and actions use effective

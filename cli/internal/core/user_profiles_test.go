@@ -769,6 +769,12 @@ func TestChattoCore_AdminUpdateUserAuthorization(t *testing.T) {
 		if err := c.AdminClearLoginChangeCooldown(ctx, admin.Id, target.Id); err != nil {
 			t.Fatalf("AdminClearLoginChangeCooldown: %v", err)
 		}
+		if err := c.AdminSetUserPasswordAuthorized(ctx, admin.Id, target.Id, "newpassword456"); !errors.Is(err, ErrPermissionDenied) {
+			t.Fatalf("account management alone: %v", err)
+		}
+		if err := c.GrantUserPermission(ctx, SystemActorID, admin.Id, PermUserManageIdentities); err != nil {
+			t.Fatal(err)
+		}
 		if err := c.AdminSetUserPasswordAuthorized(ctx, admin.Id, target.Id, "adminpassword456"); err != nil {
 			t.Fatalf("AdminSetUserPasswordAuthorized: %v", err)
 		}
@@ -838,6 +844,12 @@ func TestChattoCore_AdminUpdateUserAuthorization(t *testing.T) {
 			t.Fatalf("CreateUser target: %v", err)
 		}
 
+		if err := c.AdminSetUserPasswordAuthorized(ctx, accountManager.Id, target.Id, "newpassword456"); !errors.Is(err, ErrPermissionDenied) {
+			t.Fatalf("account management alone: %v", err)
+		}
+		if err := c.GrantUserPermission(ctx, SystemActorID, accountManager.Id, PermUserManageIdentities); err != nil {
+			t.Fatal(err)
+		}
 		if err := c.AdminSetUserPasswordAuthorized(ctx, accountManager.Id, target.Id, "managedpassword456"); err != nil {
 			t.Fatalf("AdminSetUserPasswordAuthorized: %v", err)
 		}

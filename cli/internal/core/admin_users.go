@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 )
@@ -118,21 +119,19 @@ func (c *ChattoCore) AdminGetUser(ctx context.Context, userID string) (*AdminUse
 	}, nil
 }
 
-// AdminCreateUserAs creates a user with an explicit actor and applies optional
-// email and role state with compensation if a post-create step fails.
+// AdminCreateUserAs commits the account and trusted email together. Role
+// assignments follow. A failed response read must never undo completed writes.
 func (c *ChattoCore) AdminCreateUserAs(ctx context.Context, actorID string, req AdminCreateUserRequest) (*AdminUserView, error) {
+	var authorize func() error
+	if actorID != SystemActorID {
+		authorize = func() error { return c.authorizeProvisioning(ctx, actorID, req) }
+		if err := authorize(); err != nil {
+			return nil, err
+		}
+	}
 	displayName := strings.TrimSpace(req.DisplayName)
 	if displayName == "" {
 		displayName = LoginDisplayName(req.Login)
-	}
-	if email := strings.TrimSpace(req.VerifiedEmail); email != "" {
-		claimed, err := c.IsEmailClaimed(ctx, email)
-		if err != nil {
-			return nil, err
-		}
-		if claimed {
-			return nil, ErrEmailAlreadyVerified
-		}
 	}
 	for _, roleName := range req.RoleNames {
 		if roleName == RoleEveryone {
@@ -143,29 +142,23 @@ func (c *ChattoCore) AdminCreateUserAs(ctx context.Context, actorID string, req 
 		}
 	}
 
-	user, err := c.CreateUser(ctx, actorID, req.Login, displayName, req.Password)
+	user, err := c.createUserWithOptions(ctx, actorID, req.Login, displayName, req.Password, userCreationOptions{
+		authorize:     authorize,
+		trustedEmails: nonemptyOperatorEmail(strings.ToLower(strings.TrimSpace(req.VerifiedEmail))),
+	})
 	if err != nil {
 		return nil, err
 	}
-	if email := strings.TrimSpace(req.VerifiedEmail); email != "" {
-		if err := c.AddVerifiedEmailDirectAs(ctx, actorID, user.GetId(), email); err != nil {
-			c.rollbackUserCreation(ctx, user)
-			return nil, fmt.Errorf("failed to add verified email for new user: %w", err)
-		}
-	}
 	for _, roleName := range req.RoleNames {
 		if err := c.AssignServerRoleToExistingUser(ctx, actorID, user.GetId(), roleName); err != nil {
-			c.rollbackUserCreation(ctx, user)
+			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			defer cancel()
+			c.rollbackUserCreation(cleanup, user)
 			return nil, fmt.Errorf("failed to assign role to new user: %w", err)
 		}
 	}
 
-	adminUser, err := c.AdminGetUser(ctx, user.GetId())
-	if err != nil {
-		c.rollbackUserCreation(ctx, user)
-		return nil, err
-	}
-	return adminUser, nil
+	return c.AdminGetUser(ctx, user.GetId())
 }
 
 // AdminUpdateOperatorUser updates operator-managed profile fields and returns
@@ -199,6 +192,14 @@ func (c *ChattoCore) AdminDeleteUserAs(ctx context.Context, actorID, userID stri
 
 // AdminAddUserVerifiedEmailAs adds an already-verified email with an explicit actor.
 func (c *ChattoCore) AdminAddUserVerifiedEmailAs(ctx context.Context, actorID, userID, email string) (*AdminUserView, error) {
+	if actorID != SystemActorID {
+		if actorID == userID {
+			return nil, ErrPermissionDenied
+		}
+		if err := c.RequireIdentityManager(ctx, actorID); err != nil {
+			return nil, err
+		}
+	}
 	if err := c.AddVerifiedEmailDirectAs(ctx, actorID, userID, email); err != nil {
 		return nil, err
 	}
@@ -225,4 +226,56 @@ func (c *ChattoCore) AdminRevokeUserRole(ctx context.Context, userID, roleName s
 // cooldown as the system actor.
 func (c *ChattoCore) AdminClearUserLoginChangeCooldown(ctx context.Context, userID string) error {
 	return c.ClearLoginChangeCooldownAs(ctx, SystemActorID, userID)
+}
+
+// RequireIdentityManager checks the independent, server-wide recovery grant.
+// It confers authority over every account, including owners.
+func (c *ChattoCore) RequireIdentityManager(ctx context.Context, actor string) error {
+	ok, err := c.CanManageUserIdentities(ctx, actor)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrPermissionDenied
+	}
+	return nil
+}
+
+func (c *ChattoCore) authorizeProvisioning(ctx context.Context, actor string, req AdminCreateUserRequest) error {
+	return c.authorizeAtStableInputs(ctx, func() error {
+		ok, err := c.CanManageUserAccounts(ctx, actor)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return ErrPermissionDenied
+		}
+		if req.VerifiedEmail != "" {
+			if err := c.RequireIdentityManager(ctx, actor); err != nil {
+				return err
+			}
+		}
+		for _, role := range req.RoleNames {
+			if !c.rbacModel.roleExists(role) {
+				return ErrRoleNotFound
+			}
+			ok, err := c.CanAssignRole(ctx, actor, role)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return ErrPermissionDenied
+			}
+		}
+		return nil
+	})
+}
+
+// Self-service verifies ownership separately. Administrative changes must
+// still be authorized on every attempt to append the identity fact.
+func (c *ChattoCore) checkIdentityMutation(ctx context.Context, actor, target string) error {
+	if actor == target || actor == SystemActorID {
+		return nil
+	}
+	return c.authorizeAtStableInputs(ctx, func() error { return c.RequireIdentityManager(ctx, actor) })
 }

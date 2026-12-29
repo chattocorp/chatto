@@ -227,6 +227,9 @@ func (c *ChattoCore) addVerifiedEmailAs(ctx context.Context, actorID, userID, em
 	}
 	event.GetUserVerifiedEmailAdded().EncryptedEmail = encryptedEmail
 	_, err = c.appendUserEvent(ctx, userID, event, evtstream.UserSubjectFilter(), func() error {
+		if err := c.checkIdentityMutation(ctx, actorID, userID); err != nil {
+			return err
+		}
 		if _, err := c.GetUser(ctx, userID); err != nil {
 			return fmt.Errorf("user not found: %w", err)
 		}

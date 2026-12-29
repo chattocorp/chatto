@@ -75,3 +75,17 @@ items.
   startup. Later startups stop the scan early when every gate is closed.
 - Future permissions that gate an existing capability need an upgrade grant
   and a test for the pre-upgrade log.
+
+## Identity management split (2026-12-28)
+
+The password reset permission moves from `user.manage-accounts` to
+`user.manage-identities`. Preserve existing recovery authority by copying
+current server-level decisions for roles and individual accounts. This also
+lets those recovery staff manage verified emails and external sign-in methods.
+The permissions are independent after the upgrade.
+
+Use the same gate as the invitation split. Any destination grant, denial or
+clear closes the gate permanently. With no source decisions, write an explicit
+clear for `everyone`. Include that clear in the atomic bootstrap batch on new
+servers so the admin role does not acquire the new permission after a restart.
+A concurrent RBAC change invalidates the batch and requires a fresh scan.

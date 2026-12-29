@@ -138,7 +138,7 @@ func (a *API) Handlers() []Handler {
 	botPath, botHandler := apiv1connect.NewBotServiceHandler(&botService{api: a}, options...)
 	assetPath, assetHandler := apiv1connect.NewAssetServiceHandler(&assetService{api: a}, options...)
 	assetUploadPath, assetUploadHandler := apiv1connect.NewAssetUploadServiceHandler(&assetUploadService{api: a}, assetUploadOptions...)
-	assetUploadHandler = newUploadChunkLimiter(assetUploadHandler, assetUploadOptions...)
+	assetUploadHandler = newUploadChunkLimiter(apiv1connect.AssetUploadServiceUploadChunkProcedure, assetUploadHandler, assetUploadOptions...)
 	jobsPath, jobsHandler := adminv1connect.NewAdminJobServiceHandler(&adminJobService{api: a}, options...)
 	adminDiagnosticsPath, adminDiagnosticsHandler := adminv1connect.NewAdminDiagnosticsServiceHandler(&adminDiagnosticsService{api: a}, options...)
 	adminEventLogPath, adminEventLogHandler := adminv1connect.NewAdminEventLogServiceHandler(&adminEventLogService{api: a}, options...)
@@ -176,6 +176,21 @@ func (a *API) Handlers() []Handler {
 	roomInvitationPath, roomInvitationHandler := apiv1connect.NewRoomInvitationServiceHandler(&roomInvitationService{api: a}, options...)
 	roomPath, roomHandler := apiv1connect.NewRoomServiceHandler(&roomService{api: a}, options...)
 	roomDirectoryPath, roomDirectoryHandler := apiv1connect.NewRoomDirectoryServiceHandler(&roomDirectoryService{api: a}, options...)
+	adminExternalIdentityPath, adminExternalIdentityHandler := adminv1connect.NewAdminExternalIdentityServiceHandler(&adminExternalIdentityService{api: a}, options...)
+	imports := &adminImportService{api: a}
+	adminImportPath, standardImportHandler := adminv1connect.NewAdminImportServiceHandler(imports, options...)
+	avatarOptions := a.publicHandlerOptions(core.MaxHistoricalAvatarBytes*4/3 + MaxRequestMessageBytes)
+	_, avatarImportHandler := adminv1connect.NewAdminImportServiceHandler(imports, avatarOptions...)
+	// Only the avatar method may buffer a large image. Use a separate pool
+	// with the same limits so imports cannot consume the upload chunk slots.
+	avatarImportHandler = newUploadChunkLimiter(adminv1connect.AdminImportServiceImportUserAvatarProcedure, avatarImportHandler, avatarOptions...)
+	adminImportHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == adminv1connect.AdminImportServiceImportUserAvatarProcedure {
+			avatarImportHandler.ServeHTTP(w, r)
+			return
+		}
+		standardImportHandler.ServeHTTP(w, r)
+	})
 	adminRoomLayoutPath, adminRoomLayoutHandler := adminv1connect.NewAdminRoomLayoutServiceHandler(&adminRoomLayoutService{api: a}, options...)
 	threadPath, threadHandler := apiv1connect.NewThreadServiceHandler(&threadService{api: a}, options...)
 	voicePath, voiceHandler := apiv1connect.NewVoiceCallServiceHandler(&voiceCallService{api: a, now: time.Now}, options...)
@@ -194,6 +209,8 @@ func (a *API) Handlers() []Handler {
 		{ServicePath: invitationCodePath, Handler: invitationCodeHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: adminOAuthClientPath, Handler: adminOAuthClientHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: adminServerPath, Handler: adminServerHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
+		{ServicePath: adminExternalIdentityPath, Handler: adminExternalIdentityHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
+		{ServicePath: adminImportPath, Handler: adminImportHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: adminRoomLayoutPath, Handler: adminRoomLayoutHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: adminMemberPath, Handler: adminMemberHandler, AuthPolicy: AuthPolicyAuthenticatedUser},
 		{ServicePath: externalAuthPath, Handler: externalAuthHandler, AuthPolicy: AuthPolicyPublic},

@@ -26,7 +26,7 @@ Run `mise sync-server-messages` after updating those texts.
 
 | #                                                           | Feature                               | Status       | Last reviewed |
 | ----------------------------------------------------------- | ------------------------------------- | ------------ | ------------- |
-| [FDR-001](FDR-001-roles-and-permissions.md)                 | Roles & Permissions (RBAC)            | Active       | 2026-12-22    |
+| [FDR-001](FDR-001-roles-and-permissions.md)                 | Roles & Permissions (RBAC)            | Active       | 2026-12-28    |
 | [FDR-002](FDR-002-replies-and-threads.md)                   | Replies & Threads                     | Active       | 2026-12-27    |
 | [FDR-003](FDR-003-thread-reply-echo.md)                     | Thread Reply Echo                     | Active       | 2026-09-18    |
 | [FDR-004](FDR-004-message-editing-and-deletion.md)          | Message Editing & Deletion            | Active       | 2026-12-22    |
@@ -46,14 +46,14 @@ Run `mise sync-server-messages` after updating those texts.
 | [FDR-018](FDR-018-account-lifecycle.md)                     | Account Lifecycle                     | Active       | 2026-12-26    |
 | [FDR-019](FDR-019-room-lifecycle.md)                        | Room Lifecycle                        | Active       | 2026-12-25    |
 | [FDR-020](FDR-020-server-branding-and-configuration.md)     | Server Branding & Configuration       | Active       | 2026-09-18    |
-| [FDR-021](FDR-021-admin-dashboard.md)                       | Admin Dashboard & System Monitoring   | Active       | 2026-12-20    |
+| [FDR-021](FDR-021-admin-dashboard.md)                       | Admin Dashboard & System Monitoring   | Active       | 2026-12-28    |
 | [FDR-022](FDR-022-user-profile.md)                          | User Profile                          | Active       | 2026-12-28    |
-| [FDR-023](FDR-023-authentication-and-sessions.md)           | Authentication & Sessions             | Active       | 2026-12-26    |
+| [FDR-023](FDR-023-authentication-and-sessions.md)           | Authentication & Sessions             | Active       | 2026-12-28    |
 | [FDR-024](FDR-024-permission-inspection-tool.md)            | Permission Inspection Tool            | Active       | 2026-08-27    |
 | [FDR-025](FDR-025-user-search-and-member-directory.md)      | User Search & Member Directory        | Active       | 2026-09-27    |
 | [FDR-026](FDR-026-last-room-memory.md)                      | Last-Room Memory                      | Active       | 2026-06-16    |
 | [FDR-027](FDR-027-pwa-and-service-worker.md)                | PWA & Service Worker                  | Active       | 2026-10-26    |
-| [FDR-028](FDR-028-operator-api-and-cli.md)                  | Operator API & CLI                    | Active       | 2026-10-26    |
+| [FDR-028](FDR-028-operator-api-and-cli.md)                  | Operator API & CLI                    | Active       | 2026-12-28    |
 | [FDR-029](FDR-029-chatto-shields.md)                        | Chatto Shields                        | Active       | 2026-08-23    |
 | [FDR-030](FDR-030-inline-message-timestamps.md)             | Inline Message Timestamps             | Active       | 2026-10-15    |
 | [FDR-031](FDR-031-client-server-compatibility-discovery.md) | Client–Server Compatibility Discovery | Experimental | 2026-12-26    |
@@ -78,7 +78,7 @@ Run `mise sync-server-messages` after updating those texts.
 | [FDR-050](FDR-050-provider-group-roles.md)                  | Provider Group Roles                  | Active       | 2026-10-14    |
 | [FDR-051](FDR-051-room-invitations.md)                      | Room Invitations                      | Experimental | 2026-12-22    |
 | [FDR-052](FDR-052-message-send-retries.md)                  | Message Send Retries                  | Experimental | 2026-10-08    |
-| [FDR-053](FDR-053-history-import-export.md)                 | History Import and Export             | Experimental | 2026-10-26    |
+| [FDR-053](FDR-053-history-import-export.md)                 | History Import and Export             | Experimental | 2026-12-28    |
 | [FDR-054](FDR-054-room-notices.md)                          | Room Notices                          | Experimental | 2026-10-25    |
 | [FDR-055](FDR-055-keyboard-shortcut-help.md)                | Keyboard Shortcut Help                | Active       | 2026-10-28    |
 | [FDR-056](FDR-056-background-jobs.md)                       | Background Jobs                       | Experimental | 2026-12-22    |

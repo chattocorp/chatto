@@ -1,7 +1,13 @@
 # FDR-028: Operator API & CLI
 
 **Status:** Active
-**Last reviewed:** 2026-10-26
+**Last reviewed:** 2026-12-28
+
+## ConnectRPC alternative
+
+The public admin services also support account creation, sign-in recovery,
+channel lookup and historical imports. They check the signed-in account’s
+permissions. The local CLI and socket keep their existing trust boundary.
 
 ## Overview
 

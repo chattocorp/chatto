@@ -24,13 +24,21 @@
 
   type Props = {
     member: AdminMember;
-    isSelf: boolean;
+    canEditProfile: boolean;
+    canResetPassword: boolean;
     updateIdentity: (input: UpdateUserProfileInput) => Promise<UserSummary | null>;
     clearUsernameCooldown: () => Promise<boolean>;
     changePassword: (password: string) => Promise<AdminMember | null>;
   };
 
-  let { member, isSelf, updateIdentity, clearUsernameCooldown, changePassword }: Props = $props();
+  let {
+    member,
+    canEditProfile,
+    canResetPassword,
+    updateIdentity,
+    clearUsernameCooldown,
+    changePassword
+  }: Props = $props();
 
   const serverScope = useServerScope();
   const userSettings = $derived(
@@ -121,70 +129,74 @@
 
 {#if member}
   <Panel title={m('admin.members.identity')} icon="iconify icon-[uil--edit]">
-    <SettingsForm
-      bind:this={identityForm}
-      changed={draft.changed}
-      onSave={saveIdentity}
-      onDiscard={discardIdentity}
-    >
-      {#snippet children(saving: boolean)}
-        <TextInput
-          id="member-login"
-          testid="admin-identity-login"
-          label={m('common.username')}
-          bind:value={draft.login.value}
-          disabled={saving}
-          description={m('admin.members.admin_rename_description')}
-        />
-        <TextInput
-          id="member-display-name"
-          testid="admin-identity-display-name"
-          label={m('settings.profile.display_name.label')}
-          bind:value={draft.displayName.value}
-          disabled={saving}
-        />
-        <UserBioEditor
-          bind:value={draft.bio.value}
-          editorKind={userPreferences.composerEditor}
-          maxlength={MAX_BIO_LENGTH}
-          placeholder={m('admin.members.bio_placeholder')}
-          description={m('admin.members.bio_description', { max: MAX_BIO_LENGTH })}
-          disabled={saving}
-        />
-        <div class="flex items-center gap-3 surface-box p-3">
-          <div class="flex-1 text-sm text-muted">
-            {#if cooldownActive}
-              {m('admin.members.cooldown_active', {
-                remaining: formatCooldownRemaining(cooldownRemaining)
-              })}
-            {:else if lastLoginChange}
-              {m('admin.members.last_self_rename', {
-                time: formatDateTime(lastLoginChange, userSettings, activeLocale)
-              })}
-            {:else}
-              {m('admin.members.never_renamed')}
-            {/if}
+    {#if canEditProfile}
+      <SettingsForm
+        bind:this={identityForm}
+        changed={draft.changed}
+        onSave={saveIdentity}
+        onDiscard={discardIdentity}
+      >
+        {#snippet children(saving: boolean)}
+          <TextInput
+            id="member-login"
+            testid="admin-identity-login"
+            label={m('common.username')}
+            bind:value={draft.login.value}
+            disabled={saving}
+            description={m('admin.members.admin_rename_description')}
+          />
+          <TextInput
+            id="member-display-name"
+            testid="admin-identity-display-name"
+            label={m('settings.profile.display_name.label')}
+            bind:value={draft.displayName.value}
+            disabled={saving}
+          />
+          <UserBioEditor
+            bind:value={draft.bio.value}
+            editorKind={userPreferences.composerEditor}
+            maxlength={MAX_BIO_LENGTH}
+            placeholder={m('admin.members.bio_placeholder')}
+            description={m('admin.members.bio_description', { max: MAX_BIO_LENGTH })}
+            disabled={saving}
+          />
+          <div class="flex items-center gap-3 surface-box p-3">
+            <div class="flex-1 text-sm text-muted">
+              {#if cooldownActive}
+                {m('admin.members.cooldown_active', {
+                  remaining: formatCooldownRemaining(cooldownRemaining)
+                })}
+              {:else if lastLoginChange}
+                {m('admin.members.last_self_rename', {
+                  time: formatDateTime(lastLoginChange, userSettings, activeLocale)
+                })}
+              {:else}
+                {m('admin.members.never_renamed')}
+              {/if}
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              onclick={clearCooldown}
+              disabled={!cooldownActive}
+              loading={clearingCooldown}
+              loadingText={m('admin.members.clearing')}
+            >
+              {m('admin.members.reset_cooldown')}
+            </Button>
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            onclick={clearCooldown}
-            disabled={!cooldownActive}
-            loading={clearingCooldown}
-            loadingText={m('admin.members.clearing')}
-          >
-            {m('admin.members.reset_cooldown')}
-          </Button>
-        </div>
-        {#if identityError}
-          <FormError error={identityError} />
-        {/if}
-      {/snippet}
-    </SettingsForm>
-
-    {#if !isSelf}
+          {#if identityError}
+            <FormError error={identityError} />
+          {/if}
+        {/snippet}
+      </SettingsForm>
+    {/if}
+    {#if canResetPassword}
       <form
-        class="mt-6 flex max-w-2xl flex-col gap-4 border-t border-border pt-6"
+        class={[
+          'flex max-w-2xl flex-col gap-4',
+          canEditProfile && 'mt-6 border-t border-border pt-6'
+        ]}
         onsubmit={setMemberPassword}
       >
         <div>

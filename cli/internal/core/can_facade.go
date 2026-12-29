@@ -155,3 +155,8 @@ func (c *ChattoCore) CanEchoMessage(ctx context.Context, userID string, kind Roo
 func (c *ChattoCore) CanManageOthersMessage(ctx context.Context, userID string, kind RoomKind, roomID string) (bool, error) {
 	return c.authorization.CanManageOthersMessage(ctx, userID, kind, roomID)
 }
+
+// CanManageUserIdentities permits recovery of any other human account.
+func (c *ChattoCore) CanManageUserIdentities(ctx context.Context, userID string) (bool, error) {
+	return c.HasServerPermission(ctx, userID, PermUserManageIdentities)
+}

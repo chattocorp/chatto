@@ -689,3 +689,18 @@ func TestRemoveVerifiedEmailKeepsGrantedOwnerRole(t *testing.T) {
 	require.False(t, configured)
 	require.True(t, c.rbacModel.hasRole(u.Id, RoleOwner))
 }
+
+func TestAdminCreateUserWithConfiguredOwnerEmail(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	staff := mustCreateUser(t, ctx, c, SystemActorID, "provisioner", "Provisioner", "password123")
+	c.config.Owners = config.OwnersConfig{Emails: []string{"owner@example.org"}}
+	req := AdminCreateUserRequest{Login: "newowner", VerifiedEmail: " OWNER@example.org "}
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, staff.Id, PermUserManageAccounts))
+	_, err := c.AdminCreateUserAs(ctx, staff.Id, req)
+	require.ErrorIs(t, err, ErrPermissionDenied)
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, staff.Id, PermUserManageIdentities))
+	created, err := c.AdminCreateUserAs(ctx, staff.Id, req)
+	require.NoError(t, err)
+	require.Contains(t, created.RoleNames, RoleOwner)
+}

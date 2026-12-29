@@ -22,7 +22,7 @@ func (s *operatorRoomService) ListRooms(ctx context.Context, req *connect.Reques
 		return nil, err
 	}
 	limit, offset := apiPagination(req.Msg.GetPage(), 20, 100)
-	selected, total, more := operatorRoomPage(rooms, req.Msg.GetName(), limit, offset)
+	selected, total, more := adminRoomPage(rooms, req.Msg.GetName(), limit, offset)
 	result := make([]*apiv1.Room, 0, len(selected))
 	for _, room := range selected {
 		result = append(result, apiRoom(room))
@@ -72,9 +72,9 @@ func (s *operatorRoomService) AddMember(ctx context.Context, req *connect.Reques
 	return connect.NewResponse(&operatorv1.AddMemberResponse{RoomId: membership.GetRoomId(), Member: member}), nil
 }
 
-// operatorRoomPage retains every exact-name match, including archived rooms,
+// adminRoomPage retains every exact-name match, including archived rooms,
 // and applies offsets only after ordering by stable room ID.
-func operatorRoomPage(rooms []*readmodel.Room, name string, limit, offset int) ([]*readmodel.Room, int, bool) {
+func adminRoomPage(rooms []*readmodel.Room, name string, limit, offset int) ([]*readmodel.Room, int, bool) {
 	filtered := make([]*readmodel.Room, 0, len(rooms))
 	for _, room := range rooms {
 		if name == "" || room.GetName() == name {

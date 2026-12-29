@@ -48,6 +48,7 @@ Roles, and Permissions pages through `memberDetailContext`.
   );
   const isSelf = $derived(store.viewerId === userId);
   const canViewMemberEmails = $derived(isSelf || store.permissions.canAdminViewUsers);
+  const canResetPassword = $derived(!isSelf && store.permissions.canAdminManageIdentities);
   const canAdminManageAccounts = $derived(store.permissions.canAdminManageAccounts);
   const backHref = resolve('/chat/[serverId]/manage/server/members', { serverId: serverSegment });
 
@@ -122,6 +123,9 @@ Roles, and Permissions pages through `memberDetailContext`.
     get isBot() {
       return isBot;
     },
+    get canResetPassword() {
+      return canResetPassword;
+    },
     get canAdminManageAccounts() {
       return canAdminManageAccounts;
     },
@@ -178,7 +182,7 @@ Roles, and Permissions pages through `memberDetailContext`.
         current: routeId === base
       }
     ];
-    if (!isBot && (canAdminManageAccounts || canDeleteHere)) {
+    if (!isBot && (canAdminManageAccounts || canResetPassword || canDeleteHere)) {
       items.push({
         href: resolve(`${base}/account`, params),
         label: m('admin.members.tabs.account'),

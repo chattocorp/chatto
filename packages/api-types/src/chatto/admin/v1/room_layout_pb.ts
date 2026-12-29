@@ -7,6 +7,7 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { FieldMask, Message, proto3 } from "@bufbuild/protobuf";
 import { Room } from "../../api/v1/rooms_pb.js";
 import { SidebarLink } from "../../api/v1/room_directory_pb.js";
+import { PageInfo, PageRequest } from "../../api/v1/pagination_pb.js";
 
 /**
  * One ordered sidebar item in an admin room group layout.
@@ -1653,5 +1654,103 @@ export class MoveSidebarLinkToGroupResponse extends Message<MoveSidebarLinkToGro
 
   static equals(a: MoveSidebarLinkToGroupResponse | PlainMessage<MoveSidebarLinkToGroupResponse> | undefined, b: MoveSidebarLinkToGroupResponse | PlainMessage<MoveSidebarLinkToGroupResponse> | undefined): boolean {
     return proto3.util.equals(MoveSidebarLinkToGroupResponse, a, b);
+  }
+}
+
+/**
+ * Request a page of channel rooms without a membership filter.
+ *
+ * @generated from message chatto.admin.v1.ListRoomsRequest
+ */
+export class ListRoomsRequest extends Message<ListRoomsRequest> {
+  /**
+   * Exact stored channel name. Empty lists all channel names.
+   *
+   * @generated from field: string name = 1;
+   */
+  name = "";
+
+  /**
+   * Offset page. The default limit is 20 and the maximum is 100.
+   *
+   * @generated from field: chatto.api.v1.PageRequest page = 2;
+   */
+  page?: PageRequest;
+
+  constructor(data?: PartialMessage<ListRoomsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.ListRoomsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "page", kind: "message", T: PageRequest },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListRoomsRequest {
+    return new ListRoomsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListRoomsRequest {
+    return new ListRoomsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListRoomsRequest {
+    return new ListRoomsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListRoomsRequest | PlainMessage<ListRoomsRequest> | undefined, b: ListRoomsRequest | PlainMessage<ListRoomsRequest> | undefined): boolean {
+    return proto3.util.equals(ListRoomsRequest, a, b);
+  }
+}
+
+/**
+ * Channel rooms and page metadata for the selected filter.
+ *
+ * @generated from message chatto.admin.v1.ListRoomsResponse
+ */
+export class ListRoomsResponse extends Message<ListRoomsResponse> {
+  /**
+   * Active and archived channel rooms, ordered by stable room ID.
+   *
+   * @generated from field: repeated chatto.api.v1.Room rooms = 1;
+   */
+  rooms: Room[] = [];
+
+  /**
+   * Count and next-page status for manageable rooms matching the name filter.
+   *
+   * @generated from field: chatto.api.v1.PageInfo page = 2;
+   */
+  page?: PageInfo;
+
+  constructor(data?: PartialMessage<ListRoomsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.ListRoomsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "rooms", kind: "message", T: Room, repeated: true },
+    { no: 2, name: "page", kind: "message", T: PageInfo },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListRoomsResponse {
+    return new ListRoomsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListRoomsResponse {
+    return new ListRoomsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListRoomsResponse {
+    return new ListRoomsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListRoomsResponse | PlainMessage<ListRoomsResponse> | undefined, b: ListRoomsResponse | PlainMessage<ListRoomsResponse> | undefined): boolean {
+    return proto3.util.equals(ListRoomsResponse, a, b);
   }
 }

@@ -1223,6 +1223,9 @@ func TestAdminUserServiceUpdatesUsersAndClearsCooldown(t *testing.T) {
 	if accountUpdateResp.Msg.GetUser().GetDisplayName() != "Account Managed Target" {
 		t.Fatalf("account manager UpdateUserProfile user display name = %q, want Account Managed Target", accountUpdateResp.Msg.GetUser().GetDisplayName())
 	}
+	_, err = env.adminUsers.ChangeUserPassword(withCaller(env.ctx, accountManager), connect.NewRequest(&adminv1.ChangeUserPasswordRequest{UserId: target.Id, Password: "changed123"}))
+	requireConnectCode(t, err, connect.CodePermissionDenied)
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, accountManager.Id, core.PermUserManageIdentities))
 	if _, err := env.adminUsers.ChangeUserPassword(withCaller(env.ctx, accountManager), connect.NewRequest(&adminv1.ChangeUserPasswordRequest{
 		UserId:   target.Id,
 		Password: "accountmanagerpass456",
@@ -1254,6 +1257,7 @@ func TestAdminUserServiceUpdatesUsersAndClearsCooldown(t *testing.T) {
 	if err := env.core.AssignAdminRole(env.ctx, admin.Id); err != nil {
 		t.Fatalf("AssignAdminRole: %v", err)
 	}
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, admin.Id, core.PermUserManageIdentities))
 	adminToken, err := env.core.CreateAuthTokenWithSource(env.ctx, admin.Id, "password_login")
 	if err != nil {
 		t.Fatalf("CreateAuthTokenWithSource admin: %v", err)

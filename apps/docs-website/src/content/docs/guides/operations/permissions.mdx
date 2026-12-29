@@ -67,6 +67,23 @@ Moderators and admins also have the baseline member permissions of `everyone`.
 Inspect the server's saved grants before you delegate access. Existing servers
 keep their settings when defaults change.
 
+## Account and identity management
+
+Use `user.manage-accounts` for account creation, profiles, deactivation,
+room membership and login cooldowns. Grant `user.manage-identities` separately for account recovery.
+It lets a person take control of any other account, including an owner's.
+Use a protected role. Anyone with `role.manage` or `user.manage-permissions`
+can grant themselves `user.manage-identities`. The default admin role has both
+permissions, so review those grants too.
+
+On upgrade, Chatto copies the current server-level allows and denies from
+account management to identity management once. This includes custom roles
+and direct user decisions. Check these grants after all replicas have upgraded.
+Older replicas still check account management for password resets. Subsequent
+changes to either permission do not affect the other.
+
+On a new server, the admin role starts without identity management.
+
 ## Privileged mode
 
 If you have `role.manage`, use **Require privileged mode** in the role settings to protect its grants. The `admin` and `moderator` roles start protected. Custom roles start unprotected. Chatto always protects `owner` and always applies the `everyone` baseline. For example, members can use `room.create` granted to `everyone` during normal use.

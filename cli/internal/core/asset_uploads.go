@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"io"
 	"mime"
 	"os"
@@ -50,7 +51,9 @@ type AssetUploadCreateInput struct {
 	// ActorID is the authenticated user for a public upload or the mapped asset
 	// owner for an operator upload. The operator fact uses SystemActorID.
 	ActorID string
-	// Operator is set only by the private Operator API handler.
+	// InitiatorID identifies the authenticated account for a mapped upload.
+	InitiatorID string
+	// Operator isolates both kinds of mapped sessions from ordinary uploads.
 	Operator bool
 	// Historical permits archived channels only on the private operator path.
 	Historical  bool
@@ -91,7 +94,9 @@ type AssetUploadSession struct {
 	UploadID string `json:"upload_id"`
 	// ActorID owns the asset, including when the upload was started by an operator.
 	ActorID string `json:"actor_id"`
-	// Operator prevents public upload calls from using this session.
+	// InitiatorID is empty on socket and ordinary sessions.
+	InitiatorID string `json:"initiator_id,omitempty"`
+	// Operator isolates mapped sessions even on older replicas.
 	Operator bool `json:"operator,omitempty"`
 	// Historical is fixed at creation and never grants access to a public caller.
 	Historical      bool              `json:"historical,omitempty"`
@@ -137,6 +142,14 @@ func (m *AssetUploadModel) CreateUpload(ctx context.Context, input AssetUploadCr
 	if err := m.checkUploadSize(input.Size); err != nil {
 		return nil, err
 	}
+	if input.InitiatorID != "" {
+		if !input.Operator || input.AllowDirect {
+			return nil, invalidArgument("import uploads require chunks")
+		}
+		if err := m.core.AuthorizeImport(ctx, input.InitiatorID, input.RoomID); err != nil {
+			return nil, err
+		}
+	}
 	if err := m.authorizeUploadForSession(ctx, input.ActorID, input.RoomID, input.Operator, input.Historical); err != nil {
 		return nil, err
 	}
@@ -146,6 +159,7 @@ func (m *AssetUploadModel) CreateUpload(ctx context.Context, input AssetUploadCr
 		UploadID:     NewAssetID(),
 		ActorID:      input.ActorID,
 		Operator:     input.Operator,
+		InitiatorID:  input.InitiatorID,
 		Historical:   input.Historical,
 		RoomID:       input.RoomID,
 		Filename:     filename,
@@ -176,8 +190,8 @@ func (m *AssetUploadModel) GetUpload(ctx context.Context, actorID, uploadID stri
 	if err != nil {
 		return nil, err
 	}
-	if session.ActorID != actorID || session.Operator {
-		return nil, ErrPermissionDenied
+	if err := m.checkUploadCaller(ctx, session, actorID, false); err != nil {
+		return nil, err
 	}
 	return session, nil
 }
@@ -197,8 +211,8 @@ func (m *AssetUploadModel) UploadChunk(ctx context.Context, input AssetUploadChu
 	if err != nil {
 		return nil, err
 	}
-	if !uploadSessionMatches(session, input.ActorID, input.Operator) {
-		return nil, ErrPermissionDenied
+	if err := m.checkUploadCaller(ctx, session, input.ActorID, input.Operator); err != nil {
+		return nil, err
 	}
 	if session.Direct != nil {
 		return nil, ErrUploadRouteMismatch
@@ -239,8 +253,8 @@ func (m *AssetUploadModel) CompleteUpload(ctx context.Context, input AssetUpload
 	if err != nil {
 		return nil, nil, err
 	}
-	if !uploadSessionMatches(session, input.ActorID, input.Operator) {
-		return nil, nil, ErrPermissionDenied
+	if err := m.checkUploadCaller(ctx, session, input.ActorID, input.Operator); err != nil {
+		return nil, nil, err
 	}
 	if session.Status == AssetUploadStatusCompleted {
 		return m.completedUpload(session)
@@ -269,6 +283,9 @@ func (m *AssetUploadModel) CompleteUpload(ctx context.Context, input AssetUpload
 	}
 	pendingExpiresAt := time.Now().Add(defaultPendingAttachmentAssetTTL)
 	needsVideoProcessing := m.core.VideoUploadsEnabled && AttachmentNeedsVideoProcessing(attachment, animatedImage)
+	if session.InitiatorID != "" {
+		ctx = evtstream.WithImporter(ctx, session.InitiatorID)
+	}
 	assetActorID := session.ActorID
 	if session.Operator {
 		assetActorID = SystemActorID
@@ -307,8 +324,8 @@ func (m *AssetUploadModel) CancelUpload(ctx context.Context, input AssetUploadCa
 	if err != nil {
 		return nil, err
 	}
-	if !uploadSessionMatches(session, input.ActorID, input.Operator) {
-		return nil, ErrPermissionDenied
+	if err := m.checkUploadCaller(ctx, session, input.ActorID, input.Operator); err != nil {
+		return nil, err
 	}
 	if session.Status == AssetUploadStatusCompleted {
 		return nil, invalidArgument("completed uploads cannot be cancelled")
@@ -538,6 +555,19 @@ func (m *AssetUploadModel) authorizeUploadForSession(ctx context.Context, actorI
 	}
 	if room.Archived && !historical {
 		return ErrRoomArchived
+	}
+	return nil
+}
+
+func (m *AssetUploadModel) checkUploadCaller(ctx context.Context, session *AssetUploadSession, actorID string, operator bool) error {
+	if session.InitiatorID != "" {
+		if operator || !session.Operator || actorID != session.InitiatorID {
+			return ErrPermissionDenied
+		}
+		return m.core.AuthorizeImport(ctx, actorID, session.RoomID)
+	}
+	if !uploadSessionMatches(session, actorID, operator) {
+		return ErrPermissionDenied
 	}
 	return nil
 }

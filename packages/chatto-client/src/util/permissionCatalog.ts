@@ -195,6 +195,10 @@ export const PERMISSION_DEFINITIONS: Readonly<Record<string, PermissionDefinitio
     category: 'user',
     scopes: ['server']
   },
+  'user.manage-identities': {
+    category: 'user',
+    scopes: ['server']
+  },
   'user.manage-permissions': {
     category: 'user',
     scopes: ['server']

@@ -135,54 +135,61 @@ describe('getCurrentUserViaConnect', () => {
     expect(user.lastLoginChange).toBeNull();
   });
 
-  it('loads viewer capabilities', async () => {
-    mocks.getViewer.mockReturnValue({
-      user: {
-        profile: {
-          id: 'U3',
-          login: 'carol',
-          displayName: 'Carol',
-          presenceStatus: APIPresenceStatus.ONLINE
+  it.each([undefined, false, true])(
+    'loads viewer capabilities with identity grant %s',
+    async (grant) => {
+      mocks.getViewer.mockReturnValue({
+        user: {
+          profile: {
+            id: 'U3',
+            login: 'carol',
+            displayName: 'Carol',
+            presenceStatus: APIPresenceStatus.ONLINE
+          },
+          hasVerifiedEmail: true
         },
-        hasVerifiedEmail: true
-      },
-      privilegedMode: { available: true, roleSelection: { availableRoles: ['moderator'] } },
-      capabilities: {
-        grants: [
-          { capability: 'admin.view', granted: true },
-          { capability: 'dm.start', granted: true },
-          { capability: 'admin.view-users', granted: true },
-          { capability: 'user.manage-accounts', granted: true },
-          { capability: 'role.assign', granted: true },
-          { capability: 'role.view', granted: true },
-          { capability: 'role.manage', granted: false },
-          { capability: 'admin.view-system', granted: true },
-          { capability: 'admin.view-audit', granted: true },
-          { capability: 'user.manage-permissions', granted: true },
-          { capability: 'user.manage-invites', granted: true }
-        ]
-      }
-    });
+        privilegedMode: { available: true, roleSelection: { availableRoles: ['moderator'] } },
+        capabilities: {
+          grants: [
+            { capability: 'admin.view', granted: true },
+            { capability: 'dm.start', granted: true },
+            { capability: 'admin.view-users', granted: true },
+            { capability: 'user.manage-accounts', granted: true },
+            ...(grant === undefined
+              ? []
+              : [{ capability: 'user.manage-identities', granted: grant }]),
+            { capability: 'role.assign', granted: true },
+            { capability: 'role.view', granted: true },
+            { capability: 'role.manage', granted: false },
+            { capability: 'admin.view-system', granted: true },
+            { capability: 'admin.view-audit', granted: true },
+            { capability: 'user.manage-permissions', granted: true },
+            { capability: 'user.manage-invites', granted: true }
+          ]
+        }
+      });
 
-    const viewer = await getViewerStateViaConnect(config());
+      const viewer = await getViewerStateViaConnect(config());
 
-    expect(viewer.privilegedMode.availableRoles).toEqual(['moderator']);
-    expect(viewer).toEqual(
-      expect.objectContaining({
-        canViewAdmin: true,
-        canStartDMs: true,
-        canAdminViewUsers: true,
-        canAdminManageAccounts: true,
-        canAssignRoles: true,
-        canAdminViewRoles: true,
-        canAdminManageRoles: false,
-        canAdminViewSystem: true,
-        canAdminViewAudit: true,
-        canManageUserPermissions: true,
-        canManageInvites: true
-      })
-    );
-  });
+      expect(viewer.privilegedMode.availableRoles).toEqual(['moderator']);
+      expect(viewer).toEqual(
+        expect.objectContaining({
+          canViewAdmin: true,
+          canStartDMs: true,
+          canAdminViewUsers: true,
+          canAdminManageAccounts: true,
+          canAdminManageIdentities: grant ?? true,
+          canAssignRoles: true,
+          canAdminViewRoles: true,
+          canAdminManageRoles: false,
+          canAdminViewSystem: true,
+          canAdminViewAudit: true,
+          canManageUserPermissions: true,
+          canManageInvites: true
+        })
+      );
+    }
+  );
 
   it('leaves the reaction to a rejected viewer read to the caller', async () => {
     mocks.getViewer.mockImplementation(() => {

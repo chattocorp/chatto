@@ -369,6 +369,7 @@ func viewerCapabilityGrants(ctx context.Context, api *API, userID string) ([]*ap
 		canStartDMs              bool
 		canAdminViewUsers        bool
 		canAdminManageAccounts   bool
+		canAdminManageIdentities bool
 		canAssignRoles           bool
 		canAdminManageRoles      bool
 		canManageUserPermissions bool
@@ -399,6 +400,10 @@ func viewerCapabilityGrants(ctx context.Context, api *API, userID string) ([]*ap
 	})
 	group.Go(func() error {
 		var err error
+		canAdminManageIdentities, err = api.core.CanManageUserIdentities(groupCtx, userID)
+		if err != nil {
+			return err
+		}
 		canAdminManageAccounts, err = api.core.CanManageUserAccounts(groupCtx, userID)
 		return err
 	})
@@ -438,6 +443,7 @@ func viewerCapabilityGrants(ctx context.Context, api *API, userID string) ([]*ap
 		{Capability: viewerCapabilityAdminView, Granted: canViewAdmin},
 		{Capability: viewerCapabilityDMStart, Granted: canStartDMs},
 		{Capability: viewerCapabilityAdminViewUsers, Granted: canAdminViewUsers},
+		{Capability: string(core.PermUserManageIdentities), Granted: canAdminManageIdentities},
 		{Capability: viewerCapabilityAdminManageUsers, Granted: canAdminManageAccounts},
 		{Capability: viewerCapabilityAssignRoles, Granted: canAssignRoles},
 		{Capability: viewerCapabilityAdminViewRoles, Granted: canAdminViewRoles},

@@ -59,8 +59,7 @@ func (c *ChattoCore) SetOwnPassword(ctx context.Context, userID, currentPassword
 }
 
 // AdminSetUserPasswordAuthorized sets a password for the target account without requiring
-// the old password. Changing another account requires the same admin-management
-// gate used by admin identity changes.
+// the old password. Identity managers can reset any other human account.
 func (c *ChattoCore) AdminSetUserPasswordAuthorized(ctx context.Context, actorID, targetUserID, password string) error {
 	if actorID == "" {
 		return ErrNotAuthenticated
@@ -71,14 +70,16 @@ func (c *ChattoCore) AdminSetUserPasswordAuthorized(ctx context.Context, actorID
 	if actorID == targetUserID {
 		return ErrAdminCannotSetOwnPassword
 	}
-	canManage, err := c.CanManageUserAccounts(ctx, actorID)
+	canManage, err := c.CanManageUserIdentities(ctx, actorID)
 	if err != nil {
-		return fmt.Errorf("check user.manage-accounts: %w", err)
+		return fmt.Errorf("check user.manage-identities: %w", err)
 	}
 	if !canManage {
 		return ErrPermissionDenied
 	}
-	return c.setPasswordHash(ctx, actorID, targetUserID, password, true, nil)
+	return c.setPasswordHash(ctx, actorID, targetUserID, password, true, func() error {
+		return c.authorizeAtStableInputs(ctx, func() error { return c.RequireIdentityManager(ctx, actorID) })
+	})
 }
 
 // userPasswordAuthSubjects returns the subjects of the events of one user that

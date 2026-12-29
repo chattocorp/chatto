@@ -9,7 +9,6 @@ import (
 	"connectrpc.com/authn"
 	"connectrpc.com/connect"
 	"github.com/charmbracelet/log"
-	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 )
 
 const (
@@ -32,6 +31,7 @@ const (
 // uploadChunkLimiter makes UploadChunk requests wait for a slot before
 // Connect reads their body. Other procedures pass through.
 type uploadChunkLimiter struct {
+	procedure   string
 	next        http.Handler
 	slots       chan struct{}
 	perUser     int
@@ -51,8 +51,9 @@ type userUploadSlots struct {
 	refs  int
 }
 
-func newUploadChunkLimiter(next http.Handler, options ...connect.HandlerOption) *uploadChunkLimiter {
+func newUploadChunkLimiter(procedure string, next http.Handler, options ...connect.HandlerOption) *uploadChunkLimiter {
 	return &uploadChunkLimiter{
+		procedure:   procedure,
 		next:        next,
 		slots:       make(chan struct{}, maxConcurrentUploadChunks),
 		perUser:     maxConcurrentUploadChunksPerUser,
@@ -67,7 +68,7 @@ func newUploadChunkLimiter(next http.Handler, options ...connect.HandlerOption) 
 // can send the chunk again. A request that gets a slot must send its body
 // within readTimeout.
 func (l *uploadChunkLimiter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != apiv1connect.AssetUploadServiceUploadChunkProcedure {
+	if r.URL.Path != l.procedure {
 		l.next.ServeHTTP(w, r)
 		return
 	}

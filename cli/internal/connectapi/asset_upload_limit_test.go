@@ -15,10 +15,18 @@ import (
 
 	"connectrpc.com/authn"
 	"github.com/chattocorp/chatto/cli/internal/config"
+	"github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1/adminv1connect"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 )
 
 func TestUploadChunkLimiterSlots(t *testing.T) {
+	t.Run("chunk", func(t *testing.T) { testUploadLimiterSlots(t, apiv1connect.AssetUploadServiceUploadChunkProcedure) })
+	t.Run("avatar", func(t *testing.T) {
+		testUploadLimiterSlots(t, adminv1connect.AdminImportServiceImportUserAvatarProcedure)
+	})
+}
+
+func testUploadLimiterSlots(t *testing.T, procedure string) {
 	synctest.Test(t, func(t *testing.T) {
 		release := make(chan struct{})
 		releaseAll := sync.OnceFunc(func() { close(release) })
@@ -27,13 +35,13 @@ func TestUploadChunkLimiterSlots(t *testing.T) {
 		inside := map[string]int{}
 		entered := make(chan string, 10)
 		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path == apiv1connect.AssetUploadServiceUploadChunkProcedure {
+			if r.URL.Path == procedure {
 				entered <- authn.GetInfo(r.Context()).(Caller).UserID
 				<-release
 			}
 			w.WriteHeader(http.StatusOK)
 		})
-		limiter := newUploadChunkLimiter(next, HandlerOptionsForWebserver(config.WebserverConfig{})...)
+		limiter := newUploadChunkLimiter(procedure, next, HandlerOptionsForWebserver(config.WebserverConfig{})...)
 		serve := func(ctx context.Context, userID, path string) *httptest.ResponseRecorder {
 			req := httptest.NewRequestWithContext(authn.SetInfo(ctx, Caller{UserID: userID}), http.MethodPost, path, strings.NewReader("{}"))
 			req.Header.Set("Content-Type", "application/json")
@@ -44,7 +52,7 @@ func TestUploadChunkLimiterSlots(t *testing.T) {
 		statuses := make(chan int, 10)
 		chunk := func(userID string) {
 			go func() {
-				statuses <- serve(t.Context(), userID, apiv1connect.AssetUploadServiceUploadChunkProcedure).Code
+				statuses <- serve(t.Context(), userID, procedure).Code
 			}()
 		}
 		drain := func() {
@@ -89,7 +97,7 @@ func TestUploadChunkLimiterSlots(t *testing.T) {
 		// A chunk request that ends while it waits gets a Connect error.
 		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 		defer cancel()
-		rec := serve(ctx, "e", apiv1connect.AssetUploadServiceUploadChunkProcedure)
+		rec := serve(ctx, "e", procedure)
 		if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), `"code":"unavailable"`) {
 			t.Fatalf("waiting chunk response = %d %s, want a Connect unavailable error", rec.Code, rec.Body.String())
 		}
@@ -116,7 +124,7 @@ func TestUploadChunkLimiterReadTimeout(t *testing.T) {
 		_, err := io.ReadAll(r.Body)
 		readErr <- err
 	})
-	limiter := newUploadChunkLimiter(next, HandlerOptionsForWebserver(config.WebserverConfig{})...)
+	limiter := newUploadChunkLimiter(apiv1connect.AssetUploadServiceUploadChunkProcedure, next, HandlerOptionsForWebserver(config.WebserverConfig{})...)
 	limiter.readTimeout = 100 * time.Millisecond
 	server := httptest.NewServer(limiter)
 	defer server.Close()
@@ -159,7 +167,7 @@ func TestUploadChunkLimiterDeadlineEndsWithBody(t *testing.T) {
 		time.Sleep(300 * time.Millisecond)
 		ctxErr <- r.Context().Err()
 	})
-	limiter := newUploadChunkLimiter(next, HandlerOptionsForWebserver(config.WebserverConfig{})...)
+	limiter := newUploadChunkLimiter(apiv1connect.AssetUploadServiceUploadChunkProcedure, next, HandlerOptionsForWebserver(config.WebserverConfig{})...)
 	limiter.readTimeout = 100 * time.Millisecond
 	server := httptest.NewServer(limiter)
 	defer server.Close()

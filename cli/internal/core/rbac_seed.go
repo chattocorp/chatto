@@ -30,9 +30,9 @@ type rbacSeedAssignment struct {
 
 func (c *ChattoCore) seedDefaultRBAC(ctx context.Context) error {
 	entries := rbacSeedEntries(defaultRBACRoles(), nil, defaultRBACDecisions())
-	if len(entries) == 0 {
-		return nil
-	}
+	// Fresh admins get account management only. Close the split gate in
+	// the same batch so a crash cannot turn fresh defaults into legacy grants.
+	entries = append(entries, permissionSplitMarker(PermUserManageIdentities))
 	entries[0].Expect = events.ExpectFilterSeq(evtstream.RBACSubjectFilter(), 0)
 
 	if _, err := c.EventPublisher.AppendBatch(ctx, entries); err != nil {
