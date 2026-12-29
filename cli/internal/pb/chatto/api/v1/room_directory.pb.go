@@ -246,7 +246,7 @@ func (x *RoomViewerState) GetCanShareHistory() bool {
 // viewer.
 type RoomWithViewerState struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Public room metadata.
+	// Room metadata.
 	Room *Room `protobuf:"bytes,1,opt,name=room,proto3" json:"room,omitempty"`
 	// State and permission decisions resolved for the current user.
 	ViewerState *RoomViewerState `protobuf:"bytes,14,opt,name=viewer_state,json=viewerState,proto3" json:"viewer_state,omitempty"`

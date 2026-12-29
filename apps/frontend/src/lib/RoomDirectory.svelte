@@ -89,7 +89,7 @@
   function byName(a: DirectoryRoom, b: DirectoryRoom) {
     return collator.compare(a.name, b.name);
   }
-  const publicNames = $derived(
+  const openRoomNames = $derived(
     new Set(
       candidates
         .filter(({ room }) => !room.isPrivate)
@@ -101,7 +101,7 @@
     proposedName &&
       membershipFilter !== 'joined' &&
       creationGroups.length &&
-      !publicNames.has(canonicalRoomName(proposedName))
+      !openRoomNames.has(canonicalRoomName(proposedName))
   );
 
   const indexRooms = createRoomIndex();

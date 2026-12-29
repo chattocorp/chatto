@@ -33,7 +33,7 @@ enum RoomFormat {
   ROOM_FORMAT_CALL = 2;
 }
 
-// Public room metadata returned by room commands.
+// Room metadata returned by room commands.
 message Room {
   // Stable room ID.
   string id = 1;
@@ -138,18 +138,18 @@ message CreateRoomRequest {
   // checks the 30-code-point request limit before normalization. It trims the
   // name, replaces each run of Unicode space separators with one space and
   // stores it in NFC form. Control characters and Unicode line or
-  // paragraph separators are rejected. A public room requires a name, and
-  // ALREADY_EXISTS reports a public room with an equivalent name. A private
+  // paragraph separators are rejected. An open room requires a name, and
+  // ALREADY_EXISTS reports an open room with an equivalent name. A private
   // room in a group can have an empty or shared name. Leave the name empty
   // for a conversation. Clients show the names of the members instead.
   string name = 1 [(buf.validate.field).string.max_len = 30];
   // Optional room description.
   string description = 2 [(buf.validate.field).string.max_len = 500];
-  // Room group that should contain the new channel. Required for a public
+  // Room group that should contain the new channel. Required for an open
   // room. Leave it empty with `private` set to create a conversation.
   string group_id = 3;
   // Whether the new channel should grant effective membership to eligible
-  // server members. Requires a public room and server.manage.
+  // server members. Requires an open room and server.manage.
   bool universal = 4;
   // Threading policy for the new channel. UNSPECIFIED selects ENABLED.
   RoomThreadingMode threading_mode = 5;
@@ -179,12 +179,12 @@ message UpdateRoomRequest {
   // stores it in NFC form. Control characters and Unicode line or
   // paragraph separators are rejected. An empty value removes the name of a
   // private room in a group. Conversations cannot have a name.
-  // A public room requires a name. CreateRoomRequest.name
+  // An open room requires a name. CreateRoomRequest.name
   // describes the uniqueness rule.
   optional string name = 2 [(buf.validate.field).string.max_len = 30];
   // New room description, when changing it. Empty clears the description.
   optional string description = 3 [(buf.validate.field).string.max_len = 500];
-  // Only public rooms can be Universal. Turning Universal on or off also
+  // Only open rooms can be Universal. Turning Universal on or off also
   // requires server.manage.
   optional bool universal = 4;
   // New per-user root posting interval in seconds. Zero disables slow mode. The
@@ -209,7 +209,7 @@ message UpdateRoomRequest {
   // New channel format. Selecting an absent value resets to CHAT.
   optional RoomFormat format = 10;
   // Changes automatic membership for future accounts. Requires server.manage
-  // and room.manage. Up to 50 public channels can be default rooms.
+  // and room.manage. Up to 50 open channels can be default rooms.
   // Universal membership takes precedence while enabled.
   optional bool default_room = 11;
 }

@@ -893,7 +893,7 @@ it('restores focus on a live removal without announcing the live count', async (
   await expect.element(announcement).toHaveTextContent('2 rooms found');
 });
 
-it('suppresses an equivalent public name without folding accents or private names', async () => {
+it('suppresses an equivalent open room name without folding accents or private names', async () => {
   const { getByRole } = render(Harness, {
     initialRooms: [room('Straße'), room('Café'), room('Private', { isPrivate: true })],
     roomGroups: [{ ...directoryGroup('Art', true), roomIds: ['Straße', 'Café', 'Private'] }]

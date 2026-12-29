@@ -243,7 +243,7 @@ func (p *RoomCatalogProjection) NameClaimSnapshot(name, excludeRoomID string) Ro
 	defer p.RUnlock()
 	snapshot := RoomNameClaimSnapshot{Seq: p.seq}
 	for id, entry := range p.rooms {
-		// Only public channel rooms claim names. Private rooms cannot be found
+		// Only open channel rooms claim names. Private rooms cannot be found
 		// by name, and a conflict would reveal that a private room exists.
 		if id == excludeRoomID || entry.kind != evtv1.RoomKind_ROOM_KIND_CHANNEL || entry.private {
 			continue

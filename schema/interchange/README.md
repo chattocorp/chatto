@@ -18,7 +18,8 @@ connect to Chatto or prove destination compatibility. Development dependency
 installation can contact the Python package registry; fixture validation itself
 uses only local schemas and files.
 
-The importer accepts public channels and human or bot accounts, including
+The importer maps public source channels to open rooms in Chatto.
+It accepts human or bot accounts, including
 deactivated accounts. New human accounts require usernames. Bots without a
 username receive `bot-` followed by 24 hexadecimal characters derived from the
 source ID. Supplied names are preserved. Message creation times must be known. Unavailable content

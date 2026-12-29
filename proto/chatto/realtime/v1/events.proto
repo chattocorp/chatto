@@ -678,7 +678,7 @@ message CustomEmojiDeletedEvent {
 
 // RoomDefaultChangedEvent changes automatic joins for future accounts only.
 message RoomDefaultChangedEvent {
-  // ID of the public channel.
+  // ID of the open channel.
   string room_id = 1;
   // Universal membership takes precedence while enabled.
   bool default_room = 2;

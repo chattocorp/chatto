@@ -196,7 +196,7 @@ export class RoomViewerState extends Message<RoomViewerState> {
  */
 export class RoomWithViewerState extends Message<RoomWithViewerState> {
   /**
-   * Public room metadata.
+   * Room metadata.
    *
    * @generated from field: chatto.api.v1.Room room = 1;
    */

@@ -112,7 +112,7 @@ func TestRepairDeletedRoomAssignmentsMixedGroup(t *testing.T) {
 	c, _ := setupTestCore(t)
 	ctx := testContext(t)
 	group := seedLobbyID(t, c)
-	public := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, group, "public", "")
+	open := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, group, "open", "")
 	first := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, group, "first", "")
 	link, err := c.roomLayout.CreateSidebarLink(ctx, SystemActorID, group, "Docs", "/docs")
 	require.NoError(t, err)
@@ -148,8 +148,8 @@ func TestRepairDeletedRoomAssignmentsMixedGroup(t *testing.T) {
 
 	stored, err := layout.GetRoomGroup(ctx, group)
 	require.NoError(t, err)
-	require.Equal(t, []string{public.Id, private.Id, archived.Id, unknown}, stored.RoomIds)
-	require.Equal(t, []string{"room:" + public.Id, "link:" + link.Id, "room:" + private.Id, "room:" + archived.Id, "room:" + unknown}, sidebarEntryKeys(stored.Entries))
+	require.Equal(t, []string{open.Id, private.Id, archived.Id, unknown}, stored.RoomIds)
+	require.Equal(t, []string{"room:" + open.Id, "link:" + link.Id, "room:" + private.Id, "room:" + archived.Id, "room:" + unknown}, sidebarEntryKeys(stored.Entries))
 	for _, id := range stored.RoomIds {
 		require.Equal(t, group, layout.rooms.roomGroupForRoom(id))
 	}

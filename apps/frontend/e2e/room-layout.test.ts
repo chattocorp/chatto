@@ -483,9 +483,9 @@ test.describe('Room Layout', () => {
       await denyRoomPermissionViaAPI(page, secretId, 'everyone', 'room.list');
       const seedSetId = await getSeedSetId(page);
 
-      // Reshape: "Public" set holds the default rooms, "Secret" holds secret.
+      // Reshape: "Open" set holds the default rooms, "Secret" holds secret.
       await updateRoomLayoutViaAPI(page, [
-        { id: seedSetId, name: 'Public', roomIds: [announcementsId, generalId] },
+        { id: seedSetId, name: 'Open', roomIds: [announcementsId, generalId] },
         { id: 'sec-secret', name: 'Secret', roomIds: [secretId] }
       ]);
 
@@ -494,10 +494,10 @@ test.describe('Room Layout', () => {
       await withServerUser(browser!, serverURL, async ({ page: page2 }) => {
         await navigateToSpace(page2);
 
-        // User B should only see the "Public" set, not "Secret" (empty for them
+        // User B should only see the "Open" set, not "Secret" (empty for them
         // because room.list is denied on the only room inside it).
         const headers = await waitForSidebarSets(page2, 1);
-        expect(headers).toEqual(['Public']);
+        expect(headers).toEqual(['Open']);
 
         const roomNames = await waitForSidebarRooms(page2, 2);
         expect(roomNames).toEqual(['announcements', 'general']);
@@ -1239,10 +1239,10 @@ test.describe('Room Layout', () => {
 
       const { generalId, announcementsId } = await getDefaultRoomIds(page);
       const privateId = await createRoomViaAPI(page, 'private');
-      const publicId = await createRoomViaAPI(page, 'public');
+      const openId = await createRoomViaAPI(page, 'open');
 
       await joinRoomViaAPI(page, privateId);
-      await joinRoomViaAPI(page, publicId);
+      await joinRoomViaAPI(page, openId);
 
       // Put every channel room into the seed set.
       const seedSetId = await getSeedSetId(page);
@@ -1250,13 +1250,13 @@ test.describe('Room Layout', () => {
         {
           id: seedSetId,
           name: 'All',
-          roomIds: [announcementsId, generalId, privateId, publicId]
+          roomIds: [announcementsId, generalId, privateId, openId]
         }
       ]);
 
-      // User B opens the server and joins only the public room (plus default announcements + general)
+      // User B opens the server and joins only the open room (plus default announcements + general)
       await withServerUser(browser!, serverURL, async ({ page: page2 }) => {
-        await joinRoomViaAPI(page2, publicId);
+        await joinRoomViaAPI(page2, openId);
 
         await navigateToSpace(page2);
 
@@ -1269,7 +1269,7 @@ test.describe('Room Layout', () => {
         const roomNames = await waitForSidebarRooms(page2, 4);
         expect(roomNames).toContain('announcements');
         expect(roomNames).toContain('general');
-        expect(roomNames).toContain('public');
+        expect(roomNames).toContain('open');
         expect(roomNames).toContain('private');
         await expect(page2.getByRole('link', { name: '+ private' })).toHaveClass(/opacity-60/);
         await more.click();

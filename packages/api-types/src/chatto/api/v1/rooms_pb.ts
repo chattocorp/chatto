@@ -80,7 +80,7 @@ proto3.util.setEnumType(RoomFormat, "chatto.api.v1.RoomFormat", [
 ]);
 
 /**
- * Public room metadata returned by room commands.
+ * Room metadata returned by room commands.
  *
  * @generated from message chatto.api.v1.Room
  */
@@ -633,8 +633,8 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
    * checks the 30-code-point request limit before normalization. It trims the
    * name, replaces each run of Unicode space separators with one space and
    * stores it in NFC form. Control characters and Unicode line or
-   * paragraph separators are rejected. A public room requires a name, and
-   * ALREADY_EXISTS reports a public room with an equivalent name. A private
+   * paragraph separators are rejected. An open room requires a name, and
+   * ALREADY_EXISTS reports an open room with an equivalent name. A private
    * room in a group can have an empty or shared name. Leave the name empty
    * for a conversation. Clients show the names of the members instead.
    *
@@ -650,7 +650,7 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
   description = "";
 
   /**
-   * Room group that should contain the new channel. Required for a public
+   * Room group that should contain the new channel. Required for an open
    * room. Leave it empty with `private` set to create a conversation.
    *
    * @generated from field: string group_id = 3;
@@ -659,7 +659,7 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
 
   /**
    * Whether the new channel should grant effective membership to eligible
-   * server members. Requires a public room and server.manage.
+   * server members. Requires an open room and server.manage.
    *
    * @generated from field: bool universal = 4;
    */
@@ -785,7 +785,7 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
    * stores it in NFC form. Control characters and Unicode line or
    * paragraph separators are rejected. An empty value removes the name of a
    * private room in a group. Conversations cannot have a name.
-   * A public room requires a name. CreateRoomRequest.name
+   * An open room requires a name. CreateRoomRequest.name
    * describes the uniqueness rule.
    *
    * @generated from field: optional string name = 2;
@@ -800,7 +800,7 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
   description?: string;
 
   /**
-   * Only public rooms can be Universal. Turning Universal on or off also
+   * Only open rooms can be Universal. Turning Universal on or off also
    * requires server.manage.
    *
    * @generated from field: optional bool universal = 4;
@@ -860,7 +860,7 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
 
   /**
    * Changes automatic membership for future accounts. Requires server.manage
-   * and room.manage. Up to 50 public channels can be default rooms.
+   * and room.manage. Up to 50 open channels can be default rooms.
    * Universal membership takes precedence while enabled.
    *
    * @generated from field: optional bool default_room = 11;

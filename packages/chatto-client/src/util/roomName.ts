@@ -4,7 +4,7 @@ export function normalizeRoomName(name: string): string {
   return name.trim().normalize('NFC');
 }
 
-/** Comparison key for public room names. The server decides uniqueness. */
+/** Comparison key for open room names. The server decides uniqueness. */
 export function canonicalRoomName(name: string): string {
   let key = '';
   const trimmed = name.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
