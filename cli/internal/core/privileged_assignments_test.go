@@ -288,6 +288,39 @@ func TestPrivilegedSelectionLegacyCookieRenewal(t *testing.T) {
 	handle, _, err := f.CreateCookieSession(ctx, f.owner, "password_login")
 	require.NoError(t, err)
 	key := f.authTokenKey(handle)
+	now, deadline := seedLegacySelection(t, f, key)
+	cookie, changed, err := f.RenewCookieSession(ctx, handle, now)
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.Equal(t, f.owner, cookie.UserId)
+	require.True(t, deadline.Equal(cookie.PrivilegedModeExpiresAt.AsTime()))
+	require.Empty(t, cookie.PrivilegedRoles)
+	require.Equal(t, readmodel.ServerSelection(RoleOwner), CookiePrivilegedSelection(cookie))
+	requireRewrittenSelection(t, f, key)
+}
+
+func TestPrivilegedSelectionLegacyBearerRefresh(t *testing.T) {
+	f := localRoles(t)
+	ctx := f.ctx
+	bearer, err := f.CreateBearerSessionWithSource(ctx, f.owner, "password_login")
+	require.NoError(t, err)
+	sessionID, _, ok := f.parseRefreshToken(bearer.RefreshToken)
+	require.True(t, ok)
+	key := f.renewableSessionKey(sessionID)
+	_, deadline := seedLegacySelection(t, f, key)
+	refreshed, err := f.RefreshBearerSession(ctx, bearer.RefreshToken, testRefreshRequestIDA, "")
+	require.NoError(t, err)
+	credential, err := f.ValidatePublicBearerCredential(ctx, refreshed.AccessToken)
+	require.NoError(t, err)
+	require.Equal(t, f.owner, credential.UserID)
+	require.True(t, deadline.Equal(credential.PrivilegedModeExpiresAt))
+	require.Equal(t, readmodel.ServerSelection(RoleOwner), credential.PrivilegedSelection)
+	requireRewrittenSelection(t, f, key)
+}
+
+func seedLegacySelection(t *testing.T, f *localRoleFixture, key string) (time.Time, time.Time) {
+	t.Helper()
+	ctx := f.ctx
 	kv := f.storage.runtimeStateKV
 	entry, err := kv.Get(ctx, key)
 	require.NoError(t, err)
@@ -304,16 +337,14 @@ func TestPrivilegedSelectionLegacyCookieRenewal(t *testing.T) {
 	require.NoError(t, err)
 	_, err = kv.Update(ctx, key, encoded, entry.Revision())
 	require.NoError(t, err)
-	cookie, changed, err := f.RenewCookieSession(ctx, handle, now)
+	return now, deadline
+}
+
+func requireRewrittenSelection(t *testing.T, f *localRoleFixture, key string) {
+	t.Helper()
+	entry, err := f.storage.runtimeStateKV.Get(f.ctx, key)
 	require.NoError(t, err)
-	require.True(t, changed)
-	require.Equal(t, f.owner, cookie.UserId)
-	require.True(t, deadline.Equal(cookie.PrivilegedModeExpiresAt.AsTime()))
-	require.Empty(t, cookie.PrivilegedRoles)
-	require.Equal(t, readmodel.ServerSelection(RoleOwner), CookiePrivilegedSelection(cookie))
-	entry, err = kv.Get(ctx, key)
-	require.NoError(t, err)
-	fields = nil
+	var fields map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal(entry.Value(), &fields))
 	require.NotContains(t, fields, "privileged_roles")
 	require.JSONEq(t, `[{"role_name":"owner"}]`, string(fields["privileged_assignments"]))
