@@ -145,7 +145,7 @@ list when you restrict a room. Message access still requires a read permission.
 Owners and administrators cannot read conversations through Chatto without
 membership.
 
-A deny of `room.list` hides a public room from the room directory and from
+A deny of `room.list` hides an open room from the room directory and from
 **Join all**. It does not stop a direct join through the API with the room ID.
 To prevent self-join, deny `room.join`.
 
@@ -159,7 +159,7 @@ permit it. Other room settings, such as the name, need only `room.manage`.
 
 ## Choose default rooms
 
-Open a public channel's settings. Under **Visibility**, select **Default room**
+In the settings for an open room, select **Default room** under **Visibility**
 and save. You need both `room.manage` for the room and `server.manage`.
 On a fresh server, **general** is a default room. An upgrade leaves existing
 rooms unchanged.
@@ -179,7 +179,7 @@ Allow `room.create` in a room group to let members create rooms there. Members
 select **Rooms** in the sidebar and then **New room** above the list or in the
 panel of the group.
 The panel also shows when the group is not in their sidebar. When a
-person creates a public or private room in a group, Chatto grants them
+person creates an open or private room in a group, Chatto grants them
 `room.manage` and `room.invite` directly for that room. They can manage and
 invite people to their own room, but not to other rooms in the group. They
 must be a member of the room to invite people. They cannot remove members

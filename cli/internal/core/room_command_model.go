@@ -151,7 +151,7 @@ func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput
 	// their group.
 	conversation := input.GroupID == ""
 	if conversation && !input.Private {
-		return nil, invalidArgument("a public room requires a room group")
+		return nil, invalidArgument("an open room requires a room group")
 	}
 	var authorizeCreator func() error
 	if conversation {

@@ -82,7 +82,7 @@ an outlined empty indicator, and a filled checked indicator.
     }
   }}
 >
-  <Checkbox id="b" bind:checked={b} label="Public room (visible in listings)" />
+  <Checkbox id="b" bind:checked={b} label="Open room (visible in listings)" />
 </Story>
 
 <Story

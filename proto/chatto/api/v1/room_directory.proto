@@ -62,7 +62,7 @@ message RoomWithViewerState {
   reserved 2 to 13;
   reserved "is_member", "has_unread", "can_list_room", "can_join_room", "can_post_message", "can_post_in_thread", "can_attach", "can_react", "can_echo_message", "can_manage_others_message", "can_manage_room", "can_ban_room_members";
 
-  // Public room metadata.
+  // Room metadata.
   Room room = 1;
   // State and permission decisions resolved for the current user.
   RoomViewerState viewer_state = 14;

@@ -3451,7 +3451,7 @@ export class CustomEmojiDeletedEvent extends Message<CustomEmojiDeletedEvent> {
  */
 export class RoomDefaultChangedEvent extends Message<RoomDefaultChangedEvent> {
   /**
-   * ID of the public channel.
+   * ID of the open channel.
    *
    * @generated from field: string room_id = 1;
    */

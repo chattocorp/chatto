@@ -201,7 +201,7 @@ func TestConversations(t *testing.T) {
 		require.Len(t, archives, 1, "an archived conversation must not be archived again")
 	})
 
-	t.Run("a public room needs a group", func(t *testing.T) {
+	t.Run("an open room needs a group", func(t *testing.T) {
 		ctx := testContext(t)
 		_, err := commands.CreateRoom(ctx, RoomCreateInput{ActorID: member.Id, Name: "Open room"})
 		require.ErrorIs(t, err, ErrInvalidArgument)

@@ -130,7 +130,7 @@ func (RoomFormat) EnumDescriptor() ([]byte, []int) {
 	return file_chatto_api_v1_rooms_proto_rawDescGZIP(), []int{1}
 }
 
-// Public room metadata returned by room commands.
+// Room metadata returned by room commands.
 type Room struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Stable room ID.
@@ -758,18 +758,18 @@ type CreateRoomRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Visible 1–30-code-point Unicode name of the new channel room. The server
 	// trims and stores it in NFC form. Control characters and Unicode line or
-	// paragraph separators are rejected. A public room requires a name, and
-	// ALREADY_EXISTS reports a public room with an equivalent name. A private
+	// paragraph separators are rejected. An open room requires a name, and
+	// ALREADY_EXISTS reports an open room with an equivalent name. A private
 	// room in a group can have an empty or shared name. Leave the name empty
 	// for a conversation. Clients show the names of the members instead.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Optional room description.
 	Description string `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
-	// Room group that should contain the new channel. Required for a public
+	// Room group that should contain the new channel. Required for an open
 	// room. Leave it empty with `private` set to create a conversation.
 	GroupId string `protobuf:"bytes,3,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	// Whether the new channel should grant effective membership to eligible
-	// server members. Requires a public room and server.manage.
+	// server members. Requires an open room and server.manage.
 	Universal bool `protobuf:"varint,4,opt,name=universal,proto3" json:"universal,omitempty"`
 	// Threading policy for the new channel. UNSPECIFIED selects ENABLED.
 	ThreadingMode RoomThreadingMode `protobuf:"varint,5,opt,name=threading_mode,json=threadingMode,proto3,enum=chatto.api.v1.RoomThreadingMode" json:"threading_mode,omitempty"`
@@ -919,12 +919,12 @@ type UpdateRoomRequest struct {
 	// trims and stores it in NFC form. Control characters and Unicode line or
 	// paragraph separators are rejected. An empty value removes the name of a
 	// private room in a group. Conversations cannot have a name.
-	// A public room requires a name. CreateRoomRequest.name
+	// An open room requires a name. CreateRoomRequest.name
 	// describes the uniqueness rule.
 	Name *string `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
 	// New room description, when changing it. Empty clears the description.
 	Description *string `protobuf:"bytes,3,opt,name=description,proto3,oneof" json:"description,omitempty"`
-	// Only public rooms can be Universal. Turning Universal on or off also
+	// Only open rooms can be Universal. Turning Universal on or off also
 	// requires server.manage.
 	Universal *bool `protobuf:"varint,4,opt,name=universal,proto3,oneof" json:"universal,omitempty"`
 	// New per-user root posting interval in seconds. Zero disables slow mode. The
@@ -949,7 +949,7 @@ type UpdateRoomRequest struct {
 	// New channel format. Selecting an absent value resets to CHAT.
 	Format *RoomFormat `protobuf:"varint,10,opt,name=format,proto3,enum=chatto.api.v1.RoomFormat,oneof" json:"format,omitempty"`
 	// Changes automatic membership for future accounts. Requires server.manage
-	// and room.manage. Up to 50 public channels can be default rooms.
+	// and room.manage. Up to 50 open channels can be default rooms.
 	// Universal membership takes precedence while enabled.
 	DefaultRoom   *bool `protobuf:"varint,11,opt,name=default_room,json=defaultRoom,proto3,oneof" json:"default_room,omitempty"`
 	unknownFields protoimpl.UnknownFields

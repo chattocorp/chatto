@@ -471,7 +471,7 @@ describe('room management page identity and realtime authority', () => {
     });
   });
 
-  it('keeps the save action disabled when a public room name is cleared', async () => {
+  it('keeps the save action disabled when an open room name is cleared', async () => {
     mocks.getRoom.mockResolvedValue(managedRoom('general'));
     const { container } = renderSections('general');
     await settle();

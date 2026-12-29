@@ -275,7 +275,7 @@
   {/snippet}
   {#if created?.ready}
     <p role="status">
-      {room.private ? m('room.create.ready_private') : m('room.create.ready_public')}
+      {room.private ? m('room.create.ready_private') : m('room.create.ready_open')}
       {#if !scope.store.permissions.canManageServer}
         {m('room.create.ready_permissions')}
       {/if}

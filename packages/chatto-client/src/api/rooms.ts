@@ -146,7 +146,7 @@ export function createRoomCommandAPI(config: ConnectAPIConfig) {
       format?: RoomFormat;
     }): Promise<PublicRoom | null> {
       if (!input.groupId && !input.private) {
-        throw new ConnectError('A public room requires a room group.', Code.InvalidArgument);
+        throw new ConnectError('An open room requires a room group.', Code.InvalidArgument);
       }
       if (!input.groupId && normalizeRoomName(input.name)) {
         throw new ConnectError('Conversations cannot have a name.', Code.InvalidArgument);
