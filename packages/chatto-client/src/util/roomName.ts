@@ -38,7 +38,8 @@ export function roomNameValidationError(
   name: string,
   options: { private?: boolean } = {}
 ): RoomNameValidationError | undefined {
-  const normalized = normalizeRoomName(name);
+  // Fold space separators for the stored length, but keep controls invalid.
+  const normalized = normalizeRoomName(name).replace(/\p{Zs}+/gu, ' ');
   if (!normalized) return options.private ? undefined : 'empty';
   if (roomNameCharacterCount(normalized) > ROOM_NAME_MAX_LENGTH) return 'too_long';
   if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(normalized)) return 'invalid';

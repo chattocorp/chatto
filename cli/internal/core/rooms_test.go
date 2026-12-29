@@ -586,6 +586,12 @@ func TestChattoCore_CreateRoom_DuplicateUnicodeName(t *testing.T) {
 }
 
 func TestCanonicalRoomNameUsesCompatibilityNormalizationAndCaseFolding(t *testing.T) {
+	t.Run("preserves spacing in existing lookup keys", func(t *testing.T) {
+		if canonicalRoomName("Team  chat") == canonicalRoomName("Team chat") {
+			t.Fatal("existing names must remain distinct")
+		}
+	})
+
 	t.Run("normalizes composed and decomposed umlauts", func(t *testing.T) {
 		if canonicalRoomName("KÜCHE") != canonicalRoomName("Ku\u0308che") {
 			t.Fatal("canonicalRoomName should normalize and lowercase equivalent umlauts")
@@ -691,6 +697,31 @@ func TestChattoCore_RoomNameExists(t *testing.T) {
 	}
 	if exists {
 		t.Error("Non-existent room name should not exist")
+	}
+}
+
+func TestRoomNameSpacing(t *testing.T) {
+	core, _ := setupTestCore(t)
+	ctx := testContext(t)
+	room, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "  Team"+strings.Repeat(" ", 30)+"chat ", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if room.Name != "Team chat" {
+		t.Fatalf("created name = %q", room.Name)
+	}
+	manager := newRoomManagerForTest(t, ctx, core, "spacing-manager", room.Id)
+	updated, err := core.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{
+		ActorID: manager, RoomID: room.Id, Name: new("  Team\u00a0 \u2003plans  "),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.Name != "Team plans" {
+		t.Fatalf("renamed room = %q", updated.Name)
+	}
+	if _, err := core.CreateRoom(ctx, "test-user", KindChannel, "", "Team  plans", ""); !errors.Is(err, ErrRoomNameExists) {
+		t.Fatalf("duplicate name error = %v, want ErrRoomNameExists", err)
 	}
 }
 

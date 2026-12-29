@@ -14,7 +14,7 @@ import { mapDirectoryMember, type DirectoryMember } from './memberDirectory.js';
 import {
   normalizeRoomName,
   ROOM_NAME_MAX_LENGTH,
-  roomNameCharacterCount
+  roomNameValidationError
 } from '../util/roomName.js';
 import { normalizeRoomThreadingMode, type RoomThreadingMode } from '../util/roomThreading.js';
 import {
@@ -112,10 +112,7 @@ function roomSuspension(ban: APIRoomSuspension): RoomSuspensionSummary {
 function roomValidationError(err: unknown, input: { name?: string; description?: string | null }) {
   if (!(err instanceof ConnectError) || err.code !== Code.InvalidArgument) return err;
 
-  if (
-    input.name !== undefined &&
-    roomNameCharacterCount(normalizeRoomName(input.name)) > ROOM_NAME_MAX_LENGTH
-  ) {
+  if (input.name !== undefined && roomNameValidationError(input.name) === 'too_long') {
     return new Error(`room name must be ${ROOM_NAME_MAX_LENGTH} characters or less`);
   }
   if ((input.description ?? '').length > ROOM_DESCRIPTION_MAX_LENGTH) {

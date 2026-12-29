@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -33,10 +34,12 @@ const (
 // case-folded name already exists.
 var ErrRoomNameExists = errors.New("a room with this name already exists on this server")
 
-// normalizeRoomName returns the NFC-normalized, whitespace-trimmed room name
-// stored in durable room events and returned through public APIs.
+var roomNameSpaces = regexp.MustCompile(`\p{Zs}+`)
+
+// normalizeRoomName prepares a new name for storage. Only fold space separators
+// so validation can still reject embedded controls and line breaks.
 func normalizeRoomName(name string) string {
-	return norm.NFC.String(strings.TrimSpace(name))
+	return norm.NFC.String(roomNameSpaces.ReplaceAllString(strings.TrimSpace(name), " "))
 }
 
 var roomNameCaseFolder = cases.Fold()
@@ -45,7 +48,8 @@ var roomNameCaseFolder = cases.Fold()
 // for room-name uniqueness and name-based lookups. Room display names remain
 // NFC-normalized; this derived key is never persisted or shown to users.
 func canonicalRoomName(name string) string {
-	compatibilityNormalized := norm.NFKC.String(normalizeRoomName(name))
+	// Keep distinct lookup keys for existing names with repeated spaces.
+	compatibilityNormalized := norm.NFKC.String(strings.TrimSpace(name))
 	return norm.NFKC.String(roomNameCaseFolder.String(compatibilityNormalized))
 }
 
