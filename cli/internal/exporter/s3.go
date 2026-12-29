@@ -2,7 +2,7 @@ package exporter
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"strings"
 	"sync"
 	"time"
@@ -10,6 +10,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/smithy-go"
+	"github.com/charmbracelet/log"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/projectionsnapshot"
@@ -17,6 +19,7 @@ import (
 
 type s3Scanner struct {
 	client     *s3.Client
+	logger     *log.Logger
 	bucket     string
 	pathPrefix string
 	timeout    time.Duration
@@ -32,24 +35,20 @@ type s3Inventory struct {
 	snapshotObjects, snapshotBytes int64
 }
 
+// Each refresh replaces both listings. A nil listing is unavailable, while
+// a successful empty listing reports zero. Only the last success time carries over.
 type s3Stats struct {
-	SnapshotCurrentObjects, SnapshotCurrentBytes int64
-	SnapshotAllObjects, SnapshotAllBytes         int64
-
-	Configured             bool
-	CurrentObjects         int64
-	CurrentBytes           int64
-	NonCurrentObjects      int64
-	NonCurrentBytes        int64
-	AllVersionObjects      int64
-	AllVersionBytes        int64
-	LastRefreshUnixSeconds int64
-	LastDurationSeconds    float64
-	LastSuccess            bool
-	LastError              string
+	current, allVersions   *s3Inventory
+	lastRefreshUnixSeconds int64
+	lastSuccessUnixSeconds int64
+	lastDurationSeconds    float64
 }
 
-func newS3Scanner(assets config.AssetsConfig, timeout time.Duration) (*s3Scanner, error) {
+func (s s3Stats) complete() bool {
+	return s.current != nil && s.allVersions != nil
+}
+
+func newS3Scanner(assets config.AssetsConfig, timeout time.Duration, logger *log.Logger) (*s3Scanner, error) {
 	if assets.StorageBackend != config.StorageBackendS3 {
 		return nil, nil
 	}
@@ -78,7 +77,7 @@ func newS3Scanner(assets config.AssetsConfig, timeout time.Duration) (*s3Scanner
 		bucket:     cfg.Bucket,
 		pathPrefix: listPrefix(cfg.PathPrefix),
 		timeout:    timeout,
-		stats:      s3Stats{Configured: true},
+		logger:     logger,
 	}, nil
 }
 
@@ -116,50 +115,48 @@ func (s *s3Scanner) refresh(parent context.Context) {
 	defer cancel()
 
 	started := time.Now()
-	stats := s3Stats{Configured: true}
-	current, err := s.scan(ctx, false)
-	if err != nil {
-		stats.LastSuccess = false
-		stats.LastError = err.Error()
-		stats.LastDurationSeconds = time.Since(started).Seconds()
-		stats.LastRefreshUnixSeconds = time.Now().Unix()
-		s.store(stats)
-		return
+	var stats s3Stats
+	operation := "ListObjectsV2"
+	var err error
+	stats.current, err = s.scanCurrent(ctx)
+	if err == nil {
+		operation = "ListObjectVersions"
+		stats.allVersions, err = s.scanVersions(ctx)
 	}
-	stats.CurrentObjects = current.objects
-	stats.SnapshotCurrentObjects = current.snapshotObjects
-	stats.SnapshotCurrentBytes = current.snapshotBytes
-	stats.CurrentBytes = current.bytes
-
-	all, err := s.scan(ctx, true)
-	if err != nil {
-		stats.AllVersionObjects = current.objects
-		stats.AllVersionBytes = current.bytes
-		stats.NonCurrentObjects = 0
-		stats.NonCurrentBytes = 0
-		stats.LastSuccess = false
-		stats.LastError = err.Error()
-		stats.LastDurationSeconds = time.Since(started).Seconds()
-		stats.LastRefreshUnixSeconds = time.Now().Unix()
-		s.store(stats)
-		return
-	}
-	stats.AllVersionObjects = all.objects
-	stats.SnapshotAllObjects = all.snapshotObjects
-	stats.SnapshotAllBytes = all.snapshotBytes
-	stats.AllVersionBytes = all.bytes
-	stats.deriveNonCurrent()
-	stats.LastSuccess = true
-	stats.LastDurationSeconds = time.Since(started).Seconds()
-	stats.LastRefreshUnixSeconds = time.Now().Unix()
+	finished := time.Now()
+	stats.lastRefreshUnixSeconds = finished.Unix()
+	stats.lastDurationSeconds = finished.Sub(started).Seconds()
 	s.store(stats)
+	if err != nil {
+		s.logger.Warn("S3 inventory scan failed", "operation", operation, "error_code", inventoryErrorCode(err))
+	}
 }
 
-func (s *s3Scanner) scan(ctx context.Context, withVersions bool) (inventory s3Inventory, err error) {
-	if withVersions {
-		return s.scanVersions(ctx)
-	}
+var errPagination = errors.New("S3 inventory pagination did not advance")
 
+// Provider error codes can contain arbitrary text. Only log known codes.
+func inventoryErrorCode(err error) string {
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return "DeadlineExceeded"
+	case errors.Is(err, context.Canceled):
+		return "Canceled"
+	case errors.Is(err, errPagination):
+		return "InvalidPagination"
+	}
+	if apiErr, ok := errors.AsType[smithy.APIError](err); ok {
+		switch code := apiErr.ErrorCode(); code {
+		case "AccessDenied", "NoSuchBucket", "InvalidAccessKeyId", "SignatureDoesNotMatch",
+			"ExpiredToken", "InvalidToken", "InvalidArgument", "InvalidRequest", "NotImplemented",
+			"RequestTimeout", "SlowDown", "InternalError", "ServiceUnavailable":
+			return code
+		}
+	}
+	return "Unknown"
+}
+
+func (s *s3Scanner) scanCurrent(ctx context.Context) (*s3Inventory, error) {
+	var inventory s3Inventory
 	input := &s3.ListObjectsV2Input{
 		Bucket: aws.String(s.bucket),
 		Prefix: aws.String(s.pathPrefix),
@@ -167,7 +164,7 @@ func (s *s3Scanner) scan(ctx context.Context, withVersions bool) (inventory s3In
 	for {
 		output, err := s.client.ListObjectsV2(ctx, input)
 		if err != nil {
-			return s3Inventory{}, err
+			return nil, err
 		}
 		for _, object := range output.Contents {
 			if aws.ToString(object.Key) == "" {
@@ -184,17 +181,18 @@ func (s *s3Scanner) scan(ctx context.Context, withVersions bool) (inventory s3In
 			break
 		}
 		if output.NextContinuationToken == nil || aws.ToString(output.NextContinuationToken) == aws.ToString(input.ContinuationToken) {
-			return s3Inventory{}, fmt.Errorf("S3 inventory pagination did not advance")
+			return nil, errPagination
 		}
 		input.ContinuationToken = output.NextContinuationToken
 	}
 	if err := ctx.Err(); err != nil {
-		return s3Inventory{}, err
+		return nil, err
 	}
-	return inventory, nil
+	return &inventory, nil
 }
 
-func (s *s3Scanner) scanVersions(ctx context.Context) (inventory s3Inventory, err error) {
+func (s *s3Scanner) scanVersions(ctx context.Context) (*s3Inventory, error) {
+	var inventory s3Inventory
 	input := &s3.ListObjectVersionsInput{
 		Bucket: aws.String(s.bucket),
 		Prefix: aws.String(s.pathPrefix),
@@ -202,7 +200,7 @@ func (s *s3Scanner) scanVersions(ctx context.Context) (inventory s3Inventory, er
 	for {
 		output, err := s.client.ListObjectVersions(ctx, input)
 		if err != nil {
-			return s3Inventory{}, err
+			return nil, err
 		}
 		for _, object := range output.Versions {
 			if aws.ToString(object.Key) == "" {
@@ -228,40 +226,40 @@ func (s *s3Scanner) scanVersions(ctx context.Context) (inventory s3Inventory, er
 			break
 		}
 		if (output.NextKeyMarker == nil && output.NextVersionIdMarker == nil) || (aws.ToString(output.NextKeyMarker) == aws.ToString(input.KeyMarker) && aws.ToString(output.NextVersionIdMarker) == aws.ToString(input.VersionIdMarker)) {
-			return s3Inventory{}, fmt.Errorf("S3 version inventory pagination did not advance")
+			return nil, errPagination
 		}
 		input.KeyMarker = output.NextKeyMarker
 		input.VersionIdMarker = output.NextVersionIdMarker
 	}
 	if err := ctx.Err(); err != nil {
-		return s3Inventory{}, err
+		return nil, err
 	}
-	return inventory, nil
+	return &inventory, nil
 }
 
 func (s *s3Scanner) store(stats s3Stats) {
 	s.mu.Lock()
+	if stats.complete() {
+		stats.lastSuccessUnixSeconds = stats.lastRefreshUnixSeconds
+	} else {
+		stats.lastSuccessUnixSeconds = s.stats.lastSuccessUnixSeconds
+	}
 	s.stats = stats
 	s.mu.Unlock()
 }
 
 func (s *s3Scanner) snapshot() s3Stats {
-	if s == nil {
-		return s3Stats{}
-	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.stats
 }
 
-func (s *s3Stats) deriveNonCurrent() {
-	s.NonCurrentObjects = maxInt64(0, s.AllVersionObjects-s.CurrentObjects)
-	s.NonCurrentBytes = maxInt64(0, s.AllVersionBytes-s.CurrentBytes)
-}
-
-func maxInt64(a, b int64) int64 {
-	if a > b {
-		return a
+// Objects can change between the two listings.
+func (all s3Inventory) nonCurrent(current s3Inventory) s3Inventory {
+	return s3Inventory{
+		objects:         max(0, all.objects-current.objects),
+		bytes:           max(0, all.bytes-current.bytes),
+		snapshotObjects: max(0, all.snapshotObjects-current.snapshotObjects),
+		snapshotBytes:   max(0, all.snapshotBytes-current.snapshotBytes),
 	}
-	return b
 }
