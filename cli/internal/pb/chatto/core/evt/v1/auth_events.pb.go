@@ -818,60 +818,6 @@ func (x *BearerTokenRevokedEvent) GetRequest() *AuditRequestMetadata {
 	return nil
 }
 
-// Exact local key selected by the user of the enclosing event or session.
-// The role name and one supported nonempty target are required.
-type PrivilegedLocalRole struct {
-	state         protoimpl.MessageState    `protogen:"open.v1"`
-	RoleName      string                    `protobuf:"bytes,1,opt,name=role_name,json=roleName,proto3" json:"role_name,omitempty"`
-	Target        *RbacRoleAssignmentTarget `protobuf:"bytes,2,opt,name=target,proto3" json:"target,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PrivilegedLocalRole) Reset() {
-	*x = PrivilegedLocalRole{}
-	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[13]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PrivilegedLocalRole) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PrivilegedLocalRole) ProtoMessage() {}
-
-func (x *PrivilegedLocalRole) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[13]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PrivilegedLocalRole.ProtoReflect.Descriptor instead.
-func (*PrivilegedLocalRole) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_auth_events_proto_rawDescGZIP(), []int{13}
-}
-
-func (x *PrivilegedLocalRole) GetRoleName() string {
-	if x != nil {
-		return x.RoleName
-	}
-	return ""
-}
-
-func (x *PrivilegedLocalRole) GetTarget() *RbacRoleAssignmentTarget {
-	if x != nil {
-		return x.Target
-	}
-	return nil
-}
-
 // PrivilegedModeActivatedEvent records one successful transition into
 // privileged mode. The deadline identifies when the runtime activation ends.
 type PrivilegedModeActivatedEvent struct {
@@ -879,17 +825,17 @@ type PrivilegedModeActivatedEvent struct {
 	UserId    string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	Request   *AuditRequestMetadata  `protobuf:"bytes,3,opt,name=request,proto3" json:"request,omitempty"`
-	// Server role names. Empty for older events and local-only activations.
+	// Legacy server names. Read only for 0.6 records.
 	RoleNames []string `protobuf:"bytes,4,rep,name=role_names,json=roleNames,proto3" json:"role_names,omitempty"`
-	// Selected local assignments. Absent on older events.
-	LocalAssignments []*PrivilegedLocalRole `protobuf:"bytes,5,rep,name=local_assignments,json=localAssignments,proto3" json:"local_assignments,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Complete selection. Never combine with role_names.
+	Assignments   []*RbacRoleAssignment `protobuf:"bytes,5,rep,name=assignments,proto3" json:"assignments,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PrivilegedModeActivatedEvent) Reset() {
 	*x = PrivilegedModeActivatedEvent{}
-	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[14]
+	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -901,7 +847,7 @@ func (x *PrivilegedModeActivatedEvent) String() string {
 func (*PrivilegedModeActivatedEvent) ProtoMessage() {}
 
 func (x *PrivilegedModeActivatedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[14]
+	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -914,7 +860,7 @@ func (x *PrivilegedModeActivatedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrivilegedModeActivatedEvent.ProtoReflect.Descriptor instead.
 func (*PrivilegedModeActivatedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_auth_events_proto_rawDescGZIP(), []int{14}
+	return file_chatto_core_evt_v1_auth_events_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *PrivilegedModeActivatedEvent) GetUserId() string {
@@ -945,9 +891,9 @@ func (x *PrivilegedModeActivatedEvent) GetRoleNames() []string {
 	return nil
 }
 
-func (x *PrivilegedModeActivatedEvent) GetLocalAssignments() []*PrivilegedLocalRole {
+func (x *PrivilegedModeActivatedEvent) GetAssignments() []*RbacRoleAssignment {
 	if x != nil {
-		return x.LocalAssignments
+		return x.Assignments
 	}
 	return nil
 }
@@ -964,7 +910,7 @@ type PrivilegedModeDeactivatedEvent struct {
 
 func (x *PrivilegedModeDeactivatedEvent) Reset() {
 	*x = PrivilegedModeDeactivatedEvent{}
-	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[15]
+	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -976,7 +922,7 @@ func (x *PrivilegedModeDeactivatedEvent) String() string {
 func (*PrivilegedModeDeactivatedEvent) ProtoMessage() {}
 
 func (x *PrivilegedModeDeactivatedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[15]
+	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -989,7 +935,7 @@ func (x *PrivilegedModeDeactivatedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrivilegedModeDeactivatedEvent.ProtoReflect.Descriptor instead.
 func (*PrivilegedModeDeactivatedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_auth_events_proto_rawDescGZIP(), []int{15}
+	return file_chatto_core_evt_v1_auth_events_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *PrivilegedModeDeactivatedEvent) GetUserId() string {
@@ -1020,7 +966,7 @@ type OAuthConsentGrantedEvent struct {
 
 func (x *OAuthConsentGrantedEvent) Reset() {
 	*x = OAuthConsentGrantedEvent{}
-	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[16]
+	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1032,7 +978,7 @@ func (x *OAuthConsentGrantedEvent) String() string {
 func (*OAuthConsentGrantedEvent) ProtoMessage() {}
 
 func (x *OAuthConsentGrantedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[16]
+	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1045,7 +991,7 @@ func (x *OAuthConsentGrantedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OAuthConsentGrantedEvent.ProtoReflect.Descriptor instead.
 func (*OAuthConsentGrantedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_auth_events_proto_rawDescGZIP(), []int{16}
+	return file_chatto_core_evt_v1_auth_events_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *OAuthConsentGrantedEvent) GetUserId() string {
@@ -1104,7 +1050,7 @@ type OAuthConsentDeniedEvent struct {
 
 func (x *OAuthConsentDeniedEvent) Reset() {
 	*x = OAuthConsentDeniedEvent{}
-	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[17]
+	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1116,7 +1062,7 @@ func (x *OAuthConsentDeniedEvent) String() string {
 func (*OAuthConsentDeniedEvent) ProtoMessage() {}
 
 func (x *OAuthConsentDeniedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[17]
+	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1129,7 +1075,7 @@ func (x *OAuthConsentDeniedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OAuthConsentDeniedEvent.ProtoReflect.Descriptor instead.
 func (*OAuthConsentDeniedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_auth_events_proto_rawDescGZIP(), []int{17}
+	return file_chatto_core_evt_v1_auth_events_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *OAuthConsentDeniedEvent) GetUserId() string {
@@ -1193,7 +1139,7 @@ type OAuthScopedConsentGrantedEvent struct {
 
 func (x *OAuthScopedConsentGrantedEvent) Reset() {
 	*x = OAuthScopedConsentGrantedEvent{}
-	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[18]
+	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1205,7 +1151,7 @@ func (x *OAuthScopedConsentGrantedEvent) String() string {
 func (*OAuthScopedConsentGrantedEvent) ProtoMessage() {}
 
 func (x *OAuthScopedConsentGrantedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[18]
+	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1218,7 +1164,7 @@ func (x *OAuthScopedConsentGrantedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OAuthScopedConsentGrantedEvent.ProtoReflect.Descriptor instead.
 func (*OAuthScopedConsentGrantedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_auth_events_proto_rawDescGZIP(), []int{18}
+	return file_chatto_core_evt_v1_auth_events_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *OAuthScopedConsentGrantedEvent) GetUserId() string {
@@ -1295,7 +1241,7 @@ type OAuthScopedConsentDeniedEvent struct {
 
 func (x *OAuthScopedConsentDeniedEvent) Reset() {
 	*x = OAuthScopedConsentDeniedEvent{}
-	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[19]
+	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1307,7 +1253,7 @@ func (x *OAuthScopedConsentDeniedEvent) String() string {
 func (*OAuthScopedConsentDeniedEvent) ProtoMessage() {}
 
 func (x *OAuthScopedConsentDeniedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[19]
+	mi := &file_chatto_core_evt_v1_auth_events_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1320,7 +1266,7 @@ func (x *OAuthScopedConsentDeniedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OAuthScopedConsentDeniedEvent.ProtoReflect.Descriptor instead.
 func (*OAuthScopedConsentDeniedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_auth_events_proto_rawDescGZIP(), []int{19}
+	return file_chatto_core_evt_v1_auth_events_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *OAuthScopedConsentDeniedEvent) GetUserId() string {
@@ -1446,18 +1392,15 @@ const file_chatto_core_evt_v1_auth_events_proto_rawDesc = "" +
 	"\x17BearerTokenRevokedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x12B\n" +
-	"\arequest\x18\x03 \x01(\v2(.chatto.core.evt.v1.AuditRequestMetadataR\arequest\"x\n" +
-	"\x13PrivilegedLocalRole\x12\x1b\n" +
-	"\trole_name\x18\x01 \x01(\tR\broleName\x12D\n" +
-	"\x06target\x18\x02 \x01(\v2,.chatto.core.evt.v1.RbacRoleAssignmentTargetR\x06target\"\xab\x02\n" +
+	"\arequest\x18\x03 \x01(\v2(.chatto.core.evt.v1.AuditRequestMetadataR\arequest\"\x9f\x02\n" +
 	"\x1cPrivilegedModeActivatedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x129\n" +
 	"\n" +
 	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12B\n" +
 	"\arequest\x18\x03 \x01(\v2(.chatto.core.evt.v1.AuditRequestMetadataR\arequest\x12\x1d\n" +
 	"\n" +
-	"role_names\x18\x04 \x03(\tR\troleNames\x12T\n" +
-	"\x11local_assignments\x18\x05 \x03(\v2'.chatto.core.evt.v1.PrivilegedLocalRoleR\x10localAssignments\"}\n" +
+	"role_names\x18\x04 \x03(\tR\troleNames\x12H\n" +
+	"\vassignments\x18\x05 \x03(\v2&.chatto.core.evt.v1.RbacRoleAssignmentR\vassignments\"}\n" +
 	"\x1ePrivilegedModeDeactivatedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12B\n" +
 	"\arequest\x18\x02 \x01(\v2(.chatto.core.evt.v1.AuditRequestMetadataR\arequest\"\xfd\x01\n" +
@@ -1515,7 +1458,7 @@ func file_chatto_core_evt_v1_auth_events_proto_rawDescGZIP() []byte {
 	return file_chatto_core_evt_v1_auth_events_proto_rawDescData
 }
 
-var file_chatto_core_evt_v1_auth_events_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_chatto_core_evt_v1_auth_events_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_chatto_core_evt_v1_auth_events_proto_goTypes = []any{
 	(*RegistrationVerificationCodeIssuedEvent)(nil), // 0: chatto.core.evt.v1.RegistrationVerificationCodeIssuedEvent
 	(*EmailVerificationCodeIssuedEvent)(nil),        // 1: chatto.core.evt.v1.EmailVerificationCodeIssuedEvent
@@ -1530,51 +1473,49 @@ var file_chatto_core_evt_v1_auth_events_proto_goTypes = []any{
 	(*AuthCodeExchangeFailedEvent)(nil),             // 10: chatto.core.evt.v1.AuthCodeExchangeFailedEvent
 	(*BearerTokenIssuedEvent)(nil),                  // 11: chatto.core.evt.v1.BearerTokenIssuedEvent
 	(*BearerTokenRevokedEvent)(nil),                 // 12: chatto.core.evt.v1.BearerTokenRevokedEvent
-	(*PrivilegedLocalRole)(nil),                     // 13: chatto.core.evt.v1.PrivilegedLocalRole
-	(*PrivilegedModeActivatedEvent)(nil),            // 14: chatto.core.evt.v1.PrivilegedModeActivatedEvent
-	(*PrivilegedModeDeactivatedEvent)(nil),          // 15: chatto.core.evt.v1.PrivilegedModeDeactivatedEvent
-	(*OAuthConsentGrantedEvent)(nil),                // 16: chatto.core.evt.v1.OAuthConsentGrantedEvent
-	(*OAuthConsentDeniedEvent)(nil),                 // 17: chatto.core.evt.v1.OAuthConsentDeniedEvent
-	(*OAuthScopedConsentGrantedEvent)(nil),          // 18: chatto.core.evt.v1.OAuthScopedConsentGrantedEvent
-	(*OAuthScopedConsentDeniedEvent)(nil),           // 19: chatto.core.evt.v1.OAuthScopedConsentDeniedEvent
-	(*timestamppb.Timestamp)(nil),                   // 20: google.protobuf.Timestamp
-	(*AuditRequestMetadata)(nil),                    // 21: chatto.core.evt.v1.AuditRequestMetadata
-	(*RbacRoleAssignmentTarget)(nil),                // 22: chatto.core.evt.v1.RbacRoleAssignmentTarget
+	(*PrivilegedModeActivatedEvent)(nil),            // 13: chatto.core.evt.v1.PrivilegedModeActivatedEvent
+	(*PrivilegedModeDeactivatedEvent)(nil),          // 14: chatto.core.evt.v1.PrivilegedModeDeactivatedEvent
+	(*OAuthConsentGrantedEvent)(nil),                // 15: chatto.core.evt.v1.OAuthConsentGrantedEvent
+	(*OAuthConsentDeniedEvent)(nil),                 // 16: chatto.core.evt.v1.OAuthConsentDeniedEvent
+	(*OAuthScopedConsentGrantedEvent)(nil),          // 17: chatto.core.evt.v1.OAuthScopedConsentGrantedEvent
+	(*OAuthScopedConsentDeniedEvent)(nil),           // 18: chatto.core.evt.v1.OAuthScopedConsentDeniedEvent
+	(*timestamppb.Timestamp)(nil),                   // 19: google.protobuf.Timestamp
+	(*AuditRequestMetadata)(nil),                    // 20: chatto.core.evt.v1.AuditRequestMetadata
+	(*RbacRoleAssignment)(nil),                      // 21: chatto.core.evt.v1.RbacRoleAssignment
 }
 var file_chatto_core_evt_v1_auth_events_proto_depIdxs = []int32{
-	20, // 0: chatto.core.evt.v1.RegistrationVerificationCodeIssuedEvent.expires_at:type_name -> google.protobuf.Timestamp
-	21, // 1: chatto.core.evt.v1.RegistrationVerificationCodeIssuedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	20, // 2: chatto.core.evt.v1.EmailVerificationCodeIssuedEvent.expires_at:type_name -> google.protobuf.Timestamp
-	21, // 3: chatto.core.evt.v1.EmailVerificationCodeIssuedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	20, // 4: chatto.core.evt.v1.PasswordResetLinkIssuedEvent.expires_at:type_name -> google.protobuf.Timestamp
-	21, // 5: chatto.core.evt.v1.PasswordResetLinkIssuedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	20, // 6: chatto.core.evt.v1.AccountDeletionConfirmationIssuedEvent.expires_at:type_name -> google.protobuf.Timestamp
-	21, // 7: chatto.core.evt.v1.AccountDeletionConfirmationIssuedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	21, // 8: chatto.core.evt.v1.PasswordResetCompletedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	21, // 9: chatto.core.evt.v1.LoginSucceededEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	21, // 10: chatto.core.evt.v1.LoginFailedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	21, // 11: chatto.core.evt.v1.LogoutSucceededEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	20, // 12: chatto.core.evt.v1.AuthCodeIssuedEvent.expires_at:type_name -> google.protobuf.Timestamp
-	21, // 13: chatto.core.evt.v1.AuthCodeIssuedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	21, // 14: chatto.core.evt.v1.AuthCodeExchangeSucceededEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	21, // 15: chatto.core.evt.v1.AuthCodeExchangeFailedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	20, // 16: chatto.core.evt.v1.BearerTokenIssuedEvent.expires_at:type_name -> google.protobuf.Timestamp
-	21, // 17: chatto.core.evt.v1.BearerTokenIssuedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	21, // 18: chatto.core.evt.v1.BearerTokenRevokedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	22, // 19: chatto.core.evt.v1.PrivilegedLocalRole.target:type_name -> chatto.core.evt.v1.RbacRoleAssignmentTarget
-	20, // 20: chatto.core.evt.v1.PrivilegedModeActivatedEvent.expires_at:type_name -> google.protobuf.Timestamp
-	21, // 21: chatto.core.evt.v1.PrivilegedModeActivatedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	13, // 22: chatto.core.evt.v1.PrivilegedModeActivatedEvent.local_assignments:type_name -> chatto.core.evt.v1.PrivilegedLocalRole
-	21, // 23: chatto.core.evt.v1.PrivilegedModeDeactivatedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	21, // 24: chatto.core.evt.v1.OAuthConsentGrantedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	21, // 25: chatto.core.evt.v1.OAuthConsentDeniedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	21, // 26: chatto.core.evt.v1.OAuthScopedConsentGrantedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	21, // 27: chatto.core.evt.v1.OAuthScopedConsentDeniedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	28, // [28:28] is the sub-list for method output_type
-	28, // [28:28] is the sub-list for method input_type
-	28, // [28:28] is the sub-list for extension type_name
-	28, // [28:28] is the sub-list for extension extendee
-	0,  // [0:28] is the sub-list for field type_name
+	19, // 0: chatto.core.evt.v1.RegistrationVerificationCodeIssuedEvent.expires_at:type_name -> google.protobuf.Timestamp
+	20, // 1: chatto.core.evt.v1.RegistrationVerificationCodeIssuedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	19, // 2: chatto.core.evt.v1.EmailVerificationCodeIssuedEvent.expires_at:type_name -> google.protobuf.Timestamp
+	20, // 3: chatto.core.evt.v1.EmailVerificationCodeIssuedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	19, // 4: chatto.core.evt.v1.PasswordResetLinkIssuedEvent.expires_at:type_name -> google.protobuf.Timestamp
+	20, // 5: chatto.core.evt.v1.PasswordResetLinkIssuedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	19, // 6: chatto.core.evt.v1.AccountDeletionConfirmationIssuedEvent.expires_at:type_name -> google.protobuf.Timestamp
+	20, // 7: chatto.core.evt.v1.AccountDeletionConfirmationIssuedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	20, // 8: chatto.core.evt.v1.PasswordResetCompletedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	20, // 9: chatto.core.evt.v1.LoginSucceededEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	20, // 10: chatto.core.evt.v1.LoginFailedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	20, // 11: chatto.core.evt.v1.LogoutSucceededEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	19, // 12: chatto.core.evt.v1.AuthCodeIssuedEvent.expires_at:type_name -> google.protobuf.Timestamp
+	20, // 13: chatto.core.evt.v1.AuthCodeIssuedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	20, // 14: chatto.core.evt.v1.AuthCodeExchangeSucceededEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	20, // 15: chatto.core.evt.v1.AuthCodeExchangeFailedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	19, // 16: chatto.core.evt.v1.BearerTokenIssuedEvent.expires_at:type_name -> google.protobuf.Timestamp
+	20, // 17: chatto.core.evt.v1.BearerTokenIssuedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	20, // 18: chatto.core.evt.v1.BearerTokenRevokedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	19, // 19: chatto.core.evt.v1.PrivilegedModeActivatedEvent.expires_at:type_name -> google.protobuf.Timestamp
+	20, // 20: chatto.core.evt.v1.PrivilegedModeActivatedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	21, // 21: chatto.core.evt.v1.PrivilegedModeActivatedEvent.assignments:type_name -> chatto.core.evt.v1.RbacRoleAssignment
+	20, // 22: chatto.core.evt.v1.PrivilegedModeDeactivatedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	20, // 23: chatto.core.evt.v1.OAuthConsentGrantedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	20, // 24: chatto.core.evt.v1.OAuthConsentDeniedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	20, // 25: chatto.core.evt.v1.OAuthScopedConsentGrantedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	20, // 26: chatto.core.evt.v1.OAuthScopedConsentDeniedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	27, // [27:27] is the sub-list for method output_type
+	27, // [27:27] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_evt_v1_auth_events_proto_init() }
@@ -1590,7 +1531,7 @@ func file_chatto_core_evt_v1_auth_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_evt_v1_auth_events_proto_rawDesc), len(file_chatto_core_evt_v1_auth_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   20,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

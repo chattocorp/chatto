@@ -55,7 +55,7 @@ func withArmedBearerCredential(ctx context.Context, user *readmodel.User, token 
 		Kind:                    authctx.RuntimeCredentialKindBearerToken,
 		UserID:                  user.Id,
 		Handle:                  token,
-		PrivilegedSelection:     readmodel.PrivilegedSelection{Roles: []string{core.RoleOwner, core.RoleAdmin, core.RoleModerator}},
+		PrivilegedSelection:     readmodel.ServerSelection(core.RoleOwner, core.RoleAdmin, core.RoleModerator),
 		PrivilegedModeExpiresAt: time.Now().Add(time.Minute),
 	})
 }

@@ -468,7 +468,7 @@ func TestCallPermissionReconciliationGatesOwnerOverride(t *testing.T) {
 	deadline := time.Now().Add(time.Minute)
 	issueCtx := authctx.WithCredential(ctx, authctx.RuntimeCredential{
 		UserID: owner.Id, Kind: authctx.RuntimeCredentialKindBearerToken, Handle: "test-session",
-		PrivilegedSelection: readmodel.PrivilegedSelection{Roles: []string{RoleOwner, "private-review-role"}}, PrivilegedModeExpiresAt: deadline,
+		PrivilegedSelection: readmodel.ServerSelection(RoleOwner, "private-review-role"), PrivilegedModeExpiresAt: deadline,
 	})
 	ref, err := c.StoreCallRoleSelection(issueCtx, name, owner.Id, owner.Id, time.Now())
 	require.NoError(t, err)
@@ -490,7 +490,7 @@ func TestCallPermissionReconciliationGatesOwnerOverride(t *testing.T) {
 	companionRef = ParseParticipantMetadata(md).SelectionRef
 	roles, err := c.callRoles(ctx, companionRef, name, publisher, owner.Id)
 	require.NoError(t, err)
-	require.Equal(t, []string{RoleOwner, "private-review-role"}, roles.Roles)
+	require.Equal(t, readmodel.ServerSelection(RoleOwner, "private-review-role"), roles)
 	roles, err = c.callRoles(ctx, companionRef, name, owner.Id, owner.Id)
 	require.NoError(t, err)
 	require.Empty(t, roles)
@@ -508,7 +508,7 @@ func TestCallPermissionReconciliationGatesOwnerOverride(t *testing.T) {
 		return service
 	}
 	require.Empty(t, scan(metadata).removals, "active privileged mode keeps the owner override")
-	target := RoleAssignmentTarget{RoomID: room.Id}
+	target := RoleAssignmentScope{RoomID: room.Id}
 	revoke := seedPrivilegedAssignment(c, owner.Id, RoleOwner, target)
 	localCtx := authctx.WithCredential(ctx, authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindCookieSession, Handle: "local", UserID: owner.Id, PrivilegedSelection: localOwnerSelection(target), PrivilegedModeExpiresAt: deadline})
 	ref, err = c.StoreCallRoleSelection(localCtx, name, owner.Id, owner.Id, time.Now())

@@ -141,7 +141,7 @@ func (c *ChattoCore) CompleteServerSetup(ctx context.Context, input ServerSetupI
 // setupCompletionEntries accompanies the user's creation batch. Settings use
 // explicit field events so unrelated boot configuration remains unchanged.
 func setupCompletionEntries(userID string, input *ServerSetupInput) []evtstream.BatchEntry {
-	entries := rbacSeedEntries(nil, []rbacSeedAssignment{{userID: userID, roleName: RoleOwner}}, nil)
+	entries := rbacSeedEntries(nil, []RoleAssignmentMember{assignmentMember(userID, RoleOwner, RoleAssignmentScope{})}, nil)
 	for _, event := range []*evtv1.Event{
 		newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_ServerNameChanged{ServerNameChanged: &evtv1.ServerNameChangedEvent{Name: input.ServerName}}}),
 		newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_ServerDescriptionChanged{ServerDescriptionChanged: &evtv1.ServerDescriptionChangedEvent{Description: input.Description}}}),

@@ -88,23 +88,16 @@ message BearerTokenRevokedEvent {
   AuditRequestMetadata request = 3;
 }
 
-// Exact local key selected by the user of the enclosing event or session.
-// The role name and one supported nonempty target are required.
-message PrivilegedLocalRole {
-  string role_name = 1;
-  RbacRoleAssignmentTarget target = 2;
-}
-
 // PrivilegedModeActivatedEvent records one successful transition into
 // privileged mode. The deadline identifies when the runtime activation ends.
 message PrivilegedModeActivatedEvent {
   string user_id = 1;
   google.protobuf.Timestamp expires_at = 2;
   AuditRequestMetadata request = 3;
-  // Server role names. Empty for older events and local-only activations.
+  // Legacy server names. Read only for 0.6 records.
   repeated string role_names = 4;
-  // Selected local assignments. Absent on older events.
-  repeated PrivilegedLocalRole local_assignments = 5;
+  // Complete selection. Never combine with role_names.
+  repeated RbacRoleAssignment assignments = 5;
 }
 
 // PrivilegedModeDeactivatedEvent records one explicit transition out of

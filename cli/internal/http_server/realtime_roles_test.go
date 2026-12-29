@@ -85,10 +85,10 @@ func TestScopedRoleRealtimePrivacyAndLegacyDecoding(t *testing.T) {
 	allowBotCreation(t, env.ctx, env.core, owner.Id)
 	bot, err := env.core.CreateBot(env.ctx, owner.Id, "scoped_bot", "Scoped Bot")
 	require.NoError(t, err)
-	target := &evtv1.RbacRoleAssignmentTarget{Target: &evtv1.RbacRoleAssignmentTarget_Thread{Thread: &evtv1.RbacThreadTarget{RoomId: "private-room", RootEventId: "private-root"}}}
+	target := &evtv1.RbacRoleAssignmentScope{Target: &evtv1.RbacRoleAssignmentScope_Thread{Thread: &evtv1.RbacThreadTarget{RoomId: "private-room", RootEventId: "private-root"}}}
 	for _, source := range []*evtv1.Event{
-		{Id: "assign", ActorId: "manager", Event: &evtv1.Event_RbacRoleAssigned{RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: owner.Id, RoleName: "helper", Target: target}}},
-		{Id: "revoke", ActorId: "manager", Event: &evtv1.Event_RbacRoleRevoked{RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: owner.Id, RoleName: "helper", Target: target}}},
+		{Id: "assign", ActorId: "manager", Event: &evtv1.Event_RbacRoleAssigned{RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: owner.Id, RoleName: "helper", Scope: target}}},
+		{Id: "revoke", ActorId: "manager", Event: &evtv1.Event_RbacRoleRevoked{RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: owner.Id, RoleName: "helper", Scope: target}}},
 	} {
 		original := proto.Clone(source)
 		envelope := core.NewEVTEventEnvelopeWithDeliverySeq(source, 42)

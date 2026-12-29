@@ -34,40 +34,46 @@ func privilegedSelection(items []*apiv1.RoleAssignment) (readmodel.PrivilegedSel
 		return readmodel.PrivilegedSelection{}, core.ErrInvalidArgument
 	}
 	var result readmodel.PrivilegedSelection
-	for _, a := range items {
-		if a.GetRoleName() == "" || len(a.ProtoReflect().GetUnknown()) > 0 {
-			return readmodel.PrivilegedSelection{}, core.ErrInvalidArgument
-		}
-		if a.Scope == nil {
-			result.Roles = append(result.Roles, a.RoleName)
-			continue
-		}
-		target, err := roleAssignmentTarget(a.Scope)
+	for _, item := range items {
+		key, err := roleAssignment(item)
 		if err != nil {
-			return readmodel.PrivilegedSelection{}, err
+			return nil, err
 		}
-		result.LocalAssignments = append(result.LocalAssignments, readmodel.LocalRoleAssignment{RoleName: a.RoleName, Target: target})
+		result = append(result, key)
 	}
 	return result, nil
 }
 
-// Reject unknown and incomplete targets before conversion. In particular,
-// dropping an empty thread root must never turn a thread into a room.
-func roleAssignmentTarget(t *apiv1.RoleAssignmentScope) (core.RoleAssignmentTarget, error) {
-	if t != nil && len(t.ProtoReflect().GetUnknown()) == 0 {
-		switch {
-		case t.GetGroupId() != "":
-			return core.RoleAssignmentTarget{GroupID: t.GetGroupId()}, nil
-		case t.GetRoomId() != "":
-			return core.RoleAssignmentTarget{RoomID: t.GetRoomId()}, nil
-		case t.GetThread().GetRoomId() != "" && t.GetThread().GetThreadRootEventId() != "" && len(t.GetThread().ProtoReflect().GetUnknown()) == 0:
-			return core.RoleAssignmentTarget{RoomID: t.GetThread().RoomId, ThreadRootEventID: t.GetThread().ThreadRootEventId}, nil
-		}
+func roleAssignment(item *apiv1.RoleAssignment) (core.RoleAssignment, error) {
+	if item.GetRoleName() == "" || len(item.ProtoReflect().GetUnknown()) > 0 {
+		return core.RoleAssignment{}, core.ErrInvalidArgument
 	}
-	return core.RoleAssignmentTarget{}, core.ErrInvalidArgument
+	scope, err := roleAssignmentScope(item.Scope)
+	return core.RoleAssignment{RoleName: item.RoleName, Scope: scope}, err
 }
 
-func apiRoleAssignmentTarget(t core.RoleAssignmentTarget) *apiv1.RoleAssignmentScope {
+// Only absence means the server. Never drop an unknown or incomplete scope.
+func roleAssignmentScope(t *apiv1.RoleAssignmentScope) (core.RoleAssignmentScope, error) {
+	if t == nil {
+		return core.RoleAssignmentScope{}, nil
+	}
+	if len(t.ProtoReflect().GetUnknown()) == 0 {
+		switch {
+		case t.GetGroupId() != "":
+			return core.RoleAssignmentScope{GroupID: t.GetGroupId()}, nil
+		case t.GetRoomId() != "":
+			return core.RoleAssignmentScope{RoomID: t.GetRoomId()}, nil
+		case t.GetThread().GetRoomId() != "" && t.GetThread().GetThreadRootEventId() != "" && len(t.GetThread().ProtoReflect().GetUnknown()) == 0:
+			return core.RoleAssignmentScope{RoomID: t.GetThread().RoomId, ThreadRootEventID: t.GetThread().ThreadRootEventId}, nil
+		}
+	}
+	return core.RoleAssignmentScope{}, core.ErrInvalidArgument
+}
+
+func apiRoleAssignmentScope(t core.RoleAssignmentScope) *apiv1.RoleAssignmentScope {
+	if t == (core.RoleAssignmentScope{}) {
+		return nil
+	}
 	target := &apiv1.RoleAssignmentScope{}
 	switch {
 	case t.GroupID != "":
@@ -80,13 +86,14 @@ func apiRoleAssignmentTarget(t core.RoleAssignmentTarget) *apiv1.RoleAssignmentS
 	return target
 }
 
-func apiRoleAssignments(s readmodel.PrivilegedSelection) []*apiv1.RoleAssignment {
+func apiRoleAssignment(a core.RoleAssignment) *apiv1.RoleAssignment {
+	return &apiv1.RoleAssignment{RoleName: a.RoleName, Scope: apiRoleAssignmentScope(a.Scope)}
+}
+
+func apiRoleAssignments(keys []core.RoleAssignment) []*apiv1.RoleAssignment {
 	var result []*apiv1.RoleAssignment
-	for _, name := range s.Roles {
-		result = append(result, &apiv1.RoleAssignment{RoleName: name})
-	}
-	for _, a := range s.LocalAssignments {
-		result = append(result, &apiv1.RoleAssignment{RoleName: a.RoleName, Scope: apiRoleAssignmentTarget(a.Target)})
+	for _, key := range keys {
+		result = append(result, apiRoleAssignment(key))
 	}
 	return result
 }

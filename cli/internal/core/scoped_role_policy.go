@@ -6,16 +6,13 @@ package core
 import (
 	"context"
 	"errors"
-
-	"github.com/chattocorp/chatto/cli/internal/evtstream"
 )
 
 // assignmentTarget runs in the content view. A local command never falls
 // back to server scope. Use the stored root and the thread's own room,
 // independently of the message to which a reply is attributed.
-func (c *ChattoCore) assignmentTarget(ctx context.Context, key RoleAssignmentTarget, revoke bool) (permissionTarget, error) {
-	if key.GroupID != "" && (key.RoomID != "" || key.ThreadRootEventID != "") ||
-		evtstream.ValidateScopedRoleTarget(roleTargetProto(key)) != nil {
+func (c *ChattoCore) assignmentTarget(ctx context.Context, key RoleAssignmentScope, revoke bool) (permissionTarget, error) {
+	if !validRoleScope(key) {
 		return permissionTarget{}, ErrInvalidArgument
 	}
 	t, err := c.PermResolver().target(ctx, KindChannel, key.RoomID, key.GroupID)
@@ -78,16 +75,16 @@ func (c *ChattoCore) checkDelegation(ctx context.Context, actor string, t permis
 	return nil
 }
 
-func (p *RBACProjection) assignedThreads(userID, roomID string) map[RoleAssignmentTarget]struct{} {
+func (p *RBACProjection) assignedThreads(userID, roomID string) map[RoleAssignmentScope]struct{} {
 	p.RLock()
 	defer p.RUnlock()
-	var threads map[RoleAssignmentTarget]struct{}
-	for a := range p.scopedAssignments.byUser.Find(userID) {
-		if a.target.ThreadRootEventID != "" && (roomID == "" || a.target.RoomID == roomID) {
+	var threads map[RoleAssignmentScope]struct{}
+	for a := range p.assignments.byUser.Find(userID) {
+		if a.Scope.ThreadRootEventID != "" && (roomID == "" || a.Scope.RoomID == roomID) {
 			if threads == nil {
-				threads = make(map[RoleAssignmentTarget]struct{})
+				threads = make(map[RoleAssignmentScope]struct{})
 			}
-			threads[a.target] = struct{}{}
+			threads[a.Scope] = struct{}{}
 		}
 	}
 	return threads
@@ -125,7 +122,7 @@ type delegationCheck struct {
 	permission Permission
 }
 
-func (m scopedRoleManager) access(ctx context.Context, key RoleAssignmentTarget, revoke bool) (scopedRoleAccess, error) {
+func (m scopedRoleManager) access(ctx context.Context, key RoleAssignmentScope, revoke bool) (scopedRoleAccess, error) {
 	t, err := m.core.assignmentTarget(ctx, key, revoke)
 	if err != nil {
 		if !m.serverAssigner && (errors.Is(err, ErrNotFound) || errors.Is(err, ErrRoomGroupNotFound)) {
@@ -140,28 +137,28 @@ func (m scopedRoleManager) access(ctx context.Context, key RoleAssignmentTarget,
 	return scopedRoleAccess{scopedRoleManager: m, target: t, owner: assign.winner.RoleName == RoleOwner}, nil
 }
 
-func (c *ChattoCore) scopedRoleAuthority(ctx context.Context, actor string, a scopedRoleAssignment, revoke bool) error {
+func (c *ChattoCore) scopedRoleAuthority(ctx context.Context, actor string, a RoleAssignmentMember, revoke bool) error {
 	manager, err := c.scopedRoleManager(ctx, actor)
 	if err != nil {
 		return err
 	}
-	if a.userID == "" || a.roleName == "" {
+	if a.UserID == "" || a.RoleName == "" {
 		return ErrInvalidArgument
 	}
-	access, err := manager.access(ctx, a.target, revoke)
+	access, err := manager.access(ctx, a.Scope, revoke)
 	if err != nil {
 		return err
 	}
-	if a.roleName == RoleEveryone {
+	if a.RoleName == RoleEveryone {
 		return ErrImplicitRole
 	}
-	if !c.rbacModel.roleExists(a.roleName) {
+	if !c.rbacModel.roleExists(a.RoleName) {
 		return ErrRoleNotFound
 	}
-	if err := c.requireHumanAssignee(a.userID); err != nil {
+	if err := c.requireHumanAssignee(a.UserID); err != nil {
 		return err
 	}
-	return access.authorize(ctx, a.userID, a.roleName, revoke)
+	return access.authorize(ctx, a.UserID, a.RoleName, revoke)
 }
 
 func (c *ChattoCore) requireHumanAssignee(userID string) error {

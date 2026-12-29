@@ -4,6 +4,7 @@
 package core
 
 import (
+	"encoding/json"
 	"slices"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
@@ -12,7 +13,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 )
 
-// MaxPrivilegedAssignments bounds the complete selection in the new RPC.
+// MaxPrivilegedAssignments bounds a nested assignment selection on the wire.
 const MaxPrivilegedAssignments = 64
 
 // ProtectedRoleAvailability returns the server names and local picker hint
@@ -25,97 +26,164 @@ func (c *ChattoCore) ProtectedRoleAvailability(userID string) (server []string, 
 }
 
 func (p *RBACProjection) hasProtectedLocalLocked(userID string) bool {
-	for a := range p.scopedAssignments.byUser.Find(userID) {
-		if role := p.roles[a.roleName]; role != nil && role.RequiresShieldMode {
+	for a := range p.assignments.byUser.Find(userID) {
+		if a.Server() {
+			continue
+		}
+		if role := p.roles[a.RoleName]; role != nil && role.RequiresShieldMode {
 			return true
 		}
 	}
 	return false
 }
 
-// ProtectedAssignments reads all protected keys from one projection revision.
+// ProtectedAssignments returns server assignments first, then scoped ones.
 func (c *ChattoCore) ProtectedAssignments(userID string) readmodel.PrivilegedSelection {
 	p := c.rbacModel.rbac.Projection()
-	var local []readmodel.LocalRoleAssignment
+	var keys readmodel.PrivilegedSelection
 	p.RLock()
-	server := p.protectedRolesLocked(userID)
-	for a := range p.scopedAssignments.byUser.Find(userID) {
-		if role := p.roles[a.roleName]; role != nil && role.RequiresShieldMode {
-			local = append(local, a.local())
+	for row := range p.assignments.byUser.Find(userID) {
+		if role := p.roles[row.RoleName]; role != nil && role.RequiresShieldMode {
+			keys = append(keys, row.RoleAssignment)
 		}
 	}
 	p.RUnlock()
-	slices.SortFunc(local, readmodel.CompareLocalAssignments)
-	return readmodel.PrivilegedSelection{Roles: server, LocalAssignments: local}
+	slices.SortFunc(keys, func(a, b RoleAssignment) int {
+		if a.Server() != b.Server() {
+			if a.Server() {
+				return -1
+			}
+			return 1
+		}
+		return readmodel.CompareRoleAssignments(a, b)
+	})
+	return keys
 }
 
-// Check the requested keys against one projection revision. Never resolve a
-// target by ID here. The caller must not learn whether an unassigned ID exists.
+// Never resolve resource IDs here. The caller must not learn whether an
+// unassigned resource exists.
 func (p *RBACProjection) selectProtectedAssignments(userID string, action PrivilegedModeAction, requested readmodel.PrivilegedSelection) (readmodel.PrivilegedSelection, error) {
 	p.RLock()
 	defer p.RUnlock()
 	server := p.protectedRolesLocked(userID)
-	if len(server) == 0 && (action != ActivatePrivilegedAssignments || !p.hasProtectedLocalLocked(userID)) {
-		return readmodel.PrivilegedSelection{}, ErrPrivilegedModeUnavailable
+	if len(server) == 0 && (!requested.HasScope() || !p.hasProtectedLocalLocked(userID)) {
+		return nil, ErrPrivilegedModeUnavailable
 	}
 	if action == ActivateAllPrivilegedRoles {
-		return readmodel.PrivilegedSelection{Roles: server}, nil
+		return readmodel.ServerSelection(server...), nil
 	}
-	if requested.Empty() || (action != ActivateSelectedPrivilegedRoles && action != ActivatePrivilegedAssignments) {
-		return readmodel.PrivilegedSelection{}, ErrInvalidArgument
+	if action != ActivateSelectedPrivilegedRoles || requested.Empty() {
+		return nil, ErrInvalidArgument
 	}
 	selected := requested.Normalized()
-	for _, name := range selected.Roles {
-		if _, ok := slices.BinarySearch(server, name); !ok {
-			return readmodel.PrivilegedSelection{}, ErrPermissionDenied
-		}
-	}
-	for _, a := range selected.LocalAssignments {
-		role := p.roles[a.RoleName]
-		_, assigned := p.scopedAssignments.Get(scopedRoleAssignment{userID, a.RoleName, a.Target})
+	for _, key := range selected {
+		role := p.roles[key.RoleName]
+		_, assigned := p.assignments.Get(RoleAssignmentMember{userID, key})
 		if !assigned || role == nil || !role.RequiresShieldMode {
-			return readmodel.PrivilegedSelection{}, ErrPermissionDenied
+			return nil, ErrPermissionDenied
 		}
 	}
 	return selected, nil
 }
 
-func validLocalSelection(s readmodel.PrivilegedSelection) bool {
-	if len(s.LocalAssignments) == 0 {
-		return true
-	}
-	if len(s.LocalAssignments)+len(s.Roles) > MaxPrivilegedAssignments {
+func validSelection(keys readmodel.PrivilegedSelection) bool {
+	if keys.HasScope() && len(keys) > MaxPrivilegedAssignments {
 		return false
 	}
-	for _, a := range s.LocalAssignments {
-		t := a.Target
-		if a.RoleName == "" || a.RoleName == RoleEveryone || (t.GroupID != "" && (t.RoomID != "" || t.ThreadRootEventID != "")) || evtstream.ValidateScopedRoleTarget(roleTargetProto(t)) != nil {
+	for _, a := range keys {
+		if a.RoleName == "" || a.RoleName == RoleEveryone || !a.Server() && !validRoleScope(a.Scope) {
 			return false
 		}
 	}
 	return true
 }
 
-func privilegedLocalRoles(s readmodel.PrivilegedSelection) []*evtv1.PrivilegedLocalRole {
-	var result []*evtv1.PrivilegedLocalRole
-	for _, a := range s.LocalAssignments {
-		result = append(result, &evtv1.PrivilegedLocalRole{RoleName: a.RoleName, Target: roleTargetProto(a.Target)})
+func validRoleScope(s RoleAssignmentScope) bool {
+	return !(s.GroupID != "" && (s.RoomID != "" || s.ThreadRootEventID != "")) && evtstream.ValidateScopedRoleTarget(roleScopeProto(s)) == nil
+}
+
+func storedAssignment(a RoleAssignment) *evtv1.RbacRoleAssignment {
+	return &evtv1.RbacRoleAssignment{RoleName: a.RoleName, Scope: roleScopeProto(a.Scope)}
+}
+
+func storedAssignments(keys readmodel.PrivilegedSelection) []*evtv1.RbacRoleAssignment {
+	var result []*evtv1.RbacRoleAssignment
+	for _, a := range keys {
+		result = append(result, storedAssignment(a))
 	}
 	return result
+}
+
+func decodeStoredAssignment(a *evtv1.RbacRoleAssignment) (RoleAssignment, error) {
+	if a.GetRoleName() == "" || len(a.ProtoReflect().GetUnknown()) != 0 || a.Scope != nil && (a.RoleName == RoleEveryone || evtstream.ValidateScopedRoleTarget(a.Scope) != nil) {
+		return RoleAssignment{}, evtstream.ErrInvalidEvent
+	}
+	return RoleAssignment{RoleName: a.RoleName, Scope: validatedScope(a.Scope)}, nil
 }
 
 // CookiePrivilegedSelection returns the verified cookie's complete selection.
 func CookiePrivilegedSelection(record *runtimestatev1.CookieSession) readmodel.PrivilegedSelection {
-	return storedPrivilegedSelection(record.GetPrivilegedRoles(), record.GetPrivilegedLocalAssignments())
+	return storedPrivilegedSelection(record.GetPrivilegedRoles(), record.GetPrivilegedAssignments())
 }
 
-func storedPrivilegedSelection(roles []string, local []*evtv1.PrivilegedLocalRole) readmodel.PrivilegedSelection {
-	result := readmodel.PrivilegedSelection{Roles: roles}
-	for _, a := range local {
-		if a.GetRoleName() == "" || a.GetRoleName() == RoleEveryone || evtstream.ValidateScopedRoleTarget(a.GetTarget()) != nil {
-			return readmodel.PrivilegedSelection{}
-		}
-		result.LocalAssignments = append(result.LocalAssignments, readmodel.LocalRoleAssignment{RoleName: a.RoleName, Target: roleTargetFromProto(a.Target)})
+// A 0.6 reader supplied only names. Never combine both representations or
+// keep a partial selection when a key is malformed.
+func storedPrivilegedSelection(names []string, items []*evtv1.RbacRoleAssignment) readmodel.PrivilegedSelection {
+	if len(names) > 0 && len(items) > 0 {
+		return nil
 	}
-	return result
+	keys := readmodel.ServerSelection(names...)
+	for _, a := range items {
+		key, err := decodeStoredAssignment(a)
+		if err != nil {
+			return nil
+		}
+		keys = append(keys, key)
+	}
+	if !validSelection(keys) {
+		return nil
+	}
+	return keys.Normalized()
+}
+
+// Decode legacy names only at the storage boundary. The next session write
+// stores only exact assignments and preserves the original deadline.
+func (v *AuthTokenData) UnmarshalJSON(data []byte) error {
+	type record AuthTokenData
+	var raw struct {
+		record
+		Names []string `json:"privileged_roles"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	*v = AuthTokenData(raw.record)
+	return normalizeSessionSelection(&v.PrivilegedSelection, raw.Names)
+}
+
+func (v *RenewableSession) UnmarshalJSON(data []byte) error {
+	type record RenewableSession
+	var raw struct {
+		record
+		Names []string `json:"privileged_roles"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	*v = RenewableSession(raw.record)
+	return normalizeSessionSelection(&v.PrivilegedSelection, raw.Names)
+}
+
+func normalizeSessionSelection(keys *readmodel.PrivilegedSelection, names []string) error {
+	if len(names) > 0 {
+		if len(*keys) > 0 {
+			return ErrInvalidArgument
+		}
+		*keys = readmodel.ServerSelection(names...)
+	}
+	if !validSelection(*keys) {
+		return ErrInvalidArgument
+	}
+	*keys = keys.Normalized()
+	return nil
 }

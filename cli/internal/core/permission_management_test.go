@@ -184,8 +184,8 @@ func TestLocalRoleAssignmentMatrix(t *testing.T) {
 		require.NoError(t, err)
 		require.Contains(t, tier.ApplicablePermissions, string(PermRoleAssign))
 	}
-	require.NoError(t, f.AssignScopedRole(f.ctx, f.manager, f.member, "helper", f.room))
-	require.ErrorIs(t, f.AssignScopedRole(f.ctx, f.manager, f.member, RoleOwner, f.room), ErrPermissionDenied)
+	require.NoError(t, f.ChangeRoleAssignment(f.ctx, f.manager, assignmentMember(f.member, "helper", f.room), false))
+	require.ErrorIs(t, f.ChangeRoleAssignment(f.ctx, f.manager, assignmentMember(f.member, RoleOwner, f.room), false), ErrPermissionDenied)
 	require.Error(t, f.SetRolePermissionState(f.ctx, f.owner, "helper", PermissionTargetScope{Kind: MatrixScopeDM}, PermRoleAssign, PermissionStateAllow))
 	explanations, err := f.PermResolver().ExplainAllPermissions(f.ctx, f.manager, KindChannel, f.room.RoomID)
 	require.NoError(t, err)

@@ -68,7 +68,7 @@ func (c *ChattoCore) StoreCallRoleSelection(ctx context.Context, roomName, ident
 	}
 	value, err := proto.Marshal(&runtimestatev1.CallRoleSelection{
 		RoomName: roomName, ParticipantIdentity: identity, UserId: userID,
-		Roles: credential.PrivilegedSelection.Roles, LocalAssignments: privilegedLocalRoles(credential.PrivilegedSelection), ExpiresAt: timestamppb.New(credential.PrivilegedModeExpiresAt),
+		Assignments: storedAssignments(credential.PrivilegedSelection), ExpiresAt: timestamppb.New(credential.PrivilegedModeExpiresAt),
 	})
 	if err != nil {
 		return "", err
@@ -102,7 +102,7 @@ func (c *ChattoCore) callRoles(ctx context.Context, ref, roomName, identity, use
 	if selection.RoomName != roomName || selection.ParticipantIdentity != identity || selection.UserId != userID || !time.Now().Before(selection.ExpiresAt.AsTime()) {
 		return readmodel.PrivilegedSelection{}, nil
 	}
-	return storedPrivilegedSelection(selection.Roles, selection.LocalAssignments), nil
+	return storedPrivilegedSelection(selection.Roles, selection.Assignments), nil
 }
 
 // ParseParticipantMetadata parses JSON metadata from a LiveKit participant.

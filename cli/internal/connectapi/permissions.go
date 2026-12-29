@@ -125,7 +125,7 @@ func (s *permissionService) ExplainPermissions(ctx context.Context, req *connect
 		if req.Msg.Scope != nil || req.Msg.RoomId != "" {
 			return nil, core.ErrInvalidArgument
 		}
-		key, err := roleAssignmentTarget(req.Msg.AssignmentScope)
+		key, err := roleAssignmentScope(req.Msg.AssignmentScope)
 		if err != nil {
 			return nil, err
 		}
@@ -133,15 +133,8 @@ func (s *permissionService) ExplainPermissions(ctx context.Context, req *connect
 		if err != nil {
 			return nil, err
 		}
-		out := &adminv1.ExplainPermissionsResponse{Explanations: apiPermissionExplanations(explanations), AssignmentScope: apiRoleAssignmentTarget(key)}
-		for _, a := range sources {
-			if a.AssignedOnServer {
-				out.Assignments = append(out.Assignments, &apiv1.RoleAssignment{RoleName: a.RoleName})
-			}
-			for _, target := range a.LocalTargets {
-				out.Assignments = append(out.Assignments, &apiv1.RoleAssignment{RoleName: a.RoleName, Scope: apiRoleAssignmentTarget(target)})
-			}
-		}
+		out := &adminv1.ExplainPermissionsResponse{Explanations: apiPermissionExplanations(explanations), AssignmentScope: apiRoleAssignmentScope(key)}
+		out.Assignments = apiRoleAssignments(sources)
 		return connect.NewResponse(out), nil
 	}
 	target, err := explanationTarget(req.Msg)

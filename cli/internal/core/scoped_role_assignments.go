@@ -13,84 +13,96 @@ import (
 	"github.com/chattocorp/chatto/pkg/events/table"
 )
 
-// RoleAssignmentTarget is shared with the authenticated session selection.
-type RoleAssignmentTarget = readmodel.RoleAssignmentTarget
+// RoleAssignmentScope is shared with the authenticated session selection.
+type RoleAssignmentScope = readmodel.RoleAssignmentScope
 
-type scopedRoleAssignment struct {
-	userID   string
-	roleName string
-	target   RoleAssignmentTarget
+// RoleAssignment is the shared key for one user.
+type RoleAssignment = readmodel.RoleAssignment
+
+// RoleAssignmentMember identifies one exact assignment without private account data.
+type RoleAssignmentMember struct {
+	UserID string
+	RoleAssignment
 }
 
-type userRoleTarget struct {
+func assignmentMember(userID, name string, scope RoleAssignmentScope) RoleAssignmentMember {
+	return RoleAssignmentMember{userID, RoleAssignment{RoleName: name, Scope: scope}}
+}
+
+type userRoleScope struct {
 	userID string
-	target RoleAssignmentTarget
+	scope  RoleAssignmentScope
 }
 
-// Keep local rows out of every server index. A room owner must never appear
-// as a server owner, including during provider reconciliation and boot.
-type scopedRoleAssignments struct {
-	*table.Table[scopedRoleAssignment, scopedRoleAssignment]
-	// A room deletion also removes every assignment on its threads.
-	byResource   *table.Index[RoleAssignmentTarget, scopedRoleAssignment]
-	byUserTarget *table.Index[userRoleTarget, scopedRoleAssignment]
-	byRole       *table.Index[string, scopedRoleAssignment]
-	byUser       *table.Index[string, scopedRoleAssignment]
+type rbacAssignment struct {
+	RoleAssignmentMember
+	ownerIssuer string // Provider metadata belongs only to a server assignment.
 }
 
-func newScopedRoleAssignments() scopedRoleAssignments {
-	rows := table.New(func(a scopedRoleAssignment) scopedRoleAssignment { return a })
-	return scopedRoleAssignments{
-		Table: rows,
-		byResource: table.NewIndex(rows, func(a scopedRoleAssignment) (RoleAssignmentTarget, bool) {
-			return RoleAssignmentTarget{GroupID: a.target.GroupID, RoomID: a.target.RoomID}, true
+// All-scope indexes serve rosters and deletion. Membership and authority
+// reads use an exact scope or the server-only index.
+type rbacAssignments struct {
+	*table.Table[RoleAssignmentMember, rbacAssignment]
+	byUser       *table.Index[string, rbacAssignment]
+	byRole       *table.Index[string, rbacAssignment]
+	byServerRole *table.Index[string, rbacAssignment]
+	byUserScope  *table.Index[userRoleScope, rbacAssignment]
+	byResource   *table.Index[RoleAssignmentScope, rbacAssignment]
+}
+
+func newRBACAssignments() rbacAssignments {
+	rows := table.New(func(a rbacAssignment) RoleAssignmentMember { return a.RoleAssignmentMember })
+	return rbacAssignments{
+		Table:        rows,
+		byUser:       table.NewIndex(rows, func(a rbacAssignment) (string, bool) { return a.UserID, true }),
+		byRole:       table.NewIndex(rows, func(a rbacAssignment) (string, bool) { return a.RoleName, true }),
+		byServerRole: table.NewIndex(rows, func(a rbacAssignment) (string, bool) { return a.RoleName, a.Server() }),
+		byUserScope:  table.NewIndex(rows, func(a rbacAssignment) (userRoleScope, bool) { return userRoleScope{a.UserID, a.Scope}, true }),
+		byResource: table.NewIndex(rows, func(a rbacAssignment) (RoleAssignmentScope, bool) {
+			scope := a.Scope
+			scope.ThreadRootEventID = ""
+			return scope, !a.Server()
 		}),
-		byUserTarget: table.NewIndex(rows, func(a scopedRoleAssignment) (userRoleTarget, bool) { return userRoleTarget{a.userID, a.target}, true }),
-		byRole:       table.NewIndex(rows, func(a scopedRoleAssignment) (string, bool) { return a.roleName, true }),
-		byUser:       table.NewIndex(rows, func(a scopedRoleAssignment) (string, bool) { return a.userID, true }),
 	}
 }
 
-// ScopedRoles lists the user's roles at exactly one local target, in name
+// RolesAtScope lists the user's roles at one scope, including the server, in name
 // order. Callers must resolve ancestry and activation for the requested action.
-func (p *RBACProjection) ScopedRoles(userID string, target RoleAssignmentTarget) []string {
+func (p *RBACProjection) RolesAtScope(userID string, target RoleAssignmentScope) []string {
 	p.RLock()
 	defer p.RUnlock()
-	var names []string
-	for a := range p.scopedAssignments.byUserTarget.Find(userRoleTarget{userID, target}) {
-		names = append(names, a.roleName)
+	key := userRoleScope{userID, target}
+	names := make([]string, 0, p.assignments.byUserScope.Count(key))
+	for a := range p.assignments.byUserScope.Find(key) {
+		names = append(names, a.RoleName)
 	}
 	slices.Sort(names)
 	return names
 }
 
-func roleTargetFromProto(t *evtv1.RbacRoleAssignmentTarget) RoleAssignmentTarget {
-	return RoleAssignmentTarget{
+// validatedScope is called only after event, selection or snapshot validation.
+func validatedScope(t *evtv1.RbacRoleAssignmentScope) RoleAssignmentScope {
+	return RoleAssignmentScope{
 		GroupID:           t.GetGroupId(),
 		RoomID:            cmp.Or(t.GetRoomId(), t.GetThread().GetRoomId()),
 		ThreadRootEventID: t.GetThread().GetRootEventId(),
 	}
 }
 
-func roleTargetProto(target RoleAssignmentTarget) *evtv1.RbacRoleAssignmentTarget {
-	t := &evtv1.RbacRoleAssignmentTarget{}
+func roleScopeProto(target RoleAssignmentScope) *evtv1.RbacRoleAssignmentScope {
+	if target == (RoleAssignmentScope{}) {
+		return nil
+	}
+	t := &evtv1.RbacRoleAssignmentScope{}
 	switch {
 	case target.GroupID != "":
-		t.Target = &evtv1.RbacRoleAssignmentTarget_GroupId{GroupId: target.GroupID}
+		t.Target = &evtv1.RbacRoleAssignmentScope_GroupId{GroupId: target.GroupID}
 	case target.ThreadRootEventID != "":
-		t.Target = &evtv1.RbacRoleAssignmentTarget_Thread{Thread: &evtv1.RbacThreadTarget{RoomId: target.RoomID, RootEventId: target.ThreadRootEventID}}
+		t.Target = &evtv1.RbacRoleAssignmentScope_Thread{Thread: &evtv1.RbacThreadTarget{RoomId: target.RoomID, RootEventId: target.ThreadRootEventID}}
 	default:
-		t.Target = &evtv1.RbacRoleAssignmentTarget_RoomId{RoomId: target.RoomID}
+		t.Target = &evtv1.RbacRoleAssignmentScope_RoomId{RoomId: target.RoomID}
 	}
 	return t
-}
-
-func (a scopedRoleAssignment) local() readmodel.LocalRoleAssignment {
-	return readmodel.LocalRoleAssignment{RoleName: a.roleName, Target: a.target}
-}
-
-func compareScopedRoles(a, b scopedRoleAssignment) int {
-	return cmp.Or(cmp.Compare(a.userID, b.userID), readmodel.CompareLocalAssignments(a.local(), b.local()))
 }
 
 // LocalRoleAccessChanged reports whether a public role change or room move
@@ -111,8 +123,11 @@ func (c *ChattoCore) LocalRoleAccessChanged(userID string, event *evtv1.Event, r
 	p := c.rbacModel.rbac.Projection()
 	p.RLock()
 	defer p.RUnlock()
-	for a := range p.scopedAssignments.byUser.Find(userID) {
-		if roleName == RoleEveryone || a.roleName == roleName || groupID != "" && a.target.GroupID == groupID || roomID != "" && a.target.RoomID == roomID {
+	for a := range p.assignments.byUser.Find(userID) {
+		if a.Server() {
+			continue
+		}
+		if roleName == RoleEveryone || a.RoleName == roleName || groupID != "" && a.Scope.GroupID == groupID || roomID != "" && a.Scope.RoomID == roomID {
 			return true
 		}
 	}
@@ -122,7 +137,7 @@ func (c *ChattoCore) LocalRoleAccessChanged(userID string, event *evtv1.Event, r
 func (p *RBACProjection) userHasThreadAssignment(userID, roomID, rootID string) bool {
 	p.RLock()
 	defer p.RUnlock()
-	return p.scopedAssignments.byUserTarget.Count(userRoleTarget{userID, RoleAssignmentTarget{RoomID: roomID, ThreadRootEventID: rootID}}) != 0
+	return p.assignments.byUserScope.Count(userRoleScope{userID, RoleAssignmentScope{RoomID: roomID, ThreadRootEventID: rootID}}) != 0
 }
 
 // hasAssignedThreadInRoom avoids scanning room activity for a restricted
@@ -130,8 +145,8 @@ func (p *RBACProjection) userHasThreadAssignment(userID, roomID, rootID string) 
 func (p *RBACProjection) hasAssignedThreadInRoom(userID, roomID string) bool {
 	p.RLock()
 	defer p.RUnlock()
-	for a := range p.scopedAssignments.byUser.Find(userID) {
-		if a.target.RoomID == roomID && a.target.ThreadRootEventID != "" {
+	for a := range p.assignments.byUser.Find(userID) {
+		if a.Scope.RoomID == roomID && a.Scope.ThreadRootEventID != "" {
 			return true
 		}
 	}

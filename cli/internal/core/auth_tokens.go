@@ -79,8 +79,8 @@ type AuthTokenData struct {
 	FreshAuthSource    string                      `json:"fresh_auth_source,omitempty"`
 	// A separate storage field keeps older replicas from treating a partial
 	// selection as permission to activate every role.
-	PrivilegedModeExpiresAt time.Time `json:"selected_roles_expire_at,omitzero"`
-	readmodel.PrivilegedSelection
+	PrivilegedModeExpiresAt time.Time                     `json:"selected_roles_expire_at,omitzero"`
+	PrivilegedSelection     readmodel.PrivilegedSelection `json:"privileged_assignments,omitempty"`
 }
 
 // revokedByAuthGeneration reports whether a newer auth generation already
@@ -256,7 +256,7 @@ func (c *ChattoCore) validateRuntimeCredential(ctx context.Context, handle strin
 	if tokenData.presentationOrDefault() != presentation {
 		return ValidatedRuntimeCredential{}, ErrAuthTokenNotFound
 	}
-	if tokenData.UserID == "" || !validLocalSelection(tokenData.PrivilegedSelection) {
+	if tokenData.UserID == "" {
 		return reject()
 	}
 	if presentation == AuthTokenPresentationCookie && tokenData.kindOrDefault() != AuthTokenKindFirstPartySession {

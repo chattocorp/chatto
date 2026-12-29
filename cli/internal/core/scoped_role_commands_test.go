@@ -18,7 +18,7 @@ type localRoleFixture struct {
 	*ChattoCore
 	ctx                    context.Context
 	owner, manager, member string
-	group, room            RoleAssignmentTarget
+	group, room            RoleAssignmentScope
 }
 
 func localRoles(t *testing.T) *localRoleFixture {
@@ -38,14 +38,11 @@ func localRoles(t *testing.T) *localRoleFixture {
 	return f
 }
 
-func (f *localRoleFixture) change(actor, user, role string, target RoleAssignmentTarget, revoke bool) error {
-	if revoke {
-		return f.RevokeScopedRole(f.ctx, actor, user, role, target)
-	}
-	return f.AssignScopedRole(f.ctx, actor, user, role, target)
+func (f *localRoleFixture) change(actor, user, role string, target RoleAssignmentScope, revoke bool) error {
+	return f.ChangeRoleAssignment(f.ctx, actor, assignmentMember(user, role, target), revoke)
 }
 
-func (f *localRoleFixture) thread(t *testing.T) (RoleAssignmentTarget, string) {
+func (f *localRoleFixture) thread(t *testing.T) (RoleAssignmentScope, string) {
 	t.Helper()
 	_, err := f.JoinRoom(f.ctx, f.member, KindChannel, f.member, f.room.RoomID)
 	require.NoError(t, err)
@@ -53,7 +50,7 @@ func (f *localRoleFixture) thread(t *testing.T) (RoleAssignmentTarget, string) {
 	require.NoError(t, err)
 	reply, err := f.PostMessage(f.ctx, KindChannel, f.room.RoomID, f.member, "reply", nil, root.Id, "", nil, false)
 	require.NoError(t, err)
-	return RoleAssignmentTarget{RoomID: f.room.RoomID, ThreadRootEventID: root.Id}, reply.Id
+	return RoleAssignmentScope{RoomID: f.room.RoomID, ThreadRootEventID: root.Id}, reply.Id
 }
 
 func TestLocalRoleExactUserAndTarget(t *testing.T) {
@@ -65,10 +62,13 @@ func TestLocalRoleExactUserAndTarget(t *testing.T) {
 	require.NoError(t, err)
 	conversation, err := f.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: f.member, Private: true})
 	require.NoError(t, err)
-	for _, target := range []RoleAssignmentTarget{{}, {RoomID: f.room.RoomID, GroupID: f.group.GroupID}, {ThreadRootEventID: reply}, {GroupID: f.group.GroupID, ThreadRootEventID: reply}} {
+	require.NoError(t, f.change(f.owner, f.member, "helper", RoleAssignmentScope{}, false))
+	require.True(t, f.rbacModel.hasRole(f.member, "helper"))
+	require.NoError(t, f.change(f.owner, f.member, "helper", RoleAssignmentScope{}, true))
+	for _, target := range []RoleAssignmentScope{{RoomID: f.room.RoomID, GroupID: f.group.GroupID}, {ThreadRootEventID: reply}, {GroupID: f.group.GroupID, ThreadRootEventID: reply}} {
 		require.ErrorIs(t, f.change(f.owner, f.member, "helper", target, false), ErrInvalidArgument)
 	}
-	for _, target := range []RoleAssignmentTarget{{RoomID: dm.Id}, {RoomID: conversation.Id}, {RoomID: "missing"}, {RoomID: other.Id, ThreadRootEventID: thread.ThreadRootEventID}, {RoomID: f.room.RoomID, ThreadRootEventID: reply}} {
+	for _, target := range []RoleAssignmentScope{{RoomID: dm.Id}, {RoomID: conversation.Id}, {RoomID: "missing"}, {RoomID: other.Id, ThreadRootEventID: thread.ThreadRootEventID}, {RoomID: f.room.RoomID, ThreadRootEventID: reply}} {
 		require.ErrorIs(t, f.change(f.owner, f.member, "helper", target, false), ErrNotFound)
 		require.ErrorIs(t, f.change(f.manager, f.member, "helper", target, false), ErrPermissionDenied)
 	}
@@ -81,22 +81,22 @@ func TestLocalRoleExactUserAndTarget(t *testing.T) {
 	require.ErrorIs(t, f.change(f.owner, bot.User.Id, "helper", f.room, false), ErrHumanAccountRequired)
 	require.ErrorIs(t, f.change(bot.User.Id, f.member, "helper", f.room, false), ErrPermissionDenied)
 	require.NoError(t, f.AssignServerRole(ctx, SystemActorID, f.member, "helper"))
-	for _, target := range []RoleAssignmentTarget{f.group, f.room, thread} {
+	for _, target := range []RoleAssignmentScope{f.group, f.room, thread} {
 		require.NoError(t, f.change(f.owner, f.member, "helper", target, false))
 	}
 	for _, revoke := range []bool{false, true, true} {
 		before, err := f.EventPublisher.LastSubjectSeq(ctx, evtstream.RBACSubjectFilter())
 		require.NoError(t, err)
-		assigned := len(f.rbacModel.rbac.Projection().ScopedRoles(f.member, thread)) > 0
+		assigned := len(f.rbacModel.rbac.Projection().RolesAtScope(f.member, thread)) > 0
 		require.NoError(t, f.change(f.owner, f.member, "helper", thread, revoke))
 		after, err := f.EventPublisher.LastSubjectSeq(ctx, evtstream.RBACSubjectFilter())
 		require.NoError(t, err)
 		require.Equal(t, assigned == revoke, after > before)
 	}
 	require.True(t, f.rbacModel.hasRole(f.member, "helper"))
-	require.Empty(t, f.rbacModel.rbac.Projection().ScopedRoles(f.member, thread))
-	for _, target := range []RoleAssignmentTarget{f.group, f.room} {
-		require.Equal(t, []string{"helper"}, f.rbacModel.rbac.Projection().ScopedRoles(f.member, target))
+	require.Empty(t, f.rbacModel.rbac.Projection().RolesAtScope(f.member, thread))
+	for _, target := range []RoleAssignmentScope{f.group, f.room} {
+		require.Equal(t, []string{"helper"}, f.rbacModel.rbac.Projection().RolesAtScope(f.member, target))
 	}
 }
 
@@ -112,7 +112,7 @@ func TestLocalRoleOwners(t *testing.T) {
 	require.ErrorIs(t, f.change(f.manager, f.manager, RoleAdmin, f.room, true), ErrPermissionDenied)
 	require.ErrorIs(t, f.change(f.manager, f.manager, RoleOwner, f.room, true), ErrPermissionDenied)
 	require.ErrorIs(t, f.change(f.manager, f.manager, RoleOwner, f.group, true), ErrPermissionDenied)
-	require.ErrorIs(t, f.change(f.manager, f.member, RoleOwner, RoleAssignmentTarget{RoomID: other.Id}, false), ErrPermissionDenied)
+	require.ErrorIs(t, f.change(f.manager, f.member, RoleOwner, RoleAssignmentScope{RoomID: other.Id}, false), ErrPermissionDenied)
 	require.NoError(t, f.change(f.manager, f.member, RoleOwner, thread, false))
 	f.ctx = withPrivilegedSelection(ctx, f.member, true, localOwnerSelection(thread))
 	require.ErrorIs(t, f.change(f.member, f.manager, RoleOwner, f.room, true), ErrPermissionDenied)
@@ -135,7 +135,7 @@ func TestLocalRoleLifetime(t *testing.T) {
 	ctx := f.ctx
 	thread, _ := f.thread(t)
 	p := f.rbacModel.rbac.Projection()
-	for _, target := range []RoleAssignmentTarget{f.group, f.room, thread} {
+	for _, target := range []RoleAssignmentScope{f.group, f.room, thread} {
 		require.NoError(t, f.change(f.owner, f.member, "helper", target, false))
 	}
 	require.NoError(t, f.RoomCommands().LeaveRoom(ctx, RoomIDInput{ActorID: f.member, RoomID: f.room.RoomID}))
@@ -144,20 +144,20 @@ func TestLocalRoleLifetime(t *testing.T) {
 	_, err := f.RoomCommands().ArchiveRoom(ctx, RoomIDInput{ActorID: f.owner, RoomID: f.room.RoomID})
 	require.NoError(t, err)
 	require.NoError(t, f.roomLayout.DeleteRoomGroup(ctx, SystemActorID, f.group.GroupID))
-	require.Empty(t, p.ScopedRoles(f.member, f.group))
-	for _, target := range []RoleAssignmentTarget{f.room, thread} {
-		require.Equal(t, []string{"helper"}, p.ScopedRoles(f.member, target))
+	require.Empty(t, p.RolesAtScope(f.member, f.group))
+	for _, target := range []RoleAssignmentScope{f.room, thread} {
+		require.Equal(t, []string{"helper"}, p.RolesAtScope(f.member, target))
 	}
-	require.NoError(t, f.change(f.owner, f.member, "helper", RoleAssignmentTarget{GroupID: group.Id}, false))
+	require.NoError(t, f.change(f.owner, f.member, "helper", RoleAssignmentScope{GroupID: group.Id}, false))
 	before, err := f.EventPublisher.LastSubjectSeq(ctx, evtstream.RBACSubjectFilter())
 	require.NoError(t, err)
 	require.NoError(t, f.RoomCommands().DeleteRoom(ctx, SystemActorID, KindChannel, f.room.RoomID))
 	after, err := f.EventPublisher.LastSubjectSeq(ctx, evtstream.RBACSubjectFilter())
 	require.NoError(t, err)
 	require.Equal(t, before, after)
-	require.Empty(t, p.ScopedRoles(f.member, f.room))
-	require.Empty(t, p.ScopedRoles(f.member, thread))
-	require.Equal(t, []string{"helper"}, p.ScopedRoles(f.member, RoleAssignmentTarget{GroupID: group.Id}))
+	require.Empty(t, p.RolesAtScope(f.member, f.room))
+	require.Empty(t, p.RolesAtScope(f.member, thread))
+	require.Equal(t, []string{"helper"}, p.RolesAtScope(f.member, RoleAssignmentScope{GroupID: group.Id}))
 }
 
 func TestLocalRoleDelegation(t *testing.T) {
@@ -249,7 +249,7 @@ func TestLocalRoleRetriesAfterConflict(t *testing.T) {
 				target = f.group
 			}
 			calls := 0
-			err := f.changeScopedRole(f.ctx, f.owner, scopedRoleAssignment{f.member, "helper", target}, false, func(ctx context.Context, subject string, e *evtv1.Event, expect events.Expectation) (uint64, error) {
+			err := f.changeScopedRole(f.ctx, f.owner, assignmentMember(f.member, "helper", target), false, func(ctx context.Context, subject string, e *evtv1.Event, expect events.Expectation) (uint64, error) {
 				calls++
 				require.Equal(t, 1, calls)
 				require.NoError(t, test.change(f))
@@ -257,7 +257,7 @@ func TestLocalRoleRetriesAfterConflict(t *testing.T) {
 			})
 			require.Equal(t, 1, calls)
 			require.ErrorIs(t, err, test.want)
-			require.Empty(t, f.rbacModel.rbac.Projection().ScopedRoles(f.member, target))
+			require.Empty(t, f.rbacModel.rbac.Projection().RolesAtScope(f.member, target))
 		})
 	}
 }
@@ -266,14 +266,14 @@ func TestLocalRoleMoveAndRevocationRaces(t *testing.T) {
 	f := localRoles(t)
 	next := mustCreateRoomGroup(t, f.ctx, f.ChattoCore, SystemActorID, "Other", "")
 	require.NoError(t, f.change(f.owner, f.manager, RoleOwner, f.group, false))
-	a := scopedRoleAssignment{f.member, "helper", f.room}
+	a := assignmentMember(f.member, "helper", f.room)
 	err := f.changeScopedRole(f.ctx, f.manager, a, false, func(ctx context.Context, subject string, e *evtv1.Event, expect events.Expectation) (uint64, error) {
 		require.NoError(t, f.roomLayout.MoveRoomToGroup(ctx, SystemActorID, f.room.RoomID, next.Id))
 		return f.EventPublisher.AppendAt(ctx, subject, e, expect)
 	})
 	require.ErrorIs(t, err, ErrPermissionDenied)
 	p := f.rbacModel.rbac.Projection()
-	require.Empty(t, p.ScopedRoles(f.member, f.room))
+	require.Empty(t, p.RolesAtScope(f.member, f.room))
 
 	require.NoError(t, f.change(f.owner, f.manager, RoleOwner, f.room, false))
 	require.NoError(t, f.change(f.owner, f.member, "helper", f.room, false))
@@ -282,7 +282,7 @@ func TestLocalRoleMoveAndRevocationRaces(t *testing.T) {
 		return f.EventPublisher.AppendAt(ctx, subject, e, expect)
 	})
 	require.ErrorIs(t, err, ErrPermissionDenied)
-	require.Equal(t, []string{"helper"}, p.ScopedRoles(f.member, f.room))
+	require.Equal(t, []string{"helper"}, p.RolesAtScope(f.member, f.room))
 }
 
 func TestLocalRoleRevokeDoesNotConflictWithChat(t *testing.T) {
@@ -290,14 +290,14 @@ func TestLocalRoleRevokeDoesNotConflictWithChat(t *testing.T) {
 	thread, _ := f.thread(t)
 	require.NoError(t, f.change(f.owner, f.member, "helper", thread, false))
 	require.NoError(t, f.DeleteMessage(f.ctx, f.member, KindChannel, f.room.RoomID, thread.ThreadRootEventID))
-	require.Equal(t, []string{"helper"}, f.rbacModel.rbac.Projection().ScopedRoles(f.member, thread))
-	err := f.changeScopedRole(f.ctx, f.owner, scopedRoleAssignment{f.member, "helper", thread}, true, func(ctx context.Context, subject string, e *evtv1.Event, expect events.Expectation) (uint64, error) {
+	require.Equal(t, []string{"helper"}, f.rbacModel.rbac.Projection().RolesAtScope(f.member, thread))
+	err := f.changeScopedRole(f.ctx, f.owner, assignmentMember(f.member, "helper", thread), true, func(ctx context.Context, subject string, e *evtv1.Event, expect events.Expectation) (uint64, error) {
 		_, err := f.PostMessage(ctx, KindChannel, f.room.RoomID, f.member, "traffic", nil, "", "", nil, false)
 		require.NoError(t, err)
 		return f.EventPublisher.AppendAt(ctx, subject, e, expect)
 	})
 	require.NoError(t, err)
-	require.Empty(t, f.rbacModel.rbac.Projection().ScopedRoles(f.member, thread))
+	require.Empty(t, f.rbacModel.rbac.Projection().RolesAtScope(f.member, thread))
 }
 
 func TestLocalRoleSuspensionCannotBeLiftedThroughBot(t *testing.T) {
@@ -335,12 +335,12 @@ func TestLocalRoleWriterReplay(t *testing.T) {
 	require.NoError(t, writer.AssignOwnerRole(ctx, owner))
 	group := mustCreateRoomGroup(t, ctx, writer, SystemActorID, "Team", "").Id
 	room := mustCreateRoom(t, ctx, writer, SystemActorID, KindChannel, group, "general", "").Id
-	target := RoleAssignmentTarget{RoomID: room}
+	target := RoleAssignmentScope{RoomID: room}
 	_, err = writer.CreateServerRole(ctx, SystemActorID, "muted", "Muted", "")
 	require.NoError(t, err)
 	require.NoError(t, writer.DenyServerPermission(ctx, SystemActorID, "muted", PermMessagePost))
-	require.NoError(t, writer.AssignScopedRole(ctx, owner, member, "muted", target))
-	require.NoError(t, writer.AssignScopedRole(ctx, owner, member, RoleOwner, target))
+	require.NoError(t, writer.ChangeRoleAssignment(ctx, owner, assignmentMember(member, "muted", target), false))
+	require.NoError(t, writer.ChangeRoleAssignment(ctx, owner, assignmentMember(member, RoleOwner, target), false))
 	check := func(c *ChattoCore, selected DecisionKind) {
 		t.Helper()
 		p := c.rbacModel.rbac.Projection()
@@ -371,7 +371,7 @@ func TestLocalRoleWriterReplay(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal("snapshot publication timed out")
 	}
-	require.NoError(t, cold.RevokeScopedRole(ctx, owner, member, RoleOwner, target))
+	require.NoError(t, cold.ChangeRoleAssignment(ctx, owner, assignmentMember(member, RoleOwner, target), true))
 	stop()
 
 	restored := startReplica(t, ns, cfg)

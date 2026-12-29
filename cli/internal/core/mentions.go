@@ -306,14 +306,14 @@ func (p *RBACProjection) mentionRecipients(role string, target permissionTarget,
 	}
 	var users []string
 	for user := range members {
-		has := func(scope RoleAssignmentTarget) bool {
-			_, ok := p.scopedAssignments.Get(scopedRoleAssignment{user, role, scope})
+		has := func(scope RoleAssignmentScope) bool {
+			_, ok := p.assignments.Get(assignmentMember(user, role, scope))
 			return ok
 		}
-		if _, ok := p.assignments.Get(rbacAssignmentKey{user, role}); ok || target.kind == KindChannel && target.groupID != "" &&
-			(has(RoleAssignmentTarget{GroupID: target.groupID}) ||
-				has(RoleAssignmentTarget{RoomID: target.roomID}) ||
-				target.threadRootEventID != "" && has(RoleAssignmentTarget{RoomID: target.roomID, ThreadRootEventID: target.threadRootEventID})) {
+		if has(RoleAssignmentScope{}) || target.kind == KindChannel && target.groupID != "" &&
+			(has(RoleAssignmentScope{GroupID: target.groupID}) ||
+				has(RoleAssignmentScope{RoomID: target.roomID}) ||
+				target.threadRootEventID != "" && has(RoleAssignmentScope{RoomID: target.roomID, ThreadRootEventID: target.threadRootEventID})) {
 			users = append(users, user)
 		}
 	}

@@ -135,7 +135,7 @@ func TestThreadRoleMembershipAndHistory(t *testing.T) {
 	}
 	post("before", "")
 	post("reply", "before")
-	f.assign("U1", RoleOwner, RoleAssignmentTarget{RoomID: "private", ThreadRootEventID: "before"})
+	f.assign("U1", RoleOwner, RoleAssignmentScope{RoomID: "private", ThreadRootEventID: "before"})
 	_, _, err := f.requireThreadMessageReader(ctx, "U1", "private", "before")
 	require.ErrorIs(t, err, ErrNotRoomMember)
 	join := joinEvent("private", "U1")
@@ -144,7 +144,7 @@ func TestThreadRoleMembershipAndHistory(t *testing.T) {
 	post("later", "before")
 	post("after", "")
 	post("reply-after", "after")
-	f.assign("U1", RoleOwner, RoleAssignmentTarget{RoomID: "private", ThreadRootEventID: "after"})
+	f.assign("U1", RoleOwner, RoleAssignmentScope{RoomID: "private", ThreadRootEventID: "after"})
 	for _, id := range []string{"before", "reply", "later", "after", "reply-after"} {
 		allowed, err := f.CanReadMessage(ctx, "U1", KindChannel, "private", id)
 		require.NoError(t, err)
@@ -283,8 +283,8 @@ func TestThreadRoleRootBadge(t *testing.T) {
 	f.apply(&evtv1.Event{Event: &evtv1.Event_RoomAddedToGroup{RoomAddedToGroup: &evtv1.RoomAddedToGroupEvent{GroupId: "G", RoomId: "R1"}}})
 	f.post("root", "U2", "")
 	f.post("reply", "U2", "root")
-	target := RoleAssignmentTarget{RoomID: "R1", ThreadRootEventID: "root"}
-	f.apply(scopedRoleEvent("", scopedRoleAssignment{"U1", "reader", target}, false))
+	target := RoleAssignmentScope{RoomID: "R1", ThreadRootEventID: "root"}
+	f.apply(scopedRoleEvent("", assignmentMember("U1", "reader", target), false))
 	require.True(t, f.unread("U1", ""))
 	f.apply(&evtv1.Event{Event: &evtv1.Event_RbacPermissionDenied{RbacPermissionDenied: rbacRolePermissionDeniedEvent(ScopeServer, "", "reader", PermMessageRead)}})
 	require.False(t, f.unread("U1", ""))

@@ -123,8 +123,8 @@ func TestLocalRoleHandlers(t *testing.T) {
 	groupID := env.defaultRoomGroupID(t)
 	room, err := env.core.CreateRoom(env.ctx, core.SystemActorID, core.KindChannel, groupID, "roster", "")
 	require.NoError(t, err)
-	group := apiRoleAssignmentTarget(core.RoleAssignmentTarget{GroupID: groupID})
-	local := apiRoleAssignmentTarget(core.RoleAssignmentTarget{RoomID: room.Id})
+	group := apiRoleAssignmentScope(core.RoleAssignmentScope{GroupID: groupID})
+	local := apiRoleAssignmentScope(core.RoleAssignmentScope{RoomID: room.Id})
 	assignment := &apiv1.RoleAssignment{RoleName: core.RoleModerator, Scope: local}
 	grant := connect.NewRequest(&adminv1.AssignRoleRequest{UserId: member.Id, Assignment: assignment})
 	revoke := connect.NewRequest(&adminv1.RevokeRoleRequest{UserId: member.Id, Assignment: assignment})
@@ -245,11 +245,11 @@ func TestLocalRoleHandlers(t *testing.T) {
 }
 
 func TestRoleAssignmentFilterRejectsLossyQueries(t *testing.T) {
-	key := core.RoleAssignmentTarget{RoomID: "room", ThreadRootEventID: "root"}
-	msg := &adminv1.ListRoleAssignmentsRequest{UserId: new("member"), RoleName: new("helper"), Scope: apiRoleAssignmentTarget(key)}
+	key := core.RoleAssignmentScope{RoomID: "room", ThreadRootEventID: "root"}
+	msg := &adminv1.ListRoleAssignmentsRequest{UserId: new("member"), RoleName: new("helper"), Scope: apiRoleAssignmentScope(key)}
 	filter, err := roleAssignmentFilter(msg)
 	require.NoError(t, err)
-	require.Equal(t, core.RoleAssignmentFilter{UserID: "member", RoleName: "helper", Target: &key}, filter)
+	require.Equal(t, core.RoleAssignmentFilter{UserID: "member", RoleName: "helper", Scope: &key}, filter)
 	msg.ProtoReflect().SetUnknown([]byte{80, 1})
 	for _, invalid := range []*adminv1.ListRoleAssignmentsRequest{msg, {UserId: new("")}, {RoleName: new("")}, {Scope: &apiv1.RoleAssignmentScope{}}} {
 		_, err := roleAssignmentFilter(invalid)

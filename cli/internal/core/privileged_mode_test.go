@@ -28,7 +28,7 @@ func TestPermissionResolver_PrivilegedModeGatesElevatedHumanPermissions(t *testi
 			Kind:                    authctx.RuntimeCredentialKindBearerToken,
 			UserID:                  user.Id,
 			Handle:                  "test-session",
-			PrivilegedSelection:     readmodel.PrivilegedSelection{Roles: []string{RoleOwner}},
+			PrivilegedSelection:     readmodel.ServerSelection(RoleOwner),
 			PrivilegedModeExpiresAt: deadline,
 		})
 	}
@@ -492,7 +492,7 @@ func TestPermissionResolver_PrivilegedModeGatesOwnerOverride(t *testing.T) {
 			Kind:                    authctx.RuntimeCredentialKindCookieSession,
 			UserID:                  userID,
 			Handle:                  "gated-session-" + userID,
-			PrivilegedSelection:     readmodel.PrivilegedSelection{Roles: []string{RoleOwner}},
+			PrivilegedSelection:     readmodel.ServerSelection(RoleOwner),
 			PrivilegedModeExpiresAt: deadline,
 		})
 	}
@@ -596,7 +596,7 @@ func TestShieldModeRoleProtection(t *testing.T) {
 		t.Fatal(err)
 	}
 	request := func(id string, roles ...string) context.Context {
-		return authctx.WithCredential(ctx, authctx.RuntimeCredential{Handle: "test-session", Kind: authctx.RuntimeCredentialKindBearerToken, UserID: id, PrivilegedSelection: readmodel.PrivilegedSelection{Roles: roles}, PrivilegedModeExpiresAt: time.Now().Add(time.Minute)})
+		return authctx.WithCredential(ctx, authctx.RuntimeCredential{Handle: "test-session", Kind: authctx.RuntimeCredentialKindBearerToken, UserID: id, PrivilegedSelection: readmodel.ServerSelection(roles...), PrivilegedModeExpiresAt: time.Now().Add(time.Minute)})
 	}
 	if err := c.GrantUserPermission(ctx, SystemActorID, manager.Id, PermRoleManage); err != nil {
 		t.Fatal(err)
@@ -702,8 +702,8 @@ func TestShieldModeRoleProtection(t *testing.T) {
 func TestShieldModeSelectiveWindowIsInvisibleToLegacyReaders(t *testing.T) {
 	deadline := time.Now().Add(time.Minute)
 	for _, record := range []any{
-		AuthTokenData{PrivilegedModeExpiresAt: deadline, PrivilegedSelection: readmodel.PrivilegedSelection{Roles: []string{RoleModerator}}},
-		RenewableSession{PrivilegedModeExpiresAt: deadline, PrivilegedSelection: readmodel.PrivilegedSelection{Roles: []string{RoleModerator}}},
+		AuthTokenData{PrivilegedModeExpiresAt: deadline, PrivilegedSelection: readmodel.ServerSelection(RoleModerator)},
+		RenewableSession{PrivilegedModeExpiresAt: deadline, PrivilegedSelection: readmodel.ServerSelection(RoleModerator)},
 	} {
 		encoded, err := json.Marshal(record)
 		if err != nil {

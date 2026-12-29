@@ -998,7 +998,7 @@ func TestMyEventsHubSeparatesOwnerSessionsByPrivilegedMode(t *testing.T) {
 			Kind:                    authctx.RuntimeCredentialKindCookieSession,
 			UserID:                  owner.Id,
 			Handle:                  "hub-owner-session",
-			PrivilegedSelection:     readmodel.PrivilegedSelection{Roles: []string{role}},
+			PrivilegedSelection:     readmodel.ServerSelection(role),
 			PrivilegedModeExpiresAt: deadline,
 		})
 	}
@@ -1027,7 +1027,7 @@ func TestMyEventsHubSeparatesOwnerSessionsByPrivilegedMode(t *testing.T) {
 	deadline := time.Now().Add(time.Minute)
 	localStream := func(roomID string) <-chan EventEnvelope {
 		t.Helper()
-		target := RoleAssignmentTarget{RoomID: roomID}
+		target := RoleAssignmentScope{RoomID: roomID}
 		seedPrivilegedAssignment(core, owner.Id, RoleOwner, target)
 		sessionCtx := authctx.WithCredential(streamCtx, authctx.RuntimeCredential{Kind: authctx.RuntimeCredentialKindCookieSession, UserID: owner.Id, Handle: "local-" + roomID, PrivilegedSelection: localOwnerSelection(target), PrivilegedModeExpiresAt: deadline})
 		stream, err := core.StreamMyEventsWithOptions(sessionCtx, owner.Id, StreamMyEventsOptions{})
@@ -1039,7 +1039,7 @@ func TestMyEventsHubSeparatesOwnerSessionsByPrivilegedMode(t *testing.T) {
 	joinedOnly, universalOnly := localStream(joined.Id), localStream(universal.Id)
 	hub := core.myEventsModel.hub
 	hub.mu.Lock()
-	privilegedState := hub.users[myEventsPrincipal{userID: owner.Id, privileged: true, selectionKey: readmodel.PrivilegedSelection{Roles: []string{RoleOwner}}.Key()}]
+	privilegedState := hub.users[myEventsPrincipal{userID: owner.Id, privileged: true, selectionKey: readmodel.ServerSelection(RoleOwner).Key()}]
 	unprivilegedState := hub.users[myEventsPrincipal{userID: owner.Id, privileged: false}]
 	if privilegedState == nil || unprivilegedState == nil || privilegedState == unprivilegedState {
 		hub.mu.Unlock()

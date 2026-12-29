@@ -401,21 +401,21 @@ func TestPublisherScopedRoleRecords(t *testing.T) {
 	js, stream := setupTestStream(t)
 	pub := NewPublisher(js, stream, testLogger())
 	ctx := testContext(t)
-	room := &evtv1.RbacRoleAssignmentTarget{Target: &evtv1.RbacRoleAssignmentTarget_RoomId{RoomId: "R1"}}
-	grant := &evtv1.Event{Id: "grant", Event: &evtv1.Event_RbacRoleAssigned{RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: "U1", RoleName: "owner", Target: room}}}
-	revoke := &evtv1.Event{Id: "revoke", Event: &evtv1.Event_RbacRoleRevoked{RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: "U1", RoleName: "owner", Target: room}}}
+	room := &evtv1.RbacRoleAssignmentScope{Target: &evtv1.RbacRoleAssignmentScope_RoomId{RoomId: "R1"}}
+	grant := &evtv1.Event{Id: "grant", Event: &evtv1.Event_RbacRoleAssigned{RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: "U1", RoleName: "owner", Scope: room}}}
+	revoke := &evtv1.Event{Id: "revoke", Event: &evtv1.Event_RbacRoleRevoked{RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: "U1", RoleName: "owner", Scope: room}}}
 	target := RBACScopedAggregate("R1")
 	subject := target.Subject(EventRBACRoleAssigned)
 	batch := []BatchEntry{
 		{Subject: subject, Event: grant, Expect: ExpectSubjectSeq(0)},
 		{Subject: target.Subject(EventRBACRoleRevoked), Event: revoke},
 	}
-	revoke.GetRbacRoleRevoked().Target = &evtv1.RbacRoleAssignmentTarget{}
+	revoke.GetRbacRoleRevoked().Scope = &evtv1.RbacRoleAssignmentScope{}
 	_, err := pub.AppendAt(ctx, batch[1].Subject, revoke, ExpectSubjectSeq(0))
 	require.ErrorIs(t, err, ErrInvalidEvent)
 	_, err = pub.AppendBatch(ctx, batch)
 	require.ErrorIs(t, err, ErrInvalidEvent)
-	revoke.GetRbacRoleRevoked().Target = room
+	revoke.GetRbacRoleRevoked().Scope = room
 	seqs, err := pub.AppendBatch(ctx, batch)
 	require.NoError(t, err)
 	require.Len(t, seqs, 2)

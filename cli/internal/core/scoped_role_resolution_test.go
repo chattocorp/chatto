@@ -52,9 +52,9 @@ func (f *scopedResolverFixture) move(room, group string) {
 	f.apply(&evtv1.Event{Event: &evtv1.Event_RoomAddedToGroup{RoomAddedToGroup: &evtv1.RoomAddedToGroupEvent{RoomId: room, GroupId: group}}})
 }
 
-func (f *scopedResolverFixture) assign(user, role string, target RoleAssignmentTarget) {
+func (f *scopedResolverFixture) assign(user, role string, target RoleAssignmentScope) {
 	f.t.Helper()
-	f.apply(scopedRoleEvent("", scopedRoleAssignment{user, role, target}, false))
+	f.apply(scopedRoleEvent("", assignmentMember(user, role, target), false))
 }
 
 func (f *scopedResolverFixture) allow(scope PermissionScope, id, subject string, perm Permission) {
@@ -85,7 +85,7 @@ func TestScopedRolesEngineering(t *testing.T) {
 	for _, user := range []string{"UAlice", "UBob"} {
 		f.apply(&evtv1.Event{Event: &evtv1.Event_RbacRoleAssigned{RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: user, RoleName: "engineering", Reason: provider.reason()}}})
 	}
-	f.assign("UAlice", "publisher", RoleAssignmentTarget{RoomID: "announcements"})
+	f.assign("UAlice", "publisher", RoleAssignmentScope{RoomID: "announcements"})
 	f.allow(ScopeServer, "", RoleEveryone, PermMessagePost)
 	for _, perm := range []Permission{PermRoomList, PermRoomJoin} {
 		f.deny(ScopeGroup, "G1", RoleEveryone, perm)
@@ -109,8 +109,8 @@ func TestScopedRolesEngineering(t *testing.T) {
 	require.Equal(t, []string{"engineering"}, f.decisionTestView.rbac.GetUserRoles("UAlice"))
 
 	// Same role at three targets still has just one vote.
-	f.assign("UAlice", "engineering", RoleAssignmentTarget{RoomID: "announcements"})
-	f.assign("UAlice", "engineering", RoleAssignmentTarget{GroupID: "G1"})
+	f.assign("UAlice", "engineering", RoleAssignmentScope{RoomID: "announcements"})
+	f.assign("UAlice", "engineering", RoleAssignmentScope{GroupID: "G1"})
 	f.apply(&evtv1.Event{Event: &evtv1.Event_RbacPermissionCleared{RbacPermissionCleared: rbacPermissionClearedEvent(ScopeRoom, "announcements", rbacRoleSubject, "publisher", PermMessagePost)}})
 	f.allow(ScopeServer, "", "publisher", PermMessagePost)
 	exp = f.check(ctx, "UAlice", "announcements", PermMessagePost, DecisionDeny)
@@ -122,9 +122,9 @@ func TestScopedRolesEngineering(t *testing.T) {
 func TestScopedRolesOwnerIsolationAndMove(t *testing.T) {
 	f := newScopedResolverFixture(t)
 	ctx := t.Context()
-	f.assign("Uroom", RoleOwner, RoleAssignmentTarget{RoomID: "general"})
-	f.assign("Ugroup", RoleOwner, RoleAssignmentTarget{GroupID: "G1"})
-	f.assign("Uthread", RoleOwner, RoleAssignmentTarget{RoomID: "general", ThreadRootEventID: "root"})
+	f.assign("Uroom", RoleOwner, RoleAssignmentScope{RoomID: "general"})
+	f.assign("Ugroup", RoleOwner, RoleAssignmentScope{GroupID: "G1"})
+	f.assign("Uthread", RoleOwner, RoleAssignmentScope{RoomID: "general", ThreadRootEventID: "root"})
 	for _, user := range []string{"Uroom", "Ugroup", "Uthread"} {
 		f.deny(ScopeServer, "", user, PermMessagePost)
 		f.check(ctx, user, "general", PermServerManage, DecisionNone)
@@ -172,8 +172,8 @@ func TestScopedRolesIgnoreDMsAndConversations(t *testing.T) {
 	f.allow(ScopeServer, "", RoleEveryone, PermMessagePost)
 	f.deny(ScopeServer, "", "muted", PermMessagePost)
 	for _, room := range []string{"conversation", "Rdm"} {
-		f.assign("Uowner", RoleOwner, RoleAssignmentTarget{RoomID: room})
-		f.assign("Uuser", "muted", RoleAssignmentTarget{RoomID: room})
+		f.assign("Uowner", RoleOwner, RoleAssignmentScope{RoomID: room})
+		f.assign("Uuser", "muted", RoleAssignmentScope{RoomID: room})
 		kind := KindChannel
 		if room == "Rdm" {
 			kind = KindDM
@@ -190,12 +190,12 @@ func TestScopedRolesIgnoreDMsAndConversations(t *testing.T) {
 func TestScopedRolesProtectedAssignmentsAndNotifications(t *testing.T) {
 	f := newScopedResolverFixture(t)
 	ctx := withPrivilegedModeEvaluation(t.Context(), "U1", true, "staff", RoleOwner)
-	room := RoleAssignmentTarget{RoomID: "general"}
+	room := RoleAssignmentScope{RoomID: "general"}
 	f.apply(joinEvent("general", "U1"))
 	f.apply(&evtv1.Event{Event: &evtv1.Event_RbacRoleCreated{RbacRoleCreated: &evtv1.RbacRoleCreatedEvent{RoleName: "staff", RequiresShieldMode: true}}})
 	f.allow(ScopeServer, "", "staff", PermMessageRead)
 	f.assign("U1", "staff", room)
-	f.assign("U1", "staff", RoleAssignmentTarget{GroupID: "G1"})
+	f.assign("U1", "staff", RoleAssignmentScope{GroupID: "G1"})
 	f.assign("U1", RoleOwner, room)
 	visible := func(want bool) {
 		t.Helper()
@@ -206,20 +206,20 @@ func TestScopedRolesProtectedAssignmentsAndNotifications(t *testing.T) {
 	}
 	legacy := authctx.WithCredential(t.Context(), authctx.RuntimeCredential{
 		Kind: authctx.RuntimeCredentialKindBearerToken, UserID: "U1", Handle: "fixture",
-		PrivilegedSelection: readmodel.PrivilegedSelection{Roles: []string{RoleOwner, "staff"}}, PrivilegedModeExpiresAt: time.Now().Add(time.Minute),
+		PrivilegedSelection: readmodel.ServerSelection(RoleOwner, "staff"), PrivilegedModeExpiresAt: time.Now().Add(time.Minute),
 	})
 	f.check(legacy, "U1", "general", PermMessageRead, DecisionDeny)
 	exp := f.check(ctx, "U1", "general", PermMessageRead, DecisionDeny)
 	require.Equal(t, "@privileged-mode", exp.DecidedByRole)
 	visible(false)
-	f.apply(scopedRoleEvent("", scopedRoleAssignment{"U1", RoleOwner, room}, true))
+	f.apply(scopedRoleEvent("", assignmentMember("U1", RoleOwner, room), true))
 	f.check(t.Context(), "U1", "general", PermMessageReadInteractions, DecisionAllow)
 	f.apply(&evtv1.Event{Event: &evtv1.Event_RbacRoleAssigned{RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: "U1", RoleName: "staff"}}})
 	exp = f.check(ctx, "U1", "general", PermMessageRead, DecisionAllow)
 	require.Len(t, exp.Trace, 1)
 	visible(false)
 
-	f.assign("U1", "reader", RoleAssignmentTarget{GroupID: "G1"})
+	f.assign("U1", "reader", RoleAssignmentScope{GroupID: "G1"})
 	f.allow(ScopeServer, "", "reader", PermMessageRead)
 	visible(true)
 	f.deny(ScopeGroup, "G1", "staff", PermMessageRead)
@@ -249,8 +249,8 @@ func TestScopedRolesBotCeiling(t *testing.T) {
 	require.NoError(t, users.Apply(userEvent("created", time.Now(), bot), 2))
 	f.resolver.users = newTestUserModel(t, nil, users, nil, nil, nil, nil, nil)
 	ctx := withPrivilegedModeEvaluation(t.Context(), "Uowner", false)
-	f.assign("Uowner", RoleOwner, RoleAssignmentTarget{RoomID: "general"})
-	f.assign("Ubot", RoleOwner, RoleAssignmentTarget{RoomID: "announcements"})
+	f.assign("Uowner", RoleOwner, RoleAssignmentScope{RoomID: "general"})
+	f.assign("Ubot", RoleOwner, RoleAssignmentScope{RoomID: "announcements"})
 	f.deny(ScopeServer, "", "Uowner", PermMessageManage)
 	f.check(ctx, "Uowner", "general", PermMessageManage, DecisionDeny)
 	f.check(ctx, "Ubot", "general", PermMessageManage, DecisionDeny)
@@ -259,7 +259,7 @@ func TestScopedRolesBotCeiling(t *testing.T) {
 	require.Contains(t, exp.Trace, TraceEntry{LevelRoom, RoleOwner, DecisionAllow, "general"})
 	exp = f.check(ctx, "Ubot", "announcements", PermMessageManage, DecisionDeny)
 	require.Equal(t, "@bot-owner-ceiling", exp.DecidedByRole)
-	f.apply(scopedRoleEvent("", scopedRoleAssignment{"Uowner", RoleOwner, RoleAssignmentTarget{RoomID: "general"}}, true))
+	f.apply(scopedRoleEvent("", assignmentMember("Uowner", RoleOwner, RoleAssignmentScope{RoomID: "general"}), true))
 	f.check(ctx, "Ubot", "general", PermMessageManage, DecisionDeny)
 }
 
@@ -270,7 +270,7 @@ func TestScopedRolesOwnerMembershipHistoryAndSuspension(t *testing.T) {
 	private.GetRoomCreated().Private = true
 	f.apply(private)
 	f.move("private", "G1")
-	f.assign("U1", RoleOwner, RoleAssignmentTarget{GroupID: "G1"})
+	f.assign("U1", RoleOwner, RoleAssignmentScope{GroupID: "G1"})
 	f.check(ctx, "U1", "private", PermMessageRead, DecisionAllow)
 	_, _, err := f.requireRoomMessageReader(ctx, "U1", "private")
 	require.ErrorIs(t, err, ErrNotRoomMember)
@@ -323,7 +323,7 @@ func TestRoleAssignmentIgnoresDeletedPermissionTargets(t *testing.T) {
 			}
 			require.ErrorIs(t, c.AssignServerRole(ctx, actor.Id, member.Id, role), ErrPermissionDenied)
 			require.NoError(t, deleteTarget())
-			assignments, err := c.GetUserRoleAssignments(ctx, actor.Id, member.Id)
+			assignments, err := c.GetUserRoleAssignments(ctx, actor.Id, member.Id, RoleAssignmentScope{})
 			require.NoError(t, err)
 			require.Contains(t, assignments.AssignableRoleNames, role)
 			require.Contains(t, assignments.RevocableRoleNames, role)

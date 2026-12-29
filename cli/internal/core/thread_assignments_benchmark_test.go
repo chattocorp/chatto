@@ -18,8 +18,8 @@ func BenchmarkThreadAssignments(b *testing.B) {
 		b.Run(fmt.Sprint(n), func(b *testing.B) {
 			records := make([][]byte, n)
 			for i := range records {
-				target := RoleAssignmentTarget{RoomID: "R", ThreadRootEventID: NewEventID()}
-				event := scopedRoleEvent(NewEventID(), scopedRoleAssignment{fmt.Sprintf("U%d", i%1000), "helper", target}, false)
+				target := RoleAssignmentScope{RoomID: "R", ThreadRootEventID: NewEventID()}
+				event := scopedRoleEvent(NewEventID(), assignmentMember(fmt.Sprintf("U%d", i%1000), "helper", target), false)
 				data, err := proto.Marshal(event)
 				if err != nil {
 					b.Fatal(err)
@@ -77,8 +77,8 @@ func BenchmarkThreadRecipient(b *testing.B) {
 		b.Run(fmt.Sprint(n), func(b *testing.B) {
 			p := NewRBACProjection()
 			for i := range n {
-				key := RoleAssignmentTarget{RoomID: "R", ThreadRootEventID: fmt.Sprint(i)}
-				p.scopedAssignments.Insert(scopedRoleAssignment{"U", "helper", key})
+				key := RoleAssignmentScope{RoomID: "R", ThreadRootEventID: fmt.Sprint(i)}
+				p.assignments.Insert(rbacAssignment{RoleAssignmentMember: assignmentMember("U", "helper", key)})
 			}
 			for b.Loop() {
 				if !p.userHasThreadAssignment("U", "R", "0") || p.userHasThreadAssignment("U", "R", "other") {

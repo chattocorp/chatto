@@ -1,10 +1,10 @@
 package core
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"sort"
-	"strings"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	projectionv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/projection/v1"
@@ -26,18 +26,10 @@ func (p *RBACProjection) Snapshot() ([]byte, error) {
 	for _, roleName := range sortedMapKeys(p.roles) {
 		snapshot.Roles = append(snapshot.Roles, snapshotRole(p.roles[roleName]))
 	}
-	for _, userID := range slices.Sorted(p.assignments.byUser.Keys()) {
-		row := &projectionv1.RBACAssignmentSnapshot{UserId: userID}
-		for _, assignment := range slices.SortedFunc(p.assignments.byUser.Find(userID), func(a, b rbacAssignment) int { return strings.Compare(a.roleName, b.roleName) }) {
-			row.RoleNames = append(row.RoleNames, assignment.roleName)
-			if assignment.ownerIssuer != "" {
-				row.ProviderAssignments = append(row.ProviderAssignments, &projectionv1.RBACProviderAssignmentSnapshot{RoleName: assignment.roleName, Issuer: assignment.ownerIssuer})
-			}
-		}
-		snapshot.Assignments = append(snapshot.Assignments, row)
-	}
-	for _, a := range slices.SortedFunc(p.scopedAssignments.All(), compareScopedRoles) {
-		snapshot.ScopedAssignments = append(snapshot.ScopedAssignments, &projectionv1.RBACLocalAssignmentSnapshot{UserId: a.userID, RoleName: a.roleName, Target: roleTargetProto(a.target)})
+	for _, row := range slices.SortedFunc(p.assignments.All(), func(a, b rbacAssignment) int {
+		return compareMembers(a.RoleAssignmentMember, b.RoleAssignmentMember)
+	}) {
+		snapshot.Assignments = append(snapshot.Assignments, &projectionv1.RBACAssignmentSnapshot{UserId: row.UserID, Assignment: storedAssignment(row.RoleAssignment), ProviderIssuer: row.ownerIssuer})
 	}
 	keys := make([]rbacDecisionKey, 0, len(p.decisions))
 	for key := range p.decisions {
@@ -86,37 +78,13 @@ func (p *RBACProjection) Restore(data []byte) error {
 		}
 	}
 	assignments := newRBACAssignments()
-	for _, assignment := range snapshot.GetAssignments() {
-		if assignment.GetUserId() == "" {
-			return fmt.Errorf("RBAC snapshot has empty assignment user ID")
+	for _, row := range snapshot.GetAssignments() {
+		key, err := decodeStoredAssignment(row.GetAssignment())
+		if err != nil || row.GetUserId() == "" || (!key.Server() && row.ProviderIssuer != "") || len(row.ProtoReflect().GetUnknown()) != 0 {
+			return fmt.Errorf("invalid RBAC snapshot assignment: %w", evtstream.ErrInvalidEvent)
 		}
-		if assignments.byUser.Count(assignment.GetUserId()) != 0 {
-			return fmt.Errorf("RBAC snapshot repeats assignments for user %q", assignment.GetUserId())
-		}
-		for _, roleName := range assignment.GetRoleNames() {
-			if roleName == "" {
-				return fmt.Errorf("RBAC snapshot has empty assigned role")
-			}
-			if !assignments.Insert(rbacAssignment{rbacAssignmentKey: rbacAssignmentKey{assignment.GetUserId(), roleName}}) {
-				return fmt.Errorf("RBAC snapshot repeats assigned role %q", roleName)
-			}
-		}
-		for _, owned := range assignment.GetProviderAssignments() {
-			row, assigned := assignments.Get(rbacAssignmentKey{assignment.GetUserId(), owned.GetRoleName()})
-			if !assigned || owned.GetIssuer() == "" || row.ownerIssuer != "" {
-				return fmt.Errorf("RBAC snapshot has invalid provider assignment for role %q", owned.GetRoleName())
-			}
-			row.ownerIssuer = owned.GetIssuer()
-			assignments.Put(row)
-		}
-	}
-	scoped := newScopedRoleAssignments()
-	for _, a := range snapshot.GetScopedAssignments() {
-		if err := evtstream.ValidateScopedRoleAssignment(a.GetUserId(), a.GetRoleName(), a.GetTarget()); err != nil {
-			return fmt.Errorf("RBAC snapshot: %w", err)
-		}
-		if !scoped.Insert(scopedRoleAssignment{a.GetUserId(), a.GetRoleName(), roleTargetFromProto(a.GetTarget())}) {
-			return fmt.Errorf("RBAC snapshot repeats scoped assignment")
+		if !assignments.Insert(rbacAssignment{RoleAssignmentMember{row.UserId, key}, row.ProviderIssuer}) {
+			return fmt.Errorf("RBAC snapshot repeats assignment")
 		}
 	}
 	decisions := make(map[rbacDecisionKey]DecisionKind, len(snapshot.GetDecisions()))
@@ -145,7 +113,11 @@ func (p *RBACProjection) Restore(data []byte) error {
 	}
 	p.Lock()
 	p.roles, p.assignments, p.decisions, p.replayGuard = roles, assignments, decisions, guard
-	p.scopedAssignments = scoped
+
 	p.Unlock()
 	return nil
+}
+
+func compareMembers(a, b RoleAssignmentMember) int {
+	return cmp.Or(cmp.Compare(a.UserID, b.UserID), readmodel.CompareRoleAssignments(a.RoleAssignment, b.RoleAssignment))
 }

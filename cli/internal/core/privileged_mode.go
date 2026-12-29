@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
@@ -30,7 +29,6 @@ const (
 	DeactivatePrivilegedMode PrivilegedModeAction = iota
 	ActivateAllPrivilegedRoles
 	ActivateSelectedPrivilegedRoles
-	ActivatePrivilegedAssignments
 )
 
 // PrivilegedModeActivation is the selection and deadline from one session revision.
@@ -47,16 +45,16 @@ func (c *ChattoCore) nextActivation(userID string, action PrivilegedModeAction, 
 	}
 	current := PrivilegedModeActivation{PrivilegedSelection: stored, ExpiresAt: deadline}
 	active := now.Before(deadline)
-	if action != ActivatePrivilegedAssignments {
-		if len(requested.LocalAssignments) > 0 || active && len(stored.LocalAssignments) > 0 {
+	if !validSelection(requested) || active && stored.HasScope() && !requested.HasScope() {
+		return PrivilegedModeActivation{}, ErrInvalidArgument
+	}
+	if action == ActivateAllPrivilegedRoles {
+		if !requested.Empty() {
 			return PrivilegedModeActivation{}, ErrInvalidArgument
 		}
-		// Preserve the legacy retry contract only for server-only windows.
-		if active && action == ActivateAllPrivilegedRoles {
+		if active {
 			return current, nil
 		}
-	} else if requested.Empty() || !validLocalSelection(requested) || len(requested.Roles)+len(requested.LocalAssignments) > MaxPrivilegedAssignments || slices.Contains(requested.Roles, "") {
-		return PrivilegedModeActivation{}, ErrInvalidArgument
 	}
 	selected, err := c.rbacModel.rbac.Projection().selectProtectedAssignments(userID, action, requested)
 	if err != nil {
@@ -150,7 +148,7 @@ func (c *ChattoCore) SetCookiePrivilegedMode(ctx context.Context, sessionID stri
 		}
 		var tokenData AuthTokenData
 		if err := json.Unmarshal(entry.Value(), &tokenData); err != nil ||
-			tokenData.UserID == "" || !validLocalSelection(tokenData.PrivilegedSelection) ||
+			tokenData.UserID == "" ||
 			tokenData.kindOrDefault() != AuthTokenKindFirstPartySession ||
 			tokenData.presentationOrDefault() != AuthTokenPresentationCookie ||
 			tokenData.CreatedAt.IsZero() {

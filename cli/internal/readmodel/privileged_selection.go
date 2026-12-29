@@ -4,76 +4,109 @@
 package readmodel
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json"
+	"errors"
 	"slices"
 )
 
-// RoleAssignmentTarget identifies a group, a room or a thread by room and
-// root event. The zero value is invalid for a local assignment.
-type RoleAssignmentTarget struct {
+// RoleAssignmentScope identifies a group, room or thread. Only the zero
+// value represents the server. Validate presence before reducing wire data.
+type RoleAssignmentScope struct {
 	GroupID           string `json:"group_id,omitempty"`
 	RoomID            string `json:"room_id,omitempty"`
 	ThreadRootEventID string `json:"thread_root_event_id,omitempty"`
 }
 
-// LocalRoleAssignment is an exact key for the user of the enclosing session.
-type LocalRoleAssignment struct {
-	RoleName string               `json:"role_name"`
-	Target   RoleAssignmentTarget `json:"target"`
+// RoleAssignment is the comparable key shared by projections and sessions.
+type RoleAssignment struct {
+	RoleName string              `json:"role_name"`
+	Scope    RoleAssignmentScope `json:"scope,omitzero"`
 }
 
-// CompareLocalAssignments defines the order for storage and pagination.
-func CompareLocalAssignments(a, b LocalRoleAssignment) int {
-	return cmp.Or(
-		cmp.Compare(a.RoleName, b.RoleName),
-		cmp.Compare(a.Target.GroupID, b.Target.GroupID),
-		cmp.Compare(a.Target.RoomID, b.Target.RoomID),
-		cmp.Compare(a.Target.ThreadRootEventID, b.Target.ThreadRootEventID),
-	)
+func (a RoleAssignment) Server() bool { return a.Scope == (RoleAssignmentScope{}) }
+
+// CompareRoleAssignments orders exact keys by role name and scope IDs.
+func CompareRoleAssignments(a, b RoleAssignment) int {
+	return cmp.Or(cmp.Compare(a.RoleName, b.RoleName), cmp.Compare(a.Scope.GroupID, b.Scope.GroupID), cmp.Compare(a.Scope.RoomID, b.Scope.RoomID), cmp.Compare(a.Scope.ThreadRootEventID, b.Scope.ThreadRootEventID))
 }
 
-// PrivilegedSelection is immutable after activation. Its JSON fields are part
-// of the cookie and renewable session contracts. Legacy names are server-only.
-type PrivilegedSelection struct {
-	Roles            []string              `json:"privileged_roles,omitempty"`
-	LocalAssignments []LocalRoleAssignment `json:"privileged_local_assignments,omitempty"`
+// PrivilegedSelection is an immutable selection of exact assignment keys.
+type PrivilegedSelection []RoleAssignment
+
+// ServerSelection converts a legacy server-only name list at the boundary.
+func ServerSelection(names ...string) PrivilegedSelection {
+	var keys PrivilegedSelection
+	for _, name := range names {
+		keys = append(keys, RoleAssignment{RoleName: name})
+	}
+	return keys
 }
 
-// Normalized returns a sorted selection without duplicates or shared slices.
+// Normalized returns a sorted selection without duplicates or shared storage.
 func (s PrivilegedSelection) Normalized() PrivilegedSelection {
-	roles := slices.Clone(s.Roles)
-	slices.Sort(roles)
-	local := slices.Clone(s.LocalAssignments)
-	slices.SortFunc(local, CompareLocalAssignments)
-	return PrivilegedSelection{Roles: slices.Compact(roles), LocalAssignments: slices.Compact(local)}
+	keys := slices.Clone(s)
+	slices.SortFunc(keys, CompareRoleAssignments)
+	return slices.Compact(keys)
 }
 
-// Empty reports whether no assignment was selected.
-func (s PrivilegedSelection) Empty() bool { return len(s.Roles) == 0 && len(s.LocalAssignments) == 0 }
+func (s PrivilegedSelection) Empty() bool { return len(s) == 0 }
 
-// Equal compares two normalized selections.
+func (s PrivilegedSelection) HasScope() bool {
+	for _, a := range s {
+		if !a.Server() {
+			return true
+		}
+	}
+	return false
+}
+
 func (s PrivilegedSelection) Equal(other PrivilegedSelection) bool {
-	return slices.Equal(s.Roles, other.Roles) && slices.Equal(s.LocalAssignments, other.LocalAssignments)
+	return slices.Equal(s, other) || slices.Equal(s.Normalized(), other.Normalized())
 }
 
-// Key is a comparable, unambiguous identity for realtime visibility sharing.
+// Key identifies an exact set for realtime visibility sharing.
 func (s PrivilegedSelection) Key() string {
 	if s.Empty() {
 		return ""
 	}
-	// Only strings and slices of strings or structs can occur in the selection.
-	key, err := json.Marshal(s)
+	key, err := json.Marshal(s.Normalized())
 	if err != nil {
 		panic(err)
 	}
 	return string(key)
 }
 
-// Allows checks the exact assignment. A zero target means server scope.
-func (s PrivilegedSelection) Allows(role string, target RoleAssignmentTarget) bool {
-	if target == (RoleAssignmentTarget{}) {
-		return slices.Contains(s.Roles, role)
+func (s PrivilegedSelection) Allows(a RoleAssignment) bool { return slices.Contains(s, a) }
+
+// UnmarshalJSON rejects unknown fields inside a stored selection. A dropped
+// field could turn a thread into a room or a room into the whole server.
+func (s *PrivilegedSelection) UnmarshalJSON(data []byte) error {
+	var keys []RoleAssignment
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&keys); err != nil {
+		return err
 	}
-	return slices.Contains(s.LocalAssignments, LocalRoleAssignment{RoleName: role, Target: target})
+	*s = keys
+	return nil
+}
+
+// UnmarshalJSON distinguishes an absent or null scope from a damaged key.
+func (s *RoleAssignmentScope) UnmarshalJSON(data []byte) error {
+	var fields map[string]string
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	if fields == nil {
+		*s = RoleAssignmentScope{}
+		return nil
+	}
+	scope := RoleAssignmentScope{GroupID: fields["group_id"], RoomID: fields["room_id"], ThreadRootEventID: fields["thread_root_event_id"]}
+	if !(len(fields) == 1 && (scope.GroupID != "" || scope.RoomID != "") || len(fields) == 2 && scope.RoomID != "" && scope.ThreadRootEventID != "") {
+		return errors.New("invalid role assignment scope")
+	}
+	*s = scope
+	return nil
 }

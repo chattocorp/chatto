@@ -86,8 +86,8 @@ func TestScopedRoleNotificationAccessSurvivesRestore(t *testing.T) {
 	f.setMode("U1", &evtv1.NotificationDeliveryModes{RoleMentions: evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNREAD_BADGE.Enum()})
 	f.post("root", "U2", "")
 	f.post("other", "U2", "")
-	target := RoleAssignmentTarget{RoomID: "R1", ThreadRootEventID: "root"}
-	f.apply(scopedRoleEvent("", scopedRoleAssignment{"U1", "reader", target}, false))
+	target := RoleAssignmentScope{RoomID: "R1", ThreadRootEventID: "root"}
+	f.apply(scopedRoleEvent("", assignmentMember("U1", "reader", target), false))
 	mention := &evtv1.MessageMention{UserId: "U1", Cause: &evtv1.MessageMention_Role{Role: &evtv1.RoleMessageMention{RoleName: "reader"}}}
 	source := &evtv1.Event{Id: "reply", ActorId: "U2", Event: &evtv1.Event_MessagePosted{MessagePosted: &evtv1.MessagePostedEvent{RoomId: "R1", InThread: "root", InReplyTo: "other", Mentions: []*evtv1.MessageMention{mention}}}}
 	seq := f.apply(source)
@@ -110,11 +110,11 @@ func TestScopedRoleNotificationAccessSurvivesRestore(t *testing.T) {
 	f.p = newDecisionTestView(nil)
 	require.NoError(t, f.p.view.RestoreComponents(parts))
 	check(true)
-	f.apply(scopedRoleEvent("", scopedRoleAssignment{"U1", "blocked", target}, false))
+	f.apply(scopedRoleEvent("", assignmentMember("U1", "blocked", target), false))
 	check(false)
-	f.apply(scopedRoleEvent("", scopedRoleAssignment{"U1", "blocked", target}, true))
+	f.apply(scopedRoleEvent("", assignmentMember("U1", "blocked", target), true))
 	check(true)
-	f.apply(scopedRoleEvent("", scopedRoleAssignment{"U1", "reader", target}, true))
+	f.apply(scopedRoleEvent("", assignmentMember("U1", "reader", target), true))
 	check(false)
 }
 
@@ -161,8 +161,8 @@ func TestScopedRoleReplayAndMove(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, replay.Reset)
 	require.Len(t, replay.Events, 2)
-	require.Equal(t, f.group.GroupID, replay.Events[0].EVTEvent().GetRbacRoleAssigned().GetTarget().GetGroupId())
-	require.Equal(t, f.group.GroupID, replay.Events[1].EVTEvent().GetRbacRoleRevoked().GetTarget().GetGroupId())
+	require.Equal(t, f.group.GroupID, replay.Events[0].EVTEvent().GetRbacRoleAssigned().GetScope().GetGroupId())
+	require.Equal(t, f.group.GroupID, replay.Events[1].EVTEvent().GetRbacRoleRevoked().GetScope().GetGroupId())
 	require.NoError(t, f.change(f.owner, f.member, "helper", f.group, false))
 	other := mustCreateRoomGroup(t, f.ctx, f.ChattoCore, SystemActorID, "Other", "")
 	moved := mustCreateRoom(t, f.ctx, f.ChattoCore, SystemActorID, KindChannel, f.group.GroupID, "moving", "", WithUniversalRoom(true))

@@ -12,21 +12,22 @@ import (
 	"github.com/chattocorp/chatto/pkg/events"
 )
 
-// AssignScopedRole grants one local assignment. Server roles and provider
-// ownership are independent, even when the role name matches.
-func (c *ChattoCore) AssignScopedRole(ctx context.Context, actorID, userID, roleName string, target RoleAssignmentTarget) error {
-	return c.changeScopedRole(ctx, actorID, scopedRoleAssignment{userID, roleName, target}, false, c.EventPublisher.AppendAt)
-}
-
-// RevokeScopedRole removes only the named assignment at the exact target.
-func (c *ChattoCore) RevokeScopedRole(ctx context.Context, actorID, userID, roleName string, target RoleAssignmentTarget) error {
-	return c.changeScopedRole(ctx, actorID, scopedRoleAssignment{userID, roleName, target}, true, c.EventPublisher.AppendAt)
+// ChangeRoleAssignment dispatches an exact key to the authority and OCC
+// rules for its scope. Server writes must protect provider ownership.
+func (c *ChattoCore) ChangeRoleAssignment(ctx context.Context, actor string, a RoleAssignmentMember, revoke bool) error {
+	if a.Server() {
+		if revoke {
+			return c.AdminRevokeServerRole(ctx, actor, a.UserID, a.RoleName)
+		}
+		return c.AdminAssignServerRole(ctx, actor, a.UserID, a.RoleName)
+	}
+	return c.changeScopedRole(ctx, actor, a, revoke, c.EventPublisher.AppendAt)
 }
 
 type appendScopedRole func(context.Context, string, *evtv1.Event, events.Expectation) (uint64, error)
 
-func (c *ChattoCore) changeScopedRole(ctx context.Context, actor string, a scopedRoleAssignment, revoke bool, appendAt appendScopedRole) error {
-	event := newEvent(actor, a.event(revoke))
+func (c *ChattoCore) changeScopedRole(ctx context.Context, actor string, a RoleAssignmentMember, revoke bool, appendAt appendScopedRole) error {
+	event := newEvent(actor, a.event(revoke, nil))
 	_, err := retryOnConflict(ctx, "change local role assignment", nil, func(int) (struct{}, error) {
 		var expect events.Expectation
 		if revoke {
@@ -46,8 +47,8 @@ func (c *ChattoCore) changeScopedRole(ctx context.Context, actor string, a scope
 			if err := c.scopedRoleAuthority(readCtx, actor, a, revoke); err != nil {
 				return err
 			}
-			roles := c.rbacModel.rbac.Projection().ScopedRoles(a.userID, a.target)
-			noop = slices.Contains(roles, a.roleName) != revoke
+			roles := c.rbacModel.rbac.Projection().RolesAtScope(a.UserID, a.Scope)
+			noop = slices.Contains(roles, a.RoleName) != revoke
 			if !revoke {
 				// One assignment must never follow deletion of its user, role,
 				// group or room. A single record cannot guard those aggregates
@@ -69,14 +70,14 @@ func (c *ChattoCore) changeScopedRole(ctx context.Context, actor string, a scope
 	return err
 }
 
-func (a scopedRoleAssignment) event(revoke bool) *evtv1.Event {
-	target := roleTargetProto(a.target)
+func (a RoleAssignmentMember) event(revoke bool, reason *evtv1.RbacRoleChangeReason) *evtv1.Event {
+	target := roleScopeProto(a.Scope)
 	if revoke {
 		return &evtv1.Event{Event: &evtv1.Event_RbacRoleRevoked{RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{
-			UserId: a.userID, RoleName: a.roleName, Target: target,
+			UserId: a.UserID, RoleName: a.RoleName, Scope: target, Reason: reason,
 		}}}
 	}
 	return &evtv1.Event{Event: &evtv1.Event_RbacRoleAssigned{RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{
-		UserId: a.userID, RoleName: a.roleName, Target: target,
+		UserId: a.UserID, RoleName: a.RoleName, Scope: target, Reason: reason,
 	}}}
 }

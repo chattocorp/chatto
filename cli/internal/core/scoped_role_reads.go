@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"iter"
 	"slices"
 )
@@ -22,7 +23,7 @@ func (c *ChattoCore) readLocalRoles(ctx context.Context, read func(context.Conte
 
 // A supplied thread must have a verified root in this room. If the root
 // no longer qualifies, only existing assignments remain manageable.
-func (m scopedRoleManager) readAccess(ctx context.Context, key RoleAssignmentTarget) (scopedRoleAccess, bool, error) {
+func (m scopedRoleManager) readAccess(ctx context.Context, key RoleAssignmentScope) (scopedRoleAccess, bool, error) {
 	access, err := m.access(ctx, key, true)
 	if err != nil || key.ThreadRootEventID == "" {
 		return access, err == nil, err
@@ -39,11 +40,11 @@ func (m scopedRoleManager) readAccess(ctx context.Context, key RoleAssignmentTar
 	return access, err == nil, err
 }
 
-func (p *RBACProjection) hasThreadAssignment(key RoleAssignmentTarget) bool {
+func (p *RBACProjection) hasThreadAssignment(key RoleAssignmentScope) bool {
 	p.RLock()
 	defer p.RUnlock()
-	for row := range p.scopedAssignments.byResource.Find(RoleAssignmentTarget{RoomID: key.RoomID}) {
-		if row.target == key {
+	for row := range p.assignments.byResource.Find(RoleAssignmentScope{RoomID: key.RoomID}) {
+		if row.Scope == key {
 			return true
 		}
 	}
@@ -51,54 +52,39 @@ func (p *RBACProjection) hasThreadAssignment(key RoleAssignmentTarget) bool {
 }
 
 // RoleAssignmentFilter selects the intersection of the nonempty fields. At least
-// one filter is required. Target matches only the exact assignment.
+// one filter is required. Scope matches only the exact assignment.
 type RoleAssignmentFilter struct {
 	UserID, RoleName string
-	Target           *RoleAssignmentTarget
+	Scope            *RoleAssignmentScope
 	ScopedOnly       bool
-}
-
-// RoleAssignmentMember exposes only an assignment key, never the account profile.
-type RoleAssignmentMember struct {
-	UserID   string
-	RoleName string
-	Target   RoleAssignmentTarget // Zero denotes a server assignment.
 }
 
 // Copy candidates before resolving authority. The resolver also locks RBAC.
 func (p *RBACProjection) roleAssignmentCandidates(filter RoleAssignmentFilter, server bool) []RoleAssignmentMember {
 	p.RLock()
 	defer p.RUnlock()
-	var rows iter.Seq[scopedRoleAssignment]
+	var rows iter.Seq[rbacAssignment]
 	switch {
-	case filter.Target != nil && filter.UserID != "":
-		rows = p.scopedAssignments.byUserTarget.Find(userRoleTarget{filter.UserID, *filter.Target})
+	case filter.Scope != nil && filter.UserID != "":
+		rows = p.assignments.byUserScope.Find(userRoleScope{filter.UserID, *filter.Scope})
 	case filter.UserID != "":
-		rows = p.scopedAssignments.byUser.Find(filter.UserID)
-	case filter.Target != nil:
-		key := *filter.Target
+		rows = p.assignments.byUser.Find(filter.UserID)
+	case filter.Scope != nil:
+		key := *filter.Scope
 		key.ThreadRootEventID = ""
-		rows = p.scopedAssignments.byResource.Find(key)
+		rows = p.assignments.byResource.Find(key)
 	default:
-		rows = p.scopedAssignments.byRole.Find(filter.RoleName)
+		rows = p.assignments.byRole.Find(filter.RoleName)
 	}
 	var candidates []RoleAssignmentMember
 	for a := range rows {
-		if filter.Target != nil && a.target != *filter.Target || filter.RoleName != "" && a.roleName != filter.RoleName {
+		if filter.Scope != nil && a.Scope != *filter.Scope || filter.RoleName != "" && a.RoleName != filter.RoleName {
 			continue
 		}
-		candidates = append(candidates, RoleAssignmentMember{a.userID, a.roleName, a.target})
-	}
-	if server && !filter.ScopedOnly && filter.Target == nil {
-		rows := p.assignments.byRole.Find(filter.RoleName)
-		if filter.UserID != "" {
-			rows = p.assignments.byUser.Find(filter.UserID)
+		if a.RoleName == RoleEveryone || (a.Server() && (!server || filter.ScopedOnly)) {
+			continue
 		}
-		for a := range rows {
-			if a.roleName != RoleEveryone && (filter.RoleName == "" || filter.RoleName == a.roleName) {
-				candidates = append(candidates, RoleAssignmentMember{UserID: a.userID, RoleName: a.roleName})
-			}
-		}
+		candidates = append(candidates, a.RoleAssignmentMember)
 	}
 	return candidates
 }
@@ -106,7 +92,7 @@ func (p *RBACProjection) roleAssignmentCandidates(filter RoleAssignmentFilter, s
 // ListRoleAssignments filters before pagination so hidden assignments
 // cannot affect the total, order or page boundaries.
 func (c *ChattoCore) ListRoleAssignments(ctx context.Context, actor string, filter RoleAssignmentFilter, limit, offset int) ([]RoleAssignmentMember, int, error) {
-	if (filter.UserID == "" && filter.RoleName == "" && filter.Target == nil) || limit < 1 || limit > 100 || offset < 0 {
+	if (filter.UserID == "" && filter.RoleName == "" && filter.Scope == nil) || limit < 1 || limit > 100 || offset < 0 {
 		return nil, 0, ErrInvalidArgument
 	}
 	var visible []RoleAssignmentMember
@@ -115,12 +101,12 @@ func (c *ChattoCore) ListRoleAssignments(ctx context.Context, actor string, filt
 		if err != nil {
 			return err
 		}
-		allowed := make(map[RoleAssignmentTarget]bool)
-		if filter.Target != nil {
-			if _, _, err := manager.readAccess(ctx, *filter.Target); err != nil {
+		allowed := make(map[RoleAssignmentScope]bool)
+		if filter.Scope != nil {
+			if _, _, err := manager.readAccess(ctx, *filter.Scope); err != nil {
 				return err
 			}
-			allowed[*filter.Target] = true
+			allowed[*filter.Scope] = true
 		}
 		candidates := c.rbacModel.rbac.Projection().roleAssignmentCandidates(filter, manager.serverAssigner)
 		visible = candidates[:0]
@@ -128,8 +114,8 @@ func (c *ChattoCore) ListRoleAssignments(ctx context.Context, actor string, filt
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			target := row.Target
-			if target == (RoleAssignmentTarget{}) {
+			target := row.Scope
+			if target == (RoleAssignmentScope{}) {
 				if bot, _, exists := c.userModel.isBotAndOwner(row.UserID); exists && !bot {
 					visible = append(visible, row)
 				}
@@ -152,33 +138,20 @@ func (c *ChattoCore) ListRoleAssignments(ctx context.Context, actor string, filt
 		return nil, 0, err
 	}
 	slices.SortFunc(visible, func(a, b RoleAssignmentMember) int {
-		return cmp.Or(
-			cmp.Compare(a.RoleName, b.RoleName),
-			cmp.Compare(a.Target.GroupID, b.Target.GroupID),
-			cmp.Compare(a.Target.RoomID, b.Target.RoomID),
-			cmp.Compare(a.Target.ThreadRootEventID, b.Target.ThreadRootEventID),
-			cmp.Compare(a.UserID, b.UserID),
-		)
+		return cmp.Or(readmodel.CompareRoleAssignments(a.RoleAssignment, b.RoleAssignment), cmp.Compare(a.UserID, b.UserID))
 	})
 	total := len(visible)
 	start := min(offset, total)
 	return slices.Clone(visible[start : start+min(limit, total-start)]), total, nil
 }
 
-// UserLocalRoleAssignments contains explicit roles and command hints for one
-// user at one exact target. RoleNames excludes inherited assignments.
-type UserLocalRoleAssignments struct {
-	UserID              string
-	Target              RoleAssignmentTarget
-	RoleNames           []string
-	AssignableRoleNames []string
-	RevocableRoleNames  []string
-}
-
-// GetUserLocalRoleAssignments reads the same content generation for the
+// GetUserRoleAssignments reads the same content generation for the
 // caller's authority, the user's assignments and every delegation check.
-func (c *ChattoCore) GetUserLocalRoleAssignments(ctx context.Context, actor, userID string, target RoleAssignmentTarget) (*UserLocalRoleAssignments, error) {
-	var result *UserLocalRoleAssignments
+func (c *ChattoCore) GetUserRoleAssignments(ctx context.Context, actor, userID string, target RoleAssignmentScope) (*UserRoleAssignments, error) {
+	if target == (RoleAssignmentScope{}) {
+		return c.serverRoleAssignments(ctx, actor, userID)
+	}
+	var result *UserRoleAssignments
 	err := c.readLocalRoles(ctx, func(ctx context.Context, _ uint64) error {
 		manager, err := c.scopedRoleManager(ctx, actor)
 		if err != nil {
@@ -196,7 +169,7 @@ func (c *ChattoCore) GetUserLocalRoleAssignments(ctx context.Context, actor, use
 		}
 		access.grants = make(map[delegationCheck]bool)
 		p := c.rbacModel.rbac.Projection()
-		out := &UserLocalRoleAssignments{UserID: userID, Target: target, RoleNames: p.ScopedRoles(userID, target)}
+		out := &UserRoleAssignments{UserID: userID, Scope: target, RoleNames: p.RolesAtScope(userID, target)}
 		for _, role := range p.ListRoles() {
 			if err := ctx.Err(); err != nil {
 				return err

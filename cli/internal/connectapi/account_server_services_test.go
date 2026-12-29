@@ -52,7 +52,7 @@ func BenchmarkGetViewer(b *testing.B) {
 			b.Run("inactive", func(b *testing.B) { measure(b, ctx) })
 			if role != "member" {
 				b.Run("active", func(b *testing.B) {
-					measure(b, privilegedModeContext(ctx, time.Now().Add(core.PrivilegedModeWindow), readmodel.PrivilegedSelection{Roles: []string{role}}))
+					measure(b, privilegedModeContext(ctx, time.Now().Add(core.PrivilegedModeWindow), readmodel.ServerSelection(role)))
 				})
 			}
 		})
@@ -181,7 +181,13 @@ func TestViewerServicePrivilegedModeLifecycle(t *testing.T) {
 	for i, want := range [][]string{{core.RoleModerator, core.RoleOwner}, {core.RoleModerator}} {
 		var event evtv1.Event
 		require.NoError(t, protojson.Unmarshal([]byte(activationLog.Entries[i].PayloadJSON), &event))
-		require.Equal(t, want, event.GetPrivilegedModeActivated().GetRoleNames())
+		require.Empty(t, event.GetPrivilegedModeActivated().RoleNames)
+		require.Len(t, event.GetPrivilegedModeActivated().Assignments, len(want))
+		for i, name := range want {
+			key := event.GetPrivilegedModeActivated().Assignments[i]
+			require.Equal(t, name, key.RoleName)
+			require.Nil(t, key.Scope)
+		}
 	}
 
 	armedContext := requestContext()
@@ -245,7 +251,9 @@ func TestViewerCookieActivationAuditsExplicitRoleSelection(t *testing.T) {
 	var event evtv1.Event
 	require.NoError(t, protojson.Unmarshal([]byte(log.Entries[0].PayloadJSON), &event))
 	activation := event.GetPrivilegedModeActivated()
-	require.Equal(t, []string{core.RoleModerator}, activation.GetRoleNames())
+	require.Empty(t, activation.RoleNames)
+	require.Len(t, activation.Assignments, 1)
+	require.Equal(t, core.RoleModerator, activation.Assignments[0].RoleName)
 	require.True(t, proto.Equal(response.Msg.PrivilegedMode.ExpiresAt, activation.GetExpiresAt()))
 }
 
@@ -295,15 +303,18 @@ func TestViewerLegacyActivationRetryKeepsStoredSelection(t *testing.T) {
 			require.Len(t, log.Entries, 1)
 			var event evtv1.Event
 			require.NoError(t, protojson.Unmarshal([]byte(log.Entries[0].PayloadJSON), &event))
-			require.Equal(t, []string{core.RoleModerator}, event.GetPrivilegedModeActivated().GetRoleNames())
+			require.Empty(t, event.GetPrivilegedModeActivated().RoleNames)
+			require.Len(t, event.GetPrivilegedModeActivated().Assignments, 1)
+			require.Equal(t, core.RoleModerator, event.GetPrivilegedModeActivated().Assignments[0].RoleName)
 			if kind == authctx.RuntimeCredentialKindCookieSession {
 				session, err := env.core.ValidateCookieCredential(ctx, handle)
 				require.NoError(t, err)
-				require.Equal(t, []string{core.RoleModerator}, session.PrivilegedRoles)
+				require.Empty(t, session.PrivilegedRoles)
+				require.Equal(t, readmodel.ServerSelection(core.RoleModerator), core.CookiePrivilegedSelection(session))
 			} else {
 				session, err := env.core.ValidatePublicBearerCredential(ctx, handle)
 				require.NoError(t, err)
-				require.Equal(t, []string{core.RoleModerator}, session.PrivilegedSelection.Roles)
+				require.Equal(t, readmodel.ServerSelection(core.RoleModerator), session.PrivilegedSelection)
 			}
 		})
 	}
@@ -330,7 +341,7 @@ func TestViewerCanEndShieldModeAfterLastProtectedRoleIsRevoked(t *testing.T) {
 		require.Equal(t, want, errorCode(err))
 		credential, ok := authctx.CredentialForContext(request())
 		require.True(t, ok)
-		require.Equal(t, []string{core.RoleModerator}, credential.PrivilegedSelection.Roles)
+		require.Equal(t, readmodel.ServerSelection(core.RoleModerator), credential.PrivilegedSelection)
 		require.True(t, credential.PrivilegedModeExpiresAt.Equal(active.Msg.PrivilegedMode.ExpiresAt.AsTime()))
 		allowed, err := env.core.HasServerPermission(request(), user.Id, core.PermRoomMemberRemove)
 		require.NoError(t, err)

@@ -1003,7 +1003,7 @@ func TestRealtimeRevalidationDetectsRoleChangeAtSameSessionDeadline(t *testing.T
 	require.NoError(t, env.core.AssignServerRole(env.ctx, core.SystemActorID, user.Id, core.RoleModerator))
 	handle, _, err := env.core.CreateCookieSession(env.ctx, user.Id, "password_login")
 	require.NoError(t, err)
-	deadline, err := env.core.SetCookiePrivilegedMode(env.ctx, handle, core.ActivateSelectedPrivilegedRoles, readmodel.PrivilegedSelection{Roles: []string{core.RoleOwner}})
+	deadline, err := env.core.SetCookiePrivilegedMode(env.ctx, handle, core.ActivateSelectedPrivilegedRoles, readmodel.ServerSelection(core.RoleOwner))
 	require.NoError(t, err)
 	env.cookieJar.SetCookies(mustParseURL(env.server.URL), []*http.Cookie{{Name: browserSessionCookieName, Value: handle}})
 	conn := env.dialRealtime(t)
@@ -1011,7 +1011,7 @@ func TestRealtimeRevalidationDetectsRoleChangeAtSameSessionDeadline(t *testing.T
 	// subscribes so its next credential check observes only the final session state.
 	_, err = env.core.SetCookiePrivilegedMode(env.ctx, handle, core.DeactivatePrivilegedMode, readmodel.PrivilegedSelection{})
 	require.NoError(t, err)
-	next, err := env.core.SetCookiePrivilegedMode(env.ctx, handle, core.ActivateSelectedPrivilegedRoles, readmodel.PrivilegedSelection{Roles: []string{core.RoleModerator}})
+	next, err := env.core.SetCookiePrivilegedMode(env.ctx, handle, core.ActivateSelectedPrivilegedRoles, readmodel.ServerSelection(core.RoleModerator))
 	require.NoError(t, err)
 	require.True(t, deadline.ExpiresAt.Equal(next.ExpiresAt))
 	subscribeRealtime(t, conn, "", realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_LIVE_ONLY, "")
@@ -1035,7 +1035,7 @@ func TestRealtimeRevalidationDetectsLocalSelectionChange(t *testing.T) {
 		var session core.AuthTokenData
 		require.NoError(t, json.Unmarshal(entry.Value, &session))
 		session.PrivilegedModeExpiresAt = deadline
-		session.LocalAssignments = []readmodel.LocalRoleAssignment{{RoleName: core.RoleOwner, Target: core.RoleAssignmentTarget{RoomID: room}}}
+		session.PrivilegedSelection = readmodel.PrivilegedSelection{{RoleName: core.RoleOwner, Scope: core.RoleAssignmentScope{RoomID: room}}}
 		data, err := json.Marshal(session)
 		require.NoError(t, err)
 		require.NoError(t, env.core.UpdateCookieSessionValue(env.ctx, handle, data, entry.Revision, time.Now()))

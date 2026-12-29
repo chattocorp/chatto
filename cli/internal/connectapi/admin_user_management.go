@@ -113,27 +113,17 @@ func (s *adminUserManagementService) GetUserRoleAssignments(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	if req.Msg.Scope != nil {
-		target, err := roleAssignmentTarget(req.Msg.Scope)
-		if err != nil {
-			return nil, err
-		}
-		a, err := s.api.core.GetUserLocalRoleAssignments(ctx, caller.UserID, req.Msg.UserId, target)
-		if err != nil {
-			return nil, err
-		}
-		return connect.NewResponse(&adminv1.GetUserRoleAssignmentsResponse{Assignments: &adminv1.UserRoleAssignments{
-			UserId: a.UserID, Scope: apiRoleAssignmentTarget(a.Target), RoleNames: a.RoleNames,
-			AssignableRoleNames: a.AssignableRoleNames, RevocableRoleNames: a.RevocableRoleNames,
-		}}), nil
+	key, err := roleAssignmentScope(req.Msg.Scope)
+	if err != nil {
+		return nil, err
 	}
-	assignments, err := s.api.core.GetUserRoleAssignments(ctx, caller.UserID, req.Msg.GetUserId())
+	assignments, err := s.api.core.GetUserRoleAssignments(ctx, caller.UserID, req.Msg.GetUserId(), key)
 	if err != nil {
 		return nil, err
 	}
 	return connect.NewResponse(&adminv1.GetUserRoleAssignmentsResponse{
 		Assignments: &adminv1.UserRoleAssignments{
-			UserId: assignments.UserID, RoleNames: assignments.RoleNames,
+			UserId: assignments.UserID, Scope: apiRoleAssignmentScope(assignments.Scope), RoleNames: assignments.RoleNames,
 			AssignableRoleNames: assignments.AssignableRoleNames,
 			RevocableRoleNames:  assignments.RevocableRoleNames,
 		},
@@ -144,7 +134,7 @@ func (s *adminUserManagementService) AssignRole(ctx context.Context, req *connec
 	if len(req.Msg.ProtoReflect().GetUnknown()) > 0 {
 		return nil, core.ErrInvalidArgument
 	}
-	member, err := s.changeRole(ctx, req.Msg.UserId, req.Msg.RoleName, req.Msg.Assignment, s.api.core.AdminAssignServerRole, s.api.core.AssignScopedRole)
+	member, err := s.changeRole(ctx, req.Msg.UserId, req.Msg.RoleName, req.Msg.Assignment, false)
 	if err != nil {
 		return nil, err
 	}
@@ -155,7 +145,7 @@ func (s *adminUserManagementService) RevokeRole(ctx context.Context, req *connec
 	if len(req.Msg.ProtoReflect().GetUnknown()) > 0 {
 		return nil, core.ErrInvalidArgument
 	}
-	member, err := s.changeRole(ctx, req.Msg.UserId, req.Msg.RoleName, req.Msg.Assignment, s.api.core.AdminRevokeServerRole, s.api.core.RevokeScopedRole)
+	member, err := s.changeRole(ctx, req.Msg.UserId, req.Msg.RoleName, req.Msg.Assignment, true)
 	if err != nil {
 		return nil, err
 	}
@@ -366,8 +356,7 @@ func corePermissionsToStrings(perms []core.Permission) []string {
 // The two wire forms are exclusive. A scoped write must never carry a
 // legacy role name that an older server could apply to the whole server.
 func (s *adminUserManagementService) changeRole(ctx context.Context, userID, name string, assignment *apiv1.RoleAssignment,
-	server func(context.Context, string, string, string) error,
-	scoped func(context.Context, string, string, string, core.RoleAssignmentTarget) error,
+	revoke bool,
 ) (*adminv1.AdminMember, error) {
 	caller, err := requireCaller(ctx)
 	if err != nil {
@@ -376,21 +365,18 @@ func (s *adminUserManagementService) changeRole(ctx context.Context, userID, nam
 	if userID == "" || (assignment == nil) == (name == "") {
 		return nil, core.ErrInvalidArgument
 	}
-	if assignment != nil {
-		if assignment.RoleName == "" || len(assignment.ProtoReflect().GetUnknown()) > 0 {
-			return nil, core.ErrInvalidArgument
-		}
-		if assignment.Scope != nil {
-			key, err := roleAssignmentTarget(assignment.Scope)
-			if err != nil {
-				return nil, err
-			}
-			return nil, scoped(ctx, caller.UserID, userID, assignment.RoleName, key)
-		}
-		name = assignment.RoleName
+	if assignment == nil {
+		assignment = &apiv1.RoleAssignment{RoleName: name}
 	}
-	if err := server(ctx, caller.UserID, userID, name); err != nil {
+	key, err := roleAssignment(assignment)
+	if err != nil {
 		return nil, err
+	}
+	if err := s.api.core.ChangeRoleAssignment(ctx, caller.UserID, core.RoleAssignmentMember{UserID: userID, RoleAssignment: key}, revoke); err != nil {
+		return nil, err
+	}
+	if !key.Server() {
+		return nil, nil
 	}
 	return s.adminMemberAfterMutation(ctx, caller.UserID, userID)
 }

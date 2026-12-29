@@ -16,15 +16,15 @@ func ValidateRoleChange(event *evtv1.Event) error {
 	switch e := event.GetEvent().(type) {
 	case *evtv1.Event_RbacRoleAssigned:
 		a := e.RbacRoleAssigned
-		return validateRoleChange(a.GetUserId(), a.GetRoleName(), a.GetTarget(), a.GetReason())
+		return validateRoleChange(a.GetUserId(), a.GetRoleName(), a.GetScope(), a.GetReason())
 	case *evtv1.Event_RbacRoleRevoked:
 		a := e.RbacRoleRevoked
-		return validateRoleChange(a.GetUserId(), a.GetRoleName(), a.GetTarget(), a.GetReason())
+		return validateRoleChange(a.GetUserId(), a.GetRoleName(), a.GetScope(), a.GetReason())
 	}
 	return nil
 }
 
-func validateRoleChange(userID, role string, target *evtv1.RbacRoleAssignmentTarget, reason *evtv1.RbacRoleChangeReason) error {
+func validateRoleChange(userID, role string, target *evtv1.RbacRoleAssignmentScope, reason *evtv1.RbacRoleChangeReason) error {
 	if target == nil {
 		return nil
 	}
@@ -35,7 +35,7 @@ func validateRoleChange(userID, role string, target *evtv1.RbacRoleAssignmentTar
 }
 
 // ValidateScopedRoleAssignment checks the local key shared by events and snapshots.
-func ValidateScopedRoleAssignment(userID, role string, target *evtv1.RbacRoleAssignmentTarget) error {
+func ValidateScopedRoleAssignment(userID, role string, target *evtv1.RbacRoleAssignmentScope) error {
 	if userID == "" || role == "" || role == "everyone" {
 		return fmt.Errorf("%w: invalid scoped role assignment", ErrInvalidEvent)
 	}
@@ -43,14 +43,14 @@ func ValidateScopedRoleAssignment(userID, role string, target *evtv1.RbacRoleAss
 }
 
 // ValidateScopedRoleTarget rejects empty, unknown and reserved local targets.
-func ValidateScopedRoleTarget(t *evtv1.RbacRoleAssignmentTarget) error {
+func ValidateScopedRoleTarget(t *evtv1.RbacRoleAssignmentScope) error {
 	var id string
 	switch target := t.GetTarget().(type) {
-	case *evtv1.RbacRoleAssignmentTarget_GroupId:
+	case *evtv1.RbacRoleAssignmentScope_GroupId:
 		id = target.GroupId
-	case *evtv1.RbacRoleAssignmentTarget_RoomId:
+	case *evtv1.RbacRoleAssignmentScope_RoomId:
 		id = target.RoomId
-	case *evtv1.RbacRoleAssignmentTarget_Thread:
+	case *evtv1.RbacRoleAssignmentScope_Thread:
 		if target.Thread.GetRootEventId() != "" && len(target.Thread.ProtoReflect().GetUnknown()) == 0 {
 			id = target.Thread.GetRoomId()
 		}

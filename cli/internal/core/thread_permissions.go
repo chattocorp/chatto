@@ -81,7 +81,7 @@ func (a *AuthorizationModel) readAccessAt(ctx context.Context, userID string, t 
 	return access
 }
 
-func (a *AuthorizationModel) assignedRoomThreads(userID string, t permissionTarget) map[RoleAssignmentTarget]struct{} {
+func (a *AuthorizationModel) assignedRoomThreads(userID string, t permissionTarget) map[RoleAssignmentScope]struct{} {
 	if t.groupID == "" {
 		return nil
 	}

@@ -211,19 +211,11 @@ func (exp *PermissionExplanation) applyBotPolicyDeny(roomID, marker string) {
 	}}
 }
 
-// ExplainedRoleAssignment lists every source of one covering role, independent
-// of the nearest decision that the resolver chooses for each permission.
-type ExplainedRoleAssignment struct {
-	RoleName         string
-	AssignedOnServer bool
-	LocalTargets     []RoleAssignmentTarget
-}
-
 // ExplainLocalPermissions inspects another user's decisions and the assignments
 // that cover the target. For bots, only the human owner has assignments.
-func (c *ChattoCore) ExplainLocalPermissions(ctx context.Context, actor, userID string, key RoleAssignmentTarget) ([]PermissionExplanation, []ExplainedRoleAssignment, error) {
+func (c *ChattoCore) ExplainLocalPermissions(ctx context.Context, actor, userID string, key RoleAssignmentScope) ([]PermissionExplanation, []RoleAssignment, error) {
 	var explanations []PermissionExplanation
-	var assignments []ExplainedRoleAssignment
+	var assignments []RoleAssignment
 	err := c.readLocalRoles(ctx, func(ctx context.Context, _ uint64) error {
 		if err := c.requirePermissionInspector(ctx, actor, userID); err != nil {
 			return err
@@ -259,38 +251,26 @@ func (c *ChattoCore) ExplainLocalPermissions(ctx context.Context, actor, userID 
 	return explanations, assignments, err
 }
 
-func (p *RBACProjection) explainedAssignments(userID string, t permissionTarget) []ExplainedRoleAssignment {
-	var roles []ExplainedRoleAssignment
-	index := make(map[string]int)
-	add := func(names []string, key RoleAssignmentTarget) {
-		for _, name := range names {
-			if name == RoleEveryone {
-				continue
-			}
-			i, ok := index[name]
-			if !ok {
-				i = len(roles)
-				index[name] = i
-				roles = append(roles, ExplainedRoleAssignment{RoleName: name})
-			}
-			if key == (RoleAssignmentTarget{}) {
-				roles[i].AssignedOnServer = true
-			} else {
-				roles[i].LocalTargets = append(roles[i].LocalTargets, key)
+func (p *RBACProjection) explainedAssignments(userID string, t permissionTarget) []RoleAssignment {
+	var roles []RoleAssignment
+	add := func(scope RoleAssignmentScope) {
+		for _, name := range p.RolesAtScope(userID, scope) {
+			if name != RoleEveryone {
+				roles = append(roles, RoleAssignment{RoleName: name, Scope: scope})
 			}
 		}
 	}
-	add(p.GetUserRoles(userID), RoleAssignmentTarget{})
-	group := RoleAssignmentTarget{GroupID: t.groupID}
-	add(p.ScopedRoles(userID, group), group)
+	add(RoleAssignmentScope{})
+	if t.groupID != "" {
+		add(RoleAssignmentScope{GroupID: t.groupID})
+	}
 	if t.roomID != "" {
-		room := RoleAssignmentTarget{RoomID: t.roomID}
-		add(p.ScopedRoles(userID, room), room)
+		add(RoleAssignmentScope{RoomID: t.roomID})
 		if t.threadRootEventID != "" {
-			thread := RoleAssignmentTarget{RoomID: t.roomID, ThreadRootEventID: t.threadRootEventID}
-			add(p.ScopedRoles(userID, thread), thread)
+			add(RoleAssignmentScope{RoomID: t.roomID, ThreadRootEventID: t.threadRootEventID})
 		}
 	}
-	slices.SortFunc(roles, func(a, b ExplainedRoleAssignment) int { return strings.Compare(a.RoleName, b.RoleName) })
+	// Keep the broadest assignment first within each role.
+	slices.SortStableFunc(roles, func(a, b RoleAssignment) int { return strings.Compare(a.RoleName, b.RoleName) })
 	return roles
 }

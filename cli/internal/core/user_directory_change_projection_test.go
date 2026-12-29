@@ -132,8 +132,8 @@ func TestUserDirectoryChangeProjectionApply(t *testing.T) {
 			name: "local changes leave public rows and server role membership intact",
 			facts: []*evtv1.Event{
 				dirCreated("U1"), dirCreated("U2"), dirRoleAssigned("U2", "mod"),
-				scopedRoleEvent("assign", scopedRoleAssignment{"U1", "mod", RoleAssignmentTarget{GroupID: "G"}}, false),
-				scopedRoleEvent("revoke", scopedRoleAssignment{"U2", "mod", RoleAssignmentTarget{RoomID: "R"}}, true),
+				scopedRoleEvent("assign", assignmentMember("U1", "mod", RoleAssignmentScope{GroupID: "G"}), false),
+				scopedRoleEvent("revoke", assignmentMember("U2", "mod", RoleAssignmentScope{RoomID: "R"}), true),
 				dirRoleDeleted("mod"),
 			},
 			want:      []userDirectoryChange{live("U1", 1), live("U2", 6)},

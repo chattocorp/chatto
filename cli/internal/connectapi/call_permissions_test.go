@@ -116,7 +116,7 @@ func TestCallTokenRPCsDuringFinalSecondOfShieldMode(t *testing.T) {
 	deadline := time.Now().Add(time.Hour)
 	ctx := authctx.WithCredential(withCaller(env.ctx, user), authctx.RuntimeCredential{
 		Handle: "session", UserID: user.Id, Kind: authctx.RuntimeCredentialKindCookieSession,
-		PrivilegedSelection: readmodel.PrivilegedSelection{Roles: []string{core.RoleModerator}}, PrivilegedModeExpiresAt: deadline,
+		PrivilegedSelection: readmodel.ServerSelection(core.RoleModerator), PrivilegedModeExpiresAt: deadline,
 	})
 	_, err = env.voice.JoinCall(ctx, connect.NewRequest(&apiv1.JoinCallRequest{RoomId: room.Id}))
 	require.NoError(t, err)

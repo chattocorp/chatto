@@ -101,8 +101,8 @@ type RenewableSession struct {
 	FreshAuthSource string    `json:"fresh_auth_source,omitempty"`
 	// A separate storage field keeps older replicas from treating a partial
 	// selection as permission to activate every role.
-	PrivilegedModeExpiresAt time.Time `json:"selected_roles_expire_at,omitzero"`
-	readmodel.PrivilegedSelection
+	PrivilegedModeExpiresAt time.Time                     `json:"selected_roles_expire_at,omitzero"`
+	PrivilegedSelection     readmodel.PrivilegedSelection `json:"privileged_assignments,omitempty"`
 }
 
 func (c *ChattoCore) bearerAccessTokenTTL() time.Duration {
@@ -409,7 +409,7 @@ func (c *ChattoCore) loadRenewableSessionWith(ctx context.Context, sessionID str
 		return RenewableSession{}, nil, fmt.Errorf("get renewable session: %w", err)
 	}
 	var session RenewableSession
-	if err := json.Unmarshal(entry.Value(), &session); err != nil || session.UserID == "" || session.ExpiresAt.IsZero() || !validLocalSelection(session.PrivilegedSelection) {
+	if err := json.Unmarshal(entry.Value(), &session); err != nil || session.UserID == "" || session.ExpiresAt.IsZero() {
 		read.discard(ctx, c.storage.runtimeStateKV, entry)
 		return RenewableSession{}, nil, ErrRefreshTokenNotFound
 	}

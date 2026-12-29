@@ -58,8 +58,7 @@ func (s *viewerService) ActivatePrivilegedRoles(ctx context.Context, req *connec
 	if len(req.Msg.ProtoReflect().GetUnknown()) > 0 {
 		return nil, core.ErrInvalidArgument
 	}
-	selection := readmodel.PrivilegedSelection{Roles: req.Msg.RoleNames}
-	action := core.ActivateSelectedPrivilegedRoles
+	selection := readmodel.ServerSelection(req.Msg.RoleNames...)
 	if len(req.Msg.Assignments) > 0 {
 		if len(req.Msg.RoleNames) > 0 {
 			return nil, core.ErrInvalidArgument
@@ -69,9 +68,8 @@ func (s *viewerService) ActivatePrivilegedRoles(ctx context.Context, req *connec
 		if err != nil {
 			return nil, err
 		}
-		action = core.ActivatePrivilegedAssignments
 	}
-	result, err := s.activatePrivilegedRoles(ctx, selection, action)
+	result, err := s.activatePrivilegedRoles(ctx, selection, core.ActivateSelectedPrivilegedRoles)
 	if err != nil {
 		return nil, err
 	}
@@ -185,7 +183,7 @@ func (a *API) addPrivilegedPreview(ctx context.Context, userID string, state *ap
 	previewCtx := privilegedModeContext(ctx, time.Time{}, readmodel.PrivilegedSelection{})
 	if !state.Active {
 		basis = apiv1.PrivilegedPermissionPreview_BASIS_ALL_PROTECTED_ROLES_ACTIVE
-		previewCtx = privilegedModeContext(ctx, time.Now().Add(core.PrivilegedModeWindow), readmodel.PrivilegedSelection{Roles: state.RoleSelection.AvailableRoles})
+		previewCtx = privilegedModeContext(ctx, time.Now().Add(core.PrivilegedModeWindow), readmodel.ServerSelection(state.RoleSelection.AvailableRoles...))
 	}
 	permissions, err := a.serverViewerPermissions(previewCtx, userID)
 	if err != nil {

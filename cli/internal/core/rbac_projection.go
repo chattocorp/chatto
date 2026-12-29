@@ -12,7 +12,6 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/pkg/events"
-	"github.com/chattocorp/chatto/pkg/events/table"
 )
 
 // RBACProjection derives deployment-wide roles, role assignments, and
@@ -20,39 +19,13 @@ import (
 type RBACProjection struct {
 	events.MemoryProjection
 	roles map[string]*readmodel.Role
-	// assignments holds one row for each user and role. The owner is the identity
+	// assignments holds one row for each user, role and scope. The owner is the identity
 	// issuer of the auth provider whose group_roles mapping created the
 	// assignment, or empty for an admin or configuration assignment. Only the
 	// owning provider revokes an assignment (FDR-050).
-	assignments       rbacAssignments
-	scopedAssignments scopedRoleAssignments
-	decisions         map[rbacDecisionKey]DecisionKind
-	replayGuard       projectionReplayGuard
-}
-
-type rbacAssignmentKey struct {
-	userID   string
-	roleName string
-}
-
-type rbacAssignment struct {
-	rbacAssignmentKey
-	ownerIssuer string // Empty for an admin or configuration assignment.
-}
-
-type rbacAssignments struct {
-	*table.Table[rbacAssignmentKey, rbacAssignment]
-	byUser *table.Index[string, rbacAssignment]
-	byRole *table.Index[string, rbacAssignment]
-}
-
-func newRBACAssignments() rbacAssignments {
-	rows := table.New(func(a rbacAssignment) rbacAssignmentKey { return a.rbacAssignmentKey })
-	return rbacAssignments{
-		Table:  rows,
-		byUser: table.NewIndex(rows, func(a rbacAssignment) (string, bool) { return a.userID, true }),
-		byRole: table.NewIndex(rows, func(a rbacAssignment) (string, bool) { return a.roleName, true }),
-	}
+	assignments rbacAssignments
+	decisions   map[rbacDecisionKey]DecisionKind
+	replayGuard projectionReplayGuard
 }
 
 type rbacDecisionKey struct {
@@ -75,11 +48,10 @@ type ScopedRolePermissionDecision struct {
 
 func NewRBACProjection() *RBACProjection {
 	return &RBACProjection{
-		roles:             make(map[string]*readmodel.Role),
-		assignments:       newRBACAssignments(),
-		scopedAssignments: newScopedRoleAssignments(),
-		decisions:         make(map[rbacDecisionKey]DecisionKind),
-		replayGuard:       newProjectionReplayGuard(),
+		roles:       make(map[string]*readmodel.Role),
+		assignments: newRBACAssignments(),
+		decisions:   make(map[rbacDecisionKey]DecisionKind),
+		replayGuard: newProjectionReplayGuard(),
 	}
 }
 
@@ -121,12 +93,12 @@ func (p *RBACProjection) apply(event *evtv1.Event, seq uint64) {
 
 	switch e := event.GetEvent().(type) {
 	case *evtv1.Event_RoomDeleted:
-		p.scopedAssignments.byResource.DeleteAll(RoleAssignmentTarget{RoomID: e.RoomDeleted.GetRoomId()})
+		p.assignments.byResource.DeleteAll(RoleAssignmentScope{RoomID: e.RoomDeleted.GetRoomId()})
 	case *evtv1.Event_RoomGroupDeleted:
 		// Deletion requires an empty group. Moved rooms keep their assignments.
-		p.scopedAssignments.byResource.DeleteAll(RoleAssignmentTarget{GroupID: e.RoomGroupDeleted.GetGroupId()})
+		p.assignments.byResource.DeleteAll(RoleAssignmentScope{GroupID: e.RoomGroupDeleted.GetGroupId()})
 	case *evtv1.Event_UserAccountDeleted:
-		p.scopedAssignments.byUser.DeleteAll(e.UserAccountDeleted.GetUserId())
+		p.assignments.byUser.DeleteAll(e.UserAccountDeleted.GetUserId())
 	case *evtv1.Event_RbacRoleCreated:
 		p.applyRoleUpsert(rbacRoleFromCreated(e.RbacRoleCreated))
 	case *evtv1.Event_RbacRoleDisplayNameChanged:
@@ -148,18 +120,13 @@ func (p *RBACProjection) apply(event *evtv1.Event, seq uint64) {
 		p.applyRolesReordered(e.RbacRolesReordered.GetRoleNames())
 	case *evtv1.Event_RbacRoleAssigned:
 		a := e.RbacRoleAssigned
-		if a.GetTarget() != nil {
-			p.scopedAssignments.Insert(scopedRoleAssignment{a.GetUserId(), a.GetRoleName(), roleTargetFromProto(a.GetTarget())})
-			return
+		if a.GetUserId() != "" && a.GetRoleName() != "" {
+			key := assignmentMember(a.UserId, a.RoleName, validatedScope(a.Scope))
+			p.assignments.Insert(rbacAssignment{key, a.GetReason().GetProviderGroups().GetIssuer()})
 		}
-		p.applyRoleAssigned(a.GetUserId(), a.GetRoleName(), a.GetReason().GetProviderGroups().GetIssuer())
 	case *evtv1.Event_RbacRoleRevoked:
 		a := e.RbacRoleRevoked
-		if a.GetTarget() != nil {
-			p.scopedAssignments.Delete(scopedRoleAssignment{a.GetUserId(), a.GetRoleName(), roleTargetFromProto(a.GetTarget())})
-			return
-		}
-		p.applyRoleRevoked(a.GetUserId(), a.GetRoleName())
+		p.assignments.Delete(assignmentMember(a.GetUserId(), a.GetRoleName(), validatedScope(a.GetScope())))
 	case *evtv1.Event_RbacPermissionGranted:
 		p.applyPermissionDecision(
 			e.RbacPermissionGranted.GetScope(),
@@ -284,25 +251,11 @@ func (p *RBACProjection) applyRoleDeleted(roleName string) {
 	}
 	delete(p.roles, roleName)
 	p.assignments.byRole.DeleteAll(roleName)
-	p.scopedAssignments.byRole.DeleteAll(roleName)
 	for key := range p.decisions {
 		if key.subjectKind == evtv1.RbacPermissionSubjectKind_RBAC_PERMISSION_SUBJECT_KIND_ROLE && key.subject == roleName {
 			delete(p.decisions, key)
 		}
 	}
-}
-
-// applyRoleAssigned records an assignment and its owner. A repeated
-// assignment keeps the owner of the assignment that already exists.
-func (p *RBACProjection) applyRoleAssigned(userID, roleName, ownerIssuer string) {
-	if userID == "" || roleName == "" {
-		return
-	}
-	p.assignments.Insert(rbacAssignment{rbacAssignmentKey{userID, roleName}, ownerIssuer})
-}
-
-func (p *RBACProjection) applyRoleRevoked(userID, roleName string) {
-	p.assignments.Delete(rbacAssignmentKey{userID, roleName})
 }
 
 func (p *RBACProjection) applyPermissionDecision(scope *evtv1.RbacPermissionScope, subject *evtv1.RbacPermissionSubject, permission string, decision DecisionKind, legacy proto.Message) {
@@ -496,20 +449,13 @@ func (p *RBACProjection) ListRoles() []*readmodel.Role {
 }
 
 func (p *RBACProjection) GetUserRoles(userID string) []string {
-	p.RLock()
-	defer p.RUnlock()
-	roles := make([]string, 0, p.assignments.byUser.Count(userID))
-	for assignment := range p.assignments.byUser.Find(userID) {
-		roles = append(roles, assignment.roleName)
-	}
-	sort.Strings(roles)
-	return roles
+	return p.RolesAtScope(userID, RoleAssignmentScope{})
 }
 
 func (p *RBACProjection) HasRole(userID, roleName string) bool {
 	p.RLock()
 	defer p.RUnlock()
-	_, ok := p.assignments.Get(rbacAssignmentKey{userID, roleName})
+	_, ok := p.assignments.Get(assignmentMember(userID, roleName, RoleAssignmentScope{}))
 	return ok
 }
 
@@ -523,9 +469,9 @@ func (p *RBACProjection) ProviderAssignments(userID, issuer string) []string {
 	p.RLock()
 	defer p.RUnlock()
 	var roleNames []string
-	for assignment := range p.assignments.byUser.Find(userID) {
+	for assignment := range p.assignments.byUserScope.Find(userRoleScope{userID, RoleAssignmentScope{}}) {
 		if assignment.ownerIssuer == issuer {
-			roleNames = append(roleNames, assignment.roleName)
+			roleNames = append(roleNames, assignment.RoleName)
 		}
 	}
 	sort.Strings(roleNames)
@@ -539,16 +485,16 @@ func (p *RBACProjection) ProviderAssignments(userID, issuer string) []string {
 func (p *RBACProjection) AssignmentOwner(userID, roleName string) (ownerIssuer string, assigned bool) {
 	p.RLock()
 	defer p.RUnlock()
-	assignment, assigned := p.assignments.Get(rbacAssignmentKey{userID, roleName})
+	assignment, assigned := p.assignments.Get(assignmentMember(userID, roleName, RoleAssignmentScope{}))
 	return assignment.ownerIssuer, assigned
 }
 
 func (p *RBACProjection) GetRoleUsers(roleName string) []string {
 	p.RLock()
 	defer p.RUnlock()
-	users := make([]string, 0, p.assignments.byRole.Count(roleName))
-	for assignment := range p.assignments.byRole.Find(roleName) {
-		users = append(users, assignment.userID)
+	users := make([]string, 0, p.assignments.byServerRole.Count(roleName))
+	for assignment := range p.assignments.byServerRole.Find(roleName) {
+		users = append(users, assignment.UserID)
 	}
 	sort.Strings(users)
 	return users
@@ -581,20 +527,16 @@ func (p *RBACProjection) RolePermissionDecisions(roleName string) []ScopedRolePe
 	return decisions
 }
 
-func (p *RBACProjection) Assignments() []rbacSeedAssignment {
+// Assignments returns all explicit keys in deterministic order.
+func (p *RBACProjection) Assignments() []RoleAssignmentMember {
 	p.RLock()
 	defer p.RUnlock()
-	assignments := make([]rbacSeedAssignment, 0, p.assignments.Len())
-	for assignment := range p.assignments.All() {
-		assignments = append(assignments, rbacSeedAssignment{userID: assignment.userID, roleName: assignment.roleName})
+	keys := make([]RoleAssignmentMember, 0, p.assignments.Len())
+	for row := range p.assignments.All() {
+		keys = append(keys, row.RoleAssignmentMember)
 	}
-	sort.Slice(assignments, func(i, j int) bool {
-		if assignments[i].userID != assignments[j].userID {
-			return assignments[i].userID < assignments[j].userID
-		}
-		return assignments[i].roleName < assignments[j].roleName
-	})
-	return assignments
+	slices.SortFunc(keys, compareMembers)
+	return keys
 }
 
 func (p *RBACProjection) Decisions() []rbacSeedDecision {
@@ -671,9 +613,9 @@ func (p *RBACProjection) ProtectedRoles(userID string) []string {
 
 func (p *RBACProjection) protectedRolesLocked(userID string) []string {
 	var names []string
-	for assignment := range p.assignments.byUser.Find(userID) {
-		if role := p.roles[assignment.roleName]; role != nil && role.RequiresShieldMode {
-			names = append(names, assignment.roleName)
+	for assignment := range p.assignments.byUserScope.Find(userRoleScope{userID, RoleAssignmentScope{}}) {
+		if role := p.roles[assignment.RoleName]; role != nil && role.RequiresShieldMode {
+			names = append(names, assignment.RoleName)
 		}
 	}
 	slices.Sort(names)
@@ -722,8 +664,8 @@ func (p *RBACProjection) RoleCounts(activeHumanIDs []string) map[string]RoleCoun
 		counts[name] = RoleCounts{}
 	}
 	for _, userID := range activeHumanIDs {
-		for assignment := range p.assignments.byUser.Find(userID) {
-			roleName := assignment.roleName
+		for assignment := range p.assignments.byUserScope.Find(userRoleScope{userID, RoleAssignmentScope{}}) {
+			roleName := assignment.RoleName
 			if roleName == RoleEveryone || p.roles[roleName] == nil {
 				continue
 			}

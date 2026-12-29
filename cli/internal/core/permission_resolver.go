@@ -208,7 +208,7 @@ type privilegedModeEvaluation struct {
 // class of sessions with the same state as their request credentials. It
 // takes precedence over a request credential in ctx.
 func withPrivilegedModeEvaluation(ctx context.Context, userID string, active bool, roles ...string) context.Context {
-	return withPrivilegedSelection(ctx, userID, active, readmodel.PrivilegedSelection{Roles: roles})
+	return withPrivilegedSelection(ctx, userID, active, readmodel.ServerSelection(roles...))
 }
 
 func withPrivilegedSelection(ctx context.Context, userID string, active bool, selection readmodel.PrivilegedSelection) context.Context {
@@ -244,20 +244,20 @@ func privilegedModeAllows(ctx context.Context, userID string, now time.Time) boo
 
 // Name-only checks and selections always refer to server assignments.
 func privilegedRoleAllows(ctx context.Context, userID, role string) bool {
-	return privilegedAssignmentAllows(ctx, userID, role, RoleAssignmentTarget{})
+	return privilegedAssignmentAllows(ctx, userID, RoleAssignment{RoleName: role})
 }
 
 // privilegedAssignmentAllows checks one protected assignment. Only here the
 // zero target denotes the server. Internal entitlement covers all assignments.
-func privilegedAssignmentAllows(ctx context.Context, userID, role string, target RoleAssignmentTarget) bool {
+func privilegedAssignmentAllows(ctx context.Context, userID string, key RoleAssignment) bool {
 	if !privilegedModeAllows(ctx, userID, time.Now()) {
 		return false
 	}
 	if evaluation, ok := ctx.Value(privilegedModeEvaluationKey{}).(privilegedModeEvaluation); ok {
-		return evaluation.allRoles || evaluation.selection.Allows(role, target)
+		return evaluation.allRoles || evaluation.selection.Allows(key)
 	}
 	credential, ok := authctx.CredentialForContext(ctx)
-	return !ok || credential.PrivilegedSelection.Allows(role, target)
+	return !ok || credential.PrivilegedSelection.Allows(key)
 }
 
 // resolveEntitlementWithGroup resolves durable RBAC entitlement without the
@@ -291,8 +291,8 @@ func (r *PermissionResolver) resolveHuman(ctx context.Context, userID string, ta
 
 func (m *RBACModel) resolveAssigned(ctx context.Context, userID string, target permissionTarget, perm Permission) permissionResult {
 	p := m.rbac.Projection()
-	subjects := p.coveringSubjects(userID, target, perm, func(role string, assignment RoleAssignmentTarget) bool {
-		return privilegedAssignmentAllows(ctx, userID, role, assignment)
+	subjects := p.coveringSubjects(userID, target, perm, func(assignment RoleAssignment) bool {
+		return privilegedAssignmentAllows(ctx, userID, assignment)
 	})
 	if subjects.owner.Decision == DecisionAllow {
 		return permissionResult{state: DecisionAllow, winner: subjects.owner}
@@ -482,16 +482,16 @@ type permissionSubjects struct {
 // coveringSubjects filters assignments before ADR-052 ranks decisions.
 // Include each role once, retaining its denials even when no covering
 // assignment is active. A nil selection is the inactive notification view.
-func (p *RBACProjection) coveringSubjects(userID string, t permissionTarget, perm Permission, selected func(string, RoleAssignmentTarget) bool) permissionSubjects {
+func (p *RBACProjection) coveringSubjects(userID string, t permissionTarget, perm Permission, selected func(RoleAssignment) bool) permissionSubjects {
 	out := permissionSubjects{named: []permissionSubject{{userID, true}}}
 	index := make(map[string]int)
-	add := func(roles []string, assignment RoleAssignmentTarget, level PermissionLevel, id string) {
+	add := func(roles []string, assignment RoleAssignmentScope, level PermissionLevel, id string) {
 		for _, role := range roles {
 			if role == RoleEveryone {
 				continue
 			}
 			protected := role == RoleOwner || p.RoleRequiresShieldMode(role)
-			allows := !protected || selected != nil && selected(role, assignment)
+			allows := !protected || selected != nil && selected(RoleAssignment{RoleName: role, Scope: assignment})
 			if role == RoleOwner && allows {
 				out.owner = TraceEntry{Level: level, RoleName: role, Decision: DecisionAllow, ObjectID: id}
 			}
@@ -503,22 +503,22 @@ func (p *RBACProjection) coveringSubjects(userID string, t permissionTarget, per
 			out.named = append(out.named, permissionSubject{role, allows})
 		}
 	}
-	add(p.GetUserRoles(userID), RoleAssignmentTarget{}, LevelServer, ObjectIdAny)
+	add(p.GetUserRoles(userID), RoleAssignmentScope{}, LevelServer, ObjectIdAny)
 	// Only grouped channels have local assignments. A room context cannot
 	// turn a server-only permission into a local permission.
 	if t.kind != KindChannel || t.groupID == "" {
 		return out
 	}
 	if PermissionAppliesAtScope(perm, ScopeGroup) {
-		group := RoleAssignmentTarget{GroupID: t.groupID}
-		add(p.ScopedRoles(userID, group), group, LevelGroup, t.groupID)
+		group := RoleAssignmentScope{GroupID: t.groupID}
+		add(p.RolesAtScope(userID, group), group, LevelGroup, t.groupID)
 	}
 	if t.roomID != "" && PermissionAppliesAtScope(perm, ScopeRoom) {
-		room := RoleAssignmentTarget{RoomID: t.roomID}
-		add(p.ScopedRoles(userID, room), room, LevelRoom, t.roomID)
+		room := RoleAssignmentScope{RoomID: t.roomID}
+		add(p.RolesAtScope(userID, room), room, LevelRoom, t.roomID)
 		if t.threadRootEventID != "" && threadPermission(perm) {
-			thread := RoleAssignmentTarget{RoomID: t.roomID, ThreadRootEventID: t.threadRootEventID}
-			add(p.ScopedRoles(userID, thread), thread, LevelThread, t.threadRootEventID)
+			thread := RoleAssignmentScope{RoomID: t.roomID, ThreadRootEventID: t.threadRootEventID}
+			add(p.RolesAtScope(userID, thread), thread, LevelThread, t.threadRootEventID)
 		}
 	}
 	return out

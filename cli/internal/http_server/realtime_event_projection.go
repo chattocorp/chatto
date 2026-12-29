@@ -51,7 +51,7 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		target.Event = &realtimev1.RealtimeEvent_RolesReordered{RolesReordered: &realtimev1.RolesReorderedEvent{RoleNames: append([]string(nil), e.RbacRolesReordered.GetRoleNames()...)}}
 	case *evtv1.Event_RbacRoleAssigned:
 		v := e.RbacRoleAssigned
-		if v.GetTarget() != nil {
+		if v.GetScope() != nil {
 			if viewerID == "" || v.GetUserId() != viewerID {
 				return nil
 			}
@@ -60,7 +60,7 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		target.Event = &realtimev1.RealtimeEvent_RoleAssigned{RoleAssigned: &realtimev1.RoleAssignedEvent{UserId: v.GetUserId(), RoleName: v.GetRoleName()}}
 	case *evtv1.Event_RbacRoleRevoked:
 		v := e.RbacRoleRevoked
-		if v.GetTarget() != nil {
+		if v.GetScope() != nil {
 			if viewerID == "" || v.GetUserId() != viewerID {
 				return nil
 			}

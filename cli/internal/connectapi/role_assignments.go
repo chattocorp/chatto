@@ -11,7 +11,6 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/core"
 	adminv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/admin/v1/adminv1connect"
-	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -24,11 +23,11 @@ func roleAssignmentFilter(msg *adminv1.ListRoleAssignmentsRequest) (core.RoleAss
 	}
 	filter := core.RoleAssignmentFilter{UserID: msg.GetUserId(), RoleName: msg.GetRoleName(), ScopedOnly: msg.ScopedOnly}
 	if msg.Scope != nil {
-		target, err := roleAssignmentTarget(msg.Scope)
+		target, err := roleAssignmentScope(msg.Scope)
 		if err != nil {
 			return core.RoleAssignmentFilter{}, err
 		}
-		filter.Target = &target
+		filter.Scope = &target
 	}
 	return filter, nil
 }
@@ -49,17 +48,7 @@ func (s *adminUserManagementService) ListRoleAssignments(ctx context.Context, re
 	}
 	out := &adminv1.ListRoleAssignmentsResponse{Page: apiPageInfo(total, offset+len(members) < total)}
 	for _, member := range members {
-		var scope *apiv1.RoleAssignmentScope
-		if member.Target != (core.RoleAssignmentTarget{}) {
-			scope = apiRoleAssignmentTarget(member.Target)
-		}
-		out.Assignments = append(out.Assignments, &adminv1.RoleAssignmentMember{
-			UserId: member.UserID,
-			Assignment: &apiv1.RoleAssignment{
-				RoleName: member.RoleName,
-				Scope:    scope,
-			},
-		})
+		out.Assignments = append(out.Assignments, &adminv1.RoleAssignmentMember{UserId: member.UserID, Assignment: apiRoleAssignment(member.RoleAssignment)})
 	}
 	return connect.NewResponse(out), nil
 }

@@ -206,9 +206,7 @@ func (c *ChattoCore) assignServerRole(ctx context.Context, actorID, userID, role
 		return ErrImplicitRole
 	}
 
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacRoleAssigned{
-		RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: userID, RoleName: roleName, Reason: reason},
-	}})
+	event := newEvent(actorID, assignmentMember(userID, roleName, RoleAssignmentScope{}).event(false, reason))
 
 	if _, err := c.appendRoleAssignmentEvent(ctx, userID, requireExistingUser, event, func() error {
 		if kind, _, ok := c.userModel.isBotAndOwner(userID); ok && kind {
@@ -256,9 +254,7 @@ func (c *ChattoCore) revokeServerRole(ctx context.Context, actorID, userID, role
 		return ErrImplicitRole
 	}
 
-	event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacRoleRevoked{
-		RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: userID, RoleName: roleName},
-	}})
+	event := newEvent(actorID, assignmentMember(userID, roleName, RoleAssignmentScope{}).event(true, nil))
 
 	if _, err := c.appendRoleAssignmentEvent(ctx, userID, requireExistingUser, event, func() error {
 		if roleName == RoleOwner && actorID == userID {
@@ -669,9 +665,7 @@ func (c *ChattoCore) RevokeAllUserRoles(ctx context.Context, actorID, userID str
 		roles := c.rbacModel.userRoles(userID)
 		entries := make([]evtstream.BatchEntry, 0, len(roles))
 		for _, roleName := range roles {
-			event := newEvent(actorID, &evtv1.Event{Event: &evtv1.Event_RbacRoleRevoked{
-				RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: userID, RoleName: roleName},
-			}})
+			event := newEvent(actorID, assignmentMember(userID, roleName, RoleAssignmentScope{}).event(true, nil))
 			entries = append(entries, evtstream.BatchEntry{Subject: rbacSubjectForEvent(event), Event: event})
 		}
 		return entries, nil

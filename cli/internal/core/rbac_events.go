@@ -79,7 +79,7 @@ func rbacAggregateForEvent(event *evtv1.Event) evtstream.Aggregate {
 	if event == nil {
 		return evtstream.RBACServerAggregate()
 	}
-	if target := cmp.Or(event.GetRbacRoleAssigned().GetTarget(), event.GetRbacRoleRevoked().GetTarget()); target != nil {
+	if target := cmp.Or(event.GetRbacRoleAssigned().GetScope(), event.GetRbacRoleRevoked().GetScope()); target != nil {
 		// Thread assignments share the containing room's RBAC lane.
 		return evtstream.RBACScopedAggregate(cmp.Or(target.GetGroupId(), target.GetRoomId(), target.GetThread().GetRoomId()))
 	}
