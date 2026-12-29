@@ -94,10 +94,8 @@ func (p *RBACProjection) Subjects() []string {
 
 // Prepare checks the record before the content view commits any component.
 func (p *RBACProjection) Prepare(event *evtv1.Event, seq uint64) (events.PreparedMutation, error) {
-	if a, scoped := evtstream.ScopedRoleAssignment(event); scoped {
-		if err := evtstream.ValidateScopedRoleAssignment(a); err != nil {
-			return nil, err
-		}
+	if err := evtstream.ValidateRoleChange(event); err != nil {
+		return nil, err
 	}
 	return events.PreparedMutationFunc(func() { p.apply(event, seq) }), nil
 }
@@ -122,10 +120,6 @@ func (p *RBACProjection) apply(event *evtv1.Event, seq uint64) {
 	}
 
 	switch e := event.GetEvent().(type) {
-	case *evtv1.Event_RbacScopedRoleAssigned:
-		p.scopedAssignments.Insert(scopedRoleFromProto(e.RbacScopedRoleAssigned.GetAssignment()))
-	case *evtv1.Event_RbacScopedRoleRevoked:
-		p.scopedAssignments.Delete(scopedRoleFromProto(e.RbacScopedRoleRevoked.GetAssignment()))
 	case *evtv1.Event_RoomDeleted:
 		p.scopedAssignments.byResource.DeleteAll(RoleAssignmentTarget{RoomID: e.RoomDeleted.GetRoomId()})
 	case *evtv1.Event_RoomGroupDeleted:
@@ -153,9 +147,19 @@ func (p *RBACProjection) apply(event *evtv1.Event, seq uint64) {
 	case *evtv1.Event_RbacRolesReordered:
 		p.applyRolesReordered(e.RbacRolesReordered.GetRoleNames())
 	case *evtv1.Event_RbacRoleAssigned:
-		p.applyRoleAssigned(e.RbacRoleAssigned.GetUserId(), e.RbacRoleAssigned.GetRoleName(), e.RbacRoleAssigned.GetReason().GetProviderGroups().GetIssuer())
+		a := e.RbacRoleAssigned
+		if a.GetTarget() != nil {
+			p.scopedAssignments.Insert(scopedRoleAssignment{a.GetUserId(), a.GetRoleName(), roleTargetFromProto(a.GetTarget())})
+			return
+		}
+		p.applyRoleAssigned(a.GetUserId(), a.GetRoleName(), a.GetReason().GetProviderGroups().GetIssuer())
 	case *evtv1.Event_RbacRoleRevoked:
-		p.applyRoleRevoked(e.RbacRoleRevoked.GetUserId(), e.RbacRoleRevoked.GetRoleName())
+		a := e.RbacRoleRevoked
+		if a.GetTarget() != nil {
+			p.scopedAssignments.Delete(scopedRoleAssignment{a.GetUserId(), a.GetRoleName(), roleTargetFromProto(a.GetTarget())})
+			return
+		}
+		p.applyRoleRevoked(a.GetUserId(), a.GetRoleName())
 	case *evtv1.Event_RbacPermissionGranted:
 		p.applyPermissionDecision(
 			e.RbacPermissionGranted.GetScope(),

@@ -26,12 +26,7 @@ func (c *ChattoCore) RevokeScopedRole(ctx context.Context, actorID, userID, role
 type appendScopedRole func(context.Context, string, *evtv1.Event, events.Expectation) (uint64, error)
 
 func (c *ChattoCore) changeScopedRole(ctx context.Context, actor string, a scopedRoleAssignment, revoke bool, appendAt appendScopedRole) error {
-	event := newEvent(actor, &evtv1.Event{})
-	if revoke {
-		event.Event = &evtv1.Event_RbacScopedRoleRevoked{RbacScopedRoleRevoked: &evtv1.RbacScopedRoleRevokedEvent{Assignment: a.toProto()}}
-	} else {
-		event.Event = &evtv1.Event_RbacScopedRoleAssigned{RbacScopedRoleAssigned: &evtv1.RbacScopedRoleAssignedEvent{Assignment: a.toProto()}}
-	}
+	event := newEvent(actor, a.event(revoke))
 	_, err := retryOnConflict(ctx, "change local role assignment", nil, func(int) (struct{}, error) {
 		var expect events.Expectation
 		if revoke {
@@ -72,4 +67,16 @@ func (c *ChattoCore) changeScopedRole(ctx context.Context, actor string, a scope
 		return struct{}{}, c.rbacModel.waitFor(ctx, events.SubjectPosition(subject, seq))
 	})
 	return err
+}
+
+func (a scopedRoleAssignment) event(revoke bool) *evtv1.Event {
+	target := roleTargetProto(a.target)
+	if revoke {
+		return &evtv1.Event{Event: &evtv1.Event_RbacRoleRevoked{RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{
+			UserId: a.userID, RoleName: a.roleName, Target: target,
+		}}}
+	}
+	return &evtv1.Event{Event: &evtv1.Event_RbacRoleAssigned{RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{
+		UserId: a.userID, RoleName: a.roleName, Target: target,
+	}}}
 }

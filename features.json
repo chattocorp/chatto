@@ -618,7 +618,7 @@
     },
     {
       "id": "scopedRoleAssignments",
-      "introducedVersion": "0.7.0-beta.1",
+      "introducedVersion": "0.7.0-beta.0",
       "feature": "rolesAndPermissions"
     }
   ]

@@ -268,7 +268,14 @@ message RBACProjectionSnapshot {
   repeated RBACDecisionSnapshot decisions = 3;
   ProjectionReplayGuardSnapshot replay_guard = 4;
   // Exact local keys. Only server assignments can have a provider owner.
-  repeated chatto.core.evt.v1.RbacScopedRoleAssignment scoped_assignments = 5;
+  repeated RBACLocalAssignmentSnapshot scoped_assignments = 5;
+}
+
+// One explicit local assignment. All three fields are required.
+message RBACLocalAssignmentSnapshot {
+  string user_id = 1;
+  string role_name = 2;
+  chatto.core.evt.v1.RbacRoleAssignmentTarget target = 3;
 }
 
 message RBACAssignmentSnapshot {

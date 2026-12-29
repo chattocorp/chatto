@@ -12,6 +12,7 @@ import (
 	"github.com/chattocorp/chatto/pkg/events"
 	"github.com/google/uuid"
 	"github.com/nats-io/nats.go/jetstream"
+	"google.golang.org/protobuf/proto"
 )
 
 // operatorOperation fences one root-equivalent operation across replicas. A
@@ -54,7 +55,7 @@ func (o *operatorOperation) load(ctx context.Context) error {
 		return err
 	}
 	var event evtv1.Event
-	if err := evtstream.DecodeEvent(msg.Data, &event); err != nil {
+	if err := proto.Unmarshal(msg.Data, &event); err != nil {
 		return fmt.Errorf("decode operator receipt: %w", err)
 	}
 	receipt := event.GetOperatorOperationCompleted()

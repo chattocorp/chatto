@@ -64,21 +64,12 @@ func (p *RBACProjection) ScopedRoles(userID string, target RoleAssignmentTarget)
 	return names
 }
 
-// The caller must validate the key before converting it.
-func scopedRoleFromProto(a *evtv1.RbacScopedRoleAssignment) scopedRoleAssignment {
-	return scopedRoleAssignment{a.GetUserId(), a.GetRoleName(), roleTargetFromProto(a.GetTarget())}
-}
-
 func roleTargetFromProto(t *evtv1.RbacRoleAssignmentTarget) RoleAssignmentTarget {
 	return RoleAssignmentTarget{
 		GroupID:           t.GetGroupId(),
 		RoomID:            cmp.Or(t.GetRoomId(), t.GetThread().GetRoomId()),
 		ThreadRootEventID: t.GetThread().GetRootEventId(),
 	}
-}
-
-func (a scopedRoleAssignment) toProto() *evtv1.RbacScopedRoleAssignment {
-	return &evtv1.RbacScopedRoleAssignment{UserId: a.userID, RoleName: a.roleName, Target: roleTargetProto(a.target)}
 }
 
 func roleTargetProto(target RoleAssignmentTarget) *evtv1.RbacRoleAssignmentTarget {

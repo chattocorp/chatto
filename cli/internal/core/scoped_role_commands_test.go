@@ -343,6 +343,12 @@ func TestLocalRoleWriterReplay(t *testing.T) {
 	require.NoError(t, writer.AssignScopedRole(ctx, owner, member, RoleOwner, target))
 	check := func(c *ChattoCore, selected DecisionKind) {
 		t.Helper()
+		p := c.rbacModel.rbac.Projection()
+		require.False(t, p.HasRole(member, RoleOwner))
+		require.Equal(t, []string{owner}, p.GetRoleUsers(RoleOwner))
+		require.EqualValues(t, 1, p.RoleCounts([]string{owner, member})[RoleOwner].MemberCount)
+		_, assigned := p.AssignmentOwner(member, RoleOwner)
+		require.False(t, assigned)
 		ordinary, err := c.PermResolver().Resolve(withPrivilegedModeEvaluation(ctx, member, false), member, KindChannel, room, PermMessagePost)
 		require.NoError(t, err)
 		require.Equal(t, DecisionDeny, ordinary)

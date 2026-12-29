@@ -15,7 +15,7 @@ import (
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 )
 
-var rbacSnapshotContractID = snapshotContractID("v3", &projectionv1.RBACProjectionSnapshot{})
+var rbacSnapshotContractID = snapshotContractID("v2", &projectionv1.RBACProjectionSnapshot{})
 
 func (*RBACProjection) SnapshotContractID() string { return rbacSnapshotContractID }
 
@@ -37,7 +37,7 @@ func (p *RBACProjection) Snapshot() ([]byte, error) {
 		snapshot.Assignments = append(snapshot.Assignments, row)
 	}
 	for _, a := range slices.SortedFunc(p.scopedAssignments.All(), compareScopedRoles) {
-		snapshot.ScopedAssignments = append(snapshot.ScopedAssignments, a.toProto())
+		snapshot.ScopedAssignments = append(snapshot.ScopedAssignments, &projectionv1.RBACLocalAssignmentSnapshot{UserId: a.userID, RoleName: a.roleName, Target: roleTargetProto(a.target)})
 	}
 	keys := make([]rbacDecisionKey, 0, len(p.decisions))
 	for key := range p.decisions {
@@ -112,10 +112,10 @@ func (p *RBACProjection) Restore(data []byte) error {
 	}
 	scoped := newScopedRoleAssignments()
 	for _, a := range snapshot.GetScopedAssignments() {
-		if err := evtstream.ValidateScopedRoleAssignment(a); err != nil {
+		if err := evtstream.ValidateScopedRoleAssignment(a.GetUserId(), a.GetRoleName(), a.GetTarget()); err != nil {
 			return fmt.Errorf("RBAC snapshot: %w", err)
 		}
-		if !scoped.Insert(scopedRoleFromProto(a)) {
+		if !scoped.Insert(scopedRoleAssignment{a.GetUserId(), a.GetRoleName(), roleTargetFromProto(a.GetTarget())}) {
 			return fmt.Errorf("RBAC snapshot repeats scoped assignment")
 		}
 	}

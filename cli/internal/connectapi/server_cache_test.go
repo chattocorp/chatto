@@ -43,7 +43,7 @@ func TestDiscoveryFeatureCatalog(t *testing.T) {
 		"directUploads@0.7.0-beta.0",
 		"botAccounts@0.5.0-alpha.1",
 		"neighbors@0.5.0-alpha.3",
-		"scopedRoleAssignments@0.7.0-beta.1",
+		"scopedRoleAssignments@0.7.0-beta.0",
 	}
 	if len(features) < len(want) {
 		t.Fatalf("got only %d features", len(features))
@@ -218,8 +218,7 @@ func TestListFeaturesVersionFilter(t *testing.T) {
 		{"0.6.0-beta.0", 16},
 		{"0.6.0", 16},
 		{"0.6.1", 14},
-		{"0.7.0-beta.0", 1},
-		{"0.7.0-beta.1", 0},
+		{"0.7.0-beta.0", 0},
 		{"9.0.0", 0},
 	} {
 		t.Run(test.version, func(t *testing.T) {

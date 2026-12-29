@@ -208,6 +208,9 @@ func (p *UserDirectoryChangeProjection) Apply(event *evtv1.Event, seq uint64) er
 	case *evtv1.Event_BotOwnerReassigned:
 		p.markChangedLocked(e.BotOwnerReassigned.GetUserId(), seq)
 	case *evtv1.Event_RbacRoleAssigned:
+		if e.RbacRoleAssigned.GetTarget() != nil {
+			return nil
+		}
 		userID, roleName := e.RbacRoleAssigned.GetUserId(), e.RbacRoleAssigned.GetRoleName()
 		if userID == "" || roleName == "" {
 			return nil
@@ -218,6 +221,9 @@ func (p *UserDirectoryChangeProjection) Apply(event *evtv1.Event, seq uint64) er
 		p.roleUsers[roleName][userID] = struct{}{}
 		p.markExistingLocked(userID, seq)
 	case *evtv1.Event_RbacRoleRevoked:
+		if e.RbacRoleRevoked.GetTarget() != nil {
+			return nil
+		}
 		userID, roleName := e.RbacRoleRevoked.GetUserId(), e.RbacRoleRevoked.GetRoleName()
 		if userID == "" || roleName == "" {
 			return nil

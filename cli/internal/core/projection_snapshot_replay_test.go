@@ -297,8 +297,8 @@ func snapshotHistory(t *testing.T, key *messageContentKey) ([]evtstream.BatchEnt
 	rbac(&evtv1.RbacRolesReorderedEvent{RoleNames: []string{"reviewer"}})
 	rbac(&evtv1.RbacRoleAssignedEvent{RoleName: "reviewer", UserId: "U1"})
 	local := on(evtstream.RBACScopedAggregate("R1"))
-	assignment := scopedRoleAssignment{"U2", "reviewer", RoleAssignmentTarget{RoomID: "R1"}}.toProto()
-	local(&evtv1.RbacScopedRoleAssignedEvent{Assignment: assignment})
+	target := roleTargetProto(RoleAssignmentTarget{RoomID: "R1"})
+	local(&evtv1.RbacRoleAssignedEvent{UserId: "U2", RoleName: "reviewer", Target: target})
 	rbac(rbacRolePermissionGrantedEvent(ScopeServer, "", RoleEveryone, PermMessageRead))
 	rbac(rbacUserPermissionDeniedEvent(ScopeServer, "", "U2", PermMessagePost))
 
@@ -381,7 +381,7 @@ func snapshotHistory(t *testing.T, key *messageContentKey) ([]evtstream.BatchEnt
 	group(&evtv1.RoomGroupDeletedEvent{GroupId: "G1"})
 
 	rbac(rbacUserPermissionClearedEvent(ScopeServer, "", "U2", PermMessagePost))
-	local(&evtv1.RbacScopedRoleRevokedEvent{Assignment: assignment})
+	local(&evtv1.RbacRoleRevokedEvent{UserId: "U2", RoleName: "reviewer", Target: target})
 	rbac(&evtv1.RbacRoleRevokedEvent{RoleName: "reviewer", UserId: "U1"})
 	rbac(&evtv1.RbacRoleDeletedEvent{RoleName: "reviewer"})
 	settings(&evtv1.UserTimezoneClearedEvent{UserId: "U1"})

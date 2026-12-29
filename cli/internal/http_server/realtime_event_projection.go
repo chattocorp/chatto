@@ -49,25 +49,27 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		target.Event = &realtimev1.RealtimeEvent_RoleDeleted{RoleDeleted: &realtimev1.RoleDeletedEvent{RoleName: e.RbacRoleDeleted.GetRoleName()}}
 	case *evtv1.Event_RbacRolesReordered:
 		target.Event = &realtimev1.RealtimeEvent_RolesReordered{RolesReordered: &realtimev1.RolesReorderedEvent{RoleNames: append([]string(nil), e.RbacRolesReordered.GetRoleNames()...)}}
-	case *evtv1.Event_RbacScopedRoleAssigned:
-		if viewerID == "" || e.RbacScopedRoleAssigned.GetAssignment().GetUserId() != viewerID {
-			return nil
-		}
-		return privatePermissionChange(source, &realtimev1.ViewerPermissionsChangedEvent{
-			Change: &realtimev1.ViewerPermissionsChangedEvent_LocalRoleAssigned{LocalRoleAssigned: &realtimev1.LocalRoleAssignedEvent{}},
-		})
-	case *evtv1.Event_RbacScopedRoleRevoked:
-		if viewerID == "" || e.RbacScopedRoleRevoked.GetAssignment().GetUserId() != viewerID {
-			return nil
-		}
-		return privatePermissionChange(source, &realtimev1.ViewerPermissionsChangedEvent{
-			Change: &realtimev1.ViewerPermissionsChangedEvent_LocalRoleRevoked{LocalRoleRevoked: &realtimev1.LocalRoleRevokedEvent{}},
-		})
 	case *evtv1.Event_RbacRoleAssigned:
 		v := e.RbacRoleAssigned
+		if v.GetTarget() != nil {
+			if viewerID == "" || v.GetUserId() != viewerID {
+				return nil
+			}
+			return privatePermissionChange(source, &realtimev1.ViewerPermissionsChangedEvent{
+				Change: &realtimev1.ViewerPermissionsChangedEvent_LocalRoleAssigned{LocalRoleAssigned: &realtimev1.LocalRoleAssignedEvent{}},
+			})
+		}
 		target.Event = &realtimev1.RealtimeEvent_RoleAssigned{RoleAssigned: &realtimev1.RoleAssignedEvent{UserId: v.GetUserId(), RoleName: v.GetRoleName()}}
 	case *evtv1.Event_RbacRoleRevoked:
 		v := e.RbacRoleRevoked
+		if v.GetTarget() != nil {
+			if viewerID == "" || v.GetUserId() != viewerID {
+				return nil
+			}
+			return privatePermissionChange(source, &realtimev1.ViewerPermissionsChangedEvent{
+				Change: &realtimev1.ViewerPermissionsChangedEvent_LocalRoleRevoked{LocalRoleRevoked: &realtimev1.LocalRoleRevokedEvent{}},
+			})
+		}
 		target.Event = &realtimev1.RealtimeEvent_RoleRevoked{RoleRevoked: &realtimev1.RoleRevokedEvent{UserId: v.GetUserId(), RoleName: v.GetRoleName()}}
 	case *evtv1.Event_RbacPermissionGranted:
 		return projectRealtimePermissionChange(target, viewerID, e.RbacPermissionGranted.GetSubject())
@@ -280,10 +282,6 @@ func privatePermissionChange(source *evtv1.Event, change *realtimev1.ViewerPermi
 func rbacMayChangeBotAuthority(event *evtv1.Event, ownerID, botID string) bool {
 	var subject *evtv1.RbacPermissionSubject
 	switch e := event.GetEvent().(type) {
-	case *evtv1.Event_RbacScopedRoleAssigned:
-		return e.RbacScopedRoleAssigned.GetAssignment().GetUserId() == ownerID
-	case *evtv1.Event_RbacScopedRoleRevoked:
-		return e.RbacScopedRoleRevoked.GetAssignment().GetUserId() == ownerID
 	case *evtv1.Event_RbacRoleAssigned:
 		return e.RbacRoleAssigned.GetUserId() == ownerID
 	case *evtv1.Event_RbacRoleRevoked:

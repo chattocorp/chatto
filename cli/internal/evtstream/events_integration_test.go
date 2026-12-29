@@ -401,31 +401,30 @@ func TestPublisherScopedRoleRecords(t *testing.T) {
 	js, stream := setupTestStream(t)
 	pub := NewPublisher(js, stream, testLogger())
 	ctx := testContext(t)
-	var grant evtv1.Event
-	require.NoError(t, DecodeEvent([]byte(testutil.ScopedOwnerRecord), &grant))
-	assignment := grant.GetRbacScopedRoleAssigned().Assignment
-	revoke := &evtv1.Event{Id: "revoke", Event: &evtv1.Event_RbacScopedRoleRevoked{RbacScopedRoleRevoked: &evtv1.RbacScopedRoleRevokedEvent{Assignment: assignment}}}
+	room := &evtv1.RbacRoleAssignmentTarget{Target: &evtv1.RbacRoleAssignmentTarget_RoomId{RoomId: "R1"}}
+	grant := &evtv1.Event{Id: "grant", Event: &evtv1.Event_RbacRoleAssigned{RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: "U1", RoleName: "owner", Target: room}}}
+	revoke := &evtv1.Event{Id: "revoke", Event: &evtv1.Event_RbacRoleRevoked{RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: "U1", RoleName: "owner", Target: room}}}
 	target := RBACScopedAggregate("R1")
-	subject := target.Subject(EventRBACScopedRoleAssigned)
+	subject := target.Subject(EventRBACRoleAssigned)
 	batch := []BatchEntry{
-		{Subject: subject, Event: &grant, Expect: ExpectSubjectSeq(0)},
-		{Subject: target.Subject(EventRBACScopedRoleRevoked), Event: revoke},
+		{Subject: subject, Event: grant, Expect: ExpectSubjectSeq(0)},
+		{Subject: target.Subject(EventRBACRoleRevoked), Event: revoke},
 	}
-	revoke.GetRbacScopedRoleRevoked().Assignment = nil
+	revoke.GetRbacRoleRevoked().Target = &evtv1.RbacRoleAssignmentTarget{}
 	_, err := pub.AppendAt(ctx, batch[1].Subject, revoke, ExpectSubjectSeq(0))
 	require.ErrorIs(t, err, ErrInvalidEvent)
 	_, err = pub.AppendBatch(ctx, batch)
 	require.ErrorIs(t, err, ErrInvalidEvent)
-	revoke.GetRbacScopedRoleRevoked().Assignment = assignment
+	revoke.GetRbacRoleRevoked().Target = room
 	seqs, err := pub.AppendBatch(ctx, batch)
 	require.NoError(t, err)
 	require.Len(t, seqs, 2)
 	for i, seq := range seqs {
 		msg, err := stream.GetMsg(ctx, seq)
 		require.NoError(t, err)
-		require.Equal(t, []byte{0, 1}, msg.Data[:2])
+		require.Equal(t, batch[i].Subject, msg.Subject)
 		var decoded evtv1.Event
-		require.NoError(t, DecodeEvent(msg.Data, &decoded))
+		require.NoError(t, proto.Unmarshal(msg.Data, &decoded))
 		require.True(t, proto.Equal(batch[i].Event, &decoded))
 	}
 }

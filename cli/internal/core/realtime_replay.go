@@ -14,6 +14,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/publiccursor"
 	"github.com/chattocorp/chatto/pkg/events"
 	"github.com/nats-io/nats.go/jetstream"
+	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -193,7 +194,7 @@ func (c *ChattoCore) PlanRealtimeReplay(ctx context.Context, userID, resumeCurso
 		}
 
 		var event evtv1.Event
-		if err := evtstream.DecodeEvent(msg.Data, &event); err != nil {
+		if err := proto.Unmarshal(msg.Data, &event); err != nil {
 			return RealtimeReplayPlan{}, fmt.Errorf("decode EVT sequence %d: %w", seq, err)
 		}
 		if evtstream.EventTypeOf(&event) != liveEventType(msg.Subject) {

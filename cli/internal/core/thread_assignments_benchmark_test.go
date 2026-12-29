@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"google.golang.org/protobuf/proto"
 )
@@ -21,7 +20,7 @@ func BenchmarkThreadAssignments(b *testing.B) {
 			for i := range records {
 				target := RoleAssignmentTarget{RoomID: "R", ThreadRootEventID: NewEventID()}
 				event := scopedRoleEvent(NewEventID(), scopedRoleAssignment{fmt.Sprintf("U%d", i%1000), "helper", target}, false)
-				data, err := proto.MarshalOptions{}.MarshalAppend([]byte{0, 1}, event)
+				data, err := proto.Marshal(event)
 				if err != nil {
 					b.Fatal(err)
 				}
@@ -31,7 +30,7 @@ func BenchmarkThreadAssignments(b *testing.B) {
 				p := NewRBACProjection()
 				for i, data := range records {
 					var event evtv1.Event
-					if err := evtstream.DecodeEvent(data, &event); err != nil {
+					if err := proto.Unmarshal(data, &event); err != nil {
 						b.Fatal(err)
 					}
 					if err := p.Apply(&event, uint64(i+1)); err != nil {

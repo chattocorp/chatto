@@ -629,7 +629,7 @@ func (h *MyEventsHub) handleLiveEVT(ctx context.Context, msg *nats.Msg) bool {
 			return true
 		}
 		var event evtv1.Event
-		if err := evtstream.DecodeEvent(msg.Data, &event); err != nil {
+		if err := proto.Unmarshal(msg.Data, &event); err != nil {
 			h.model.core.logger.Warn("Failed to unmarshal live RBAC event", "subject", msg.Subject, "error", err)
 			return true
 		}
@@ -650,7 +650,7 @@ func (h *MyEventsHub) handleLiveEVT(ctx context.Context, msg *nats.Msg) bool {
 
 	h.decoded.Add(1)
 	var event evtv1.Event
-	if err := evtstream.DecodeEvent(msg.Data, &event); err != nil {
+	if err := proto.Unmarshal(msg.Data, &event); err != nil {
 		h.model.core.logger.Warn("Failed to unmarshal live event", "subject", msg.Subject, "error", err)
 		return true
 	}
