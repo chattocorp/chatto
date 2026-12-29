@@ -770,7 +770,7 @@ describe('ranked discovery', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
-  it('shows only grouped matches in rank order, with accessible marks and no duplicate proposal', async () => {
+  it('shows only grouped matches in rank order, with accessible marks and a creation proposal', async () => {
     const { getByRole, container, rerender } = render(Harness, {
       initialRooms: [
         room('a', { name: 'Café' }),
@@ -793,7 +793,7 @@ describe('ranked discovery', () => {
       'café'
     ]);
     await input.fill('CAFÉ');
-    await expect.element(getByRole('button', { name: /New room “/ })).not.toBeInTheDocument();
+    await expect.element(getByRole('button', { name: /New room “/ })).toBeVisible();
     await input.fill('#another');
     await expect.element(getByRole('button', { name: 'New room “another”' })).toBeVisible();
     await getByRole('button', { name: 'Clear search' }).click();
@@ -893,7 +893,7 @@ it('restores focus on a live removal without announcing the live count', async (
   await expect.element(announcement).toHaveTextContent('2 rooms found');
 });
 
-it('suppresses an equivalent public name without folding accents or private names', async () => {
+it('offers creation even when a visible name matches', async () => {
   const { getByRole } = render(Harness, {
     initialRooms: [room('Straße'), room('Café'), room('Private', { isPrivate: true })],
     roomGroups: [{ ...directoryGroup('Art', true), roomIds: ['Straße', 'Café', 'Private'] }]
@@ -901,7 +901,7 @@ it('suppresses an equivalent public name without folding accents or private name
   const input = getByRole('textbox');
   const proposal = getByRole('button', { name: /^New room “/ });
   await input.fill('strasse');
-  await expect.element(proposal).not.toBeInTheDocument();
+  await expect.element(proposal).toBeVisible();
   await input.fill('cafe');
   await expect.element(proposal).toBeVisible();
   await input.fill('private');

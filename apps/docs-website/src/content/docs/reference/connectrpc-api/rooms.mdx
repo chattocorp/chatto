@@ -220,7 +220,7 @@ Request to create a channel room.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | `string` | Visible 1–30-code-point Unicode name of the new channel room. The server checks the 30-code-point request limit before normalization. It trims the name, replaces each run of Unicode space separators with one space and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. A public room requires a name, and ALREADY_EXISTS reports a public room with an equivalent name. A private room in a group can have an empty or shared name. Leave the name empty for a conversation. Clients show the names of the members instead. |
+| `name` | `string` | Visible 1–30-code-point Unicode name of the new channel room. The server checks the 30-code-point request limit before normalization. It trims the name, replaces each run of Unicode space separators with one space and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. A public room requires a name. Names can repeat even in the same group. Identify rooms by ID. A private room in a group can have an empty name. Leave the name empty for a conversation. Clients show the names of the members instead. |
 | `description` | `string` | Optional room description. |
 | `group_id` | `string` | Room group that should contain the new channel. Required for a public room. Leave it empty with `private` set to create a conversation. |
 | `universal` | `bool` | Whether the new channel should grant effective membership to eligible server members. Requires a public room and server.manage. |
@@ -263,7 +263,7 @@ mask stay unchanged.
 | Field | Type | Description |
 | --- | --- | --- |
 | `room_id` | `string` | Required. Room to update. |
-| `name` | `optional string` | New visible 1–30-code-point Unicode room name, when changing it. The server checks the 30-code-point request limit before normalization. It trims the name, replaces each run of Unicode space separators with one space and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. An empty value removes the name of a private room in a group. Conversations cannot have a name. A public room requires a name. CreateRoomRequest.name describes the uniqueness rule. |
+| `name` | `optional string` | New visible 1–30-code-point Unicode room name, when changing it. The server checks the 30-code-point request limit before normalization. It trims the name, replaces each run of Unicode space separators with one space and stores it in NFC form. Control characters and Unicode line or paragraph separators are rejected. An empty value removes the name of a private room in a group. Conversations cannot have a name. A public room requires a name. Room names can repeat. |
 | `description` | `optional string` | New room description, when changing it. Empty clears the description. |
 | `universal` | `optional bool` | Only public rooms can be Universal. Turning Universal on or off also requires server.manage. |
 | `slow_mode_seconds` | `optional uint32` | New per-user root posting interval in seconds. Zero disables slow mode. The maximum supported interval is six hours. Direct-message rooms cannot use slow mode. |

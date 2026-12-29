@@ -79,6 +79,7 @@
       "access_label": "Wer kann beitreten?",
       "public_hint": "Alle auf diesem Server können den Raum finden und beitreten.",
       "private_hint": "Nur von dir eingeladene Personen können beitreten. Der Raum bleibt privat.",
+      "duplicate_name": "Ein anderer Raum in dieser Gruppe hat denselben Namen.",
       "name_taken": "Es gibt bereits einen öffentlichen Raum mit diesem Namen.",
       "permission_revoked": "Du kannst in dieser Gruppe keine Räume mehr erstellen.",
       "ready_permissions": "Serveradmins können diese Rechte ändern.",

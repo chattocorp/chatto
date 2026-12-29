@@ -79,6 +79,7 @@
       "access_label": "Quem pode entrar",
       "public_hint": "As pessoas neste servidor podem encontrar a sala e entrar.",
       "private_hint": "Só as pessoas que convidar podem entrar. A sala continuará privada.",
+      "duplicate_name": "Outra sala deste grupo tem o mesmo nome.",
       "name_taken": "Já existe uma sala pública com este nome.",
       "permission_revoked": "Já não pode criar salas neste grupo.",
       "ready_permissions": "Os administradores do servidor podem alterar estas permissões.",

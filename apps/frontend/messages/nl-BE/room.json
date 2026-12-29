@@ -79,6 +79,7 @@
       "access_label": "Wie kan deelnemen",
       "public_hint": "Iedereen op deze server kan de kamer vinden en deelnemen.",
       "private_hint": "Alleen mensen die je uitnodigt kunnen deelnemen. De kamer blijft privé.",
+      "duplicate_name": "Een andere ruimte in deze groep heeft dezelfde naam.",
       "name_taken": "Er bestaat al een openbare kamer met deze naam.",
       "permission_revoked": "Je kunt geen kamers meer maken in deze groep.",
       "ready_permissions": "Serverbeheerders kunnen deze rechten wijzigen.",

@@ -29,7 +29,8 @@ before writes; server media and account policies still apply to each API call.
 
 Use `--channel-prefix`, `--channel-suffix`, `--username-prefix`, and
 `--username-suffix` to decorate destination names. Defaults preserve source
-names. Collisions and invalid destination names fail validation. Reuse exactly
+names. Username collisions and invalid destination names fail validation.
+Channel names can repeat. Keep the journal to avoid creating more rooms on retry. Reuse exactly
 the same archive and naming options when resuming. Declared omissions require
 `--accept-omissions` for writes. Import creates no passwords.
 

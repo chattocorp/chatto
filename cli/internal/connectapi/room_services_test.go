@@ -176,14 +176,14 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 	if _, err := env.rooms.CreateRoom(ctx, connect.NewRequest(&apiv1.CreateRoomRequest{
 		Name:    "STRASSE",
 		GroupId: groupID,
-	})); errorCode(err) != connect.CodeAlreadyExists {
-		t.Fatalf("compatibility-equivalent CreateRoom code = %v, want already exists", errorCode(err))
+	})); err != nil {
+		t.Fatal(err)
 	}
 	if _, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
 		RoomId: room.GetId(),
 		Name:   new("ＳＴＲＡＳＳＥ"),
-	})); errorCode(err) != connect.CodeAlreadyExists {
-		t.Fatalf("compatibility-equivalent UpdateRoom code = %v, want already exists", errorCode(err))
+	})); err != nil {
+		t.Fatal(err)
 	}
 	slowModeSeconds := uint32(30)
 	slowModeResp, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{
@@ -203,7 +203,7 @@ func TestRoomServiceLifecycleCommands(t *testing.T) {
 	if err != nil {
 		t.Fatalf("partial UpdateRoom: %v", err)
 	}
-	if got := partialUpdateResp.Msg.GetRoom(); got.GetName() != "Connect / renamed!" || got.GetDescription() != "description-only patch" {
+	if got := partialUpdateResp.Msg.GetRoom(); got.GetName() != "ＳＴＲＡＳＳＥ" || got.GetDescription() != "description-only patch" {
 		t.Fatalf("partial room update = %+v, want preserved name and updated description", got)
 	}
 	if _, err := env.rooms.UpdateRoom(ctx, connect.NewRequest(&apiv1.UpdateRoomRequest{

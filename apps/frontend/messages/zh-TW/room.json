@@ -79,6 +79,7 @@
       "access_label": "誰可以加入",
       "public_hint": "此伺服器的成員可以找到並加入聊天室。",
       "private_hint": "只有你邀請的人可以加入。聊天室將維持私人狀態。",
+      "duplicate_name": "此群組中已有同名房間。",
       "name_taken": "已有同名的公開房間。",
       "permission_revoked": "你已無法在此群組中建立房間。",
       "ready_permissions": "伺服器管理員可以變更這些權限。",

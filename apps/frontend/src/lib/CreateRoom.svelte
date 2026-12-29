@@ -1,7 +1,11 @@
 <!-- @component Create a chat or voice room in a fixed room group. -->
 <script lang="ts">
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
-  import { normalizeRoomName, roomNameValidationError } from '@chatto/client/util/roomName';
+  import {
+    hasDuplicateRoomName,
+    normalizeRoomName,
+    roomNameValidationError
+  } from '@chatto/client/util/roomName';
   import IsolatedText from '$lib/i18n/IsolatedText.svelte';
   import RoomCreationForm from '$lib/components/chat/RoomCreationForm.svelte';
   import { m } from '$lib/i18n/messages';
@@ -93,6 +97,9 @@
         placeholder={m('room.create.name_placeholder')}
         disabled={loading}
       />
+      {#if !nameError && hasDuplicateRoomName(scope.store.roomList, name, { groupId: group.id })}
+        <Hint tone="warning">{m('room.create.duplicate_name')}</Hint>
+      {/if}
       {#if info?.supportsPrivateRooms}
         <div class="flex flex-col gap-1">
           <span class="font-medium" aria-hidden="true">{m('room.create.access_label')}</span>

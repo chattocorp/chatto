@@ -26,11 +26,6 @@ type RoomCatalogProjection struct {
 	seq   uint64
 }
 
-type RoomNameClaimSnapshot struct {
-	ConflictingRoomID string
-	Seq               uint64
-}
-
 // roomCatalogEntry is the in-memory shape held per room. Not exposed
 // directly — callers go through Get() which clones into a *readmodel.Room
 // for type symmetry with the rest of the codebase.
@@ -220,40 +215,18 @@ func (p *RoomCatalogProjection) Count() int {
 	return len(p.rooms)
 }
 
-// FindByName returns the ID of a channel room with an equivalent normalized,
-// case-folded name, or "" if no such room exists.
-//
-// Channel-room only: DM rooms have empty names by convention.
-// Includes archived rooms — operators must rename them before
-// reclaiming the slot, matching the previous KV-index semantics.
-func (p *RoomCatalogProjection) FindByName(name string) string {
-	return p.NameClaimSnapshot(name, "").ConflictingRoomID
-}
-
-// NameClaimSnapshot returns the room-directory sequence and any room other
-// than excludeRoomID whose derived comparison key matches name. Inspecting all
-// entries is important when stronger Unicode comparison reveals collisions in
-// data written by an older release.
-func (p *RoomCatalogProjection) NameClaimSnapshot(name, excludeRoomID string) RoomNameClaimSnapshot {
+// seedRoomSnapshot guards repeatable setup across replicas. Archived public
+// rooms count so that startup never recreates them.
+func (p *RoomCatalogProjection) seedRoomSnapshot(name string) (uint64, bool) {
 	target := canonicalRoomName(name)
-	if target == "" {
-		return RoomNameClaimSnapshot{}
-	}
 	p.RLock()
 	defer p.RUnlock()
-	snapshot := RoomNameClaimSnapshot{Seq: p.seq}
-	for id, entry := range p.rooms {
-		// Only public channel rooms claim names. Private rooms cannot be found
-		// by name, and a conflict would reveal that a private room exists.
-		if id == excludeRoomID || entry.kind != evtv1.RoomKind_ROOM_KIND_CHANNEL || entry.private {
-			continue
-		}
-		if canonicalRoomName(entry.name) == target {
-			snapshot.ConflictingRoomID = id
-			return snapshot
+	for _, entry := range p.rooms {
+		if entry.kind == evtv1.RoomKind_ROOM_KIND_CHANNEL && !entry.private && canonicalRoomName(entry.name) == target {
+			return p.seq, true
 		}
 	}
-	return snapshot
+	return p.seq, false
 }
 
 // entryToRoom returns a detached read model. GroupId stays unset because

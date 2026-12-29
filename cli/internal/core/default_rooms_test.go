@@ -11,6 +11,24 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 )
 
+func TestConcurrentSeedDefaultRooms(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	a := startReplica(t, ns, testCoreConfig())
+	b := startReplica(t, ns, a.config)
+	ctx := testContext(t)
+	errs := make(chan error, 2)
+	for _, c := range []*ChattoCore{a, b} {
+		go func() { errs <- c.SeedDefaultRooms(ctx) }()
+	}
+	require.NoError(t, <-errs)
+	require.NoError(t, <-errs)
+	require.NoError(t, a.roomModel.waitForDirectoryCurrent(ctx, a.EventPublisher))
+	rooms, err := a.ListRooms(ctx, KindChannel)
+	require.NoError(t, err)
+	require.Len(t, rooms, 2)
+	require.NotEqual(t, rooms[0].Name, rooms[1].Name)
+}
+
 func TestSeedDefaultRooms(t *testing.T) {
 	t.Run("creates announcements and general in the seed Lobby group", func(t *testing.T) {
 		c, _ := setupTestCore(t)

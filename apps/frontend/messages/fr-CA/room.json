@@ -79,6 +79,7 @@
       "access_label": "Qui peut rejoindre la salle ?",
       "public_hint": "Les membres de ce serveur peuvent la trouver et la rejoindre.",
       "private_hint": "Seules les personnes que vous invitez peuvent la rejoindre. Elle restera privée.",
+      "duplicate_name": "Un autre salon de ce groupe porte ce nom.",
       "name_taken": "Une salle publique porte déjà ce nom.",
       "permission_revoked": "Vous ne pouvez plus créer de salles dans ce groupe.",
       "ready_permissions": "Les administrateurs du serveur peuvent modifier ces droits.",

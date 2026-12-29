@@ -183,7 +183,7 @@ func (s *RoomCommandModel) CreateRoom(ctx context.Context, input RoomCreateInput
 			}
 			return nil
 		}
-		// Check before disclosing group existence or name conflicts.
+		// Check before disclosing group existence.
 		if err := authorizeCreator(); err != nil {
 			return nil, err
 		}
@@ -217,9 +217,8 @@ func (s *RoomCommandModel) UpdateRoom(ctx context.Context, input RoomUpdateInput
 	return s.updateRoom(ctx, input, nil)
 }
 
-// updateRoom rebuilds the complete sparse patch after each OCC conflict. A
-// name claim or enabling a default guards the whole room catalog. Other
-// patches guard the target room.
+// updateRoom rebuilds the complete sparse patch after each OCC conflict.
+// Enabling a default guards the whole room catalog. Other patches guard the target room.
 // attemptPrepared is a test seam immediately before commit.
 func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput, attemptPrepared func(context.Context) error) (*readmodel.Room, error) {
 	kind, err := s.authorizeRoomManage(ctx, input.ActorID, input.RoomID)
@@ -241,19 +240,13 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 	if input.Format != nil && !isValidRoomFormat(*input.Format) {
 		return nil, invalidArgument("invalid room format")
 	}
-	// Privacy is fixed at creation. Guard the whole catalog for name uniqueness
-	// or when a new default can consume a slot in the account batch.
-	current, err := s.rooms.GetRoom(ctx, kind, input.RoomID)
-	if err != nil {
-		return nil, err
-	}
+	// Enabling a default can consume a slot in the account batch.
 	agg := evtstream.RoomAggregate(input.RoomID)
 	filter := agg.AllEventsFilter()
-	claimName := input.Name != nil && !current.Private
-	if claimName || (input.DefaultRoom != nil && *input.DefaultRoom) {
+	if input.DefaultRoom != nil && *input.DefaultRoom {
 		filter = evtstream.RoomSubjectFilter()
 	}
-	for range maxRoomNameClaimRetries {
+	for range maxMutationAttempts {
 		position, err := s.publisher.LastSubjectPosition(ctx, filter)
 		if err != nil {
 			return nil, err
@@ -300,9 +293,7 @@ func (s *RoomCommandModel) updateRoom(ctx context.Context, input RoomUpdateInput
 		if err := validateRoomNameAndDescription(name, description, room.Private); err != nil {
 			return nil, err
 		}
-		if claimName && s.rooms.nameClaimSnapshot(name, input.RoomID).ConflictingRoomID != "" {
-			return nil, ErrRoomNameExists
-		}
+
 		var entries []evtstream.BatchEntry
 		add := func(event *evtv1.Event) {
 			event = newEvent(input.ActorID, event)

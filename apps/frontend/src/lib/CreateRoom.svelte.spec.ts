@@ -39,6 +39,16 @@ vi.mock('$lib/state/server/scope.svelte', () => ({
       onRoomAccessLost: mocks.accessLost,
       permissions: { canStartDMs: mocks.canStartDMs, canManageServer: mocks.canManageServer },
       projectionViewerId: 'viewer',
+      roomList: {
+        rooms: [
+          { id: 'a', name: 'Straße chat' },
+          { id: 'b', name: 'Other' }
+        ],
+        roomGroups: [
+          { id: 'group-1', roomIds: ['a'] },
+          { id: 'group-2', roomIds: ['b'] }
+        ]
+      },
       projection: { users: mocks.users },
       ensureRoomAvailable: mocks.ensureRoomAvailable,
       get serverInfo() {
@@ -251,6 +261,17 @@ describe('CreateRoom', () => {
     await fillNameAndSubmit(container);
     await expect.element(getByRole('dialog', { name: '#general is ready' })).toBeVisible();
     expect(container.textContent).not.toContain('Server admins');
+  });
+
+  it('warns only for another room in this group and still allows creation', async () => {
+    const { container, getByRole } = render(CreateRoom, defaults);
+    const warning = 'Another room in this group has this name.';
+    fillName(container, 'Other');
+    expect(container.textContent).not.toContain(warning);
+    fillName(container, 'STRASSE  chat');
+    expect(container.textContent).toContain(warning);
+    await getByRole('button', { name: 'Create room' }).click();
+    expect(mocks.createRoom).toHaveBeenCalledOnce();
   });
 
   it('localises a duplicate public name on the field and clears it on edit', async () => {

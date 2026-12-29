@@ -7,10 +7,15 @@ one form with Save and Discard actions. A successful save resets only this form.
 <script lang="ts">
   import { DraftField } from '$lib/components/settings/DraftField.svelte';
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
-  import { Panel } from '$lib/ui';
+  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { Hint, Panel } from '$lib/ui';
   import { TextArea, TextInput } from '$lib/ui/form';
   import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
-  import { normalizeRoomName, roomNameValidationError } from '@chatto/client/util/roomName';
+  import {
+    hasDuplicateRoomName,
+    normalizeRoomName,
+    roomNameValidationError
+  } from '@chatto/client/util/roomName';
   import { m } from '$lib/i18n/messages';
   import { buildRoomDetailsPatch, type RoomSettingsPatch } from './roomSettings';
 
@@ -23,6 +28,7 @@ one form with Save and Discard actions. A successful save resets only this form.
     onSave: (patch: RoomSettingsPatch) => Promise<boolean>;
   } = $props();
 
+  const scope = useServerScope();
   const name = new DraftField(() => room.name);
   const description = new DraftField(() => room.description ?? '');
   let form = $state<SettingsForm>();
@@ -97,6 +103,9 @@ one form with Save and Discard actions. A successful save resets only this form.
           disabled={saving}
           error={nameError}
         />
+        {#if !nameError && normalizedName !== name.original && hasDuplicateRoomName( scope.store.roomList, normalizedName, { roomId: room.id } )}
+          <Hint tone="warning">{m('room.create.duplicate_name')}</Hint>
+        {/if}
       {/if}
       <TextArea
         id="room-settings-description"

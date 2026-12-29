@@ -79,6 +79,7 @@
       "access_label": "Quién puede unirse",
       "public_hint": "Los miembros de este servidor pueden encontrarla y unirse.",
       "private_hint": "Solo pueden unirse las personas que invites. La sala seguirá siendo privada.",
+      "duplicate_name": "Otra sala de este grupo tiene el mismo nombre.",
       "name_taken": "Ya existe una sala pública con este nombre.",
       "permission_revoked": "Ya no puedes crear salas en este grupo.",
       "ready_permissions": "Los administradores del servidor pueden cambiar estos permisos.",

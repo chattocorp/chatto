@@ -34,7 +34,7 @@ func TestPrivateRoomNames(t *testing.T) {
 	require.NoError(t, createPrivate("Secret"))
 	mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, "", "secret", "")
 	_, err = c.CreateRoom(ctx, SystemActorID, KindChannel, "", "FAMILY", "")
-	require.ErrorIs(t, err, ErrRoomNameExists)
+	require.NoError(t, err)
 
 	// A private room can remove its name and take a name that a public room has.
 	room, err := c.CreateRoom(ctx, creator.Id, KindChannel, "", "Book club", "", private)
@@ -50,12 +50,12 @@ func TestPrivateRoomNames(t *testing.T) {
 	require.Empty(t, got.Name)
 	require.NoError(t, rename(room.Id, "Friends"))
 
-	// A public room cannot remove its name or take another public room's name.
+	// A public room must keep a name but can share it.
 	publicManagerID := newRoomManagerForTest(t, ctx, c, "public-name-manager", public.Id)
 	_, err = c.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{ActorID: publicManagerID, RoomID: public.Id, Name: new("")})
 	require.ErrorIs(t, err, ErrInvalidArgument)
 	_, err = c.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{ActorID: publicManagerID, RoomID: public.Id, Name: new("friends")})
-	require.ErrorIs(t, err, ErrRoomNameExists)
+	require.NoError(t, err)
 	// A public room can take a name that only private rooms have.
 	_, err = c.RoomCommands().UpdateRoom(ctx, RoomUpdateInput{ActorID: publicManagerID, RoomID: public.Id, Name: new("Book club")})
 	require.NoError(t, err)

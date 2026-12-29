@@ -79,6 +79,7 @@
       "access_label": "Kto może dołączyć",
       "public_hint": "Osoby na tym serwerze mogą znaleźć pokój i do niego dołączyć.",
       "private_hint": "Tylko osoby, które zaprosisz, mogą dołączyć. Pokój pozostanie prywatny.",
+      "duplicate_name": "Inny pokój w tej grupie ma tę samą nazwę.",
       "name_taken": "Pokój publiczny o tej nazwie już istnieje.",
       "permission_revoked": "Nie możesz już tworzyć pokojów w tej grupie.",
       "ready_permissions": "Administratorzy serwera mogą zmienić te uprawnienia.",

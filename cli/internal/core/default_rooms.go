@@ -27,6 +27,18 @@ var DefaultGlobalRooms = []DefaultGlobalRoom{
 	{Name: "general", Description: "General discussion", DefaultRoom: true},
 }
 
+func seedIfAbsent(o *createRoomOptions) { o.seedIfAbsent = true }
+
+// EnsureSeedRoom creates a public channel only if setup has not already
+// supplied it. Only startup and development fixtures use this guard.
+func (c *ChattoCore) EnsureSeedRoom(ctx context.Context, actorID, name, description string, opts ...CreateRoomOption) error {
+	_, err := c.CreateRoom(ctx, actorID, KindChannel, "", name, description, append(opts, seedIfAbsent)...)
+	if errors.Is(err, errSeedRoomExists) {
+		return nil
+	}
+	return err
+}
+
 // SeedDefaultRooms creates the default channel rooms
 // (`announcements`, `general`) on a fresh server. Idempotent — returns
 // nil without creating anything once any channel room exists, so an
@@ -53,13 +65,9 @@ func (c *ChattoCore) SeedDefaultRooms(ctx context.Context) error {
 		if r.Name == AnnouncementsRoomName {
 			options = append(options, WithAnnouncementsRoomDefaults())
 		}
-		if _, err := c.CreateRoom(ctx, SystemActorID, KindChannel, "", r.Name, r.Description, options...); err != nil {
-			if errors.Is(err, ErrRoomNameExists) {
-				continue
-			}
+		if err := c.EnsureSeedRoom(ctx, SystemActorID, r.Name, r.Description, options...); err != nil {
 			return fmt.Errorf("create default room %q: %w", r.Name, err)
 		}
-		c.logger.Info("Seeded default channel room", "name", r.Name)
 	}
 	return nil
 }

@@ -160,6 +160,7 @@ function buildStore(
       draftReplies: new DraftReplies(),
       serverId: t.serverId,
       connection,
+      roomList: { rooms: [], roomGroups: [] },
       projection: { rooms: new Map(), users: new UserStore(), activeCalls: [] },
       // No observed presence and an empty public role catalogue.
       presence: new Map(),

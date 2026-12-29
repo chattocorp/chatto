@@ -4,7 +4,7 @@ export function normalizeRoomName(name: string): string {
   return name.trim().normalize('NFC');
 }
 
-/** Comparison key for public room names. The server decides uniqueness. */
+/** Comparison key for room names. Names do not identify rooms. */
 export function canonicalRoomName(name: string): string {
   let key = '';
   const trimmed = name.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
@@ -44,4 +44,27 @@ export function roomNameValidationError(
   if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(normalized)) return 'invalid';
   if (!/[^\p{White_Space}\p{Cf}\p{Cc}]/u.test(normalized)) return 'empty';
   return undefined;
+}
+
+/** Compare a proposed name with visible, named rooms in the destination group.
+ * For a rename, locate the group by room ID and exclude the room itself.
+ */
+export function hasDuplicateRoomName(
+  list: {
+    rooms: readonly { id: string; name: string }[];
+    roomGroups: readonly { id: string; roomIds: readonly string[] }[];
+  },
+  name: string,
+  target: { groupId: string } | { roomId: string }
+): boolean {
+  const key = (value: string) => canonicalRoomName(value.replace(/\p{Zs}+/gu, ' '));
+  const proposed = key(name);
+  if (!proposed) return false;
+  const group = list.roomGroups.find((group) =>
+    'groupId' in target ? group.id === target.groupId : group.roomIds.includes(target.roomId)
+  );
+  if (!group) return false;
+  const ids = new Set(group.roomIds);
+  if ('roomId' in target) ids.delete(target.roomId);
+  return list.rooms.some((room) => ids.has(room.id) && key(room.name) === proposed);
 }

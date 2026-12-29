@@ -41,7 +41,7 @@ chatto operator import ./archive --accept-omissions \
 Validation checks local files and destination compatibility without server writes.
 The server must be running with the Operator API enabled. Both commands use the
 same naming options. Channel and username prefixes and suffixes are optional;
-defaults preserve source names. Invalid names and collisions stop validation.
+defaults preserve source names. Invalid names and username collisions stop validation. Channel names can repeat. Keep the progress journal. A new journal can create another set of rooms.
 
 The importer creates new channels; it does not merge existing channel history.
 Keep imported channels unused until completion. To resume after a failure,
@@ -200,7 +200,7 @@ chatto operator room create --name "team-chat" --group-id GROUP_ID
 
 The command returns the room ID, name, group ID, archived state, and description. Use `--json` when a script needs the full response. Chatto checks the name and description as it does for rooms created in the app.
 
-An import script can save the returned Chatto room ID alongside its source room ID. If the response is lost, use `room list --name` to find the room before creating it again. A repeated create request with the same name returns a conflict.
+Save the returned room ID with the source room ID. If the response is lost, check `room list --name` before retrying. Several rooms can have the same name. Each `room create` command creates a new room.
 
 ## Add a channel room member
 

@@ -1,5 +1,7 @@
 ---
-type: fix
+type: feature
 ---
 
-Extra spaces could make two public rooms look identical. When you create or rename a room, Chatto now replaces consecutive spaces with one space. Existing names stay unchanged.
+Rooms can share a name. When you create or rename a room, Chatto warns you if another visible room in the same group has that name. You can still continue. Chatto replaces consecutive spaces with one space. Existing names stay unchanged.
+
+Scripts must use room IDs to distinguish rooms. Repeating a create request with the same name can create another room. Reuse the progress journal when you resume an archive import.

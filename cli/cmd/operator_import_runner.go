@@ -161,9 +161,6 @@ func (m *cliArchiveImport) run(ctx context.Context, validateOnly, acceptOmission
 		key := "room/" + importRef(r.ID)
 		id := m.progress.values[key]
 		if id == "" {
-			if err := m.progress.put("pending/"+key, "true"); err != nil {
-				return err
-			}
 			res, err := m.roomAPI.CreateRoom(ctx, operatorRequest(&op.CreateRoomRequest{Name: m.channel(r.Name), Description: r.Topic, OperationKey: m.progress.operation(key)}))
 			if err != nil {
 				return fmt.Errorf("import channel record %d: %w", i+1, err)
@@ -204,7 +201,6 @@ func (m *cliArchiveImport) preflight(ctx context.Context) error {
 	}
 	var loginLimit int
 	userNames := map[string]bool{}
-	roomNames := map[string]bool{}
 	for i, u := range m.archive.Users {
 		if (u.Kind != "human" && u.Kind != "bot") || (u.Status != "active" && u.Status != "deactivated") {
 			return fmt.Errorf("users.jsonl record %d: unsupported account kind or status", i+1)
@@ -259,19 +255,6 @@ func (m *cliArchiveImport) preflight(ctx context.Context) error {
 		name := m.channel(r.Name)
 		if r.Visibility != "public" || core.ValidateRoomName(name) != nil || strings.TrimSpace(name) != name || core.ValidateRoomDescription(r.Topic) != nil || core.ValidateRoomDescription(r.Purpose) != nil {
 			return fmt.Errorf("rooms.jsonl record %d: unsupported channel", i+1)
-		}
-		name = core.NormalizeNewRoomName(name)
-		lower := strings.ToLower(name)
-		if roomNames[lower] {
-			return errors.New("import: duplicate destination channel")
-		}
-		roomNames[lower] = true
-		res, err := m.roomAPI.ListRooms(ctx, operatorRequest(&op.ListRoomsRequest{Name: name}))
-		if err != nil {
-			return err
-		}
-		if len(res.Msg.Rooms) > 0 && m.progress.values["room/"+importRef(r.ID)] == "" && m.progress.values["pending/room/"+importRef(r.ID)] == "" {
-			return fmt.Errorf("rooms.jsonl record %d: destination channel collision", i+1)
 		}
 	}
 	for i, a := range m.archive.Assets {

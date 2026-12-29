@@ -79,6 +79,7 @@
       "access_label": "Kimler katılabilir?",
       "public_hint": "Bu sunucudaki kişiler odayı bulabilir ve katılabilir.",
       "private_hint": "Yalnızca davet ettiğiniz kişiler katılabilir. Oda özel kalır.",
+      "duplicate_name": "Bu grupta aynı adı taşıyan başka bir oda var.",
       "name_taken": "Bu adda herkese açık bir oda zaten var.",
       "permission_revoked": "Artık bu grupta oda oluşturamazsınız.",
       "ready_permissions": "Sunucu yöneticileri bu izinleri değiştirebilir.",

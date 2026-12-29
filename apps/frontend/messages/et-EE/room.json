@@ -79,6 +79,7 @@
       "access_label": "Kes saab liituda?",
       "public_hint": "Kõik selle serveri liikmed saavad ruumi leida ja sellega liituda.",
       "private_hint": "Liituda saavad ainult teie kutsutud inimesed. Ruum jääb privaatseks.",
+      "duplicate_name": "Selles rühmas on sama nimega tuba.",
       "name_taken": "Selle nimega avalik ruum on juba olemas.",
       "permission_revoked": "Te ei saa enam selles rühmas ruume luua.",
       "ready_permissions": "Serveri administraatorid saavad neid õigusi muuta.",

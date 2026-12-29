@@ -144,10 +144,13 @@ func TestCompoundRoomUpdateRetriesAcrossReplicas(t *testing.T) {
 				return
 			}
 			if scenario == "name-collision" {
-				require.ErrorIs(t, updateErr, ErrRoomNameExists)
-			} else {
-				require.ErrorIs(t, updateErr, ErrPermissionDenied)
+				require.NoError(t, updateErr)
+				require.Equal(t, 1, attempts)
+				require.Equal(t, "claimed", updated.Name)
+				require.Equal(t, "after", updated.Description)
+				return
 			}
+			require.ErrorIs(t, updateErr, ErrPermissionDenied)
 			unchanged, err := first.GetRoom(ctx, KindChannel, room.Id)
 			require.NoError(t, err)
 			require.Equal(t, "before", unchanged.Description)

@@ -633,9 +633,9 @@ export class CreateRoomRequest extends Message<CreateRoomRequest> {
    * checks the 30-code-point request limit before normalization. It trims the
    * name, replaces each run of Unicode space separators with one space and
    * stores it in NFC form. Control characters and Unicode line or
-   * paragraph separators are rejected. A public room requires a name, and
-   * ALREADY_EXISTS reports a public room with an equivalent name. A private
-   * room in a group can have an empty or shared name. Leave the name empty
+   * paragraph separators are rejected. A public room requires a name. Names
+   * can repeat even in the same group. Identify rooms by ID. A private
+   * room in a group can have an empty name. Leave the name empty
    * for a conversation. Clients show the names of the members instead.
    *
    * @generated from field: string name = 1;
@@ -785,8 +785,7 @@ export class UpdateRoomRequest extends Message<UpdateRoomRequest> {
    * stores it in NFC form. Control characters and Unicode line or
    * paragraph separators are rejected. An empty value removes the name of a
    * private room in a group. Conversations cannot have a name.
-   * A public room requires a name. CreateRoomRequest.name
-   * describes the uniqueness rule.
+   * A public room requires a name. Room names can repeat.
    *
    * @generated from field: optional string name = 2;
    */
