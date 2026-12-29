@@ -215,6 +215,8 @@ the same API as the visual editor while keeping the stored Markdown visible.
           attributesCompartment.of(contentAttributes(initial.placeholder, initial.testid)),
           Prec.highest(
             EditorView.domEventHandlers({
+              // Skip CodeMirror's full-file text read. The drop still bubbles to the attachment zone.
+              drop: (event) => Boolean(event.dataTransfer?.files.length),
               keydown: (event) => {
                 if (!onKeyDown?.(event)) return false;
                 event.preventDefault();
