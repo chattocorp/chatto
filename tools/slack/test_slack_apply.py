@@ -18,6 +18,8 @@ class FakeOperator:
         self.lose_message_response = False
         self.lose_create_response = None
         self.fail_before_create = False
+        self.room_results = {}
+        self.fail_before_room = False
         self.message_results = {}
         self.supports_idempotency = True
         self.supports_deleted = True
@@ -60,7 +62,13 @@ class FakeOperator:
                 raise OSError("simulated lost response")
             return {"member": {"user": user}}
         if method == "CreateRoom":
+            if self.fail_before_room:
+                raise OSError("simulated failure before room creation")
+            key = request["operationKey"]
+            if key in self.room_results:
+                return self.room_results[key]
             room = dict(request, id="room-" + str(len(self.rooms)))
+            self.room_results[key] = {"room": room}
             self.rooms.append(room)
             if self.lose_create_response == method:
                 raise OSError("simulated lost response")
@@ -272,6 +280,47 @@ class ApplyTests(unittest.TestCase):
                 self.assertEqual(len(self.api.rooms), 1)
                 self.assertEqual(len(self.api.messages), 2)
 
+    def pending_room(self, committed):
+        self.api.rooms = [{"id": "bootstrap", "name": "general", "universal": True}]
+        self.api.fail_before_room = not committed
+        self.api.lose_create_response = "CreateRoom"
+        journal = self.journal()
+        with self.assertRaises(OSError):
+            apply(self.plan, self.api, journal)
+        journal.close()
+        self.api.fail_before_room = False
+        self.api.lose_create_response = None
+        return self.journal()
+
+    def test_pending_room_never_adopts_same_named_default(self):
+        apply(self.plan, self.api, self.pending_room(True))
+        self.assertEqual(len(self.api.rooms), 2)
+        self.assertEqual(self.api.messages[0]["roomId"], "room-1")
+
+    def test_pending_room_can_commit_on_replay(self):
+        apply(self.plan, self.api, self.pending_room(False))
+        self.assertEqual(self.api.messages[0]["roomId"], "room-1")
+
+    def test_unrelated_room_blocks_replay(self):
+        journal = self.pending_room(False)
+        self.api.rooms.append({"id": "extra", "name": "other"})
+        before = len(self.api.writes)
+        with self.assertRaisesRegex(ApplyError, "outside this import"):
+            apply(self.plan, self.api, journal)
+        self.assertEqual(len(self.api.writes), before)
+
+    def test_unkeyed_room_needs_reconciliation(self):
+        journal = self.pending_room(True)
+        pending = journal.data["pending"]
+        del pending["request"]["operationKey"]
+        before = len(self.api.writes)
+        with self.assertRaisesRegex(ApplyError, "reconcile"):
+            apply(self.plan, self.api, journal)
+        self.assertEqual(len(self.api.writes), before)
+        journal.reconcile({"pending_sha256": fingerprint(pending), "response": {"room": {"id": "room-1"}}})
+        apply(self.plan, self.api, journal)
+        self.assertEqual(self.api.messages[0]["roomId"], "room-1")
+
     def test_bootstrap_state_is_retained_and_replacement_rejected(self):
         self.plan["rooms"][0]["name"] = "source-general"
         self.api.users = [{"id": "bootstrap", "login": "admin"}]
@@ -481,11 +530,14 @@ class NamingTests(unittest.TestCase):
         apply(self.plan, self.api, self.journal())
         self.assertEqual([room["name"] for room in self.api.rooms], ["chatto-general", "general"])
 
-    def test_bootstrap_collision_stops_before_writes(self):
+    def test_duplicate_names_keep_separate_targets(self):
         self.api.rooms = [{"id": "bootstrap", "name": "general", "universal": True}]
-        with self.assertRaisesRegex(ApplyError, "room name conflicts"):
-            apply(self.plan, self.api, self.journal())
-        self.assertEqual(self.api.writes, [])
+        self.plan["rooms"].append(dict(self.plan["rooms"][0], source_id="C2"))
+        apply(self.plan, self.api, self.journal())
+        self.assertEqual(len(self.api.rooms), 3)
+        self.assertEqual(self.api.messages[0]["roomId"], "room-1")
+        self.assertEqual([r["roomId"] for method, r in self.api.writes if method == "AddMember"],
+                         ["room-1", "room-2"])
 
     def test_invalid_username_is_not_silently_changed(self):
         self.plan["users"][0]["proposed_login"] = "invalid name"
