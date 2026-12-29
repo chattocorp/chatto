@@ -12,7 +12,12 @@ import {
   type ServerViewerPermissions,
   type ViewerCapabilities as APIViewerCapabilities
 } from '@chatto/api-types/api/v1/viewer_pb';
-import { type RoleAssignment, encodeAssignment, decodeAssignment } from './roleAssignment.js';
+import {
+  type RoleAssignment,
+  asRoleAssignment,
+  encodeAssignment,
+  decodeAssignment
+} from './roleAssignment.js';
 import { presenceStatusOrOffline } from './enumDefaults.js';
 import { mapCustomStatus, type CustomUserStatus } from './userSummary.js';
 import { timeFormatOrAuto } from './timeFormat.js';
@@ -137,9 +142,7 @@ export function createPrivilegedModeAPI(config: ConnectAPIConfig): PrivilegedMod
     },
     async activate(selection) {
       // A 0.6 reader must see no legacy names for a mixed selection.
-      const items = selection?.map((a) =>
-        encodeAssignment(typeof a === 'string' ? { roleName: a } : a)
-      );
+      const items = selection?.map((a) => encodeAssignment(asRoleAssignment(a)));
       const response =
         items === undefined
           ? await client.activatePrivilegedMode({})

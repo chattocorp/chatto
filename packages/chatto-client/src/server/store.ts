@@ -75,7 +75,7 @@ import {
   viewerResponseToState,
   type PrivilegedModeAPI
 } from '../api/viewer.js';
-import type { RoleAssignment } from '../api/roleAssignment.js';
+import { asRoleAssignment, type RoleAssignment } from '../api/roleAssignment.js';
 import { directMessageParticipant } from './rooms.js';
 import { mapNotificationOccurrencePage } from '../api/notifications.js';
 import { RealtimeProjectionSyncState } from './realtimeSync.js';
@@ -659,7 +659,7 @@ export class ServerStateStore {
    * 30 seconds. A recovery timeout keeps sync stale but does not undo a committed
    * mutation or report that the mutation failed. */
   async setPrivilegedMode(active: boolean, selection?: RoleAssignment[] | string[]): Promise<void> {
-    const selected = selection && structuredClone(selection);
+    const selected = selection && structuredClone(selection.map(asRoleAssignment));
     const change = this.#privilegedModeChanges.then(() =>
       this.changePrivilegedMode(active, selected)
     );
@@ -675,7 +675,7 @@ export class ServerStateStore {
 
   private async changePrivilegedMode(
     active: boolean,
-    selection?: RoleAssignment[] | string[]
+    selection?: RoleAssignment[]
   ): Promise<{
     projectionRefreshed: Promise<boolean>;
   }> {

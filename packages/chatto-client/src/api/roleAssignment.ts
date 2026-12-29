@@ -83,3 +83,8 @@ export function decodeAssignment(a: WireAssignment | undefined): RoleAssignment 
     ? { roleName: a.roleName }
     : { roleName: a.roleName, scope: decodeScope(a.scope) };
 }
+
+/** Accept legacy names only at a client entry point. */
+export function asRoleAssignment(item: RoleAssignment | string): RoleAssignment {
+  return typeof item === 'string' ? { roleName: item } : item;
+}

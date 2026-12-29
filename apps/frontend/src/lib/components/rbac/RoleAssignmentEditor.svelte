@@ -1,7 +1,7 @@
 <!-- @component Edit only explicit roles at one scope. Inherited roles never drive a checkbox. -->
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import type { RoleAssignmentScope } from '@chatto/client/api/roleAssignment';
+  import type { RoleAssignment, RoleAssignmentScope } from '@chatto/client/api/roleAssignment';
   import { m } from '$lib/i18n/messages';
   import { Checkbox } from '$lib/ui/form';
   import { serverIdToSegment } from '$lib/navigation';
@@ -26,7 +26,7 @@
     revocable: string[] | null;
     target?: RoleAssignmentScope;
     id?: string;
-    change: (role: string, assign: boolean) => void;
+    change: (assignment: RoleAssignment, assign: boolean) => void;
     disabled: boolean;
     isSelf?: boolean;
     updatingRole?: string | null;
@@ -63,7 +63,11 @@
             : target && role.requiresShieldMode
               ? m('chat.role_scope.protected')
               : undefined}
-          onCheckedChange={(checked) => change(role.name, checked)}
+          onCheckedChange={(checked) =>
+            change(
+              target ? { roleName: role.name, scope: target } : { roleName: role.name },
+              checked
+            )}
         >
           {#if !target}{serverRoleLabel(role.name, role.displayName)}{:else if implicit}<bdi
               >@everyone</bdi

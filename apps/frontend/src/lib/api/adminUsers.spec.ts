@@ -237,11 +237,11 @@ describe('createAdminUserManagementAPI', () => {
     mocks.revokeRole.mockReturnValue({ member: { ...member, roles: [] } });
     const api = adminUserAPI();
 
-    await expect(api.assignRole('user-1', 'moderator')).resolves.toMatchObject({
+    await expect(api.assignRole('user-1', { roleName: 'moderator' })).resolves.toMatchObject({
       changed: true,
       member: { id: 'user-1', roles: ['moderator'] }
     });
-    await expect(api.revokeRole('user-1', 'moderator')).resolves.toMatchObject({
+    await expect(api.revokeRole('user-1', { roleName: 'moderator' })).resolves.toMatchObject({
       changed: true,
       member: { id: 'user-1', roles: [] }
     });

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { RoleAssignment } from '@chatto/client/api/roleAssignment';
   import RoleAssignmentEditor from '$lib/components/rbac/RoleAssignmentEditor.svelte';
   import { Panel } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
@@ -10,20 +11,21 @@
     isSelf: boolean;
     serverId: string;
     updatingRole: string | null;
-    toggleMemberRole: (roleName: string, currentlyHasRole: boolean) => Promise<boolean>;
+    toggleMemberRole: (assignment: RoleAssignment, assign: boolean) => Promise<boolean>;
   };
 
   let { details, isSelf, serverId, updatingRole, toggleMemberRole }: Props = $props();
 
   const memberRoles = $derived(details.member?.roles ?? []);
 
-  async function toggleRole(roleName: string, currentlyHasRole: boolean): Promise<void> {
-    if (!(await toggleMemberRole(roleName, currentlyHasRole))) return;
+  async function toggleRole(assignment: RoleAssignment, assign: boolean): Promise<void> {
+    if (!(await toggleMemberRole(assignment, assign))) return;
 
+    const { roleName } = assignment;
     const displayName =
       details.roles.find((role) => role.name === roleName)?.displayName ?? roleName;
     toast.success(
-      currentlyHasRole
+      !assign
         ? m('admin.members.removed_role', { role: displayName })
         : m('admin.members.assigned_role', { role: displayName })
     );
@@ -49,6 +51,6 @@
     {isSelf}
     {updatingRole}
     editServerId={details.viewerCanManageRoles ? serverId : undefined}
-    change={(name, assign) => toggleRole(name, !assign)}
+    change={toggleRole}
   />
 </Panel>

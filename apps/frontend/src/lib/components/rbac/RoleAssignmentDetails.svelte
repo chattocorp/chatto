@@ -2,6 +2,7 @@
 <script lang="ts">
   import {
     createRoleAssignmentAPI,
+    type RoleAssignment,
     type RoleAssignmentScope
   } from '@chatto/client/api/roleAssignments';
   import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
@@ -79,16 +80,16 @@
   });
   const hints = $derived(exact.isSuccess ? exact.data : null);
   const names = $derived(new Map(roles.map((role) => [role.name, role.displayName])));
-  let confirm = $state<string | null>(null);
-  type Change = { user: string; key: RoleAssignmentScope; role: string; assign: boolean };
+  let confirm = $state.raw<RoleAssignment | null>(null);
+  type Change = { user: string; assignment: RoleAssignment; assign: boolean };
   const mutation = createMutation(() => ({
-    mutationFn: ({ user, key, role, assign }: Change) =>
-      assign
-        ? api.assignRole(user, { roleName: role, scope: key })
-        : api.revokeRole(user, { roleName: role, scope: key }),
+    mutationFn: ({ user, assignment, assign }: Change) =>
+      assign ? api.assignRole(user, assignment) : api.revokeRole(user, assignment),
     onSettled: () => refreshRoleAssignments(scope)
   }));
-  async function change(role: string, assign: boolean, confirmed = false) {
+  async function change(assignment: RoleAssignment, assign: boolean, confirmed = false) {
+    const { roleName: role, scope: key } = assignment;
+    if (!key || key !== target) return;
     if (!hints || mutation.isPending || !scope.store.serverInfo.supportsScopedRoleAssignments)
       return;
     if (
@@ -97,15 +98,14 @@
     )
       return;
     if (!assign && userId === scope.store.viewerId && !confirmed) {
-      confirm = role;
+      confirm = assignment;
       return;
     }
     confirm = null;
     const snapshot = session.snapshot();
-    const user = userId,
-      key = target;
+    const user = userId;
     try {
-      await mutation.mutateAsync({ user, key, role, assign });
+      await mutation.mutateAsync({ user, assignment, assign });
       if (session.isCurrent(snapshot) && userId === user && key === target)
         toast.success(m('common.saved'));
     } catch (error) {
@@ -131,15 +131,19 @@
     revocable={hints.revocableRoleNames}
     disabled={mutation.isPending || exact.isFetching}
   />
-  {#if confirm}
-    {@const role = confirm}
+  {#if confirm && confirm.scope === target}
+    {@const assignment = confirm}
     <ConfirmDialog
       title={m('chat.role_scope.remove_self')}
       tone="warning"
       onclose={() => (confirm = null)}
-      onconfirm={() => void change(role, false, true)}
+      onconfirm={() => void change(assignment, false, true)}
     >
-      <AssignmentLabel {target} roleName={role} displayName={names.get(role)} />
+      <AssignmentLabel
+        {target}
+        roleName={assignment.roleName}
+        displayName={names.get(assignment.roleName)}
+      />
     </ConfirmDialog>
   {/if}
   {#if inherited.isError}<Hint>{errorMessage(inherited.error)}</Hint>
