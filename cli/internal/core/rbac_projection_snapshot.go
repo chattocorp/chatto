@@ -113,7 +113,6 @@ func (p *RBACProjection) Restore(data []byte) error {
 	}
 	p.Lock()
 	p.roles, p.assignments, p.decisions, p.replayGuard = roles, assignments, decisions, guard
-
 	p.Unlock()
 	return nil
 }

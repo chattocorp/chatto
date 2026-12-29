@@ -94,6 +94,8 @@ func TestScopedRolesReplayAndRevokeExactTarget(t *testing.T) {
 		require.Equal(t, []string{"owner"}, r.RolesAtScope("U", room))
 		require.NoError(t, r.Apply(&evtv1.Event{Event: &evtv1.Event_UserAccountDeleted{UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: "U"}}}, 15))
 		require.Empty(t, r.RolesAtScope("U", room))
+		require.Equal(t, []string{"early"}, r.GetUserRoles("U"))
+		require.NoError(t, r.Apply(&evtv1.Event{Event: &evtv1.Event_RbacRoleRevoked{RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: "U", RoleName: "early"}}}, 16))
 		require.Zero(t, r.assignments.Len())
 	}
 }

@@ -98,7 +98,17 @@ func (p *RBACProjection) apply(event *evtv1.Event, seq uint64) {
 		// Deletion requires an empty group. Moved rooms keep their assignments.
 		p.assignments.byResource.DeleteAll(RoleAssignmentScope{GroupID: e.RoomGroupDeleted.GetGroupId()})
 	case *evtv1.Event_UserAccountDeleted:
-		p.assignments.byUser.DeleteAll(e.UserAccountDeleted.GetUserId())
+		// Account cleanup needs server rows to publish one revocation per
+		// assignment. Collect scoped keys first because deletion moves rows.
+		var scoped []RoleAssignmentMember
+		for row := range p.assignments.byUser.Find(e.UserAccountDeleted.GetUserId()) {
+			if !row.Server() {
+				scoped = append(scoped, row.RoleAssignmentMember)
+			}
+		}
+		for _, key := range scoped {
+			p.assignments.Delete(key)
+		}
 	case *evtv1.Event_RbacRoleCreated:
 		p.applyRoleUpsert(rbacRoleFromCreated(e.RbacRoleCreated))
 	case *evtv1.Event_RbacRoleDisplayNameChanged:

@@ -515,6 +515,36 @@ func TestDeleteUserForgetsRoomSuspension(t *testing.T) {
 	require.Empty(t, bans)
 }
 
+func TestAccountDeletionRevokesServerAssignmentsAfterProjectionCatchUp(t *testing.T) {
+	f := localRoles(t)
+	ctx := f.ctx
+	require.NoError(t, f.AssignServerRole(ctx, SystemActorID, f.member, "helper"))
+	require.NoError(t, f.change(f.owner, f.member, "helper", f.room, false))
+
+	// Simulate a restart after the account fact but before role cleanup.
+	// Keep the worker from finishing the request before the projection catches up.
+	_, err := f.storage.jobsStream.PauseConsumer(ctx, cleanupJobsConsumerName, time.Now().Add(time.Minute))
+	require.NoError(t, err)
+	request, seq, err := f.keyShredding.appendRequest(ctx, SystemActorID, f.member)
+	require.NoError(t, err)
+	require.NoError(t, f.ensureAccountDeleted(ctx, SystemActorID, f.member))
+	require.NoError(t, f.WaitForProjectionsCurrent(ctx))
+	p := f.rbacModel.rbac.Projection()
+	require.Empty(t, p.RolesAtScope(f.member, f.room))
+	require.Equal(t, []string{"helper"}, p.GetUserRoles(f.member))
+
+	require.NoError(t, f.finishAccountDeletion(ctx, request, seq))
+	require.NoError(t, f.WaitForProjectionsCurrent(ctx))
+	require.Empty(t, p.roleAssignmentCandidates(RoleAssignmentFilter{UserID: f.member}, true))
+	facts, _, err := f.EventPublisher.SubjectEventsWithSubjectsAfter(ctx, evtstream.RBACSubjectFilter(), seq)
+	require.NoError(t, err)
+	require.Len(t, facts, 1)
+	revoked := facts[0].Event.GetRbacRoleRevoked()
+	require.Equal(t, f.member, revoked.GetUserId())
+	require.Equal(t, "helper", revoked.GetRoleName())
+	require.Nil(t, revoked.GetScope())
+}
+
 func TestDeletionCleanupRetry(t *testing.T) {
 	ns, _ := testutil.StartNATS(t)
 	c := startReplica(t, ns, testCoreConfig())

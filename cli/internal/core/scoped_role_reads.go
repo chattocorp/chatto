@@ -7,9 +7,10 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"iter"
 	"slices"
+
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 )
 
 // A roster or trace can reveal private assignments after a move or

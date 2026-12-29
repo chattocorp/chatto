@@ -247,8 +247,8 @@ func privilegedRoleAllows(ctx context.Context, userID, role string) bool {
 	return privilegedAssignmentAllows(ctx, userID, RoleAssignment{RoleName: role})
 }
 
-// privilegedAssignmentAllows checks one protected assignment. Only here the
-// zero target denotes the server. Internal entitlement covers all assignments.
+// privilegedAssignmentAllows checks one protected assignment.
+// Internal entitlement covers all assignments.
 func privilegedAssignmentAllows(ctx context.Context, userID string, key RoleAssignment) bool {
 	if !privilegedModeAllows(ctx, userID, time.Now()) {
 		return false
