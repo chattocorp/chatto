@@ -127,6 +127,13 @@ describe('local role assignments', () => {
     users.getUserRoleAssignments.mockReturnValue({ assignments: { userId: 'u' } });
     await expect(api.getUserRoleAssignments('u', room)).rejects.toThrow('mismatched');
   });
+  it('rejects an explicitly undefined scope before sending a server grant', async () => {
+    await expect(api.assignRole('u', { roleName: 'owner', scope: undefined })).rejects.toThrow(
+      'scope'
+    );
+    expect(users.assignRole).not.toHaveBeenCalled();
+  });
+
   it('rejects missing filters, targets and mismatched responses', async () => {
     await expect(api.listRoleAssignments({}, page)).rejects.toThrow('filter');
     await expect(

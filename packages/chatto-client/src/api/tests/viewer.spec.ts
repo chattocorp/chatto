@@ -136,6 +136,19 @@ describe('getCurrentUserViaConnect', () => {
     expect(user.lastLoginChange).toBeNull();
   });
 
+  it('keeps the viewer and permissions when an active scope is unknown', async () => {
+    mocks.getViewer.mockReturnValue({
+      user: { profile: { id: 'U1' } },
+      privilegedMode: { active: true, activeAssignments: [{ roleName: 'owner', scope: {} }] },
+      viewerPermissions: { permissions: [{ permission: 'invite.create', granted: true }] }
+    });
+
+    const viewer = await getViewerStateViaConnect(config());
+    expect(viewer.user.id).toBe('U1');
+    expect(viewer.privilegedMode.active).toBe(true);
+    expect(viewer.viewerPermissions['invite.create']).toBe(true);
+  });
+
   it('loads viewer capabilities', async () => {
     mocks.getViewer.mockReturnValue({
       user: {

@@ -103,6 +103,28 @@ func TestLocalRoleRosterFiltersBeforePaging(t *testing.T) {
 	require.Empty(t, rows)
 }
 
+func TestRoleAssignmentRosterOmitsBotsAndDeletedUsers(t *testing.T) {
+	f := localRoles(t)
+	ctx := f.ctx
+	allowBotCreation(t, ctx, f.ChattoCore, f.manager)
+	bot, err := f.CreateBot(ctx, f.manager, "helper_bot", "Bot")
+	require.NoError(t, err)
+	require.NoError(t, f.DeleteUser(ctx, SystemActorID, f.member))
+
+	// Simulate stored rows that the current admin commands cannot create.
+	for _, id := range []string{bot.User.Id, f.member} {
+		event := newEvent(SystemActorID, dirRoleAssigned(id, "helper"))
+		_, err := f.appendRoleAssignmentEvent(ctx, id, false, event, nil)
+		require.NoError(t, err)
+		require.True(t, f.rbacModel.hasRole(id, "helper"))
+	}
+	require.NoError(t, f.AssignServerRole(ctx, SystemActorID, f.manager, "helper"))
+	rows, total, err := f.ListRoleAssignments(ctx, f.owner, RoleAssignmentFilter{RoleName: "helper"}, 1, 0)
+	require.NoError(t, err)
+	require.Equal(t, 1, total)
+	require.Equal(t, []RoleAssignmentMember{{UserID: f.manager, RoleName: "helper"}}, rows)
+}
+
 func TestLocalRoleReadHintsAndLifecycle(t *testing.T) {
 	f := localRoles(t)
 	ctx := f.ctx

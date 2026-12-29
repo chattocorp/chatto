@@ -42,7 +42,7 @@ export function encodeScope(target: RoleAssignmentScope): WireScope {
           }
         });
   }
-  throw new Error('Invalid local role target');
+  throw new Error('Invalid role assignment target');
 }
 
 /** Reject unsupported or incomplete scopes. */
@@ -63,7 +63,7 @@ export function decodeScope(input: WireScope | undefined): RoleAssignmentScope {
           threadRootEventId: target.value.threadRootEventId
         };
   }
-  throw new Error('Missing or unsupported local role target');
+  throw new Error('Missing or unsupported role assignment target');
 }
 
 /** Encode one complete assignment for the selected scope. */

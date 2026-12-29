@@ -82,10 +82,8 @@ export type ViewerState = ViewerCapabilities & {
     available: boolean;
     /** Assigned protected roles. Absent on servers with legacy all-role activation. */
     availableRoles?: string[];
-    /** List protected local keys separately when this hint is true. */
+    /** Fetch the full list of protected assignments when this hint is true. */
     hasProtectedScopedAssignments?: boolean;
-    /** Stored selection until expiry, including revoked entries. */
-    activeAssignments?: RoleAssignment[];
     active: boolean;
     expiresAt: string | null;
   };
@@ -266,7 +264,6 @@ export function viewerResponseToState(response: GetViewerResponse): ViewerState 
     privilegedMode: {
       hasProtectedScopedAssignments:
         response.privilegedMode?.roleSelection?.hasProtectedScopedAssignments ?? false,
-      activeAssignments: response.privilegedMode?.activeAssignments?.map(decodeAssignment),
       availableRoles: response.privilegedMode?.roleSelection?.availableRoles,
       available: response.privilegedMode?.available ?? false,
       active: response.privilegedMode?.active ?? false,
