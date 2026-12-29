@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -33,8 +34,14 @@ const (
 // case-folded name already exists.
 var ErrRoomNameExists = errors.New("a room with this name already exists on this server")
 
-// normalizeRoomName returns the NFC-normalized, whitespace-trimmed room name
-// stored in durable room events and returned through public APIs.
+var roomNameSpaces = regexp.MustCompile(`\p{Zs}+`)
+
+// NormalizeNewRoomName returns the display name for creation or rename.
+// Do not fold spaces when reading or looking up existing names.
+func NormalizeNewRoomName(name string) string {
+	return roomNameSpaces.ReplaceAllString(normalizeRoomName(name), " ")
+}
+
 func normalizeRoomName(name string) string {
 	return norm.NFC.String(strings.TrimSpace(name))
 }
