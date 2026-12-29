@@ -38,9 +38,7 @@ func (s ProviderRoleSource) reason() *evtv1.RbacRoleChangeReason {
 
 // revokedEntry returns a revocation of a role assignment that source owns.
 func (s ProviderRoleSource) revokedEntry(userID, roleName string) evtstream.BatchEntry {
-	event := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_RbacRoleRevoked{
-		RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: userID, RoleName: roleName, Reason: s.reason()},
-	}})
+	event := newEvent(SystemActorID, assignmentMember(userID, roleName, RoleAssignmentScope{}).event(true, s.reason()))
 	return evtstream.BatchEntry{Subject: rbacSubjectForEvent(event), Event: event}
 }
 
@@ -116,9 +114,7 @@ func (c *ChattoCore) SyncProviderGroupRoles(ctx context.Context, userID string, 
 			owner, assigned := c.rbacModel.assignmentOwner(userID, roleName)
 			switch {
 			case wanted[roleName] && !assigned:
-				event := newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_RbacRoleAssigned{
-					RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: userID, RoleName: roleName, Reason: source.reason()},
-				}})
+				event := newEvent(SystemActorID, assignmentMember(userID, roleName, RoleAssignmentScope{}).event(false, source.reason()))
 				entries = append(entries, evtstream.BatchEntry{Subject: rbacSubjectForEvent(event), Event: event})
 				granted = true
 			case !wanted[roleName] && assigned && owner == source.Issuer:

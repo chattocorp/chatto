@@ -63,6 +63,9 @@ func (c *ChattoCore) uiReader(ctx context.Context, user, room, id string) (RoomK
 		return kind, err
 	}
 	ok, err := c.CanReadMessage(ctx, user, kind, room, id)
+	if errors.Is(err, ErrNotFound) {
+		return kind, ErrMessageNotFound
+	}
 	if err != nil {
 		return kind, err
 	}
@@ -256,7 +259,7 @@ func (c *ChattoCore) uiMutation(ctx context.Context, user, room, id string, remo
 			if timelineEntryMessageAuthorID(entry) == user {
 				return nil
 			}
-			allowed, err := c.CanManageOthersMessage(ctx, user, kind, room)
+			allowed, err := c.authorization.messagePermission(ctx, user, kind, room, entry.EventID, PermMessageManage)
 			if err != nil {
 				return err
 			}

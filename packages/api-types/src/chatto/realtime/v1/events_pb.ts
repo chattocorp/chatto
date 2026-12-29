@@ -129,8 +129,8 @@ export class RoleUpdatedEvent extends Message<RoleUpdatedEvent> {
 
 /**
  * A role was deleted. Remove it from role catalogues and member role lists.
- * Clients retaining this role for their viewer must discard private cached
- * data and load current authorized state before displaying it again.
+ * The role can have scoped assignments absent from member lists. Refresh
+ * private data even if the viewer has no server assignment for this role.
  *
  * @generated from message chatto.realtime.v1.RoleDeletedEvent
  */
@@ -213,7 +213,7 @@ export class RolesReorderedEvent extends Message<RolesReorderedEvent> {
 }
 
 /**
- * A user was assigned a role. The named user's clients must discard private
+ * A user was assigned a server role. The named user's clients must discard private
  * cached data and load current authorized state. Other viewers update member
  * role lists without a full reload.
  * Values describe the source fact. Read UserService for current assignments.
@@ -265,7 +265,7 @@ export class RoleAssignedEvent extends Message<RoleAssignedEvent> {
 }
 
 /**
- * A user's role assignment was removed. The named user's clients must discard
+ * A user's server role assignment was removed. The named user's clients must discard
  * private cached data and load current authorized state.
  * Values describe the source fact. Read UserService for current assignments.
  *

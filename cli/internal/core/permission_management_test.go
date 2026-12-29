@@ -138,3 +138,103 @@ func TestRolePermissionMatrixAppliesExplicitInclusion(t *testing.T) {
 		t.Fatalf("cell = %+v, want deny override and included allow", cell)
 	}
 }
+
+func TestRoomManagerCannotDelegateBeyondAuthority(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	group := mustCreateRoomGroup(t, ctx, c, SystemActorID, "Scope", "")
+	room := mustCreateRoom(t, ctx, c, SystemActorID, KindChannel, group.Id, "local", "")
+	manager := newRoomManagerForTest(t, ctx, c, "local-editor", room.Id)
+	require.NoError(t, c.GrantUserGroupPermission(ctx, SystemActorID, group.Id, manager, PermRoomManage))
+	_, err := c.CreateServerRole(ctx, SystemActorID, "helper", "Helper", "")
+	require.NoError(t, err)
+	require.NoError(t, c.AssignServerRole(ctx, SystemActorID, manager, "helper"))
+	roomTarget := PermissionTargetScope{Kind: MatrixScopeRoom, ID: room.Id}
+	groupTarget := PermissionTargetScope{Kind: MatrixScopeGroup, ID: group.Id}
+	for _, target := range []PermissionTargetScope{roomTarget, groupTarget} {
+		for _, role := range []string{"helper", RoleEveryone} {
+			change := func(state PermissionState) error {
+				return c.SetRolePermissionState(ctx, manager, role, target, PermRoomMemberRemove, state)
+			}
+			require.ErrorIs(t, change(PermissionStateAllow), ErrPermissionDenied)
+			require.NoError(t, change(PermissionStateDeny))
+			require.ErrorIs(t, change(PermissionStateNone), ErrPermissionDenied)
+			require.ErrorIs(t, change(PermissionStateAllow), ErrPermissionDenied)
+		}
+	}
+	// A personal exception in one room restricts delegation to the group.
+	require.NoError(t, c.GrantUserGroupPermission(ctx, SystemActorID, group.Id, manager, PermMessagePin))
+	require.NoError(t, c.DenyUserRoomPermission(ctx, SystemActorID, room.Id, manager, PermMessagePin))
+	require.ErrorIs(t, c.SetRolePermissionState(ctx, manager, "helper", groupTarget, PermMessagePin, PermissionStateAllow), ErrPermissionDenied)
+	require.NoError(t, c.ClearUserRoomPermissionState(ctx, SystemActorID, room.Id, manager, PermMessagePin))
+	require.NoError(t, c.SetRolePermissionState(ctx, manager, "helper", groupTarget, PermMessagePin, PermissionStateAllow))
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, manager, PermRoleManage))
+	require.NoError(t, c.SetRolePermissionState(ctx, manager, "helper", roomTarget, PermRoomMemberRemove, PermissionStateNone))
+	require.NoError(t, c.SetRolePermissionState(ctx, manager, RoleEveryone, roomTarget, PermRoomMemberRemove, PermissionStateAllow))
+}
+
+func TestLocalRoleAssignmentMatrix(t *testing.T) {
+	f := localRoles(t)
+	for _, target := range []PermissionTargetScope{{Kind: MatrixScopeGroup, ID: f.group.GroupID}, {Kind: MatrixScopeRoom, ID: f.room.RoomID}} {
+		require.NoError(t, f.SetRolePermissionState(f.ctx, f.owner, "helper", target, PermRoleAssign, PermissionStateAllow))
+		require.NoError(t, f.SetUserPermissionState(f.ctx, f.owner, f.manager, target, PermRoleAssign, PermissionStateAllow))
+	}
+	for _, ids := range [][2]string{{"", ""}, {"", f.group.GroupID}, {f.room.RoomID, ""}} {
+		tier, err := f.GetRolePermissionTierMatrix(f.ctx, f.owner, ids[0], ids[1])
+		require.NoError(t, err)
+		require.Contains(t, tier.ApplicablePermissions, string(PermRoleAssign))
+	}
+	require.NoError(t, f.ChangeRoleAssignment(f.ctx, f.manager, assignmentMember(f.member, "helper", f.room), false))
+	require.ErrorIs(t, f.ChangeRoleAssignment(f.ctx, f.manager, assignmentMember(f.member, RoleOwner, f.room), false), ErrPermissionDenied)
+	require.Error(t, f.SetRolePermissionState(f.ctx, f.owner, "helper", PermissionTargetScope{Kind: MatrixScopeDM}, PermRoleAssign, PermissionStateAllow))
+	explanations, err := f.PermResolver().ExplainAllPermissions(f.ctx, f.manager, KindChannel, f.room.RoomID)
+	require.NoError(t, err)
+	for _, explanation := range explanations {
+		if explanation.Permission == PermRoleAssign {
+			require.Equal(t, DecisionAllow, explanation.State)
+			require.Equal(t, LevelRoom, explanation.DecidedAt)
+			return
+		}
+	}
+	t.Fatal("missing room role.assign explanation")
+}
+
+func TestRoomManagerNeedsHelpToClearOwnEveryoneDenial(t *testing.T) {
+	f := localRoles(t)
+	ctx := f.ctx
+	require.NoError(t, f.GrantUserGroupPermission(ctx, SystemActorID, f.group.GroupID, f.manager, PermRoomCreate))
+	room, err := f.RoomCommands().CreateRoom(ctx, RoomCreateInput{ActorID: f.manager, GroupID: f.group.GroupID, Name: "announcements"})
+	require.NoError(t, err)
+	require.NoError(t, f.GrantUserPermission(ctx, SystemActorID, f.member, PermRoleManage))
+	change := func(actor string, state PermissionState) error {
+		return f.SetRolePermissionState(ctx, actor, RoleEveryone, PermissionTargetScope{Kind: MatrixScopeRoom, ID: room.Id}, PermMessagePost, state)
+	}
+	for _, recovery := range []string{f.owner, f.member} {
+		canPost, err := f.PermResolver().HasRoomPermission(ctx, f.manager, KindChannel, room.Id, PermMessagePost)
+		require.NoError(t, err)
+		require.True(t, canPost)
+		require.NoError(t, change(f.manager, PermissionStateDeny))
+		require.ErrorIs(t, change(f.manager, PermissionStateNone), ErrPermissionDenied)
+		require.ErrorIs(t, change(f.manager, PermissionStateAllow), ErrPermissionDenied)
+		require.NoError(t, change(recovery, PermissionStateNone))
+	}
+}
+
+func TestRoomManagerBotCannotDelegateBeyondAuthority(t *testing.T) {
+	f := localRoles(t)
+	ctx := f.ctx
+	allowBotCreation(t, ctx, f.ChattoCore, f.manager)
+	bot, err := f.CreateBot(ctx, f.manager, "editor_bot", "Editor")
+	require.NoError(t, err)
+	for _, id := range []string{bot.User.Id, f.manager} {
+		require.NoError(t, f.GrantUserRoomPermission(ctx, SystemActorID, f.room.RoomID, id, PermRoomManage))
+	}
+	target := PermissionTargetScope{Kind: MatrixScopeRoom, ID: f.room.RoomID}
+	allow := func() error {
+		return f.SetRolePermissionState(ctx, bot.User.Id, "helper", target, PermMessagePin, PermissionStateAllow)
+	}
+	require.NoError(t, f.GrantUserRoomPermission(ctx, SystemActorID, f.room.RoomID, bot.User.Id, PermMessagePin))
+	require.ErrorIs(t, allow(), ErrPermissionDenied)
+	require.NoError(t, f.GrantUserRoomPermission(ctx, SystemActorID, f.room.RoomID, f.manager, PermMessagePin))
+	require.NoError(t, allow())
+}

@@ -147,7 +147,7 @@ func projectionReadDigest(t *testing.T, p *coreProjections, now time.Time) map[s
 	add("server_config", p.serverConfig.Projection().deletedUsers, config.GetServerConfig(), config.ListNeighbors(), server.logo, server.banner, server.emojis.rows["X1"],
 		settings, present, config.notificationServerModes("U1"), config.notificationRoomGroupModes("U1", "G1"))
 	add("room_group_layout", groups.Groups.Snapshot("G1"), groups.Layout.Order(), groups.Groups.GroupForRoom("R1"), groups.Groups.GroupForSidebarLink("L1"))
-	add("rbac", rbac.ListRoles(), rbac.Decisions(), rbac.Assignments(), rbac.GetRoleUsers("reviewer"))
+	add("rbac", rbac.ListRoles(), rbac.Decisions(), rbac.Assignments(), rbac.GetRoleUsers("reviewer"), rbac.RolesAtScope("U2", RoleAssignmentScope{RoomID: "R1"}))
 	add("room_invitations", invitations.all())
 	add("mentionables", mentionableHandles(p.mentionables.Projection()))
 	add("room_directory", rooms.Bans.deletedUsers)
@@ -296,6 +296,9 @@ func snapshotHistory(t *testing.T, key *messageContentKey) ([]evtstream.BatchEnt
 	rbac(&evtv1.RbacRoleProtectionChangedEvent{RoleName: "reviewer", RequiresShieldMode: true})
 	rbac(&evtv1.RbacRolesReorderedEvent{RoleNames: []string{"reviewer"}})
 	rbac(&evtv1.RbacRoleAssignedEvent{RoleName: "reviewer", UserId: "U1"})
+	local := on(evtstream.RBACScopedAggregate("R1"))
+	target := roleScopeProto(RoleAssignmentScope{RoomID: "R1"})
+	local(&evtv1.RbacRoleAssignedEvent{UserId: "U2", RoleName: "reviewer", Scope: target})
 	rbac(rbacRolePermissionGrantedEvent(ScopeServer, "", RoleEveryone, PermMessageRead))
 	rbac(rbacUserPermissionDeniedEvent(ScopeServer, "", "U2", PermMessagePost))
 
@@ -378,6 +381,7 @@ func snapshotHistory(t *testing.T, key *messageContentKey) ([]evtstream.BatchEnt
 	group(&evtv1.RoomGroupDeletedEvent{GroupId: "G1"})
 
 	rbac(rbacUserPermissionClearedEvent(ScopeServer, "", "U2", PermMessagePost))
+	local(&evtv1.RbacRoleRevokedEvent{UserId: "U2", RoleName: "reviewer", Scope: target})
 	rbac(&evtv1.RbacRoleRevokedEvent{RoleName: "reviewer", UserId: "U1"})
 	rbac(&evtv1.RbacRoleDeletedEvent{RoleName: "reviewer"})
 	settings(&evtv1.UserTimezoneClearedEvent{UserId: "U1"})

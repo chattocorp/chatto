@@ -129,6 +129,7 @@
       "message_react": "Staat een account toe reacties toe te voegen aan en te verwijderen van berichten die het kan lezen.",
       "role_manage": "Staat een account toe rollen en hun rechteninstellingen aan te maken, te wijzigen, te ordenen en te verwijderen. Met dit recht kan een account veranderen wat elke rol op de server mag. Geef het alleen aan mensen aan wie je de hele server toevertrouwt.",
       "role_assign": "Staat een account toe rollen aan leden te geven en ze weer te verwijderen. Een account dat geen eigenaar is, kan alleen rollen toewijzen waarvan het de toestemmingen zelf heeft. Alleen eigenaren kunnen de rol owner toewijzen.",
+      "role_assign_scoped": "Een lid kan binnen de eigen rechten hier en op onderliggende niveaus rollen toewijzen en intrekken. Alleen een actieve eigenaar van dit of een bovenliggend niveau kan hier eigenaarschap toekennen of intrekken.",
       "admin_view_users": "Staat een account toe de ledenlijst in Serverbeheer te zien. Acties op leden hebben hun eigen rechten nodig, zoals role.assign of user.manage-accounts.",
       "admin_view_audit": "Staat een account toe het gebeurtenislogboek in Serverbeheer te zien. Het gebeurtenislogboek legt beheerwijzigingen vast en elke start en stop van de bevoorrechte modus.",
       "user_delete_any": "Staat een account toe het account van elk lid te verwijderen. Geef het alleen aan mensen die mogen beslissen iemand van de server te verwijderen.",

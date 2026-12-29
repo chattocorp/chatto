@@ -4,6 +4,11 @@
 
 **Status:** Accepted
 
+> **Amended 2026-12-29.** Store the complete selection in one session
+> revision. Each role assignment has an optional scope (ADR-133).
+> A legacy name selects only a server assignment.
+> See [FDR-046](../fdr/FDR-046-privileged-mode.md).
+
 > **Amended 2026-11-19.** Role grants now require activation only when the role is protected. Sessions activate the selected roles. The owner override requires selection of `owner`. Direct user grants apply with Shield Mode on or off. See [FDR-046](../fdr/FDR-046-privileged-mode.md).
 
 > **Amended 2026-09-25:** [ADR-105](ADR-105-privileged-mode-gates-owner-override.md)
@@ -29,7 +34,7 @@ cannot safely represent authority on several independent servers.
 
 Role protection determines which grants a human must activate. Direct user grants and unprotected role grants apply during ordinary use. Activation does not change RBAC state.
 
-One activation applies to the protected roles the user selects on that server. It does not grant a new permission.
+One activation applies to the protected assignments the user selects on that server. It does not grant a new permission.
 A later role removal or deny takes effect during an active window.
 
 The first activation flow uses an explicit user confirmation. An activation
@@ -93,7 +98,7 @@ local deadline as a prompt fallback.
 
 Privileged-mode authority stays in runtime state. Chatto writes minimal
 `PrivilegedModeActivatedEvent` and `PrivilegedModeDeactivatedEvent` facts to
-EVT for the event log. The activation fact records the selected role names and the deadline. Older activation facts omit the role names. Automatic
+EVT for the event log. The activation fact records the selected assignments and the deadline. Version 0.6 recorded server role names. Earlier facts can omit the selection. Automatic
 expiry does not require a scheduled event because the activation fact already records the deadline. These facts are audit-only and do
 not change runtime authority during replay. If the runtime-state mutation
 succeeds but its audit append fails, Chatto keeps the runtime result and logs

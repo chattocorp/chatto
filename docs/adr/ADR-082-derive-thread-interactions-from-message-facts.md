@@ -19,6 +19,13 @@
 > relationship exists. The Threads snapshot stores relationships without cause
 > metadata.
 
+> **Amended 2026-12-27:** A local assignment neither creates nor removes
+> an interaction. For grouped channels, resolve the read and reply permissions
+> at the stored root, including for the root itself and a room echo. The
+> message quoted by a reply can belong to another thread. Never use that
+> reference to select assignments. Keep interaction facts in Threads and
+> explicit assignments in RBAC (ADR-038, ADR-133).
+
 ## Context
 
 ADR-080 adds broad channel-room access through `message.read`. Chatto also

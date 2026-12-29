@@ -143,10 +143,11 @@ func apiRoomWithViewerState(room *core.DirectoryRoom) *apiv1.RoomWithViewerState
 	}
 	state := room.ViewerState
 	viewerState := &apiv1.RoomViewerState{
-		IsMember:        state.IsMember,
-		HasUnread:       state.HasUnread,
-		CanRejoin:       &state.CanRejoin,
-		CanShareHistory: state.CanShareHistory,
+		IsMember:               state.IsMember,
+		HasUnread:              state.HasUnread,
+		CanRejoin:              &state.CanRejoin,
+		CanShareHistory:        state.CanShareHistory,
+		CanReadAssignedThreads: state.CanReadAssignedThreads,
 		Permissions: permissionGrants(
 			permissionGrant(core.PermCallStart, state.CallPermissions.Start),
 			permissionGrant(core.PermCallJoin, state.CallPermissions.Join),
@@ -171,6 +172,9 @@ func apiRoomWithViewerState(room *core.DirectoryRoom) *apiv1.RoomWithViewerState
 			permissionGrant(core.PermRoomManage, state.CanManageRoom),
 			permissionGrant(core.PermRoomMemberRemove, state.CanBanRoomMembers),
 		),
+	}
+	if state.CanAssignRoles != nil {
+		viewerState.Permissions = append(viewerState.Permissions, permissionGrant(core.PermRoleAssign, *state.CanAssignRoles))
 	}
 	if state.Invitation != nil {
 		viewerState.Invitation = apiRoomInvitation(*state.Invitation, state.CanAcceptInvitation)
@@ -216,6 +220,9 @@ func apiRoomGroupWithRooms(group *core.DirectoryRoomGroup, mapRoom func(*core.Di
 				permissionGrant(core.PermRoomManage, group.ViewerState.CanManageRoomGroup),
 			),
 		},
+	}
+	if group.ViewerState.CanAssignRoles != nil {
+		apiGroup.ViewerState.Permissions = append(apiGroup.ViewerState.Permissions, permissionGrant(core.PermRoleAssign, *group.ViewerState.CanAssignRoles))
 	}
 	for _, item := range group.Items {
 		switch {

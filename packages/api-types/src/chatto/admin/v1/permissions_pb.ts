@@ -7,6 +7,7 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3 } from "@bufbuild/protobuf";
 import { Role } from "../../api/v1/roles_pb.js";
 import { PageInfo, PageRequest } from "../../api/v1/pagination_pb.js";
+import { RoleAssignment, RoleAssignmentScope } from "../../api/v1/role_assignments_pb.js";
 
 /**
  * Trinary permission decision used by permission matrices and write requests.
@@ -107,7 +108,7 @@ proto3.util.setEnumType(PermissionScopeKind, "chatto.admin.v1.PermissionScopeKin
  */
 export enum PermissionDecisionLevel {
   /**
-   * No decision level was reached.
+   * No decision level was reached, or a scoped owner override applied.
    *
    * @generated from enum value: PERMISSION_DECISION_LEVEL_UNSPECIFIED = 0;
    */
@@ -1375,6 +1376,14 @@ export class ExplainPermissionsRequest extends Message<ExplainPermissionsRequest
    */
   scope?: PermissionScope;
 
+  /**
+   * Inspect a group, grouped room or thread with its covering assignments.
+   * Exclusive with room_id and scope. Check the echoed assignment_scope.
+   *
+   * @generated from field: chatto.api.v1.RoleAssignmentScope assignment_scope = 4;
+   */
+  assignmentScope?: RoleAssignmentScope;
+
   constructor(data?: PartialMessage<ExplainPermissionsRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1386,6 +1395,7 @@ export class ExplainPermissionsRequest extends Message<ExplainPermissionsRequest
     { no: 1, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "room_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "scope", kind: "message", T: PermissionScope },
+    { no: 4, name: "assignment_scope", kind: "message", T: RoleAssignmentScope },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ExplainPermissionsRequest {
@@ -1418,6 +1428,22 @@ export class ExplainPermissionsResponse extends Message<ExplainPermissionsRespon
    */
   explanations: PermissionExplanation[] = [];
 
+  /**
+   * With assignment_scope, all covering assignments of the user or bot
+   * owner except everyone. A role contributes once even with several scopes.
+   * Assignment scope is independent of the level of a permission decision.
+   *
+   * @generated from field: repeated chatto.api.v1.RoleAssignment assignments = 2;
+   */
+  assignments: RoleAssignment[] = [];
+
+  /**
+   * Echo of assignment_scope. If requested, discard missing or mismatched echoes.
+   *
+   * @generated from field: chatto.api.v1.RoleAssignmentScope assignment_scope = 3;
+   */
+  assignmentScope?: RoleAssignmentScope;
+
   constructor(data?: PartialMessage<ExplainPermissionsResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1427,6 +1453,8 @@ export class ExplainPermissionsResponse extends Message<ExplainPermissionsRespon
   static readonly typeName = "chatto.admin.v1.ExplainPermissionsResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "explanations", kind: "message", T: PermissionExplanation, repeated: true },
+    { no: 2, name: "assignments", kind: "message", T: RoleAssignment, repeated: true },
+    { no: 3, name: "assignment_scope", kind: "message", T: RoleAssignmentScope },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ExplainPermissionsResponse {

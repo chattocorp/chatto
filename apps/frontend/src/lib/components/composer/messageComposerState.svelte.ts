@@ -69,6 +69,9 @@ export type MessageComposerProps = {
   slowModeSeconds?: number;
   slowModeNextPostAt?: string | null;
   slowModeBypassed?: boolean;
+  /** Publishing a reply to the room also requires room authority. */
+  echoSlowModeBypassed?: boolean;
+  canAttachToEcho?: boolean;
   autoFocus?: boolean;
   onReady?: (api: MessageComposerApi) => void;
   onTyping?: () => void;

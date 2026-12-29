@@ -26,6 +26,8 @@ import { DirectoryMember } from '@chatto/api-types/api/v1/member_directory_pb';
 import { getUserStore } from '../server/users.js';
 
 export type EventConnectionPage = {
+  /** Absent keys inherit room grants, except role assignment requires an explicit allow. */
+  threadPermissions?: { canAttach?: boolean; canManage?: boolean; canAssignRoles?: boolean };
   /** Present on independent-slow-mode servers, including null when ready. */
   threadSlowModeNextPostAt?: string | null;
   events: readonly TimelineEventView[];
@@ -194,10 +196,21 @@ function threadResponseToEventConnectionPage(response: {
 }): EventConnectionPage {
   return {
     ...roomTimelinePageToEventConnectionPage(response.page ?? new RoomTimelinePage()),
+    threadPermissions: response.viewerState?.permissions?.length
+      ? {
+          canAttach: grant(response.viewerState, 'message.attach'),
+          canManage: grant(response.viewerState, 'message.manage'),
+          canAssignRoles: grant(response.viewerState, 'role.assign')
+        }
+      : undefined,
     threadSlowModeNextPostAt: response.viewerState
       ? (response.viewerState.slowModeNextPostAt?.toDate().toISOString() ?? null)
       : undefined
   };
+}
+
+function grant(state: Pick<ThreadViewerState, 'permissions'> | undefined, permission: string) {
+  return state?.permissions?.find((row) => row.permission === permission)?.granted;
 }
 
 export async function timelineUsersForMessages(
@@ -412,6 +425,8 @@ export function messagePostedPayload(
     hasUI: message.hasUi,
     threadExists: thread !== undefined,
     canReplyInThread: message.viewerState?.canReplyInThread,
+    canManageMessage: grant(message.viewerState, 'message.manage'),
+    canReact: grant(message.viewerState, 'message.react'),
     threadSlowModeNextPostAt: message.viewerState
       ? (message.viewerState.threadSlowModeNextPostAt?.toDate().toISOString() ?? null)
       : undefined,

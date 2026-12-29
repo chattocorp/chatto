@@ -1,7 +1,7 @@
 # FDR-019: Room Lifecycle
 
 **Status:** Active
-**Last reviewed:** 2026-12-25
+**Last reviewed:** 2026-12-27
 
 ## Overview
 
@@ -31,7 +31,7 @@ A channel room goes through a lifecycle of create, edit, archive, unarchive, and
   commit leaves all requested fields unchanged. Omitted fields retain their
   latest values when a concurrent update causes a retry. Group moves and
   membership changes remain separate commands.
-- **Settings access** — a visible room's sidebar action menu links `room.manage` holders directly to that room's management page and lets them start the archive flow. Effective `room.manage` holders can change general settings; server-wide `role.manage` holders can configure the room's role permission matrix without receiving general room-management authority. The management read can load private-room metadata for either capability and is deliberately separate from the visibility-gated room directory.
+- **Settings access** — a visible room's sidebar action menu links `room.manage` holders directly to that room's management page and lets them start the archive flow. Effective `room.manage` holders can change general settings; server-wide `role.manage` holders can configure the room's role permission matrix without receiving general room-management authority. Managers who rely on `room.manage` can allow a permission or clear a denial for a role or `everyone` only if they hold that permission throughout the affected scope (FDR-001 Decision 6). The management read can load private-room metadata for either capability and is deliberately separate from the visibility-gated room directory.
 - **Display** — when set, the optional description appears after the channel room name in the desktop room pane header.
 - **Membership activity** — `room.manage` holders can turn **Show invitations, joins and departures** off in General settings. In conversations, the label is **Show joins and departures**. It is on by default for new and existing channel rooms. The current setting applies to history and live activity for all clients that support it. Turning it on reveals stored activity again. It does not change membership, event delivery, calls, or moderation records. Older clients can continue to show the activity; older servers cannot edit the setting.
 - **Join preview** — a non-member who is allowed to list and join a visible channel room sees its group, description, exact effective member count, and up to five member identities before joining. Messages, files, and activity remain hidden. A user who cannot join sees only the access-denied state.
@@ -184,7 +184,7 @@ current room state after a snapshot fallback.
 
 ### 9. Server-admin exposes active room suspensions
 
-**Decision:** Server-admin includes a Moderation page listing active room suspensions with target, room, moderator, reason, creation time, and optional expiry. Lifting one prompts for a moderator reason and appends `RoomMemberUnbannedEvent`.
+**Decision:** Server-admin includes a Moderation page listing active room suspensions with target, room, moderator, reason, creation time, and optional expiry. Lifting one prompts for a moderator reason and appends `RoomMemberUnbannedEvent`. A suspended person cannot lift their own suspension, even as an active owner.
 **Why:** Operators need a way to inspect and lift active suspensions without reading the event log.
 **Tradeoff:** The page lists active suspensions only. Historical moderation audit remains in the durable event log.
 When an account is deleted, its suspensions and their reasons leave the page, server memory, and new projection snapshots. The event log keeps the original suspension event (FDR-018).
@@ -286,14 +286,33 @@ direct user allows for `room.manage` and `room.invite` at the new room's
 scope. The batch that creates the room, its group assignment and, for a
 private room, the creator's membership also contains both grants. The server
 checks `room.create` again on each commit attempt.
+
+On fresh and upgraded servers, creating a room never assigns `owner`.
+This also applies to bots, system-created rooms and imports. Conversation
+members keep equal rights (ADR-134). Upgrades and replay preserve
+existing grants and never infer ownership from them.
+
+The creator grants do not include moderation or role assignment.
+A creator who uses `room.manage` to edit a role or `everyone` can allow
+a permission or clear a denial only if they hold that permission throughout
+the affected scope ([FDR-001](FDR-001-roles-and-permissions.md) Decision 6).
+For example, a creator who lacks `room.remove-member` cannot grant it
+to a role they hold. The same check applies if the creator set the denial.
+A server role manager with `role.manage` can edit the full matrix.
+
+Under proposed [ADR-133](../adr/ADR-133-scoped-role-assignments.md), room ownership
+requires an explicit assignment. An active room owner can moderate
+messages, suspend members from the room and appoint other room owners,
+even when a server or group decision denies the action.
+
 **Why:** An operator can let members create and manage their own rooms
 without access to other rooms in the group. Ordinary grants use the
 existing resolver, revocation, audit and bot ceiling. A failed creation
 leaves no room and no grants. Replay gives the same result.
-**Tradeoff:** A room-level `room.manage` also permits room role edits and
-member management. Revoking a creator's grant does not remove allows from
-roles. An older replica writes no creator grants. Stop old replicas before
-you start this version. Creator grants are not an ownership record.
+**Tradeoff:** A room-level `room.manage` also permits member management.
+Revoking a creator's grant does not remove allows from roles. An older
+replica writes no creator grants. Stop old replicas before you start
+this version.
 
 ### 19. Universal and Default room require server permission
 

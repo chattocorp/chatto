@@ -51,10 +51,12 @@
     inThread,
     placeholder,
     canPost = true,
-    canAttach = true,
+    canAttach: threadAttach = true,
+    canAttachToEcho = true,
     slowModeSeconds = 0,
     slowModeNextPostAt = null,
-    slowModeBypassed = false,
+    slowModeBypassed: threadBypass = false,
+    echoSlowModeBypassed,
     autoFocus = true,
     onReady,
     onTyping,
@@ -128,7 +130,7 @@
     (href) => composer.linkPreviews.previews.get(href),
     (href) => composer.linkPreviews.fetchingURLs.has(href)
   );
-  const composer = new MessageComposerState({
+  const composer: MessageComposerState = new MessageComposerState({
     emojiSource: stores,
     draftReplies: serverUi(stores).draftReplies,
     getRoomId: () => roomId,
@@ -174,6 +176,10 @@
     getMessageAPI: () => serverScope.connection.getAPI(createMessageAPI),
     getLinkPreviewAPI: () => serverScope.connection.getAPI(createLinkPreviewAPI)
   });
+  const canAttach = $derived(threadAttach && (canAttachToEcho || !composer.alsoSendToChannel));
+  const slowModeBypassed = $derived(
+    composer.alsoSendToChannel ? (echoSlowModeBypassed ?? threadBypass) : threadBypass
+  );
   // The latest room thread, unless the draft already has a destination.
   const latestThread = $derived(
     inThread || composer.isEditing || replyState.messageEventId
@@ -434,7 +440,9 @@
           createThread={createThreadRequired || composer.createThread}
           {createThreadRequired}
           onToggleCreateThread={() => (composer.createThread = !composer.createThread)}
-          showAlsoSendToChannel={(showAlsoSendToChannel && !composer.isEditing) ||
+          showAlsoSendToChannel={(showAlsoSendToChannel &&
+            !composer.isEditing &&
+            (canAttachToEcho || !composer.hasSendableAttachments)) ||
             composer.showEditEchoToggle}
           {echoToConversation}
           alsoSendToChannel={composer.alsoSendToChannel}

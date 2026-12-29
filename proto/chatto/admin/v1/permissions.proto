@@ -3,6 +3,7 @@ syntax = "proto3";
 package chatto.admin.v1;
 
 import "buf/validate/validate.proto";
+import "chatto/api/v1/role_assignments.proto";
 import "chatto/api/v1/roles.proto";
 import "chatto/api/v1/pagination.proto";
 
@@ -232,7 +233,7 @@ message ListUserPermissionDecisionsResponse {
 
 // Level at which a permission explanation found a decision.
 enum PermissionDecisionLevel {
-  // No decision level was reached.
+  // No decision level was reached, or a scoped owner override applied.
   PERMISSION_DECISION_LEVEL_UNSPECIFIED = 0;
   // Server-level role or user decision.
   PERMISSION_DECISION_LEVEL_SERVER = 1;
@@ -283,12 +284,21 @@ message ExplainPermissionsRequest {
   // Optional typed target. Use DM with an empty ID for direct messages. Omit
   // for server scope. This field replaces room_id for new clients.
   PermissionScope scope = 3;
+  // Inspect a group, grouped room or thread with its covering assignments.
+  // Exclusive with room_id and scope. Check the echoed assignment_scope.
+  chatto.api.v1.RoleAssignmentScope assignment_scope = 4;
 }
 
 // Permission explanations for all permissions applicable at the requested scope.
 message ExplainPermissionsResponse {
   // Explanation rows sorted by permission metadata order.
   repeated PermissionExplanation explanations = 1;
+  // With assignment_scope, all covering assignments of the user or bot
+  // owner except everyone. A role contributes once even with several scopes.
+  // Assignment scope is independent of the level of a permission decision.
+  repeated chatto.api.v1.RoleAssignment assignments = 2;
+  // Echo of assignment_scope. If requested, discard missing or mismatched echoes.
+  chatto.api.v1.RoleAssignmentScope assignment_scope = 3;
 }
 
 // Request one user's permission matrix.
@@ -381,7 +391,12 @@ service AdminPermissionService {
   // targets require user.manage-permissions; bot targets require ownership or
   // bot.manage. Returns NOT_FOUND when the user does not exist.
   rpc ListUserPermissionDecisions(ListUserPermissionDecisionsRequest) returns (ListUserPermissionDecisionsResponse);
-  // Explains permission resolution for another user. Requires role.manage.
+  // Explains another user's permissions. Requires role.manage. Use
+  // assignment_scope for assignment sources. For thread actions inspect
+  // the thread, and for roots or visible echoes inspect the room. Check
+  // ListFeatures for scopedRoleAssignments. Missing or inaccessible assignment
+  // scopes return PERMISSION_DENIED. Unknown users return NOT_FOUND.
+  // Assignments sort by role name, then broadest to narrowest scope.
   rpc ExplainPermissions(ExplainPermissionsRequest) returns (ExplainPermissionsResponse);
   // Sets one role permission decision. Server scope requires role.manage;
   // group and room scopes also accept effective room.manage at that resource.

@@ -225,6 +225,9 @@ export class TimelineSync {
    * around the message when a timeline contains it.
    */
   applyLocalMutation(roomId: string, eventId: string, kind: LocalMessageMutation): void {
+    // Capture the original before clearing its echo link. A removed echo
+    // restores thread authority and the refreshed reply carries those grants.
+    if (kind === 'message-deleted') this.reconcile(roomId, eventId);
     for (const store of this.#options.rooms.timelines(roomId)) {
       if (kind === 'message-deleted') {
         store.applyLocalMessageDeletion(eventId);

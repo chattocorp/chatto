@@ -166,15 +166,16 @@ func (c *ChattoCore) GetAdminMemberDetails(ctx context.Context, actorID, targetU
 // UserRoleAssignments contains explicit human-account roles and advisory action
 // limits. It excludes private account fields and the implicit everyone role.
 type UserRoleAssignments struct {
+	Scope               RoleAssignmentScope
 	UserID              string
 	RoleNames           []string
 	AssignableRoleNames []string
 	RevocableRoleNames  []string
 }
 
-// GetUserRoleAssignments checks role.assign independently of admin.view-users.
+// serverRoleAssignments checks role.assign independently of admin.view-users.
 // Each call reads current state; commands must still recheck their own policy.
-func (c *ChattoCore) GetUserRoleAssignments(ctx context.Context, actorID, targetUserID string) (*UserRoleAssignments, error) {
+func (c *ChattoCore) serverRoleAssignments(ctx context.Context, actorID, targetUserID string) (*UserRoleAssignments, error) {
 	if actorID == "" {
 		return nil, ErrNotAuthenticated
 	}

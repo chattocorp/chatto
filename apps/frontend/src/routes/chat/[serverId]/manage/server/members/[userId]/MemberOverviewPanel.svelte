@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { serverRoleLabel } from '$lib/components/rbac/roleScope';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import type { AdminMember, AdminRoleDetails } from '$lib/api/adminUsers';
   import { CopyButton, CopyId, DetailItem, DetailList, Panel, Pill } from '$lib/ui';
@@ -51,7 +52,7 @@
   });
 
   function roleDisplayName(roleName: string): string {
-    return roles.find((role) => role.name === roleName)?.displayName ?? roleName;
+    return serverRoleLabel(roleName, roles.find((role) => role.name === roleName)?.displayName);
   }
 
   function rolePosition(roleName: string): number {

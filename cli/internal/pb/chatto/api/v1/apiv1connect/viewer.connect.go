@@ -35,6 +35,9 @@ const (
 const (
 	// ViewerServiceGetViewerProcedure is the fully-qualified name of the ViewerService's GetViewer RPC.
 	ViewerServiceGetViewerProcedure = "/chatto.api.v1.ViewerService/GetViewer"
+	// ViewerServiceListPrivilegedAssignmentsProcedure is the fully-qualified name of the
+	// ViewerService's ListPrivilegedAssignments RPC.
+	ViewerServiceListPrivilegedAssignmentsProcedure = "/chatto.api.v1.ViewerService/ListPrivilegedAssignments"
 	// ViewerServiceActivatePrivilegedModeProcedure is the fully-qualified name of the ViewerService's
 	// ActivatePrivilegedMode RPC.
 	ViewerServiceActivatePrivilegedModeProcedure = "/chatto.api.v1.ViewerService/ActivatePrivilegedMode"
@@ -51,15 +54,23 @@ type ViewerServiceClient interface {
 	// Returns the current authenticated viewer. This RPC requires a logged-in
 	// user; unauthenticated callers receive an UNAUTHENTICATED error.
 	GetViewer(context.Context, *connect.Request[v1.GetViewerRequest]) (*connect.Response[v1.GetViewerResponse], error)
-	// Starts a window of up to 15 minutes with all currently assigned protected roles.
-	// During an active window, a retry keeps the stored selection and deadline,
+	// Lists the authenticated human's protected assignments, including server roles.
+	// Bots receive FAILED_PRECONDITION.
+	// Servers without scoped assignment support return UNIMPLEMENTED.
+	ListPrivilegedAssignments(context.Context, *connect.Request[v1.ListPrivilegedAssignmentsRequest]) (*connect.Response[v1.ListPrivilegedAssignmentsResponse], error)
+	// Starts a window of up to 15 minutes with all protected server assignments.
+	// If a scoped assignment is active, returns INVALID_ARGUMENT.
+	// During a server-only window, a retry keeps the stored selection and deadline,
 	// even if all selected roles have been revoked. Deactivate to change the selection.
 	// Returns FAILED_PRECONDITION for a bot or when starting a new activation
-	// without any assigned protected roles.
+	// without any protected server assignments.
 	ActivatePrivilegedMode(context.Context, *connect.Request[v1.ActivatePrivilegedModeRequest]) (*connect.Response[v1.ActivatePrivilegedModeResponse], error)
-	// Activates the selected protected roles for up to 15 minutes.
+	// Activates the complete selection atomically for up to 15 minutes.
+	// For server roles alone use role_names. For a selection that includes
+	// scoped roles use assignments alone. Do not retry with role_names.
+	// At expiry clients must clear active state and refresh permissions.
 	// Each request, including a retry, returns FAILED_PRECONDITION for a bot or
-	// a caller with no assigned protected roles. Otherwise an empty selection
+	// a caller without eligible assignments. Otherwise an empty selection
 	// returns INVALID_ARGUMENT, and an unavailable role returns PERMISSION_DENIED.
 	// During an active window, a retry with the same eligible selection keeps the
 	// deadline. A different eligible selection returns INVALID_ARGUMENT. Deactivate
@@ -87,6 +98,12 @@ func NewViewerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(viewerServiceMethods.ByName("GetViewer")),
 			connect.WithClientOptions(opts...),
 		),
+		listPrivilegedAssignments: connect.NewClient[v1.ListPrivilegedAssignmentsRequest, v1.ListPrivilegedAssignmentsResponse](
+			httpClient,
+			baseURL+ViewerServiceListPrivilegedAssignmentsProcedure,
+			connect.WithSchema(viewerServiceMethods.ByName("ListPrivilegedAssignments")),
+			connect.WithClientOptions(opts...),
+		),
 		activatePrivilegedMode: connect.NewClient[v1.ActivatePrivilegedModeRequest, v1.ActivatePrivilegedModeResponse](
 			httpClient,
 			baseURL+ViewerServiceActivatePrivilegedModeProcedure,
@@ -110,15 +127,21 @@ func NewViewerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 
 // viewerServiceClient implements ViewerServiceClient.
 type viewerServiceClient struct {
-	getViewer                *connect.Client[v1.GetViewerRequest, v1.GetViewerResponse]
-	activatePrivilegedMode   *connect.Client[v1.ActivatePrivilegedModeRequest, v1.ActivatePrivilegedModeResponse]
-	activatePrivilegedRoles  *connect.Client[v1.ActivatePrivilegedRolesRequest, v1.ActivatePrivilegedRolesResponse]
-	deactivatePrivilegedMode *connect.Client[v1.DeactivatePrivilegedModeRequest, v1.DeactivatePrivilegedModeResponse]
+	getViewer                 *connect.Client[v1.GetViewerRequest, v1.GetViewerResponse]
+	listPrivilegedAssignments *connect.Client[v1.ListPrivilegedAssignmentsRequest, v1.ListPrivilegedAssignmentsResponse]
+	activatePrivilegedMode    *connect.Client[v1.ActivatePrivilegedModeRequest, v1.ActivatePrivilegedModeResponse]
+	activatePrivilegedRoles   *connect.Client[v1.ActivatePrivilegedRolesRequest, v1.ActivatePrivilegedRolesResponse]
+	deactivatePrivilegedMode  *connect.Client[v1.DeactivatePrivilegedModeRequest, v1.DeactivatePrivilegedModeResponse]
 }
 
 // GetViewer calls chatto.api.v1.ViewerService.GetViewer.
 func (c *viewerServiceClient) GetViewer(ctx context.Context, req *connect.Request[v1.GetViewerRequest]) (*connect.Response[v1.GetViewerResponse], error) {
 	return c.getViewer.CallUnary(ctx, req)
+}
+
+// ListPrivilegedAssignments calls chatto.api.v1.ViewerService.ListPrivilegedAssignments.
+func (c *viewerServiceClient) ListPrivilegedAssignments(ctx context.Context, req *connect.Request[v1.ListPrivilegedAssignmentsRequest]) (*connect.Response[v1.ListPrivilegedAssignmentsResponse], error) {
+	return c.listPrivilegedAssignments.CallUnary(ctx, req)
 }
 
 // ActivatePrivilegedMode calls chatto.api.v1.ViewerService.ActivatePrivilegedMode.
@@ -141,15 +164,23 @@ type ViewerServiceHandler interface {
 	// Returns the current authenticated viewer. This RPC requires a logged-in
 	// user; unauthenticated callers receive an UNAUTHENTICATED error.
 	GetViewer(context.Context, *connect.Request[v1.GetViewerRequest]) (*connect.Response[v1.GetViewerResponse], error)
-	// Starts a window of up to 15 minutes with all currently assigned protected roles.
-	// During an active window, a retry keeps the stored selection and deadline,
+	// Lists the authenticated human's protected assignments, including server roles.
+	// Bots receive FAILED_PRECONDITION.
+	// Servers without scoped assignment support return UNIMPLEMENTED.
+	ListPrivilegedAssignments(context.Context, *connect.Request[v1.ListPrivilegedAssignmentsRequest]) (*connect.Response[v1.ListPrivilegedAssignmentsResponse], error)
+	// Starts a window of up to 15 minutes with all protected server assignments.
+	// If a scoped assignment is active, returns INVALID_ARGUMENT.
+	// During a server-only window, a retry keeps the stored selection and deadline,
 	// even if all selected roles have been revoked. Deactivate to change the selection.
 	// Returns FAILED_PRECONDITION for a bot or when starting a new activation
-	// without any assigned protected roles.
+	// without any protected server assignments.
 	ActivatePrivilegedMode(context.Context, *connect.Request[v1.ActivatePrivilegedModeRequest]) (*connect.Response[v1.ActivatePrivilegedModeResponse], error)
-	// Activates the selected protected roles for up to 15 minutes.
+	// Activates the complete selection atomically for up to 15 minutes.
+	// For server roles alone use role_names. For a selection that includes
+	// scoped roles use assignments alone. Do not retry with role_names.
+	// At expiry clients must clear active state and refresh permissions.
 	// Each request, including a retry, returns FAILED_PRECONDITION for a bot or
-	// a caller with no assigned protected roles. Otherwise an empty selection
+	// a caller without eligible assignments. Otherwise an empty selection
 	// returns INVALID_ARGUMENT, and an unavailable role returns PERMISSION_DENIED.
 	// During an active window, a retry with the same eligible selection keeps the
 	// deadline. A different eligible selection returns INVALID_ARGUMENT. Deactivate
@@ -171,6 +202,12 @@ func NewViewerServiceHandler(svc ViewerServiceHandler, opts ...connect.HandlerOp
 		ViewerServiceGetViewerProcedure,
 		svc.GetViewer,
 		connect.WithSchema(viewerServiceMethods.ByName("GetViewer")),
+		connect.WithHandlerOptions(opts...),
+	)
+	viewerServiceListPrivilegedAssignmentsHandler := connect.NewUnaryHandler(
+		ViewerServiceListPrivilegedAssignmentsProcedure,
+		svc.ListPrivilegedAssignments,
+		connect.WithSchema(viewerServiceMethods.ByName("ListPrivilegedAssignments")),
 		connect.WithHandlerOptions(opts...),
 	)
 	viewerServiceActivatePrivilegedModeHandler := connect.NewUnaryHandler(
@@ -195,6 +232,8 @@ func NewViewerServiceHandler(svc ViewerServiceHandler, opts ...connect.HandlerOp
 		switch r.URL.Path {
 		case ViewerServiceGetViewerProcedure:
 			viewerServiceGetViewerHandler.ServeHTTP(w, r)
+		case ViewerServiceListPrivilegedAssignmentsProcedure:
+			viewerServiceListPrivilegedAssignmentsHandler.ServeHTTP(w, r)
 		case ViewerServiceActivatePrivilegedModeProcedure:
 			viewerServiceActivatePrivilegedModeHandler.ServeHTTP(w, r)
 		case ViewerServiceActivatePrivilegedRolesProcedure:
@@ -212,6 +251,10 @@ type UnimplementedViewerServiceHandler struct{}
 
 func (UnimplementedViewerServiceHandler) GetViewer(context.Context, *connect.Request[v1.GetViewerRequest]) (*connect.Response[v1.GetViewerResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.ViewerService.GetViewer is not implemented"))
+}
+
+func (UnimplementedViewerServiceHandler) ListPrivilegedAssignments(context.Context, *connect.Request[v1.ListPrivilegedAssignmentsRequest]) (*connect.Response[v1.ListPrivilegedAssignmentsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chatto.api.v1.ViewerService.ListPrivilegedAssignments is not implemented"))
 }
 
 func (UnimplementedViewerServiceHandler) ActivatePrivilegedMode(context.Context, *connect.Request[v1.ActivatePrivilegedModeRequest]) (*connect.Response[v1.ActivatePrivilegedModeResponse], error) {

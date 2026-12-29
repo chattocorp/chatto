@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package chatto.api.v1;
+
+import "buf/validate/validate.proto";
+
+// Exact group, room or thread. Reject an empty or unknown scope.
+message RoleAssignmentScope {
+  oneof target {
+    option (buf.validate.oneof).required = true;
+
+    // One room group and its current rooms and threads.
+    string group_id = 1 [(buf.validate.field).string.min_len = 1];
+    // One channel room and its threads.
+    string room_id = 2 [(buf.validate.field).string.min_len = 1];
+    // One thread in a channel room.
+    RoleAssignmentThread thread = 3;
+  }
+}
+
+// Both IDs identify the thread. The assignment does not cover the room.
+message RoleAssignmentThread {
+  string room_id = 1 [(buf.validate.field).string.min_len = 1];
+  string thread_root_event_id = 2 [(buf.validate.field).string.min_len = 1];
+}
+
+// One assignment for the user identified by the containing resource or request.
+message RoleAssignment {
+  // Stable role name from the server role catalog.
+  string role_name = 1 [(buf.validate.field).string.min_len = 1];
+  // Absent or JSON null means the server. A present scope needs one target.
+  RoleAssignmentScope scope = 2;
+}

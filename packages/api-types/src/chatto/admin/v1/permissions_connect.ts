@@ -84,7 +84,12 @@ export const AdminPermissionService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Explains permission resolution for another user. Requires role.manage.
+     * Explains another user's permissions. Requires role.manage. Use
+     * assignment_scope for assignment sources. For thread actions inspect
+     * the thread, and for roots or visible echoes inspect the room. Check
+     * ListFeatures for scopedRoleAssignments. Missing or inaccessible assignment
+     * scopes return PERMISSION_DENIED. Unknown users return NOT_FOUND.
+     * Assignments sort by role name, then broadest to narrowest scope.
      *
      * @generated from rpc chatto.admin.v1.AdminPermissionService.ExplainPermissions
      */

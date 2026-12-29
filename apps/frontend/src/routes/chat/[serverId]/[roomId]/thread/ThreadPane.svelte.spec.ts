@@ -399,6 +399,43 @@ describe('ThreadPane', () => {
     });
   });
 
+  it.each([
+    { enabled: true, allowed: true, archived: false, expected: true },
+    { enabled: true, allowed: false, archived: false, expected: false },
+    { enabled: false, allowed: true, archived: false, expected: false },
+    { enabled: true, allowed: true, archived: true, expected: false }
+  ])(
+    'binds Roles to the verified thread with feature $enabled, grant $allowed and archive $archived',
+    async ({ enabled, allowed, archived, expected }) => {
+      Object.assign(server.scope.store.serverInfo, { supportsScopedRoleAssignments: enabled });
+      const room = { id: threadProps.roomId, groupId: 'group', archived };
+      Object.assign(server.scope.store.projection, {
+        rooms: new Map([[room.id, { room, viewerState: { isMember: true } }]])
+      });
+      const store = mocks.threadStore!;
+      Object.assign(store, { threadPermissions: { canAssignRoles: allowed } });
+      const show = (fields: object) => {
+        const root = participantRoot([]);
+        Object.assign(root.event, { threadExists: true, ...fields });
+        store.threadEvents = [root];
+      };
+      show({ deletedAt: '2026-10-28T12:06:00Z' });
+      const rendered = render(ThreadPane, { props: threadProps });
+      const roles = rendered.getByRole('button', { name: 'Roles' });
+      if (expected) await expect.element(roles).toBeVisible();
+      else await expect.element(roles).not.toBeInTheDocument();
+      for (const invalid of [
+        { roomId: 'another' },
+        { threadRootEventId: 'parent' },
+        { echoOfEventId: 'reply' },
+        { threadExists: false }
+      ]) {
+        show(invalid);
+        await expect.element(roles).not.toBeInTheDocument();
+      }
+    }
+  );
+
   it.each([false, true])(
     'adds the root author once to the header (has replied: %s)',
     async (hasReplied) => {

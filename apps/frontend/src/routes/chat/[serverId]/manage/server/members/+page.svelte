@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { serverRoleLabel } from '$lib/components/rbac/roleScope';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { flattenUniquePages, nextOffset } from '$lib/query/pagination';
   import AccountName from '$lib/components/users/AccountName.svelte';
@@ -79,7 +80,7 @@
 
   function getRoleDisplayName(roleName: string): string {
     const role = roles.find((r) => r.name === roleName);
-    return role?.displayName || roleName;
+    return serverRoleLabel(roleName, role?.displayName);
   }
 
   function formatDate(dateStr: string | null | undefined): string {

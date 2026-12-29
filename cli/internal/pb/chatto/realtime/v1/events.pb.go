@@ -169,8 +169,8 @@ func (x *RoleUpdatedEvent) GetRoleName() string {
 }
 
 // A role was deleted. Remove it from role catalogues and member role lists.
-// Clients retaining this role for their viewer must discard private cached
-// data and load current authorized state before displaying it again.
+// The role can have scoped assignments absent from member lists. Refresh
+// private data even if the viewer has no server assignment for this role.
 type RoleDeletedEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Stable name of the deleted role.
@@ -263,7 +263,7 @@ func (x *RolesReorderedEvent) GetRoleNames() []string {
 	return nil
 }
 
-// A user was assigned a role. The named user's clients must discard private
+// A user was assigned a server role. The named user's clients must discard private
 // cached data and load current authorized state. Other viewers update member
 // role lists without a full reload.
 // Values describe the source fact. Read UserService for current assignments.
@@ -321,7 +321,7 @@ func (x *RoleAssignedEvent) GetRoleName() string {
 	return ""
 }
 
-// A user's role assignment was removed. The named user's clients must discard
+// A user's server role assignment was removed. The named user's clients must discard
 // private cached data and load current authorized state.
 // Values describe the source fact. Read UserService for current assignments.
 type RoleRevokedEvent struct {

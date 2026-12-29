@@ -412,12 +412,17 @@ func (m *NotificationMaterializer) materializeReaction(ctx context.Context, even
 	var inputs []CreateNotificationOccurrenceInput
 	if err := m.withCurrent(ctx, evaluatedAt, func(snapshot *notificationDecisionSnapshot) error {
 		recipientID := messageAuthorID(target)
-		if !snapshot.canNotifyReaction(recipientID, event.GetActorId(), reaction.GetRoomId(), streamSequence) ||
+		threadRootEventID := target.GetMessagePosted().GetInThread()
+		root := threadRootEventID
+		if root == "" {
+			root = target.GetId()
+		}
+		if !snapshot.canNotifyReaction(recipientID, event.GetActorId(), reaction.GetRoomId(), root, streamSequence) ||
 			!snapshot.withinHistory(recipientID, reaction.GetRoomId(), reaction.GetMessageEventId()) {
 			return nil
 		}
 		reference := newNotificationMessageReference(reaction.GetRoomId(), reaction.GetMessageEventId())
-		if threadRootEventID := target.GetMessagePosted().GetInThread(); threadRootEventID != "" {
+		if threadRootEventID != "" {
 			reference.ThreadRootEventId = &threadRootEventID
 		}
 		signal := &notificationv1.NotificationSignal{Kind: &notificationv1.NotificationSignal_ReactionReceived{ReactionReceived: &notificationv1.ReactionReceived{Message: reference, Emoji: reaction.GetEmoji()}}}

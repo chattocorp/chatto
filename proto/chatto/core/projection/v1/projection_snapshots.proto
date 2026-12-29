@@ -264,22 +264,18 @@ message ContentKeyProjectionSnapshot {
 
 message RBACProjectionSnapshot {
   repeated RoleSnapshot roles = 1;
-  repeated RBACAssignmentSnapshot assignments = 2;
+  reserved 2; // Former per-user role lists.
   repeated RBACDecisionSnapshot decisions = 3;
   ProjectionReplayGuardSnapshot replay_guard = 4;
+  repeated RBACAssignmentSnapshot assignments = 6;
 }
 
+// One exact assignment. A provider can own only a server assignment.
 message RBACAssignmentSnapshot {
   string user_id = 1;
-  repeated string role_names = 2;
-  // Assignments that an external login provider owns, by role name.
-  repeated RBACProviderAssignmentSnapshot provider_assignments = 3;
-}
-
-message RBACProviderAssignmentSnapshot {
-  string role_name = 1;
-  // Identity issuer of the owning provider.
-  string issuer = 2;
+  reserved 2, 3; // Former role names and provider lists.
+  chatto.core.evt.v1.RbacRoleAssignment assignment = 4;
+  string provider_issuer = 5;
 }
 
 message RBACDecisionSnapshot {

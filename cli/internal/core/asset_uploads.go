@@ -510,7 +510,7 @@ func (m *AssetUploadModel) authorizeUpload(ctx context.Context, actorID, roomID 
 	if room.Archived {
 		return ErrRoomArchived
 	}
-	canAttach, err := m.core.CanAttachFiles(ctx, actorID, kind, room.Id)
+	canAttach, err := m.core.authorization.canUpload(ctx, actorID, kind, room.Id)
 	if err != nil {
 		return err
 	}

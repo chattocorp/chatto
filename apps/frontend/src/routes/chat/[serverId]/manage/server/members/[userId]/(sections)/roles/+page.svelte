@@ -1,9 +1,11 @@
 <!--
 @component
 
-Roles section of a human member: the server role assignments.
+Server role assignments and visible local assignments of a human member.
 -->
 <script lang="ts">
+  import type { RoleAssignment } from '@chatto/client/api/roleAssignment';
+  import RoleAssignmentRoster from '$lib/components/rbac/RoleAssignmentRoster.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
   import type { AdminRoleMutationResult } from '$lib/api/adminUsers';
   import { m } from '$lib/i18n/messages';
@@ -23,23 +25,16 @@ Roles section of a human member: the server role assignments.
   );
 
   type RoleMutationVariables = MemberMutationScope & {
-    roleName: string;
-    currentlyHasRole: boolean;
+    assignment: RoleAssignment;
+    assign: boolean;
   };
 
   const roleMutation = createMutation(() => ({
-    mutationFn: ({
-      api,
-      userId: targetUserId,
-      roleName,
-      currentlyHasRole
-    }: RoleMutationVariables) =>
-      currentlyHasRole
-        ? api.revokeRole(targetUserId, roleName)
-        : api.assignRole(targetUserId, roleName)
+    mutationFn: ({ api, userId: targetUserId, assignment, assign }: RoleMutationVariables) =>
+      assign ? api.assignRole(targetUserId, assignment) : api.revokeRole(targetUserId, assignment)
   }));
 
-  async function toggleMemberRole(roleName: string, currentlyHasRole: boolean): Promise<boolean> {
+  async function toggleMemberRole(assignment: RoleAssignment, assign: boolean): Promise<boolean> {
     const target = detail.mutationScope();
     if (!target || (roleMutation.isPending && detail.isCurrentTarget(roleMutation.variables)))
       return false;
@@ -48,7 +43,7 @@ Roles section of a human member: the server role assignments.
 
     let result: AdminRoleMutationResult;
     try {
-      result = await roleMutation.mutateAsync({ ...target, roleName, currentlyHasRole });
+      result = await roleMutation.mutateAsync({ ...target, assignment, assign });
     } catch (error) {
       if (detail.isCurrentTarget(target)) {
         roleError = {
@@ -77,13 +72,13 @@ Roles section of a human member: the server role assignments.
       queryKey: adminQueryKeys.userPermissions(target, target.userId),
       exact: true
     });
-    detail.invalidateRole(target, roleName);
+    detail.invalidateRole(target, assignment.roleName);
     return detail.isCurrentTarget(target);
   }
 
   const updatingRole = $derived(
     roleMutation.isPending && detail.isCurrentTarget(roleMutation.variables)
-      ? (roleMutation.variables?.roleName ?? null)
+      ? (roleMutation.variables?.assignment.roleName ?? null)
       : null
   );
 </script>
@@ -102,5 +97,8 @@ Roles section of a human member: the server role assignments.
       {updatingRole}
       {toggleMemberRole}
     />
+    {#if serverScope.store.serverInfo?.supportsScopedRoleAssignments}
+      <RoleAssignmentRoster filter={{ userId: detail.userId }} />
+    {/if}
   {/key}
 {/if}

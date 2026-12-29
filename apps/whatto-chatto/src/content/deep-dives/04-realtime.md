@@ -50,11 +50,13 @@ The server uses the permissions that the user has at delivery time. This rule ap
 
 The app never gets the stored bytes. The server maps each authorized event to a new `RealtimeEvent` (ADR-093). This message contains:
 
-- the event ID, the source time, and the ID of the user who caused the event;
+- the event ID, the source time, and the ID of the user who caused the event when the server can share it;
 - one payload from an explicit list of public event types;
 - an optional cursor, which the next section explains.
 
 If an internal event has no public type, the server omits it. Several internal facts can map to one public event. For example, all profile facts become `UserProfileChangedEvent`.
+
+A change to a local role assignment can remove access to a private room. The holder gets a permission change without the room, role or actor. An older client can still refresh access. It never sees a server role assignment for this change (FDR-045).
 
 The cursor is not part of the payload. Thus a client can ignore an event type that it does not know and still keep the cursor.
 

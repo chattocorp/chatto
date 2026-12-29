@@ -1,23 +1,36 @@
 # FDR-024: Permission Inspection Tool
 
 **Status:** Active
-**Last reviewed:** 2026-10-26
+**Last reviewed:** 2026-12-29
 
 ## Overview
 
 Administrative API clients can inspect why a specific user has or does not
-have each permission at server or room scope. The response surfaces the
+have each permission at a selected scope. The response surfaces the
 direct-user, named-role, and `everyone` decisions that contribute to the check,
-with the winning decision highlighted. Chatto does not currently include a
-bundled permission-explainer UI.
+with the winning decision highlighted. On servers with local assignments, a role manager can select a different
+person in the **Roles** tab of a room or group and choose **Explain permissions**.
+The view lists the covering assignments separately from the permission
+decisions. Expand a permission to see which decision won and where it was set.
+The picker excludes bots. The API also supports inspection of bots.
 
 ## Behavior
 
-- `AdminPermissionService.ExplainPermissions` accepts a target user and an
-  optional room. It returns every permission that applies at that scope.
+- `AdminPermissionService.ExplainPermissions` accepts a target user and a
+  server, direct message or room scope. It returns every applicable permission.
+  A room check uses all assignments that cover that room.
+- On servers that advertise `scopedRoleAssignments`, `ExplainPermissions`
+  also accepts an assignment scope for a group, grouped room or thread.
+  The result echoes the scope and lists each covering assignment, even
+  when its role has no decision. Each role contributes only once.
+  For a bot these are the assignments of its human owner. It does not expose
+  assignments in siblings or descendants. Thread explanations show only
+  thread actions (FDR-001). A reply grant can show `message.post` in
+  `included_by`. A thread assignment adds no decision level. Inspect the
+  room for changes to a root or a reply with a visible echo.
 - The ConnectRPC permission-inspection API keeps inspection in the RBAC
   administration namespace and requires `role.manage`.
-- The trace lists the nearest applicable (subject, scope) entry for the direct user and each assigned named role. It also includes the nearest `everyone` baseline entry.
+- The trace lists the nearest applicable decision for the direct user and each named role that covers the target. It also includes the nearest `everyone` baseline entry.
 - Denies win across direct-user and named-role entries. A named/direct allow wins over an `everyone` deny only at the same or a nearer scope; otherwise the nearer baseline row is marked as winning.
 - Each trace entry shows: the subject (a role name, or "user" for user-level overrides), the scope (server / room group / room / user), the decided state (allow / deny / none), and whether this is the entry that won.
 - If no role or override produced a decision, the resulting state is "none" — which the API boundary treats as deny by default.
@@ -54,22 +67,25 @@ inaccessible room. They should select room IDs from an authorized room list.
 
 ### 4. Same resolver code path as runtime permission checks
 
-**Decision:** The explainer calls `core.PermResolver().ExplainAllPermissions(...)` — the same resolver used in production permission checks, but in a mode that records each step instead of short-circuiting.
+**Decision:** The explainer uses the same resolver as the permission check. It records the decisions for each permission that applies at the target.
 **Why:** A separate "documentation" version of the resolver would drift from the real one. Anytime the real resolver gets a new short-circuit, optimization, or scope, the documentation version would be wrong until someone remembered to update it. Shared code = the trace is always the truth.
 **Tradeoff:** The resolver has to support a "trace mode" that adds branching. The branching is small and well-isolated.
 
 ### 5. Trace surfaces stable scope tokens
 
-**Decision:** Trace entries label scopes as `SERVER`, `GROUP`, and `ROOM`,
-matching the public API's permission-level vocabulary.
+**Decision:** Trace entries identify the decision level separately from the
+assignment. For example, a role assigned in one room can contribute a
+`SERVER` allow. A local owner override has no permission matrix entry.
+Its decision level is `UNSPECIFIED`. Use the assignment list to see where
+the owner holds the role (ADR-133).
 **Why:** API clients should not have to translate internal resolver phases or
 storage identifiers into operator-facing scope names.
-**Tradeoff:** A future UI must use the same vocabulary or translate these
+**Tradeoff:** The UI must use the same vocabulary or translate these
 stable API values explicitly.
 
 ## Permissions
 
-- `role.manage` — server-scope and room-scope inspection.
+- `role.manage` — inspection at all supported scopes.
 
 ## Related
 

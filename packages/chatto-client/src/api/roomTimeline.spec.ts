@@ -66,6 +66,23 @@ describe('messagePostedPayload', () => {
     }
     expect(messagePostedPayload(new Message(), {}).canReplyInThread).toBeUndefined();
   });
+  it('distinguishes message grants, denials, unknown keys and old servers', () => {
+    const permissions = [
+      { permission: 'message.manage', granted: true },
+      { permission: 'message.react', granted: false },
+      { permission: 'future', granted: true }
+    ];
+    expect(messagePostedPayload(new Message({ viewerState: { permissions } }), {})).toMatchObject({
+      canManageMessage: true,
+      canReact: false
+    });
+    expect(messagePostedPayload(new Message(), {}).canReact).toBeUndefined();
+    expect(
+      messagePostedPayload(new Message({ viewerState: { permissions: permissions.slice(2) } }), {})
+        .canManageMessage
+    ).toBeUndefined();
+  });
+
   it('maps current pin state', () => {
     expect(messagePostedPayload(new Message({ pinned: true }), {}).pinned).toBe(true);
   });

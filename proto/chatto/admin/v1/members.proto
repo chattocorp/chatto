@@ -4,6 +4,7 @@ package chatto.admin.v1;
 
 import "buf/validate/validate.proto";
 import "chatto/api/v1/pagination.proto";
+import "chatto/api/v1/role_assignments.proto";
 import "chatto/api/v1/roles.proto";
 import "chatto/api/v1/users.proto";
 import "chatto/admin/v1/roles.proto";
@@ -17,7 +18,7 @@ message AdminMember {
   reserved 1 to 4;
   reserved "id", "login", "display_name", "avatar_url";
 
-  // Explicit role assignments. The implicit everyone role is omitted.
+  // Explicit server roles. The implicit everyone role is omitted.
   repeated string roles = 5;
   // Account creation time, when known.
   google.protobuf.Timestamp created_at = 6;
@@ -125,7 +126,7 @@ message BatchGetMembersResponse {
   repeated chatto.api.v1.Role roles = 2;
 }
 
-// Explicit role assignments and current assignment limits for one human user.
+// Explicit assignments and grant and revoke limits at one scope for a human user.
 // This resource contains no account details. The implicit everyone role is
 // omitted from all lists. List order is not significant. Limits are advisory:
 // commands check current authority again. Read this resource again after an
@@ -141,12 +142,48 @@ message UserRoleAssignments {
   // including self-protection and configured-owner restrictions. A listed role
   // need not currently be assigned.
   repeated string revocable_role_names = 4;
+  // Echo of the requested scope. Absent for server roles.
+  chatto.api.v1.RoleAssignmentScope scope = 5;
+}
+
+// A roster row. Use UserService for public user details.
+message RoleAssignmentMember {
+  // Stable user ID.
+  string user_id = 1;
+  // Role name and exact assignment scope.
+  chatto.api.v1.RoleAssignment assignment = 2;
+}
+
+// Supply a user ID, role name or scope. All filters must match. Unknown
+// fields, including JSON fields, return INVALID_ARGUMENT.
+message ListRoleAssignmentsRequest {
+  // Filter by stable user ID.
+  optional string user_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Filter by stable role name.
+  optional string role_name = 2 [(buf.validate.field).string.min_len = 1];
+  // Omit to match any scope. An exact room filter excludes its threads.
+  chatto.api.v1.RoleAssignmentScope scope = 3;
+  // Defaults to 50 entries. Maximum 100.
+  chatto.api.v1.PageRequest page = 4;
+  // Exclude server rows. This alone is not a filter. Ignored with an exact scope.
+  bool scoped_only = 5;
+}
+
+// Ordered by role name, group ID, room ID, thread root ID and user ID.
+// Absent IDs sort first. Offsets and totals count only visible rows.
+message ListRoleAssignmentsResponse {
+  // Matching assignments without private account data.
+  repeated RoleAssignmentMember assignments = 1;
+  // Page metadata for the matching rows.
+  chatto.api.v1.PageInfo page = 2;
 }
 
 // Request role assignments without administrative account details.
 message GetUserRoleAssignmentsRequest {
   // Required stable ID of a human user.
   string user_id = 1 [(buf.validate.field).string.min_len = 1];
+  // Omit for server roles. Check the returned scope before using the result.
+  chatto.api.v1.RoleAssignmentScope scope = 2;
 }
 
 // Current role assignments and limits for the requested user.
@@ -159,8 +196,12 @@ message GetUserRoleAssignmentsResponse {
 message AssignRoleRequest {
   // Target user ID.
   string user_id = 1 [(buf.validate.field).string.min_len = 1];
-  // Role name to assign.
-  string role_name = 2 [(buf.validate.field).string.min_len = 1];
+  // Server-only shorthand. Supply exactly one of role_name and assignment.
+  // Both, neither or unknown fields (including JSON) return INVALID_ARGUMENT.
+  string role_name = 2;
+  // One assignment. Omit scope for the server. Leave role_name empty.
+  // Never send role_name for a scoped change, even on retry.
+  chatto.api.v1.RoleAssignment assignment = 3;
 }
 
 // Result of assigning a role.
@@ -168,7 +209,7 @@ message AssignRoleResponse {
   reserved 1;
   reserved "assigned";
 
-  // Updated admin member row.
+  // Updated admin member when visible. Omitted on scoped changes.
   AdminMember member = 2;
 }
 
@@ -176,8 +217,12 @@ message AssignRoleResponse {
 message RevokeRoleRequest {
   // Target user ID.
   string user_id = 1 [(buf.validate.field).string.min_len = 1];
-  // Role name to revoke.
-  string role_name = 2 [(buf.validate.field).string.min_len = 1];
+  // Server-only shorthand. Supply exactly one of role_name and assignment.
+  // Both, neither or unknown fields (including JSON) return INVALID_ARGUMENT.
+  string role_name = 2;
+  // One assignment. Omit scope for the server. Leave role_name empty.
+  // Never send role_name for a scoped change, even on retry.
+  chatto.api.v1.RoleAssignment assignment = 3;
 }
 
 // Result of revoking a role.
@@ -185,7 +230,7 @@ message RevokeRoleResponse {
   reserved 1;
   reserved "revoked";
 
-  // Updated admin member row.
+  // Updated admin member when visible. Omitted on scoped changes.
   AdminMember member = 2;
 }
 
@@ -255,16 +300,39 @@ service AdminUserService {
   rpc GetMember(GetMemberRequest) returns (GetMemberResponse);
   // Gets server member rows for multiple users. Requires admin.view-users.
   rpc BatchGetMembers(BatchGetMembersRequest) returns (BatchGetMembersResponse);
-  // Gets explicit roles and current assignment limits for one human user.
-  // Requires effective role.assign;
-  // admin.view-users is not required. Returns NOT_FOUND for an unknown or
-  // deleted user, and FAILED_PRECONDITION for a bot account.
+  // Gets explicit roles and assignment limits for a human. Requires role.assign
+  // at the requested scope. Inherited assignments are excluded. An unknown
+  // user returns NOT_FOUND. A bot returns FAILED_PRECONDITION. A missing
+  // scope is hidden from callers without server role.assign. Check ListFeatures
+  // for scopedRoleAssignments. Older servers return server roles. Discard a
+  // scoped result unless the response echoes the requested scope.
   rpc GetUserRoleAssignments(GetUserRoleAssignmentsRequest) returns (GetUserRoleAssignmentsResponse);
-  // Assigns a role to a user. Requires role.assign, and non-owner callers may
-  // only assign roles whose granted authority they already possess.
+  // Lists assignments where the human caller has effective role.assign.
+  // Server assignments require server role.assign. Missing rows do not
+  // prove that the user has no server roles.
+  // An inaccessible scope filter returns PERMISSION_DENIED. A missing scope
+  // returns NOT_FOUND to a caller with server role.assign. Without a scope
+  // filter the response omits inaccessible assignments. Unknown users or roles
+  // give an empty page. Check ListFeatures for scopedRoleAssignments.
+  rpc ListRoleAssignments(ListRoleAssignmentsRequest) returns (ListRoleAssignmentsResponse);
+  // Assigns exactly one role. Requires role.assign at that scope. Only an
+  // active covering owner can assign owner. Other callers must hold each
+  // permission the role allows or denies throughout the scope. A scoped
+  // denial also requires server role.assign. Use assignment for any scope.
+  // Older servers accept only role_name for server roles. Check ListFeatures
+  // for scopedRoleAssignments. Never retry a scoped write with role_name.
+  // Malformed keys and everyone return INVALID_ARGUMENT. Missing resources
+  // can be hidden with PERMISSION_DENIED. Bots return FAILED_PRECONDITION.
+  // Retry ABORTED with the same key. Repeated grants are idempotent.
+  // Refresh permissions after a self-change.
   rpc AssignRole(AssignRoleRequest) returns (AssignRoleResponse);
-  // Revokes a role from a user. Requires role.assign, and non-owner callers may
-  // only revoke roles whose permission decisions are within their authority.
+  // Removes only the specified assignment. Uses the same key as AssignRole.
+  // Requires role.assign and the same delegation authority, except removing
+  // a scoped denial does not require server role.assign. Removing your own
+  // server owner or admin role returns FAILED_PRECONDITION. Removing your
+  // own scoped owner or admin role requires active ownership at a broader
+  // scope or returns PERMISSION_DENIED. Repeated revocations are idempotent.
+  // Never retry a scoped change with role_name. Refresh permissions after a self-change.
   rpc RevokeRole(RevokeRoleRequest) returns (RevokeRoleResponse);
   // Updates another user's password as an admin action. Requires
   // user.manage-accounts and a fresh credential for the caller; the caller

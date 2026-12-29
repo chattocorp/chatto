@@ -62,9 +62,8 @@ func TestChattoCore_LastReadEventID(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 
-	// This test only exercises the RUNTIME_STATE read marker. Using fresh IDs
-	// keeps it independent of room/user creation and projection timing.
-	roomID := NewRoomID()
+	// Lazy initialization checks message access against the current room.
+	roomID := mustCreateRoom(t, ctx, core, SystemActorID, KindChannel, "", "empty", "").Id
 	userID := NewUserID()
 
 	// Initially: empty (never read)

@@ -6,6 +6,10 @@ function adminRoot(scope: QueryKeyScope) {
 
 export const adminQueryKeys = {
   root: adminRoot,
+  /** Private local assignment snapshots share the admin authority boundary. */
+  roleAssignments(scope: QueryKeyScope) {
+    return [...adminRoot(scope), 'role-assignments'] as const;
+  },
   registrationSettings(scope: QueryKeyScope) {
     return [...adminRoot(scope), 'registration-settings'] as const;
   },

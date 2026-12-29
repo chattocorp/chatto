@@ -51,9 +51,21 @@ func projectRealtimeEvent(viewerID string, source *evtv1.Event) *realtimev1.Real
 		target.Event = &realtimev1.RealtimeEvent_RolesReordered{RolesReordered: &realtimev1.RolesReorderedEvent{RoleNames: append([]string(nil), e.RbacRolesReordered.GetRoleNames()...)}}
 	case *evtv1.Event_RbacRoleAssigned:
 		v := e.RbacRoleAssigned
+		if v.GetScope() != nil {
+			if viewerID == "" || v.GetUserId() != viewerID {
+				return nil
+			}
+			return privatePermissionChange(source)
+		}
 		target.Event = &realtimev1.RealtimeEvent_RoleAssigned{RoleAssigned: &realtimev1.RoleAssignedEvent{UserId: v.GetUserId(), RoleName: v.GetRoleName()}}
 	case *evtv1.Event_RbacRoleRevoked:
 		v := e.RbacRoleRevoked
+		if v.GetScope() != nil {
+			if viewerID == "" || v.GetUserId() != viewerID {
+				return nil
+			}
+			return privatePermissionChange(source)
+		}
 		target.Event = &realtimev1.RealtimeEvent_RoleRevoked{RoleRevoked: &realtimev1.RoleRevokedEvent{UserId: v.GetUserId(), RoleName: v.GetRoleName()}}
 	case *evtv1.Event_RbacPermissionGranted:
 		return projectRealtimePermissionChange(target, viewerID, e.RbacPermissionGranted.GetSubject())
@@ -249,6 +261,15 @@ func projectRealtimePermissionChange(target *realtimev1.RealtimeEvent, viewerID 
 		target.Event = &realtimev1.RealtimeEvent_ViewerPermissionsChanged{ViewerPermissionsChanged: &realtimev1.ViewerPermissionsChangedEvent{}}
 	}
 	return target
+}
+
+// A local change may concern a target that the viewer can no longer see.
+// Do not disclose the actor, role, target or a bot owner's assignment.
+func privatePermissionChange(source *evtv1.Event) *realtimev1.RealtimeEvent {
+	return &realtimev1.RealtimeEvent{
+		Id: source.GetId(), CreatedAt: source.GetCreatedAt(),
+		Event: &realtimev1.RealtimeEvent_ViewerPermissionsChanged{ViewerPermissionsChanged: &realtimev1.ViewerPermissionsChangedEvent{}},
+	}
 }
 
 // A bot's owner ceiling can depend on any role. Deleted roles no longer retain

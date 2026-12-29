@@ -79,7 +79,12 @@ type AdminPermissionServiceClient interface {
 	// targets require user.manage-permissions; bot targets require ownership or
 	// bot.manage. Returns NOT_FOUND when the user does not exist.
 	ListUserPermissionDecisions(context.Context, *connect.Request[v1.ListUserPermissionDecisionsRequest]) (*connect.Response[v1.ListUserPermissionDecisionsResponse], error)
-	// Explains permission resolution for another user. Requires role.manage.
+	// Explains another user's permissions. Requires role.manage. Use
+	// assignment_scope for assignment sources. For thread actions inspect
+	// the thread, and for roots or visible echoes inspect the room. Check
+	// ListFeatures for scopedRoleAssignments. Missing or inaccessible assignment
+	// scopes return PERMISSION_DENIED. Unknown users return NOT_FOUND.
+	// Assignments sort by role name, then broadest to narrowest scope.
 	ExplainPermissions(context.Context, *connect.Request[v1.ExplainPermissionsRequest]) (*connect.Response[v1.ExplainPermissionsResponse], error)
 	// Sets one role permission decision. Server scope requires role.manage;
 	// group and room scopes also accept effective room.manage at that resource.
@@ -229,7 +234,12 @@ type AdminPermissionServiceHandler interface {
 	// targets require user.manage-permissions; bot targets require ownership or
 	// bot.manage. Returns NOT_FOUND when the user does not exist.
 	ListUserPermissionDecisions(context.Context, *connect.Request[v1.ListUserPermissionDecisionsRequest]) (*connect.Response[v1.ListUserPermissionDecisionsResponse], error)
-	// Explains permission resolution for another user. Requires role.manage.
+	// Explains another user's permissions. Requires role.manage. Use
+	// assignment_scope for assignment sources. For thread actions inspect
+	// the thread, and for roots or visible echoes inspect the room. Check
+	// ListFeatures for scopedRoleAssignments. Missing or inaccessible assignment
+	// scopes return PERMISSION_DENIED. Unknown users return NOT_FOUND.
+	// Assignments sort by role name, then broadest to narrowest scope.
 	ExplainPermissions(context.Context, *connect.Request[v1.ExplainPermissionsRequest]) (*connect.Response[v1.ExplainPermissionsResponse], error)
 	// Sets one role permission decision. Server scope requires role.manage;
 	// group and room scopes also accept effective room.manage at that resource.

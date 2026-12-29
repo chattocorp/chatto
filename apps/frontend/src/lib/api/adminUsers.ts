@@ -1,3 +1,4 @@
+import { createRoleAssignmentAPI, type RoleAssignment } from '@chatto/client/api/roleAssignments';
 import { createChattoClient, type ConnectAPIConfig } from '@chatto/client/api/connect';
 import { createAdminMemberLoader, type AdminMemberBatch } from '$lib/query/adminMembers';
 import { AdminUserService } from '@chatto/api-types/admin/v1/members_connect';
@@ -86,6 +87,7 @@ export type AdminRoleMutationResult = {
 
 export function createAdminUserManagementAPI(config: ConnectAPIConfig) {
   const client = createChattoClient(AdminUserService, config);
+  const assignments = createRoleAssignmentAPI(config);
   const batchMembers = async (
     userIds: string[],
     signal?: AbortSignal
@@ -160,16 +162,16 @@ export function createAdminUserManagementAPI(config: ConnectAPIConfig) {
       };
     },
 
-    async assignRole(userId: string, roleName: string): Promise<AdminRoleMutationResult> {
-      const response = await client.assignRole({ userId, roleName });
+    async assignRole(userId: string, assignment: RoleAssignment): Promise<AdminRoleMutationResult> {
+      const response = await assignments.assignRole(userId, assignment);
       return {
         changed: true,
         member: response.member ? adminMember(response.member) : null
       };
     },
 
-    async revokeRole(userId: string, roleName: string): Promise<AdminRoleMutationResult> {
-      const response = await client.revokeRole({ userId, roleName });
+    async revokeRole(userId: string, assignment: RoleAssignment): Promise<AdminRoleMutationResult> {
+      const response = await assignments.revokeRole(userId, assignment);
       return {
         changed: true,
         member: response.member ? adminMember(response.member) : null

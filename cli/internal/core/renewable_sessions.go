@@ -16,6 +16,7 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -100,8 +101,8 @@ type RenewableSession struct {
 	FreshAuthSource string    `json:"fresh_auth_source,omitempty"`
 	// A separate storage field keeps older replicas from treating a partial
 	// selection as permission to activate every role.
-	PrivilegedModeExpiresAt time.Time `json:"selected_roles_expire_at,omitzero"`
-	PrivilegedRoles         []string  `json:"privileged_roles,omitempty"`
+	PrivilegedModeExpiresAt time.Time                     `json:"selected_roles_expire_at,omitzero"`
+	PrivilegedSelection     readmodel.PrivilegedSelection `json:"privileged_assignments,omitempty"`
 }
 
 func (c *ChattoCore) bearerAccessTokenTTL() time.Duration {

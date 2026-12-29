@@ -264,11 +264,9 @@ func (s *ReadStateModel) GetRoomReadMarker(ctx context.Context, actorID, roomID 
 	if err != nil || pos.id == "" {
 		return nil, err
 	}
-	if s.rooms.roomHistoryCutoff(roomID, actorID) != 0 {
-		allowed, err := s.policy.CanReadMessage(ctx, actorID, kind, roomID, pos.id)
-		if err != nil || !allowed {
-			return nil, err
-		}
+	allowed, err := s.policy.CanReadMessage(ctx, actorID, kind, roomID, pos.id)
+	if err != nil || !allowed {
+		return nil, err
 	}
 	return &ReadMarker{EventID: pos.id, LastReadAt: pos.at}, nil
 }

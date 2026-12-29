@@ -199,7 +199,7 @@ func initializeCoreProjections(
 		infallibleComponent(projectionsnapshot.ProjectionReactionsKey, reactions, &projections.reactions),
 		preparedComponent(projectionsnapshot.ProjectionUsersKey, users, &projections.users),
 		infallibleComponent(projectionsnapshot.ProjectionContentKeysKey, contentKeys, &projections.contentKeys),
-		infallibleComponent(projectionsnapshot.ProjectionRBACKey, NewRBACProjection(), &projections.rbac),
+		preparedComponent(projectionsnapshot.ProjectionRBACKey, NewRBACProjection(), &projections.rbac),
 		preparedComponent(projectionsnapshot.ProjectionMentionablesKey, newMentionablesProjectionWithDEKResolver(infra.dekResolver), &projections.mentionables),
 	}
 	contentView := newServerContentView(components...)

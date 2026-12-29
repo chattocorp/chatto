@@ -3,6 +3,7 @@ syntax = "proto3";
 package chatto.api.v1;
 
 import "chatto/api/v1/link_previews.proto";
+import "chatto/api/v1/permissions.proto";
 import "google/protobuf/timestamp.proto";
 
 // Time-limited URL for an asset attached to a message.
@@ -132,6 +133,14 @@ message ThreadViewerState {
   // Earliest time the viewer may reply. Absent when disabled, expired, or
   // bypassed. The root message starts its author's thread cooldown.
   google.protobuf.Timestamp slow_mode_next_post_at = 4;
+  // Authority in this thread for message.attach, message.manage and role.assign.
+  // Management covers replies without a visible echo and the thread cooldown.
+  // The root and visible echoes require room authority. Membership and archive
+  // rules still apply. Each key occurs at most once. Ignore unknown keys.
+  // An absent key uses the room grant, except that a roster requires both
+  // explicit role.assign and scopedRoleAssignments support. Summaries and
+  // older servers can omit these rows.
+  repeated PermissionGrant permissions = 5;
 }
 
 // Aggregated state for one message thread.
@@ -161,6 +170,11 @@ message MessageViewerState {
   // Earliest reply time in this message's canonical thread, including when
   // the root has no replies. Absent when disabled, expired, or bypassed.
   google.protobuf.Timestamp thread_slow_mode_next_post_at = 2;
+  // Authority for message.manage and message.react on this message. Roots,
+  // echoes and replies with a visible echo use room authority. Membership,
+  // archive and author rules still apply. Each key occurs at most once.
+  // Ignore unknown keys. Use room grants for absent keys only.
+  repeated PermissionGrant permissions = 3;
 }
 
 // Renderable message data.

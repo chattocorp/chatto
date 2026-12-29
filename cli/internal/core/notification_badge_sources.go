@@ -452,10 +452,21 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 	if !exists {
 		return false
 	}
-	broad := s.notificationVisibilityExists(q.userID, q.roomID)
-	interaction := !broad && s.notificationInteractionVisibilityExists(q.userID, q.roomID)
-	if !broad && !interaction {
-		return false
+	// Most users have no assignment on the thread. Reuse room access in
+	// that case, but never skip a thread solely because the room is denied.
+	roomAccess := s.notificationReadAccess(q.userID, q.roomID, "")
+	holder, bot := s.botOwner(q.userID)
+	if !bot {
+		holder = q.userID
+	}
+	accessFor := func(thread eventHandle) roomMessageReadAccess {
+		if thread != 0 && kind == KindChannel {
+			root := b.eventIDs.Resolve(thread)
+			if s.rbac.userHasThreadAssignment(holder, q.roomID, root) {
+				return s.notificationReadAccess(q.userID, q.roomID, root)
+			}
+		}
+		return roomAccess
 	}
 	user, _ := b.ids.Lookup(q.userID)
 	scopeThread := eventHandle(0)
@@ -501,12 +512,12 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 	excluded := func(seq uint64) bool { return q.before != 0 && seq >= q.before }
 	// newestMessage reports whether a message list has a qualifying message
 	// above the floor.
-	newestMessage := func(list []badgeMessageSource, floor uint64) bool {
+	newestMessage := func(list []badgeMessageSource, floor uint64, roots bool) bool {
 		for _, message := range slices.Backward(list) {
 			if message.seq <= floor || message.createdAt <= expired {
 				return false
 			}
-			if excluded(message.seq) || message.actor == user {
+			if excluded(message.seq) || message.actor == user || roots && !accessFor(message.message).broad {
 				continue
 			}
 			if message.message == q.unretracted || b.timeline.liveBadgePost(message.message) {
@@ -521,7 +532,9 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 	if s.rootMessagesAreDirect(q.roomID) {
 		rootCause = badgeCauseDirectMessage
 	}
-	if includes(0) && broad && badge(rootCause) && newestMessage(sources.roots, floor(0, 0)) {
+	if includes(0) && badge(rootCause) &&
+		(roomAccess.broad || s.rbac.hasAssignedThreadInRoom(holder, q.roomID)) &&
+		newestMessage(sources.roots, floor(0, 0), true) {
 		return true
 	}
 
@@ -534,6 +547,7 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 		if newest := targeted[len(targeted)-1]; newest.seq <= lower || newest.createdAt <= expired {
 			continue
 		}
+		access := accessFor(thread)
 		stop := floor(thread, 0)
 		for _, source := range slices.Backward(targeted) {
 			if source.seq <= stop || source.createdAt <= expired {
@@ -546,7 +560,10 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 			if !exists || message.seq <= cutoff || (message.retracted && source.message != q.unretracted) {
 				continue
 			}
-			if !broad && source.kind != badgeSourceDirectMention {
+			if thread == 0 {
+				access = accessFor(source.message)
+			}
+			if !access.broad && !(access.interactions && source.kind == badgeSourceDirectMention) {
 				continue
 			}
 			if source.kind == badgeSourceFirstThreadReply && s.threads.FollowState(q.userID, q.roomID, b.eventIDs.Resolve(thread)) == ThreadFollowStateUnfollowed {
@@ -560,7 +577,7 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 	}
 
 	// Activity in threads that the user follows, after the follow began.
-	if broad && user != 0 && badge(badgeCauseFollowedThread) {
+	if user != 0 && badge(badgeCauseFollowedThread) {
 		return s.threads.anyRoomFollow(q.userID, q.roomID, func(thread eventHandle, since uint64) bool {
 			replies := sources.replies[thread]
 			if !includes(thread) || len(replies) == 0 {
@@ -569,7 +586,10 @@ func (s *notificationDecisionSnapshot) hasBadgeAttention(q badgeQuery) bool {
 			if newest := replies[len(replies)-1]; newest.seq <= max(lower, since) || newest.createdAt <= expired {
 				return false
 			}
-			return newestMessage(replies, floor(thread, since))
+			access := accessFor(thread)
+			// anyRoomFollow holds the thread read lock.
+			visible := access.broad || bot && access.interactions && s.threads.hasInteractionLocked(q.userID, q.roomID, b.eventIDs.Resolve(thread))
+			return visible && newestMessage(replies, floor(thread, since), false)
 		})
 	}
 	return false

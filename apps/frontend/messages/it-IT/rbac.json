@@ -129,6 +129,7 @@
       "message_react": "Consente a un account di aggiungere e rimuovere reazioni ai messaggi che può leggere.",
       "role_manage": "Consente a un account di creare, modificare, ordinare ed eliminare ruoli e le loro impostazioni di autorizzazione. Con questa autorizzazione, un account può cambiare ciò che ogni ruolo del server può fare. Concedila solo a persone a cui affideresti l’intero server.",
       "role_assign": "Consente a un account di assegnare ruoli ai membri e di rimuoverli. Un account che non è proprietario può assegnare solo ruoli di cui possiede anche le autorizzazioni. Solo i proprietari possono assegnare il ruolo owner.",
+      "role_assign_scoped": "Consente a un membro di assegnare e revocare ruoli qui e negli ambiti sottostanti, nei limiti dei propri permessi. Solo un proprietario attivo di questo ambito o di uno superiore può concedere o revocare la proprietà qui.",
       "admin_view_users": "Consente a un account di vedere l’elenco dei membri nell’amministrazione del server. Le azioni sui membri richiedono autorizzazioni proprie, come role.assign o user.manage-accounts.",
       "admin_view_audit": "Consente a un account di vedere il registro eventi nell’amministrazione del server. Il registro eventi annota le modifiche amministrative e ogni attivazione e disattivazione della modalità privilegiata.",
       "user_delete_any": "Consente a un account di eliminare l’account di qualsiasi membro. Concedila solo a persone che possono decidere di rimuovere qualcuno dal server.",

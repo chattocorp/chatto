@@ -1,3 +1,4 @@
+import { type RoleAssignment, decodeAssignment } from '../roleAssignment.js';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import { Timestamp } from '@bufbuild/protobuf';
 import { Code, ConnectError } from '@connectrpc/connect';
@@ -135,6 +136,19 @@ describe('getCurrentUserViaConnect', () => {
     expect(user.lastLoginChange).toBeNull();
   });
 
+  it('keeps the viewer and permissions when an active scope is unknown', async () => {
+    mocks.getViewer.mockReturnValue({
+      user: { profile: { id: 'U1' } },
+      privilegedMode: { active: true, activeAssignments: [{ roleName: 'owner', scope: {} }] },
+      viewerPermissions: { permissions: [{ permission: 'invite.create', granted: true }] }
+    });
+
+    const viewer = await getViewerStateViaConnect(config());
+    expect(viewer.user.id).toBe('U1');
+    expect(viewer.privilegedMode.active).toBe(true);
+    expect(viewer.viewerPermissions['invite.create']).toBe(true);
+  });
+
   it('loads viewer capabilities', async () => {
     mocks.getViewer.mockReturnValue({
       user: {
@@ -239,6 +253,38 @@ describe('getCurrentUserViaConnect', () => {
     expect(receivedRequest(mocks.activatePrivilegedRoles)?.roleNames).toEqual(['moderator']);
     expect(mocks.deactivatePrivilegedMode).toHaveBeenCalledOnce();
     expect(mocks.getViewer).toHaveBeenCalledOnce();
+  });
+
+  it('sends mixed selections atomically and never falls back to server roles', async () => {
+    const api = createPrivilegedModeAPI(config());
+    const selection = [
+      { roleName: 'owner' },
+      { roleName: 'owner', scope: { tier: 'thread', roomId: 'R', threadRootEventId: 'E' } }
+    ] satisfies RoleAssignment[];
+    mocks.activatePrivilegedRoles.mockReturnValueOnce({
+      privilegedMode: { active: true },
+      capabilities: {},
+      viewerPermissions: {}
+    });
+    await api.activate(selection);
+    const request = receivedRequest(mocks.activatePrivilegedRoles)!;
+    expect(request.roleNames).toEqual([]);
+    expect(request.assignments.map(decodeAssignment)).toEqual(selection);
+    mocks.activatePrivilegedRoles.mockImplementationOnce(() => {
+      throw new ConnectError('old', Code.InvalidArgument);
+    });
+    await expect(api.activate(selection)).rejects.toMatchObject({ code: Code.InvalidArgument });
+    expect(mocks.activatePrivilegedRoles).toHaveBeenCalledTimes(2);
+    expect(mocks.activatePrivilegedMode).not.toHaveBeenCalled();
+    mocks.listPrivilegedAssignments.mockReturnValueOnce({
+      assignments: [...request.assignments, { roleName: 'owner', scope: {} }],
+      page: { hasMore: true }
+    });
+    expect(await api.listAssignments(0, 3)).toEqual({
+      assignments: selection,
+      rawCount: 3,
+      hasMore: true
+    });
   });
 
   it('rejects explicit selections when an older replica lacks the selective RPC', async () => {

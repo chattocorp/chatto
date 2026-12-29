@@ -58,14 +58,43 @@ message RbacRoleAssignedEvent {
   // Why the role was assigned. Absent for admin assignments and for events
   // from older server versions.
   RbacRoleChangeReason reason = 3;
+  // Absent for server assignments, including all records before 0.7.
+  // For a scoped assignment, set a valid scope and omit reason.
+  RbacRoleAssignmentScope scope = 4;
 }
 
+// Remove only the assignment at the specified scope.
 message RbacRoleRevokedEvent {
   string user_id = 1;
   string role_name = 2;
   // Why the role was revoked. Absent for admin revocations and for events
   // from older server versions.
   RbacRoleChangeReason reason = 3;
+  // Absent for server assignments, including all records before 0.7.
+  // For a scoped assignment, set a valid scope and omit reason.
+  RbacRoleAssignmentScope scope = 4;
+}
+
+// A role held or selected by the user of the enclosing record.
+message RbacRoleAssignment {
+  string role_name = 1;
+  // Absent means the server. A present scope must identify one valid target.
+  RbacRoleAssignmentScope scope = 2;
+}
+
+// Reject empty, malformed and unknown scopes.
+message RbacRoleAssignmentScope {
+  oneof target {
+    string group_id = 1;
+    string room_id = 2;
+    RbacThreadTarget thread = 3;
+  }
+}
+
+// Both the containing channel and its root message identify a thread.
+message RbacThreadTarget {
+  string room_id = 1;
+  string root_event_id = 2;
 }
 
 // RbacRoleChangeReason records an automatic cause of a role assignment or

@@ -129,6 +129,7 @@
       "message_react": "Permesas al konto aldoni kaj forigi reagojn al mesaĝoj, kiujn ĝi povas legi.",
       "role_manage": "Permesas al konto krei, ŝanĝi, ordigi kaj forigi rolojn kaj iliajn permesajn agordojn. Per ĉi tiu permeso, konto povas ŝanĝi tion, kion ĉiu rolo en la servilo rajtas fari. Donu ĝin nur al homoj, al kiuj vi konfidas la tutan servilon.",
       "role_assign": "Permesas al konto doni rolojn al membroj kaj forpreni ilin. Konto, kiu ne estas posedanto, povas atribui nur rolojn, kies permesojn ĝi mem havas. Nur posedantoj povas atribui la rolon owner.",
+      "role_assign_scoped": "Membro povas doni kaj forpreni rolojn ĉi tie kaj en subaj ampleksoj laŭ siaj propraj rajtoj. Nur aktiva posedanto de ĉi tiu aŭ supera amplekso povas doni aŭ forpreni posedantecon ĉi tie.",
       "admin_view_users": "Permesas al konto vidi la membroliston en la servila administrado. Agoj pri membroj bezonas proprajn permesojn, ekzemple role.assign aŭ user.manage-accounts.",
       "admin_view_audit": "Permesas al konto vidi la protokolon de eventoj en la servila administrado. La protokolo registras administrajn ŝanĝojn kaj ĉiun komencon kaj finon de la privilegia reĝimo.",
       "user_delete_any": "Permesas al konto forigi la konton de iu ajn membro. Donu ĝin nur al homoj, kiuj rajtas decidi forigi iun el la servilo.",

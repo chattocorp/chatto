@@ -257,7 +257,7 @@ var allPermissions = []PermissionMetadata{
 
 	// Role management
 	{Permission: PermRoleManage, Category: CategoryRole, Scopes: []PermissionScope{ScopeServer}},
-	{Permission: PermRoleAssign, Category: CategoryRole, Scopes: []PermissionScope{ScopeServer}},
+	{Permission: PermRoleAssign, Category: CategoryRole, Scopes: []PermissionScope{ScopeServer, ScopeGroup, ScopeRoom}},
 
 	// Admin
 	{Permission: PermAdminUsersView, Category: CategoryAdmin, Scopes: []PermissionScope{ScopeServer}},
@@ -394,7 +394,7 @@ func includingPermissionsFrom(index map[Permission]PermissionMetadata, perm Perm
 func PermissionsForScope(scope PermissionScope) []PermissionMetadata {
 	var result []PermissionMetadata
 	for _, p := range allPermissions {
-		if slices.Contains(p.Scopes, scope) {
+		if PermissionAppliesAtScope(p.Permission, scope) {
 			result = append(result, p)
 		}
 	}

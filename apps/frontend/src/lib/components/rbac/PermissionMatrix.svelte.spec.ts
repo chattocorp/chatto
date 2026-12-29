@@ -674,3 +674,24 @@ describe('PermissionMatrix', () => {
     expect(container.textContent).toContain('No roles applicable at this scope');
   });
 });
+
+it('warns local managers before denying everyone and fences a pending confirmation', async () => {
+  nextTierRoles = {
+    ...HAPPY_TIER_ROLES,
+    roles: [{ ...HAPPY_TIER_ROLES.roles[1], roleName: 'everyone' }]
+  };
+  const { container } = render(PermissionMatrix, { props: { roomId: 'restricted' } });
+  const cell = () =>
+    container.querySelector<HTMLButtonElement>(
+      'td[data-role="everyone"][data-permission="message.post"] button'
+    )!;
+  await expect.poll(cell).toBeTruthy();
+  cell().click();
+  await expect.element(page.getByText(/You may lose this permission/)).toBeVisible();
+  expect(permissionMocks.setRolePermission).not.toHaveBeenCalled();
+  await refreshRegisteredServerQueries('server-test');
+  await expect.poll(() => document.querySelector('dialog[open]')).toBeNull();
+  cell().click();
+  await page.getByRole('button', { name: 'Deny', exact: true }).click();
+  await expect.poll(() => permissionMocks.setRolePermission.mock.calls.length).toBe(1);
+});

@@ -6,6 +6,7 @@ sidebar. Shows the avatar with presence and the live display name. Right-click
 or touch long-press opens the profile menu; avatar clicks open presence settings.
 -->
 <script lang="ts">
+  import { canActivatePrivilegedMode } from '@chatto/client/api/viewer';
   import ServerEmoji from '$lib/components/ServerEmoji.svelte';
   import { UserCard, ContextMenu, Dialog, MenuItem, MenuSection } from '$lib/ui';
   import { serverUi } from '$lib/state/server/serverUi';
@@ -216,7 +217,7 @@ or touch long-press opens the profile menu; avatar clicks open presence settings
               quality={voiceCallState.participants.find((p) => p.isLocal)?.connectionQuality}
             />
           {/if}
-          {#if privilegedMode?.active || privilegedMode?.available}
+          {#if privilegedMode && (privilegedMode.active || canActivatePrivilegedMode(privilegedMode))}
             <button
               type="button"
               class={['user-card-toggle', privilegedMode.active && 'user-card-toggle-active']}

@@ -2,6 +2,9 @@ syntax = "proto3";
 
 package chatto.api.v1;
 
+import "buf/validate/validate.proto";
+import "chatto/api/v1/pagination.proto";
+import "chatto/api/v1/role_assignments.proto";
 import "chatto/api/v1/permissions.proto";
 import "chatto/api/v1/account_actions.proto";
 import "chatto/api/v1/users.proto";
@@ -82,7 +85,8 @@ message ServerViewerState {
 
 // State of explicit privileged-mode activation for this authenticated session.
 message PrivilegedModeState {
-  // Whether the user has an assigned protected role.
+  // Whether the user has a protected server assignment. For scoped availability
+  // also check role_selection.has_protected_scoped_assignments.
   bool available = 1;
   // Whether protected roles have been activated for this session now.
   bool active = 2;
@@ -90,14 +94,19 @@ message PrivilegedModeState {
   google.protobuf.Timestamp expires_at = 3;
   // Present when this server supports selective activation, even when no roles are available.
   PrivilegedRoleSelection role_selection = 4;
+  // Stored selection for the active window. Empty when inactive and on older
+  // servers. Revoked entries stay selected but no longer grant permissions.
+  repeated RoleAssignment active_assignments = 5;
 }
 
 // Protected roles that the caller can select for this session.
 message PrivilegedRoleSelection {
-  // Assigned protected roles. An empty list means there are no roles to activate.
+  // Protected server roles for server-only activation.
   repeated string available_roles = 1;
   // Alternative grants for Settings discovery. Absent for users without protected roles and on older servers.
   PrivilegedPermissionPreview permission_preview = 2;
+  // Whether ListPrivilegedAssignments has protected scoped assignments to offer.
+  bool has_protected_scoped_assignments = 3;
 }
 
 // Permission and capability decisions for the role configuration identified by basis.
@@ -140,7 +149,21 @@ message GetViewerResponse {
   PrivilegedModeState privileged_mode = 7;
 }
 
-// Request to activate all assigned protected roles.
+// Read all protected server and scoped assignments for this viewer.
+message ListPrivilegedAssignmentsRequest {
+  // Defaults to 50 entries. The maximum is 100.
+  PageRequest page = 1;
+}
+
+// Server roles first by name, then scoped roles by name, group ID, room ID
+// and thread root event ID. Absent IDs sort like empty strings.
+message ListPrivilegedAssignmentsResponse {
+  // An ID can identify a target the user cannot currently read.
+  repeated RoleAssignment assignments = 1;
+  PageInfo page = 2;
+}
+
+// Request to activate all protected server assignments.
 message ActivatePrivilegedModeRequest {}
 
 // Result of activating privileged mode for the current session.
@@ -155,8 +178,15 @@ message ActivatePrivilegedModeResponse {
 
 // Request to activate grants from specific protected roles.
 message ActivatePrivilegedRolesRequest {
-  // One or more assigned protected roles. An empty selection returns INVALID_ARGUMENT for an eligible user.
+  // One or more protected server role names. For eligible users both fields empty
+  // or both populated return INVALID_ARGUMENT. Unknown fields, including JSON,
+  // are rejected. Only assignments has a limit. Duplicates count toward
+  // the limit and activate once.
   repeated string role_names = 1;
+  // Complete selection of 1 to 64 assignments, including server roles.
+  // If any assignment has a scope, send all entries here and omit role_names.
+  // Never send both fields or retry scoped entries as role names.
+  repeated RoleAssignment assignments = 2 [(buf.validate.field).repeated.max_items = 64];
 }
 
 // Result of activating privileged mode for the current session.
@@ -187,15 +217,23 @@ service ViewerService {
   // Returns the current authenticated viewer. This RPC requires a logged-in
   // user; unauthenticated callers receive an UNAUTHENTICATED error.
   rpc GetViewer(GetViewerRequest) returns (GetViewerResponse);
-  // Starts a window of up to 15 minutes with all currently assigned protected roles.
-  // During an active window, a retry keeps the stored selection and deadline,
+  // Lists the authenticated human's protected assignments, including server roles.
+  // Bots receive FAILED_PRECONDITION.
+  // Servers without scoped assignment support return UNIMPLEMENTED.
+  rpc ListPrivilegedAssignments(ListPrivilegedAssignmentsRequest) returns (ListPrivilegedAssignmentsResponse);
+  // Starts a window of up to 15 minutes with all protected server assignments.
+  // If a scoped assignment is active, returns INVALID_ARGUMENT.
+  // During a server-only window, a retry keeps the stored selection and deadline,
   // even if all selected roles have been revoked. Deactivate to change the selection.
   // Returns FAILED_PRECONDITION for a bot or when starting a new activation
-  // without any assigned protected roles.
+  // without any protected server assignments.
   rpc ActivatePrivilegedMode(ActivatePrivilegedModeRequest) returns (ActivatePrivilegedModeResponse);
-  // Activates the selected protected roles for up to 15 minutes.
+  // Activates the complete selection atomically for up to 15 minutes.
+  // For server roles alone use role_names. For a selection that includes
+  // scoped roles use assignments alone. Do not retry with role_names.
+  // At expiry clients must clear active state and refresh permissions.
   // Each request, including a retry, returns FAILED_PRECONDITION for a bot or
-  // a caller with no assigned protected roles. Otherwise an empty selection
+  // a caller without eligible assignments. Otherwise an empty selection
   // returns INVALID_ARGUMENT, and an unavailable role returns PERMISSION_DENIED.
   // During an active window, a retry with the same eligible selection keeps the
   // deadline. A different eligible selection returns INVALID_ARGUMENT. Deactivate

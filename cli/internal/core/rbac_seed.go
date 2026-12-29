@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
 
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
@@ -21,11 +22,6 @@ type rbacSeedDecision struct {
 	subject     string
 	permission  Permission
 	decision    DecisionKind
-}
-
-type rbacSeedAssignment struct {
-	userID   string
-	roleName string
 }
 
 func (c *ChattoCore) seedDefaultRBAC(ctx context.Context) error {
@@ -107,7 +103,7 @@ func defaultRBACDecisions() []rbacSeedDecision {
 	return decisions
 }
 
-func rbacSeedEntries(roles map[string]*readmodel.Role, assignments []rbacSeedAssignment, decisions []rbacSeedDecision) []evtstream.BatchEntry {
+func rbacSeedEntries(roles map[string]*readmodel.Role, assignments []RoleAssignmentMember, decisions []rbacSeedDecision) []evtstream.BatchEntry {
 	createdAt := timestamppb.Now()
 	var entries []evtstream.BatchEntry
 
@@ -131,16 +127,11 @@ func rbacSeedEntries(roles map[string]*readmodel.Role, assignments []rbacSeedAss
 		entries = append(entries, evtstream.BatchEntry{Subject: rbacSubjectForEvent(event), Event: event})
 	}
 
-	sort.Slice(assignments, func(i, j int) bool {
-		if assignments[i].userID != assignments[j].userID {
-			return assignments[i].userID < assignments[j].userID
-		}
-		return assignments[i].roleName < assignments[j].roleName
-	})
+	slices.SortFunc(assignments, compareMembers)
 	for _, assignment := range assignments {
-		event := newEvent(SystemActorID, &evtv1.Event{CreatedAt: createdAt, Event: &evtv1.Event_RbacRoleAssigned{
-			RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: assignment.userID, RoleName: assignment.roleName},
-		}})
+		fact := assignment.event(false, nil)
+		fact.CreatedAt = createdAt
+		event := newEvent(SystemActorID, fact)
 		entries = append(entries, evtstream.BatchEntry{Subject: rbacSubjectForEvent(event), Event: event})
 	}
 

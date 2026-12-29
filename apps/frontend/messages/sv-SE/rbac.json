@@ -129,6 +129,7 @@
       "message_react": "Låter ett konto lägga till och ta bort reaktioner på meddelanden som det kan läsa.",
       "role_manage": "Låter ett konto skapa, ändra, ordna och ta bort roller och deras behörighetsinställningar. Med den här behörigheten kan ett konto ändra vad varje roll på servern får göra. Ge den bara till personer som du anförtror hela servern.",
       "role_assign": "Låter ett konto ge roller till medlemmar och ta bort dem. Ett konto som inte är ägare kan bara tilldela roller vars tillåtelser det själv har. Bara ägare kan tilldela rollen owner.",
+      "role_assign_scoped": "Låter en medlem tilldela och ta bort roller här och på underliggande nivåer inom ramen för sina egna behörigheter. Bara en aktiv ägare på den här nivån eller en överordnad nivå kan ge eller ta bort ägarskap här.",
       "admin_view_users": "Låter ett konto se medlemslistan i serveradministrationen. Åtgärder på medlemmar kräver egna behörigheter, till exempel role.assign eller user.manage-accounts.",
       "admin_view_audit": "Låter ett konto se händelseloggen i serveradministrationen. Händelseloggen registrerar administrativa ändringar och varje start och stopp av privilegierat läge.",
       "user_delete_any": "Låter ett konto ta bort vilken medlems konto som helst. Ge den bara till personer som får bestämma att ta bort någon från servern.",

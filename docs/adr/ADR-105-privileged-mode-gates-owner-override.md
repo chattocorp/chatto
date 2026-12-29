@@ -4,6 +4,10 @@
 
 **Status:** Accepted
 
+> **Amended 2026-12-26.** Check activation on the same assignment that
+> covers the target. An active room owner can never use a separate inactive
+> server assignment for the override. See [FDR-046](../fdr/FDR-046-privileged-mode.md).
+
 > **Amended 2026-11-19.** Role grants now require activation only when the role is protected. Sessions activate the selected roles. The owner override requires selection of `owner`. Direct user grants apply with Shield Mode on or off. See [FDR-046](../fdr/FDR-046-privileged-mode.md).
 
 ## Context
@@ -25,7 +29,7 @@ active for the owner. Owners are still entitled to every permission.
 
 Effective authorization for a human applies these rules:
 
-- The authenticated owner has the override when the session selects the owner role.
+- The authenticated owner has the override when the session selects an owner assignment that covers the target.
 - Without the owner override, the authenticated owner resolves through
   direct grants, named roles, and the `everyone` baseline like every other
   human. The `owner` role has no stored decisions, so it adds nothing.
@@ -48,17 +52,17 @@ Delivery paths that expose content outside a request use the state of the
 receiving session:
 
 - `MyEventsHub` keys shared room-visibility state by user and
-  privileged-mode state. Sessions of one user with different states do not
+  privileged-mode state, including the complete selection. Sessions of one user with different states do not
   share visibility. Each fan-out decision uses the fixed state of its sessions,
   not the credential of the first subscriber and not an internal context.
 - A privileged realtime connection does not write an event after its
   privilege deadline. The existing deadline close then reconnects the session.
   The periodic credential check also reconnects a privileged socket when
-  another connection of the same session ends privileged mode.
+  the session deadline or selection changes, including deactivation.
 - Notification decisions and alert revalidation are not bound to one session.
   They use the unprivileged view for owners.
 - A call connection outlives its token request. Chatto stores the issuing
-  session’s selected roles and deadline in an expiring server-side record.
+  session’s selected assignments and deadline in an expiring server-side record.
   Participant metadata carries an opaque reference. Reconciliation applies
   the selection only to the bound connection and only until its deadline.
 - A signed asset access ticket is a bounded capability. Its read check does

@@ -43,7 +43,7 @@ Not every value belongs in the log. Chatto has two key-value buckets for state o
 
 `MEMORY_CACHE` is stored in memory only. It holds volatile state that all replicas must see. Examples are the live presence of each user, which expires after 60 seconds, and the leases.
 
-The bucket names, keys, and value formats are persisted contracts (ADR-114). During a rolling upgrade, replicas of two versions run together, so a format change needs a safe migration.
+The bucket names, keys, and value formats are persisted contracts (ADR-114). A format change must account for every reader. For example, 0.6 cannot safely read local role assignments. To upgrade to 0.7, back up the server and test the restore. Stop all replicas, exporters and other event readers. Upgrade all of them before you restart (ADR-133).
 
 ## Sharing work between processes
 

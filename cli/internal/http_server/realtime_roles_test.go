@@ -5,7 +5,10 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/core"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 func TestRealtimeRoleEventsDoNotExposePrivatePermissionDecisions(t *testing.T) {
@@ -72,5 +75,62 @@ func TestRealtimeBotReceivesOwnerPermissionBoundaryWithoutPrivateDetails(t *test
 	}
 	if got.GetRoleUpdated() == nil {
 		t.Fatalf("cosmetic update unnecessarily resets bot: %v", got)
+	}
+}
+
+func TestScopedRoleRealtimePrivacyAndLegacyDecoding(t *testing.T) {
+	env := setupWebSocketTestServer(t)
+	owner, err := env.core.CreateUser(env.ctx, core.SystemActorID, "scoped-owner", "Owner", "password123")
+	require.NoError(t, err)
+	allowBotCreation(t, env.ctx, env.core, owner.Id)
+	bot, err := env.core.CreateBot(env.ctx, owner.Id, "scoped_bot", "Scoped Bot")
+	require.NoError(t, err)
+	target := &evtv1.RbacRoleAssignmentScope{Target: &evtv1.RbacRoleAssignmentScope_Thread{Thread: &evtv1.RbacThreadTarget{RoomId: "private-room", RootEventId: "private-root"}}}
+	for _, source := range []*evtv1.Event{
+		{Id: "assign", ActorId: "manager", Event: &evtv1.Event_RbacRoleAssigned{RbacRoleAssigned: &evtv1.RbacRoleAssignedEvent{UserId: owner.Id, RoleName: "helper", Scope: target}}},
+		{Id: "revoke", ActorId: "manager", Event: &evtv1.Event_RbacRoleRevoked{RbacRoleRevoked: &evtv1.RbacRoleRevokedEvent{UserId: owner.Id, RoleName: "helper", Scope: target}}},
+	} {
+		original := proto.Clone(source)
+		envelope := core.NewEVTEventEnvelopeWithDeliverySeq(source, 42)
+		got, err := env.httpServer.publicRealtimeEvent(env.ctx, owner.Id, envelope)
+		require.NoError(t, err)
+		require.NotEmpty(t, got.GetCursor())
+		require.Nil(t, got.ActorId)
+		change := got.GetViewerPermissionsChanged()
+		require.NotNil(t, change)
+		// A protocol 4 client with an empty ViewerPermissionsChangedEvent
+		// still sees field 67 after discarding all nested fields.
+		wire, err := proto.Marshal(got)
+		require.NoError(t, err)
+		for _, private := range []string{"private-room", "private-root", "manager", "helper", owner.Id} {
+			require.NotContains(t, string(wire), private)
+		}
+		seen := false
+		for len(wire) != 0 {
+			number, value, n := protowire.ConsumeField(wire)
+			require.Positive(t, n)
+			switch number {
+			case 1, 2, 4: // id, created_at, cursor
+			case 67:
+				require.False(t, seen)
+				seen = true
+				require.Equal(t, protowire.BytesType, value)
+				_, _, header := protowire.ConsumeTag(wire)
+				payload, size := protowire.ConsumeBytes(wire[header:])
+				require.Positive(t, size)
+				require.NoError(t, proto.UnmarshalOptions{DiscardUnknown: true}.Unmarshal(payload, &emptypb.Empty{}))
+			default:
+				t.Fatalf("unexpected field %d in private frame", number)
+			}
+			wire = wire[n:]
+		}
+		require.True(t, seen)
+		_, err = env.httpServer.publicRealtimeEvent(env.ctx, "other", envelope)
+		require.ErrorIs(t, err, errRealtimeEventOmitted)
+		boundary, err := env.httpServer.publicRealtimeEvent(env.ctx, bot.User.Id, envelope)
+		require.NoError(t, err)
+		require.NotNil(t, boundary.GetViewerPermissionsChanged())
+		require.Nil(t, boundary.ActorId)
+		require.True(t, proto.Equal(source, original))
 	}
 }

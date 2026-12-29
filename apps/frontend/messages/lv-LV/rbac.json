@@ -129,6 +129,7 @@
       "message_react": "Ļauj kontam pievienot un noņemt reakcijas ziņām, ko tas var lasīt.",
       "role_manage": "Ļauj kontam izveidot, mainīt, kārtot un dzēst lomas un to atļauju iestatījumus. Ar šo atļauju konts var mainīt, ko drīkst darīt katra servera loma. Piešķiriet to tikai cilvēkiem, kuriem uzticat visu serveri.",
       "role_assign": "Ļauj kontam piešķirt lomas dalībniekiem un tās noņemt. Konts, kas nav īpašnieks, var piešķirt tikai lomas, kuru atļaujas ir arī tam pašam. Lomu owner var piešķirt tikai īpašnieki.",
+      "role_assign_scoped": "Dalībnieks savu tiesību robežās var piešķirt un atsaukt lomas šeit un pakārtotajās jomās. Tikai šīs vai augstākas jomas aktīvais īpašnieks var šeit piešķirt vai atsaukt īpašnieka tiesības.",
       "admin_view_users": "Ļauj kontam redzēt dalībnieku sarakstu servera administrēšanā. Darbībām ar dalībniekiem vajadzīgas savas atļaujas, piemēram, role.assign vai user.manage-accounts.",
       "admin_view_audit": "Ļauj kontam redzēt notikumu žurnālu servera administrēšanā. Notikumu žurnāls reģistrē administratīvās izmaiņas un katru privileģētā režīma sākumu un beigas.",
       "user_delete_any": "Ļauj kontam dzēst jebkura dalībnieka kontu. Piešķiriet to tikai cilvēkiem, kas drīkst lemt par kāda noņemšanu no servera.",

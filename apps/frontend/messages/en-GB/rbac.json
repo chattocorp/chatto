@@ -129,6 +129,7 @@
       "message_react": "Allows an account to add and remove reactions on the messages that it can read.",
       "role_manage": "Allows an account to create, change, order, and delete roles and their permission settings. With this permission, an account can change what every role on the server can do. Give it only to people you trust with the whole server.",
       "role_assign": "Allows an account to give roles to members and remove them. An account that is not an owner can assign only roles whose allows it also has. Only owners can assign the owner role.",
+      "role_assign_scoped": "Allows a member to assign and revoke roles here and in narrower scopes, within their own authority. Only an active owner of this scope or a broader one can grant or revoke ownership here.",
       "admin_view_users": "Allows an account to see the member list in Server Administration. Actions on members need their own permissions, such as role.assign or user.manage-accounts.",
       "admin_view_audit": "Allows an account to see the event log in Server Administration. The event log records administrative changes and each start and stop of privileged mode.",
       "user_delete_any": "Allows an account to delete the account of any member. Give it only to people who can decide to remove someone from the server.",

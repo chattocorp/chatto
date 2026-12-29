@@ -92,6 +92,40 @@ between requests can shift offsets.
 | `limit` | `int32` | Maximum number of items to request. Each RPC defines its default and effective maximum. Valid values above that maximum are capped. This shared shape rejects values above 500 or below zero. Zero uses the RPC default. |
 | `offset` | `int32` | Zero-based number of matching items to skip. |
 
+<a id="chatto-api-v1-RoleAssignment"></a>
+
+### RoleAssignment
+
+One assignment for the user identified by the containing resource or request.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `role_name` | `string` | Stable role name from the server role catalog. |
+| `scope` | [`RoleAssignmentScope`](#chatto-api-v1-RoleAssignmentScope) | Absent or JSON null means the server. A present scope needs one target. |
+
+<a id="chatto-api-v1-RoleAssignmentScope"></a>
+
+### RoleAssignmentScope
+
+Exact group, room or thread. Reject an empty or unknown scope.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `target.group_id` | `string` | One room group and its current rooms and threads. |
+| `target.room_id` | `string` | One channel room and its threads. |
+| `target.thread` | [`RoleAssignmentThread`](#chatto-api-v1-RoleAssignmentThread) | One thread in a channel room. |
+
+<a id="chatto-api-v1-RoleAssignmentThread"></a>
+
+### RoleAssignmentThread
+
+Both IDs identify the thread. The assignment does not cover the room.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `room_id` | `string` | No field description provided. |
+| `thread_root_event_id` | `string` | No field description provided. |
+
 <a id="chatto-api-v1-Role"></a>
 
 ### Role
@@ -561,6 +595,7 @@ canonical thread has been established.
 | --- | --- | --- |
 | `can_reply_in_thread` | `optional bool` | Whether the viewer can reply in this message's canonical thread, including starting the first reply to a root. Includes read access, room policy, and broad or interaction-scoped posting authority. Absent when not resolved. |
 | `thread_slow_mode_next_post_at` | `google.protobuf.Timestamp` | Earliest reply time in this message's canonical thread, including when the root has no replies. Absent when disabled, expired, or bypassed. |
+| `permissions` | repeated [`PermissionGrant`](#chatto-api-v1-PermissionGrant) | Authority for message.manage and message.react on this message. Roots, echoes and replies with a visible echo use room authority. Membership, archive and author rules still apply. Each key occurs at most once. Ignore unknown keys. Use room grants for absent keys only. |
 
 <a id="chatto-api-v1-ThreadSummary"></a>
 
@@ -588,6 +623,7 @@ Viewer-specific follow and reply-read state for one message thread.
 | `is_following` | `optional bool` | Whether the current user follows this message's thread, when known. |
 | `has_unread_replies` | `optional bool` | True when the thread contains replies after the current user's read cursor, when known. |
 | `slow_mode_next_post_at` | `google.protobuf.Timestamp` | Earliest time the viewer may reply. Absent when disabled, expired, or bypassed. The root message starts its author's thread cooldown. |
+| `permissions` | repeated [`PermissionGrant`](#chatto-api-v1-PermissionGrant) | Authority in this thread for message.attach, message.manage and role.assign. Management covers replies without a visible echo and the thread cooldown. The root and visible echoes require room authority. Membership and archive rules still apply. Each key occurs at most once. Ignore unknown keys. An absent key uses the room grant, except that a roster requires both explicit role.assign and scopedRoleAssignments support. Summaries and older servers can omit these rows. |
 
 <a id="chatto-api-v1-Asset"></a>
 
@@ -951,6 +987,7 @@ Viewer-specific state and permission decisions for one room.
 | `invitation` | [`RoomInvitation`](#chatto-api-v1-RoomInvitation) | Pending invitation for this viewer; does not grant access to room content. |
 | `can_rejoin` | `optional bool` | Whether current permissions and room state allow joining without an invitation, even if already a member. Absent on servers that do not report this decision. |
 | `can_share_history` | `bool` | True if the caller can read the entire private-room history without privileged mode. Sharing also requires permission to invite or add members. |
+| `can_read_assigned_threads` | `bool` | The member can read at least one thread with an exact assignment for the member or the bot's owner. Includes history limits. Independent of room grants. This does not grant access to any other message. |
 
 <a id="chatto-api-v1-RoomWithViewerState"></a>
 
@@ -1073,10 +1110,11 @@ State of explicit privileged-mode activation for this authenticated session.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `available` | `bool` | Whether the user has an assigned protected role. |
+| `available` | `bool` | Whether the user has a protected server assignment. For scoped availability also check role_selection.has_protected_scoped_assignments. |
 | `active` | `bool` | Whether protected roles have been activated for this session now. |
 | `expires_at` | `google.protobuf.Timestamp` | Absolute activation deadline. Present only while privileged mode is active. |
 | `role_selection` | [`PrivilegedRoleSelection`](#chatto-api-v1-PrivilegedRoleSelection) | Present when this server supports selective activation, even when no roles are available. |
+| `active_assignments` | repeated [`RoleAssignment`](#chatto-api-v1-RoleAssignment) | Stored selection for the active window. Empty when inactive and on older servers. Revoked entries stay selected but no longer grant permissions. |
 
 <a id="chatto-api-v1-PrivilegedPermissionPreview"></a>
 
@@ -1099,8 +1137,9 @@ Protected roles that the caller can select for this session.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `available_roles` | `repeated string` | Assigned protected roles. An empty list means there are no roles to activate. |
+| `available_roles` | `repeated string` | Protected server roles for server-only activation. |
 | `permission_preview` | [`PrivilegedPermissionPreview`](#chatto-api-v1-PrivilegedPermissionPreview) | Alternative grants for Settings discovery. Absent for users without protected roles and on older servers. |
+| `has_protected_scoped_assignments` | `bool` | Whether ListPrivilegedAssignments has protected scoped assignments to offer. |
 
 <a id="chatto-api-v1-ServerViewerPermissions"></a>
 
@@ -2248,7 +2287,7 @@ admin/member metadata with visibility controlled by the service.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `roles` | `repeated string` | Explicit role assignments. The implicit everyone role is omitted. |
+| `roles` | `repeated string` | Explicit server roles. The implicit everyone role is omitted. |
 | `created_at` | `google.protobuf.Timestamp` | Account creation time, when known. |
 | `has_verified_email` | `bool` | Whether the caller may see that the user has a verified email and one exists. |
 | `verified_emails` | `repeated string` | Verified email addresses visible to the caller. |
@@ -2259,11 +2298,22 @@ admin/member metadata with visibility controlled by the service.
 | `deactivated` | `bool` | Deactivated accounts retain their data but cannot use the server. |
 | `viewer_can_change_deactivation` | `optional bool` | Whether the caller may deactivate or reactivate this account. Absent on servers that do not support account deactivation. |
 
+<a id="chatto-admin-v1-RoleAssignmentMember"></a>
+
+### RoleAssignmentMember
+
+A roster row. Use UserService for public user details.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `string` | Stable user ID. |
+| `assignment` | `chatto.api.v1.RoleAssignment` | Role name and exact assignment scope. |
+
 <a id="chatto-admin-v1-UserRoleAssignments"></a>
 
 ### UserRoleAssignments
 
-Explicit role assignments and current assignment limits for one human user.
+Explicit assignments and grant and revoke limits at one scope for a human user.
 This resource contains no account details. The implicit everyone role is
 omitted from all lists. List order is not significant. Limits are advisory:
 commands check current authority again. Read this resource again after an
@@ -2275,6 +2325,7 @@ assignment, revocation, or permission change.
 | `role_names` | `repeated string` | Roles explicitly assigned to the target. |
 | `assignable_role_names` | `repeated string` | Roles within the caller's current grant authority. |
 | `revocable_role_names` | `repeated string` | Roles within the caller's current revoke authority for this target, including self-protection and configured-owner restrictions. A listed role need not currently be assigned. |
+| `scope` | `chatto.api.v1.RoleAssignmentScope` | Echo of the requested scope. Absent for server roles. |
 
 <a id="chatto-admin-v1-OAuthClient"></a>
 
@@ -3221,7 +3272,7 @@ Level at which a permission explanation found a decision.
 
 | Name | Number | Description |
 | --- | --- | --- |
-| `PERMISSION_DECISION_LEVEL_UNSPECIFIED` | `0` | No decision level was reached. |
+| `PERMISSION_DECISION_LEVEL_UNSPECIFIED` | `0` | No decision level was reached, or a scoped owner override applied. |
 | `PERMISSION_DECISION_LEVEL_SERVER` | `1` | Server-level role or user decision. |
 | `PERMISSION_DECISION_LEVEL_GROUP` | `2` | Room-group-level role or user decision. |
 | `PERMISSION_DECISION_LEVEL_ROOM` | `3` | Room-level role or user decision. |

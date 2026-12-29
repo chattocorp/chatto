@@ -68,6 +68,8 @@ export type DirectoryRoomSummary = {
   /** Joining authority without an invitation, including current members; absent on older servers. */
   canRejoin?: boolean;
   canManageRoom: boolean;
+  /** Exact local role authority. Missing on older servers. */
+  canAssignRoles?: boolean;
 };
 
 export type DirectoryRoomDetails = DirectoryRoomSummary & {
@@ -108,6 +110,8 @@ export type DirectoryRoomGroup = {
   name: string;
   canCreateRoom: boolean;
   canManageGroup: boolean;
+  /** Exact local role authority. Missing on older servers. */
+  canAssignRoles?: boolean;
   roomIds: string[];
   items: DirectoryRoomGroupItem[];
 };
@@ -209,7 +213,8 @@ export function mapDirectoryRoomDetails(
     ...summary,
     hasLimitedMessageAccess:
       roomPermissionDecision(entry.viewerState, RoomPermission.ReadMessages) === false &&
-      hasRoomPermission(entry.viewerState, RoomPermission.ReadInteractions),
+      (hasRoomPermission(entry.viewerState, RoomPermission.ReadInteractions) ||
+        !!entry.viewerState?.canReadAssignedThreads),
     canPostMessage: hasRoomPermission(entry.viewerState, RoomPermission.PostMessage),
     canPostInThread: hasRoomPermission(entry.viewerState, RoomPermission.PostInThread),
     canAttach: hasRoomPermission(entry.viewerState, RoomPermission.Attach),
@@ -277,13 +282,19 @@ export function mapDirectoryRoom(entry: RoomWithViewerState): DirectoryRoomSumma
     hasUnread: entry.viewerState?.hasUnread ?? false,
     lastMessageAt: entry.lastMessageAt?.toDate().toISOString() ?? null,
     lastRootMessageAt: entry.lastRootMessageAt?.toDate().toISOString() ?? null,
-    canReadMessages: anyRoomPermissionDecision(entry.viewerState, [
-      RoomPermission.ReadMessages,
-      RoomPermission.ReadInteractions
-    ]),
+    canReadMessages:
+      entry.viewerState?.canReadAssignedThreads ||
+      anyRoomPermissionDecision(entry.viewerState, [
+        RoomPermission.ReadMessages,
+        RoomPermission.ReadInteractions
+      ]),
     canJoinRoom: hasRoomPermission(entry.viewerState, RoomPermission.JoinRoom),
     canRejoin: entry.viewerState?.canRejoin,
-    canManageRoom: hasRoomPermission(entry.viewerState, RoomPermission.ManageRoom)
+    canManageRoom: hasRoomPermission(entry.viewerState, RoomPermission.ManageRoom),
+    canAssignRoles:
+      entry.room.kind === RoomKind.CHANNEL && entry.room.groupId
+        ? (roomPermissionDecision(entry.viewerState, 'role.assign') ?? undefined)
+        : undefined
   };
 }
 
@@ -292,6 +303,9 @@ export function mapRoomGroup(group: RoomGroup): DirectoryRoomGroup {
     id: group.id,
     name: group.name,
     canCreateRoom: hasRoomGroupPermission(group.viewerState, RoomPermission.CreateRoom),
+    canAssignRoles: group.viewerState?.permissions.find(
+      (grant) => grant.permission === 'role.assign'
+    )?.granted,
     canManageGroup: hasRoomGroupPermission(group.viewerState, RoomPermission.ManageRoom),
     roomIds: uniqueRoomIds(group.items),
     items: sidebarItemsFromAPI(group)

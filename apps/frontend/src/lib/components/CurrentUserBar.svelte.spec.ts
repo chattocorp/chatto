@@ -2,9 +2,10 @@ import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { tick } from 'svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../../app.css';
+import { refreshServerQueries } from '$lib/query/queryClient';
 import { q } from '$lib/test-utils';
 import { toast } from '$lib/ui/toast';
 
@@ -111,7 +112,7 @@ const {
     rooms: new Map(),
     viewer: null as null | {
       privilegedMode?: {
-        roleSelection?: { availableRoles: string[] };
+        roleSelection?: { availableRoles: string[]; hasProtectedScopedAssignments?: boolean };
         available: boolean;
         active: boolean;
         expiresAt?: { toDate(): Date };
@@ -119,6 +120,7 @@ const {
     }
   },
   privilegedModeActions: {
+    listAssignments: vi.fn(),
     set: vi.fn(),
     expire: vi.fn()
   }
@@ -174,6 +176,7 @@ describe('CurrentUserBar', () => {
     presence = new ServerPresence();
     server = createTestServerScope({
       serverId: 'origin',
+      api: { listAssignments: privilegedModeActions.listAssignments },
       viewer: {
         id: 'user-1',
         login: 'alice',
@@ -193,6 +196,7 @@ describe('CurrentUserBar', () => {
         },
         projection: {
           ...projectionState,
+          roomGroups: [{ id: 'g', name: 'Engineering' }],
           users: new UserStore(),
           get viewer() {
             return projectionState.viewer;
@@ -238,6 +242,7 @@ describe('CurrentUserBar', () => {
     vi.mocked(deleteCustomStatus).mockReset().mockResolvedValue(null);
     vi.mocked(setPresenceStatus).mockClear();
     projectionState.viewer = null;
+    privilegedModeActions.listAssignments.mockReset();
     privilegedModeActions.set.mockReset();
     privilegedModeActions.set.mockResolvedValue(undefined);
     privilegedModeActions.expire.mockReset();
@@ -308,7 +313,7 @@ describe('CurrentUserBar', () => {
     expect(privilegedModeActions.set).not.toHaveBeenCalled();
 
     await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }).last());
-    expect(privilegedModeActions.set).toHaveBeenCalledWith(true, ['moderator']);
+    expect(privilegedModeActions.set).toHaveBeenCalledWith(true, [{ roleName: 'moderator' }]);
   });
 
   it('starts with no roles selected and activates only the checked role', async () => {
@@ -326,7 +331,112 @@ describe('CurrentUserBar', () => {
     await expect.element(getByText('moderator', { exact: true })).toHaveClass('text-muted');
     await userEvent.click(getByText('Room Moderator', { exact: true }));
     await userEvent.click(confirm);
-    expect(privilegedModeActions.set).toHaveBeenCalledWith(true, ['moderator']);
+    expect(privilegedModeActions.set).toHaveBeenCalledWith(true, [{ roleName: 'moderator' }]);
+  });
+
+  it('distinguishes overlapping owner assignments and activates only the confirmed room', async () => {
+    projectionState.viewer = {
+      privilegedMode: {
+        available: true,
+        active: false,
+        roleSelection: { availableRoles: ['owner'], hasProtectedScopedAssignments: true }
+      }
+    };
+    const room = { roleName: 'owner', scope: { tier: 'room', roomId: 'room-1' } };
+    projectionState.rooms.set('room-1', { room: { name: 'announcements' } });
+    privilegedModeActions.listAssignments.mockResolvedValue({
+      assignments: [
+        { roleName: 'owner', scope: { tier: 'group', groupId: 'g' } },
+        room,
+        {
+          roleName: 'owner',
+          scope: { tier: 'thread', ...{ roomId: 'room-1', threadRootEventId: 'event-2' } }
+        }
+      ],
+      hasMore: false
+    });
+    const { getByRole, getByText } = render(CurrentUserBarTestHarness);
+    await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }));
+    const confirm = getByRole('button', { name: 'Enable privileged mode' }).last();
+    await expect.element(getByRole('checkbox', { name: /Server owner/ })).not.toBeChecked();
+    await expect
+      .element(getByRole('checkbox', { name: /Group owner.*Engineering/ }))
+      .not.toBeChecked();
+    await expect
+      .element(getByRole('checkbox', { name: /Thread owner.*event-2/ }))
+      .not.toBeChecked();
+    await expect.element(confirm).toBeDisabled();
+    await userEvent.click(getByText('Room owner', { exact: false }));
+    await expect
+      .element(getByRole('checkbox', { name: /Room owner.*announcements/ }))
+      .toBeChecked();
+    expect(privilegedModeActions.set).not.toHaveBeenCalled();
+    await userEvent.click(confirm);
+    expect(privilegedModeActions.set).toHaveBeenCalledWith(true, [room]);
+    projectionState.rooms.clear();
+  });
+
+  it('keeps revoked selections visible until unchecked', async () => {
+    projectionState.viewer = {
+      privilegedMode: {
+        available: false,
+        active: false,
+        roleSelection: { availableRoles: [], hasProtectedScopedAssignments: true }
+      }
+    };
+    const room = (id: string) => ({ roleName: 'owner', scope: { tier: 'room', roomId: id } });
+    const remaining = room('second-room');
+
+    privilegedModeActions.listAssignments
+      .mockResolvedValueOnce({
+        assignments: [room('first-room'), remaining],
+        hasMore: false
+      })
+      .mockResolvedValue({ assignments: [remaining], hasMore: false });
+    const { getByRole, getByText } = render(CurrentUserBarTestHarness);
+    await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }));
+    await userEvent.click(getByText('first-room'));
+    await expect.element(getByText('unknown-target')).not.toBeInTheDocument();
+    await refreshServerQueries(server.serverId);
+    expect(privilegedModeActions.listAssignments).toHaveBeenCalledTimes(2);
+    const revoked = getByRole('checkbox', { name: /Room owner.*first-room/ });
+    await expect.element(revoked).toBeChecked();
+    await userEvent.click(getByText('first-room'));
+    await expect.element(revoked).not.toBeInTheDocument();
+    const confirm = getByRole('button', { name: 'Enable privileged mode' }).last();
+    await expect.element(confirm).toBeDisabled();
+    await userEvent.click(getByText('second-room'));
+    await userEvent.click(confirm);
+    expect(privilegedModeActions.set).toHaveBeenCalledWith(true, [remaining]);
+  });
+
+  it('offers local-only activation with ID fallback on a narrow screen', async () => {
+    await page.viewport(375, 510);
+    try {
+      projectionState.viewer = {
+        privilegedMode: {
+          available: false,
+          active: false,
+          roleSelection: { availableRoles: [], hasProtectedScopedAssignments: true }
+        }
+      };
+      const room = { roleName: 'moderator', scope: { tier: 'room', roomId: 'unreadable-room' } };
+      privilegedModeActions.listAssignments.mockResolvedValue({
+        assignments: [room],
+        hasMore: false
+      });
+      const { getByRole, getByText } = render(CurrentUserBarTestHarness);
+      await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }));
+      const choice = getByRole('checkbox', { name: /unreadable-room.*Room Moderator.*moderator/ });
+      await expect.element(choice).not.toBeChecked();
+      await userEvent.click(getByText('unreadable-room'));
+      await expect.element(choice).toBeChecked();
+      expect(privilegedModeActions.set).not.toHaveBeenCalled();
+      await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }).last());
+      expect(privilegedModeActions.set).toHaveBeenCalledWith(true, [room]);
+    } finally {
+      await page.viewport(1280, 720);
+    }
   });
 
   it.each([true, false])('can deactivate when role availability is %s', async (available) => {

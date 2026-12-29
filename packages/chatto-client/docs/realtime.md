@@ -160,7 +160,10 @@ permission checks remove cached data; inactive snapshots are discarded without
 refetching them. Checks paused while offline hide their cached data and resume
 when the client reconnects. Query invalidation also fences late matrix
 mutations independently of component disposal. Room membership or message-read
-changes clear only the affected plaintext stores and fence their older reads.
+changes clear the affected plaintext stores and fence their older reads.
+A private permission change, role deletion or change to a local Shield Mode
+selection can affect a single thread without changing any room permission.
+The store clears retained message data before it checks access again.
 Searches keep their input and refresh their results. Fresh route authorization
 removes pages whose access was revoked. The shell and other pages remain mounted
 and visible. Search and member checks run even when another resource read fails.
@@ -578,7 +581,21 @@ creation, metadata changes, and ordering changes refresh role data without a
 full reload. Role catalogue, individual role, and role-member reads wait for
 the committed RBAC boundary before the server reads its local projection. Thus
 a follow-up read can use a different replica from the realtime connection.
-Assignment and removal events name the user and role so member lists can
+
+Use `createRoleAssignmentAPI` from `@chatto/client/api/roleAssignments` for
+server and scoped roles. A role assignment contains a role name and an
+optional scope. Omit the scope for a server assignment. Check
+`ServerInfoState.supportsScopedRoleAssignments` for scoped operations.
+Keep the exact scope with each row. Discard a mismatched scope on reads.
+Refresh after a change and discard stale pages on authority loss. Never
+retry a scoped change as a server change.
+
+A scoped change sends `viewer_permissions_changed` to the holder and
+affected bots. It contains no actor, role or scope. A room move or
+permission change can also trigger a private refresh. Other managers
+read the roster again when opening it or after an edit.
+
+Server assignment and removal events name the user and role so member lists can
 update. Role permission events name only the role; direct user permission
 events go only to that viewer and contain no private decisions or scope IDs.
 Bots also receive a viewer permission event for changes to their owner's

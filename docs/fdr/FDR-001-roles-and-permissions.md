@@ -1,7 +1,7 @@
 # FDR-001: Roles & Permissions (RBAC)
 
 **Status:** Active
-**Last reviewed:** 2026-12-22
+**Last reviewed:** 2026-12-29
 
 ## Overview
 
@@ -129,6 +129,30 @@ the backend permission catalog. Update both catalogs together.
   They are current hints: each command checks authority again. Tools read the
   state again after assignment, revocation, or permission changes.
 
+- A role assignment has an optional scope. Without a scope it applies
+  to the server. Member badges and server rosters show server roles only.
+  When the server advertises `scopedRoleAssignments`, a human with effective
+  `role.assign` can also inspect and edit explicit assignments at that scope.
+  The editor uses the same controls for each scope and keeps inherited roles
+  separate. A room filter excludes its threads. A user or role filter can
+  span server, group, room and thread assignments. Only authorized assignments
+  contribute to pages and totals. Rows contain no private account details.
+  Clients must never retry a scoped operation at server scope.
+- On these servers, group and room settings have a **Roles** tab. Select a
+  person to edit assignments at this target. The editor uses the server's
+  assign and revoke limits. It shows inherited roles separately and warns
+  when a parent is unavailable. The **Permissions** tab keeps its own
+  decisions. Before a local manager denies a permission to `everyone`, the
+  editor warns that the manager can lose authority to clear the denial.
+- The member's **Roles** and the role's **Members** pages separate server
+  assignments from local assignments. Each local row shows the exact scope
+  and target. A target outside the visible directory uses its ID. A thread
+  uses its root ID. Public profiles show server roles only.
+- An assignment change tells its holder to refresh access. It does not
+  announce the change to other managers. The editor checks again when it
+  opens, when the window gets focus and after a command. An open roster can
+  therefore show a previous assignment until the next check.
+
 - Every authenticated human user belongs to the implicit `everyone` role and may additionally hold one or more named roles. Bots inherit neither `everyone` nor named-role permissions.
 - The system roles are `owner`, `admin`, `moderator`, `everyone`. Role position controls ordering/display and legacy event compatibility; it is not an authorization rank.
 - A role grants or denies named permissions like `message.post`, `room.create`, `admin.view-users`.
@@ -150,11 +174,11 @@ the backend permission catalog. Update both catalogs together.
   gates root-message posting and permits humans and bots to start DMs.
 - Server admins can drag-and-drop to reorder custom roles. System role positions are fixed for ordering consistency.
 - Custom role display names are limited to 80 bytes; descriptions are limited to 500 bytes.
-- Owners are always entitled to all permissions. The owner override becomes effective only while the human session has selected `owner` in privileged mode. Without it, an owner resolves through direct grants, other roles, and `everyone` like any other user. An effective owner has the durable `owner` role; verified users listed in `owners.emails` in `chatto.toml` are materialized into that role at boot or through retryable durable work after verification.
+- Owners are entitled to all applicable permissions within the scope of their ownership. The owner override applies only when the session selects a covering `owner` assignment in privileged mode. Without it, an owner resolves through direct grants, other roles, and `everyone` like any other user. An effective owner has the durable `owner` role; verified users listed in `owners.emails` in `chatto.toml` are materialized into that role at boot or through retryable durable work after verification.
 - `admin` and every other non-owner role confer only their explicit permission decisions; they have no role-name-based authority.
 - Owner permissions are virtual rather than persisted defaults: fresh servers do not seed editable owner permission rows, and the admin UI shows owner permissions as read-only green checks.
 - RBAC editor and inspection APIs are exposed through ConnectRPC admin services. Admin entry is authenticated, and individual operations keep narrower gates such as `role.manage`, `role.assign`, `user.manage-accounts`, `user.manage-permissions`, or `room.manage`.
-- Delegated role assignment is bounded by the assigner's own authority. A non-owner may assign a role only when they effectively possess every permission that role explicitly allows at the same scope, and may revoke it only when they have authority over all of its explicit allow and deny decisions. Only an effective owner may assign or revoke the `owner` role.
+- Server role assignment is bounded by the assigner's own authority. A non-owner may assign a role only when they effectively possess every permission that role explicitly allows at the same scope, and may revoke it only when they have authority over all of its explicit allow and deny decisions. Only an effective owner may assign or revoke the `owner` role.
 - Default permissions are creation-time state: fresh server defaults are seeded only into an empty RBAC stream, and channel-room defaults are committed atomically with room creation. A user who creates a room in a group also receives direct `room.manage` and `room.invite` allows on that room in the same batch ([FDR-019](FDR-019-room-lifecycle.md) Decision 18). Startup does not backfill missing or cleared decisions, except for the one-time upgrade grants in Design Decision 9.
 - Role assignment and revocation events can record a reason: an auth provider's `group_roles` mapping, or `owners.emails`. An event without a reason is an admin change or an event from an older version. Chatto remembers which provider created each current assignment. Chatto revokes a provider-owned assignment automatically only for that provider ([FDR-050](FDR-050-provider-group-roles.md)); admins can revoke every assignment.
 - Roles have a `pingable` setting that controls whether `@role` pings notify assigned room members. Fresh servers seed `moderator` as pingable and leave `owner`, `admin`, and `everyone` unpingable.
@@ -165,15 +189,26 @@ the backend permission catalog. Update both catalogs together.
 
 ## Design Decisions
 
-### 1. Flat, single-tier role layout
+### 1. One server-wide role catalog
 
-**Decision:** One server-wide role layer. No separate "instance roles" vs "space roles".
+**Decision:** Each role has one definition on the server. An assignment determines where a user holds the role. A permission decision determines what the role can do there. Assign a role on the server, in a room group, in a grouped room or in a thread of that room. Provider mappings and configured owners always use server assignments.
+
+Local assignments follow these rules (proposed ADR-133).
+
+- A group assignment covers the group and its current rooms. A room assignment follows the room when it moves. Neither covers a parent or sibling. DMs and conversations use only server assignments.
+- In an established thread, **Roles** uses the room and root IDs. It shows exact assignments and their inherited sources. Thread owner requires an explicit assignment and activation. A member can manage the roster only with effective `role.assign` there and server support.
+- Thread actions are `message.read`, `message.read-interactions`, `message.post-in-thread`, `message.post-in-interactions`, `message.attach`, `message.react`, `message.manage` and `role.assign`. An allow for `message.post` includes the two reply permissions. A denial can remove these included grants. It leaves separate reply grants in effect. Check both reply permissions before assigning or revoking a role with either decision.
+- Thread management covers replies without a visible room echo and their slow mode. Roots, echoes and replies with visible echoes use room authority for edits, deletion and reactions. Authors keep their existing rights. Pins, new room posts and publishing an echo require room authority. An echo with files also requires room attachment permission.
+- Count each role once. Its grants apply if any covering assignment is active or needs no activation. Its denials apply even when the role is inactive. A selection by name activates only a server assignment.
+- Keep the scope of each permission decision. For example, a Publisher assignment in **announcements** cannot make a server allow override a room denial for `everyone`. Publisher needs an allow in that room.
+- Check a bot owner's entitlement at the same target as the bot's direct permission. Notifications use the recipient's permissions with privileged mode off.
+
 **Why:** The earlier two-tier split duplicated concepts and made permission resolution unpredictable. Collapsing into one tier with per-room-group / per-room overrides gives equivalent flexibility with one mental model. See ADR-027 and ADR-030.
-**Tradeoff:** Operators who liked per-space role ownership now configure that through room-group overrides instead.
+**Tradeoff:** To explain access, inspect both the user's assignments and the permission decisions that apply to those roles.
 
 ### 2. Named subjects with an `everyone` baseline
 
-**Decision:** For non-owner human users, select the nearest room/group/server decision independently for the direct user and every explicitly assigned named role. Denies win across those decisions. Select `everyone`'s nearest decision as the scoped baseline; a direct-user or named-role allow overrides an `everyone` deny only at the same or a nearer scope. If nothing applies, the result is denied at the API boundary. Bots instead use only explicit direct-user allows, further bounded by their owner's current RBAC entitlement.
+**Decision:** For non-owner human users, select the nearest room/group/server decision independently for the direct user and every named role that covers the target. Denies win across those decisions. Select `everyone`'s nearest decision as the scoped baseline; a direct-user or named-role allow overrides an `everyone` deny only at the same or a nearer scope. If nothing applies, the result is denied at the API boundary. Bots instead use only explicit direct-user allows, further bounded by their owner's current RBAC entitlement.
 **Why:** Operators can express an allowlist by denying the `everyone` baseline and granting a named role, while a named restriction role such as `suspended` still reliably denies. Role position remains irrelevant to authorization. See ADR-052.
 **Tradeoff:** An `everyone` deny can be overridden deliberately at its own scope or a nearer one. A restriction role's deny beats other subjects' grants, but a nearer allow configured on that same role replaces its broader deny. Direct-user decisions follow the same nearest-scope rule. ADR-052 records the compatibility audit.
 
@@ -193,9 +228,9 @@ ADR-052, and ADR-091.
 
 ### 4. Owners are effective-owner overrides
 
-**Decision:** Owners are always entitled to all permissions. Owner role permission rows are not seeded on fresh servers and are not editable through the RBAC UI/API. Privileged mode gates the complete owner override at request time (ADR-105).
+**Decision:** Each owner assignment requires activation. An active owner overrides even a direct denial within the assignment scope. Ownership does not bypass room membership, history limits, suspensions or archive rules. Owner role permission rows are not seeded on fresh servers and are not editable through the RBAC UI/API. Privileged mode gates the complete owner override at request time (ADR-105).
 **Why:** Instance owners must not be able to lock themselves out through unusual role or per-user permission configuration. Activation depends only on entitlement, so the gate does not lock owners out. See ADR-040.
-**Tradeoff:** RBAC cannot be used to restrict owners, and owner permissions appear as virtual read-only allows rather than stored permission decisions. Restricting owner access requires changing ownership configuration or account state.
+**Tradeoff:** Permission denials cannot restrict active owners within their scope, and owner permissions appear as virtual read-only allows rather than stored permission decisions. Restricting owner access requires changing ownership configuration or account state.
 
 ### 5. Config-designated owners converge on the durable role
 
@@ -208,7 +243,38 @@ matching accounts.
 
 ### 6. Target-user mutations are permission-gated and role assignment is bounded
 
-**Decision:** Mutations that target another user require concrete permissions, not actor-vs-target rank checks. Role assignment uses `role.assign`, but a non-owner may assign only roles whose explicit allows they themselves effectively hold at each exact scope. Revocation is also bounded by every explicit allow and deny on the role, because removing a deny can restore authority. The `owner` role remains owner-only; `admin` has no implicit authority outside its explicit permissions. Account lifecycle and recovery operations use `user.manage-accounts`; direct user permission overrides use `user.manage-permissions`; moderated room removal uses `room.remove-member`.
+**Decision:** Mutations that target another user require concrete permissions, not actor-vs-target rank checks. Server role assignment uses `role.assign`, but a non-owner may assign only roles whose explicit allows they themselves effectively hold at each exact scope. Revocation is also bounded by every explicit allow and deny on the role, because removing a deny can restore authority. The `owner` role remains owner-only; `admin` has no implicit authority outside its explicit permissions. Account lifecycle and recovery operations use `user.manage-accounts`; direct user permission overrides use `user.manage-permissions`; moderated room removal uses `room.remove-member`.
+
+A manager who uses `room.manage` to edit a role or `everyone` must hold
+the permission to allow it or clear a denial. The check covers the group
+or room and all affected descendants. A personal denial in one private
+or archived room can stop a group edit. Check current authority even
+if the manager set the denial. A manager who loses `message.post` after
+denying it to `everyone` needs an active covering owner or a server role
+manager to clear the denial. Server role managers with `role.manage`
+keep full control of the matrix.
+
+Configure `role.assign` at server, room group or room scope. A thread uses
+the decisions of its room. A local command changes one human user's
+assignment at one exact group, grouped room or thread. It leaves server
+assignments unchanged.
+
+- Only an active owner covering the target can appoint or remove an owner.
+  To remove your own local `owner` or `admin` assignment, activate ownership
+  at a broader scope. This lets a sole server owner remove a narrower
+  assignment. Server self-protection stays unchanged.
+- Other callers need effective `role.assign` and every permission the role
+  allows or denies at the target and in each current descendant. A group
+  assignment follows rooms that enter the group later.
+- To assign a role with a denial, these callers also need server
+  `role.assign`. An inherited denial that applies only while a protected
+  role is inactive counts. This rule prevents a local delegate from
+  imposing a restriction they cannot remove.
+- Leaving a room or archiving it preserves assignments. A room move keeps
+  the room and thread assignments. Deleting the room removes both. A group
+  must be empty before deletion. Deleting a group, account or role removes
+  its assignments.
+
 **Why:** Concrete permissions are easier to audit and explain than a role-rank hierarchy, while bounding `role.assign` prevents delegated role managers from granting authority they do not possess or removing restrictions they cannot control.
 **Tradeoff:** A delegated assigner may need the target role's underlying permissions even when they only administer membership. Owners remain the recovery path, and old replicas can enforce the earlier unbounded rule during a rolling upgrade until they are replaced.
 
@@ -217,6 +283,13 @@ matching accounts.
 **Decision:** Role definitions, role order, assignments, and explicit permission decisions are durable events, with reads served from an in-memory RBAC projection.
 **Why:** This aligns RBAC with Chatto's current event-sourced architecture and makes authorization reads rebuildable from the deployment event log. See ADR-033 and ADR-035.
 **Tradeoff:** Writes must append events and wait for local projection catch-up before returning, so mutation paths need optimistic concurrency handling instead of direct state writes. Authorization-sensitive commands validate stable request-time RBAC, room-group, and user inputs. Domain events use OCC on the aggregate or filter that owns the command invariant. A cross-aggregate revocation that occurs after the final authorization validation can overlap an already-authorized command.
+
+A new local assignment must never outlive a concurrent deletion of its
+target, role or user. A single assignment fact cannot guard these resources
+separately. The server checks the complete event log position for this
+infrequent write (ADR-068, ADR-087). Any intervening event can cause a
+retry. Revocation checks only the RBAC position because deletion also
+removes the assignment. Chat traffic cannot delay revocation.
 
 User-triggered RBAC events are audit facts as well as state facts, so their event envelope actor is the user who performed the operation. Core APIs still accept `SystemActorID` for trusted non-user paths such as bootstrapping default roles and permissions.
 

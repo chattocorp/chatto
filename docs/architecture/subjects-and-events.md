@@ -45,7 +45,7 @@ type has an `evt.{aggregateType}.>` filter.
 - `layout`: singleton `default`.
 - `config`: `server` (including custom emoji), a user ID, or another configurable subject.
 - `user`: `{userId}`.
-- `rbac`: `server`, `dm`, or a room or group ID.
+- `rbac`: `server`, `dm`, or a room or group ID. A thread assignment uses the [room ID](../../cli/internal/core/rbac_events.go).
 - `reports`: one aggregate per canonical message in the [private message inbox](../../cli/internal/core/message_reports.go). The audit view hides the message ID in the subject. Private submissions reference body events. They contain no message text or file bytes.
 - `auth`: singleton `server`.
 - `authorization`: singleton `server`; retired, historical replay only.

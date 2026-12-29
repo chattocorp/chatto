@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AssignRoleRequest, AssignRoleResponse, BatchGetMembersRequest, BatchGetMembersResponse, ChangeUserPasswordRequest, ChangeUserPasswordResponse, ClearUsernameCooldownRequest, ClearUsernameCooldownResponse, DeleteUserRequest, DeleteUserResponse, GetMemberRequest, GetMemberResponse, GetUserRoleAssignmentsRequest, GetUserRoleAssignmentsResponse, ListMembersRequest, ListMembersResponse, RevokeRoleRequest, RevokeRoleResponse, SetUserDeactivatedRequest, SetUserDeactivatedResponse } from "./members_pb.js";
+import { AssignRoleRequest, AssignRoleResponse, BatchGetMembersRequest, BatchGetMembersResponse, ChangeUserPasswordRequest, ChangeUserPasswordResponse, ClearUsernameCooldownRequest, ClearUsernameCooldownResponse, DeleteUserRequest, DeleteUserResponse, GetMemberRequest, GetMemberResponse, GetUserRoleAssignmentsRequest, GetUserRoleAssignmentsResponse, ListMembersRequest, ListMembersResponse, ListRoleAssignmentsRequest, ListRoleAssignmentsResponse, RevokeRoleRequest, RevokeRoleResponse, SetUserDeactivatedRequest, SetUserDeactivatedResponse } from "./members_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -50,10 +50,12 @@ export const AdminUserService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Gets explicit roles and current assignment limits for one human user.
-     * Requires effective role.assign;
-     * admin.view-users is not required. Returns NOT_FOUND for an unknown or
-     * deleted user, and FAILED_PRECONDITION for a bot account.
+     * Gets explicit roles and assignment limits for a human. Requires role.assign
+     * at the requested scope. Inherited assignments are excluded. An unknown
+     * user returns NOT_FOUND. A bot returns FAILED_PRECONDITION. A missing
+     * scope is hidden from callers without server role.assign. Check ListFeatures
+     * for scopedRoleAssignments. Older servers return server roles. Discard a
+     * scoped result unless the response echoes the requested scope.
      *
      * @generated from rpc chatto.admin.v1.AdminUserService.GetUserRoleAssignments
      */
@@ -64,8 +66,33 @@ export const AdminUserService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Assigns a role to a user. Requires role.assign, and non-owner callers may
-     * only assign roles whose granted authority they already possess.
+     * Lists assignments where the human caller has effective role.assign.
+     * Server assignments require server role.assign. Missing rows do not
+     * prove that the user has no server roles.
+     * An inaccessible scope filter returns PERMISSION_DENIED. A missing scope
+     * returns NOT_FOUND to a caller with server role.assign. Without a scope
+     * filter the response omits inaccessible assignments. Unknown users or roles
+     * give an empty page. Check ListFeatures for scopedRoleAssignments.
+     *
+     * @generated from rpc chatto.admin.v1.AdminUserService.ListRoleAssignments
+     */
+    listRoleAssignments: {
+      name: "ListRoleAssignments",
+      I: ListRoleAssignmentsRequest,
+      O: ListRoleAssignmentsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Assigns exactly one role. Requires role.assign at that scope. Only an
+     * active covering owner can assign owner. Other callers must hold each
+     * permission the role allows or denies throughout the scope. A scoped
+     * denial also requires server role.assign. Use assignment for any scope.
+     * Older servers accept only role_name for server roles. Check ListFeatures
+     * for scopedRoleAssignments. Never retry a scoped write with role_name.
+     * Malformed keys and everyone return INVALID_ARGUMENT. Missing resources
+     * can be hidden with PERMISSION_DENIED. Bots return FAILED_PRECONDITION.
+     * Retry ABORTED with the same key. Repeated grants are idempotent.
+     * Refresh permissions after a self-change.
      *
      * @generated from rpc chatto.admin.v1.AdminUserService.AssignRole
      */
@@ -76,8 +103,13 @@ export const AdminUserService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Revokes a role from a user. Requires role.assign, and non-owner callers may
-     * only revoke roles whose permission decisions are within their authority.
+     * Removes only the specified assignment. Uses the same key as AssignRole.
+     * Requires role.assign and the same delegation authority, except removing
+     * a scoped denial does not require server role.assign. Removing your own
+     * server owner or admin role returns FAILED_PRECONDITION. Removing your
+     * own scoped owner or admin role requires active ownership at a broader
+     * scope or returns PERMISSION_DENIED. Repeated revocations are idempotent.
+     * Never retry a scoped change with role_name. Refresh permissions after a self-change.
      *
      * @generated from rpc chatto.admin.v1.AdminUserService.RevokeRole
      */

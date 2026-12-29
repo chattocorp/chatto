@@ -46,6 +46,7 @@ const caches = {
     refresh: vi.fn(async () => {}),
     removeAdmin: vi.fn(),
     refreshAdmin: vi.fn(),
+    resetRoleAssignments: vi.fn(),
     refreshRoles: vi.fn(),
     removeProfile: vi.fn(),
     removeAdminUser: vi.fn(),
@@ -149,6 +150,20 @@ describe('connectQueryCaches', () => {
       expect(caches.roomMembers.refreshRoom).toHaveBeenCalledExactlyOnceWith('S1', 'R1');
     }
   );
+
+  it('drops local reads on authority changes and moves, but refreshes in place on reconnect and profile updates', () => {
+    const { store, emit } = fakeStore();
+    const stop = connectQueryCaches(store);
+    emit('onUpdate', { event: { event: { case: 'userProfileChanged', value: {} } } });
+    emit('onReset', { retainView: true });
+    expect(caches.server.refreshRoles).toHaveBeenCalledWith('S1');
+    expect(caches.server.resetRoleAssignments).not.toHaveBeenCalled();
+    emit('onAuthorityChanged', { lost: false });
+    expect(caches.server.resetRoleAssignments).toHaveBeenCalledExactlyOnceWith('S1');
+    emit('onUpdate', { event: { event: { case: 'roomLayoutChanged', value: {} } } });
+    expect(caches.server.resetRoleAssignments).toHaveBeenCalledTimes(2);
+    stop();
+  });
 
   it('coalesces layout events independently of the visible room groups', async () => {
     const { store, emit } = fakeStore();

@@ -4,15 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	pubsubv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/pubsub/v1"
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/chattocorp/chatto/pkg/events"
 	"github.com/nats-io/nats.go"
 	"golang.org/x/sync/errgroup"
@@ -36,35 +37,37 @@ type myEventsDelivery struct {
 // state. Privileged mode changes an owner's effective room access, so sessions
 // of one user with different privileged-mode states never share state.
 type myEventsPrincipal struct {
-	userID     string
-	privileged bool
-	roles      string
-	allRoles   bool
+	userID       string
+	privileged   bool
+	selectionKey string
+	allRoles     bool
 }
 
 // myEventsPrincipalForContext derives the principal from the subscribing
 // request. Contexts without a human credential keep entitlement semantics.
-func myEventsPrincipalForContext(ctx context.Context, userID string) myEventsPrincipal {
-	active := privilegedModeAllows(ctx, userID, time.Now())
-	var roles string
-	var allRoles bool
-	if active {
-		if credential, ok := authctx.CredentialForContext(ctx); ok {
-			roles = strings.Join(credential.PrivilegedRoles, ",")
+func myEventsPrincipalForContext(ctx context.Context, userID string) (myEventsPrincipal, readmodel.PrivilegedSelection) {
+	p := myEventsPrincipal{userID: userID, privileged: privilegedModeAllows(ctx, userID, time.Now())}
+	var selection readmodel.PrivilegedSelection
+	if p.privileged {
+		if fixed, ok := ctx.Value(privilegedModeEvaluationKey{}).(privilegedModeEvaluation); ok {
+			p.allRoles, selection = fixed.allRoles, fixed.selection
+		} else if credential, ok := authctx.CredentialForContext(ctx); ok {
+			selection = credential.PrivilegedSelection
 		} else {
-			allRoles = true
+			p.allRoles = true
 		}
+		p.selectionKey = selection.Key()
 	}
-	return myEventsPrincipal{userID: userID, privileged: active, roles: roles, allRoles: allRoles}
+	return p, selection
 }
 
 // authorizationContext evaluates decisions for the principal's sessions with
 // their privileged-mode state instead of the caller's credential.
-func (p myEventsPrincipal) authorizationContext(ctx context.Context) context.Context {
+func (p myEventsPrincipal) authorizationContext(ctx context.Context, selection readmodel.PrivilegedSelection) context.Context {
 	if p.allRoles {
 		return withRoleEntitlement(ctx, p.userID)
 	}
-	return withPrivilegedModeEvaluation(ctx, p.userID, p.privileged, strings.Split(p.roles, ",")...)
+	return withPrivilegedSelection(ctx, p.userID, p.privileged, selection)
 }
 
 type myEventsSubscription struct {
@@ -79,6 +82,8 @@ type myEventsSubscription struct {
 }
 
 type myEventsUserState struct {
+	// Keep the original selection to avoid decoding the map key for every delivery.
+	selection       readmodel.PrivilegedSelection
 	memberRooms     map[string]struct{}
 	visibleRooms    map[string]struct{}
 	roomSnapshotSeq uint64
@@ -304,8 +309,8 @@ func (h *MyEventsHub) Subscribe(ctx context.Context, userID string) (*myEventsSu
 		return nil, ctx.Err()
 	}
 
-	principal := myEventsPrincipalForContext(ctx, userID)
-	authCtx := principal.authorizationContext(ctx)
+	principal, selection := myEventsPrincipalForContext(ctx, userID)
+	authCtx := principal.authorizationContext(ctx, selection)
 	for {
 		h.mu.Lock()
 		visibilityVersion := h.visibilityVersion
@@ -322,7 +327,7 @@ func (h *MyEventsHub) Subscribe(ctx context.Context, userID string) (*myEventsSu
 				}
 			}
 			sub := newMyEventsSubscription(principal)
-			if err := h.registerAtIngressBoundary(ctx, sub, nil, visibleRooms, 0, visibilityVersion); err != nil {
+			if err := h.registerAtIngressBoundary(authCtx, sub, nil, visibleRooms, 0, visibilityVersion); err != nil {
 				if errors.Is(err, errMyEventsIngressChanged) {
 					continue
 				}
@@ -339,7 +344,7 @@ func (h *MyEventsHub) Subscribe(ctx context.Context, userID string) (*myEventsSu
 			return nil, err
 		}
 		sub := newMyEventsSubscription(principal)
-		if err := h.registerAtIngressBoundary(ctx, sub, memberRooms, visibleRooms, roomSnapshotSeq, visibilityVersion); err != nil {
+		if err := h.registerAtIngressBoundary(authCtx, sub, memberRooms, visibleRooms, roomSnapshotSeq, visibilityVersion); err != nil {
 			if errors.Is(err, errMyEventsIngressChanged) {
 				continue
 			}
@@ -433,7 +438,9 @@ func (h *MyEventsHub) handleRegistration(request *myEventsRegistration) {
 			request.result <- errMyEventsIngressChanged
 			return
 		}
+		fixed, _ := request.ctx.Value(privilegedModeEvaluationKey{}).(privilegedModeEvaluation)
 		state = &myEventsUserState{
+			selection:       fixed.selection,
 			memberRooms:     request.memberRooms,
 			visibleRooms:    request.visibleRooms,
 			roomSnapshotSeq: request.roomSnapshotSeq,
@@ -501,7 +508,7 @@ func (h *MyEventsHub) handlePubSub(ctx context.Context, msg *nats.Msg) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.forEachPubSubCandidateLocked(delivery, func(principal myEventsPrincipal, state *myEventsUserState) {
-		authorized, ok := h.model.filterPreparedPubSubEvent(principal.authorizationContext(ctx), principal.userID, state.memberRooms, delivery)
+		authorized, ok := h.model.filterPreparedPubSubEvent(principal.authorizationContext(ctx, state.selection), principal.userID, state.memberRooms, delivery)
 		if ok {
 			h.enqueueUserLocked(state, authorized, bytes)
 		}
@@ -658,6 +665,14 @@ func (h *MyEventsHub) handleLiveEVT(ctx context.Context, msg *nats.Msg) bool {
 		if err := h.model.core.roomModel.waitForGroupLayout(waitCtx, events.SubjectPosition(evtSubject, seq)); err != nil {
 			h.model.core.logger.Warn("Live EVT room-group projection readiness failed", "subject", msg.Subject, "sequence", seq, "error", err)
 			return true
+		}
+		// Moving a universal room can change effective membership without
+		// a join or leave. Replace the index before the next room event.
+		if event.GetRoomAddedToGroup() != nil || event.GetRoomRemovedFromGroup() != nil {
+			if err := h.refreshMemberRooms(waitCtx); err != nil {
+				h.model.core.logger.Warn("Live room move visibility refresh failed", "sequence", seq, "error", err)
+				return true
+			}
 		}
 		h.fanoutAll(NewEVTEventEnvelopeWithDeliverySeq(&event, seq), bytes)
 		return false
@@ -859,7 +874,7 @@ func (h *MyEventsHub) fanoutReadyRoomEvent(ctx context.Context, roomID string, e
 			if seq <= state.roomSnapshotSeq {
 				return
 			}
-			if h.model.filterReadyEVTRoomSubjectEvent(principal.authorizationContext(context.Background()), principal.userID, state.memberRooms, roomID, event, seq) {
+			if h.model.filterReadyEVTRoomSubjectEvent(principal.authorizationContext(context.Background(), state.selection), principal.userID, state.memberRooms, roomID, event, seq) {
 				h.enqueueUserLocked(state, envelope, bytes)
 			}
 		})
@@ -871,7 +886,7 @@ func (h *MyEventsHub) fanoutReadyRoomEvent(ctx context.Context, roomID string, e
 		if seq <= state.roomSnapshotSeq {
 			continue
 		}
-		ok := h.model.filterReadyEVTRoomSubjectEvent(principal.authorizationContext(context.Background()), principal.userID, state.memberRooms, roomID, event, seq)
+		ok := h.model.filterReadyEVTRoomSubjectEvent(principal.authorizationContext(context.Background(), state.selection), principal.userID, state.memberRooms, roomID, event, seq)
 		// The filter can add or remove roomID in state.memberRooms.
 		h.syncRoomMemberLocked(principal, state, roomID)
 		projectionVisibilityChange := eventChangesUserRoomVisibility(event, principal.userID)
@@ -899,7 +914,7 @@ func (h *MyEventsHub) fanoutReadyRoomEvent(ctx context.Context, roomID string, e
 	for i := range candidates {
 		g.Go(func() error {
 			principal := candidates[i].principal
-			candidates[i].visible, candidates[i].err = h.canSeeProjectionRoom(principal.authorizationContext(visibilityCtx), principal.userID, roomID, event)
+			candidates[i].visible, candidates[i].err = h.canSeeProjectionRoom(principal.authorizationContext(visibilityCtx, candidates[i].state.selection), principal.userID, roomID, event)
 			return nil
 		})
 	}
@@ -959,7 +974,7 @@ func (h *MyEventsHub) fanoutReadyAssetEvent(roomID string, event *evtv1.Event, s
 	defer h.mu.Unlock()
 	// The asset filter rejects every non-member of roomID.
 	h.forEachRoomMemberLocked(roomID, func(principal myEventsPrincipal, state *myEventsUserState) {
-		if h.model.filterReadyEVTAssetSubjectEvent(principal.authorizationContext(context.Background()), principal.userID, state.memberRooms, roomID, event, seq) {
+		if h.model.filterReadyEVTAssetSubjectEvent(principal.authorizationContext(context.Background(), state.selection), principal.userID, state.memberRooms, roomID, event, seq) {
 			h.enqueueUserLocked(state, envelope, bytes)
 		}
 	})
@@ -1002,7 +1017,9 @@ func (h *MyEventsHub) enqueueSubscriberLocked(sub *myEventsSubscription, event E
 func (h *MyEventsHub) refreshMemberRooms(ctx context.Context) error {
 	h.mu.Lock()
 	principals := make([]myEventsPrincipal, 0, len(h.users))
-	for principal := range h.users {
+	selections := make([]readmodel.PrivilegedSelection, 0, len(h.users))
+	for principal, state := range h.users {
+		selections = append(selections, state.selection)
 		principals = append(principals, principal)
 	}
 	h.mu.Unlock()
@@ -1013,7 +1030,7 @@ func (h *MyEventsHub) refreshMemberRooms(ctx context.Context) error {
 	for i, principal := range principals {
 		g.Go(func() error {
 			rooms := make(map[string]struct{})
-			if err := h.model.populateMemberRoomsCache(principal.authorizationContext(gctx), principal.userID, rooms); err != nil {
+			if err := h.model.populateMemberRoomsCache(principal.authorizationContext(gctx, selections[i]), principal.userID, rooms); err != nil {
 				return err
 			}
 			refreshed[i] = rooms
@@ -1048,6 +1065,15 @@ func (h *MyEventsHub) captureVisibilitySnapshot(ctx context.Context, userID stri
 		if err != nil {
 			return nil, 0, fmt.Errorf("read RBAC visibility tail: %w", err)
 		}
+		groupPos, err := h.model.core.EventPublisher.LastSubjectPosition(ctx, evtstream.GroupSubjectFilter())
+		if err != nil {
+			return nil, 0, fmt.Errorf("read group visibility tail: %w", err)
+		}
+		if !groupPos.IsZero() {
+			if err := h.model.core.roomModel.waitForGroupLayout(ctx, groupPos); err != nil {
+				return nil, 0, fmt.Errorf("wait for group visibility snapshot: %w", err)
+			}
+		}
 		if roomTail > 0 {
 			if err := h.model.core.roomModel.waitForDirectory(ctx, events.SubjectPosition(evtstream.RoomSubjectFilter(), roomTail)); err != nil {
 				return nil, 0, fmt.Errorf("wait for room visibility snapshot: %w", err)
@@ -1072,7 +1098,11 @@ func (h *MyEventsHub) captureVisibilitySnapshot(ctx context.Context, userID stri
 		if err != nil {
 			return nil, 0, fmt.Errorf("verify RBAC visibility tail: %w", err)
 		}
-		if roomSeqs == verifiedRoomSeqs && rbacTail == rbacPos.Seq {
+		groupTail, err := h.model.core.EventPublisher.LastSubjectSeq(ctx, evtstream.GroupSubjectFilter())
+		if err != nil {
+			return nil, 0, fmt.Errorf("verify group visibility tail: %w", err)
+		}
+		if roomSeqs == verifiedRoomSeqs && rbacTail == rbacPos.Seq && groupTail == groupPos.Seq {
 			return memberRooms, verifiedRoomTail, nil
 		}
 	}

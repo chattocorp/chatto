@@ -825,8 +825,10 @@ type PrivilegedModeActivatedEvent struct {
 	UserId    string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	Request   *AuditRequestMetadata  `protobuf:"bytes,3,opt,name=request,proto3" json:"request,omitempty"`
-	// Protected role names selected for this activation. Older events omit the selection.
-	RoleNames     []string `protobuf:"bytes,4,rep,name=role_names,json=roleNames,proto3" json:"role_names,omitempty"`
+	// Legacy server names. Read only for 0.6 records.
+	RoleNames []string `protobuf:"bytes,4,rep,name=role_names,json=roleNames,proto3" json:"role_names,omitempty"`
+	// Complete selection. Never combine with role_names.
+	Assignments   []*RbacRoleAssignment `protobuf:"bytes,5,rep,name=assignments,proto3" json:"assignments,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -885,6 +887,13 @@ func (x *PrivilegedModeActivatedEvent) GetRequest() *AuditRequestMetadata {
 func (x *PrivilegedModeActivatedEvent) GetRoleNames() []string {
 	if x != nil {
 		return x.RoleNames
+	}
+	return nil
+}
+
+func (x *PrivilegedModeActivatedEvent) GetAssignments() []*RbacRoleAssignment {
+	if x != nil {
+		return x.Assignments
 	}
 	return nil
 }
@@ -1320,7 +1329,7 @@ var File_chatto_core_evt_v1_auth_events_proto protoreflect.FileDescriptor
 
 const file_chatto_core_evt_v1_auth_events_proto_rawDesc = "" +
 	"\n" +
-	"$chatto/core/evt/v1/auth_events.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a%chatto/core/evt/v1/event_values.proto\"\xc7\x01\n" +
+	"$chatto/core/evt/v1/auth_events.proto\x12\x12chatto.core.evt.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a%chatto/core/evt/v1/event_values.proto\x1a$chatto/core/evt/v1/rbac_events.proto\"\xc7\x01\n" +
 	"'RegistrationVerificationCodeIssuedEvent\x12\x1d\n" +
 	"\n" +
 	"email_hash\x18\x01 \x01(\tR\temailHash\x129\n" +
@@ -1383,14 +1392,15 @@ const file_chatto_core_evt_v1_auth_events_proto_rawDesc = "" +
 	"\x17BearerTokenRevokedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x12B\n" +
-	"\arequest\x18\x03 \x01(\v2(.chatto.core.evt.v1.AuditRequestMetadataR\arequest\"\xd5\x01\n" +
+	"\arequest\x18\x03 \x01(\v2(.chatto.core.evt.v1.AuditRequestMetadataR\arequest\"\x9f\x02\n" +
 	"\x1cPrivilegedModeActivatedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x129\n" +
 	"\n" +
 	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12B\n" +
 	"\arequest\x18\x03 \x01(\v2(.chatto.core.evt.v1.AuditRequestMetadataR\arequest\x12\x1d\n" +
 	"\n" +
-	"role_names\x18\x04 \x03(\tR\troleNames\"}\n" +
+	"role_names\x18\x04 \x03(\tR\troleNames\x12H\n" +
+	"\vassignments\x18\x05 \x03(\v2&.chatto.core.evt.v1.RbacRoleAssignmentR\vassignments\"}\n" +
 	"\x1ePrivilegedModeDeactivatedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12B\n" +
 	"\arequest\x18\x02 \x01(\v2(.chatto.core.evt.v1.AuditRequestMetadataR\arequest\"\xfd\x01\n" +
@@ -1471,6 +1481,7 @@ var file_chatto_core_evt_v1_auth_events_proto_goTypes = []any{
 	(*OAuthScopedConsentDeniedEvent)(nil),           // 18: chatto.core.evt.v1.OAuthScopedConsentDeniedEvent
 	(*timestamppb.Timestamp)(nil),                   // 19: google.protobuf.Timestamp
 	(*AuditRequestMetadata)(nil),                    // 20: chatto.core.evt.v1.AuditRequestMetadata
+	(*RbacRoleAssignment)(nil),                      // 21: chatto.core.evt.v1.RbacRoleAssignment
 }
 var file_chatto_core_evt_v1_auth_events_proto_depIdxs = []int32{
 	19, // 0: chatto.core.evt.v1.RegistrationVerificationCodeIssuedEvent.expires_at:type_name -> google.protobuf.Timestamp
@@ -1494,16 +1505,17 @@ var file_chatto_core_evt_v1_auth_events_proto_depIdxs = []int32{
 	20, // 18: chatto.core.evt.v1.BearerTokenRevokedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
 	19, // 19: chatto.core.evt.v1.PrivilegedModeActivatedEvent.expires_at:type_name -> google.protobuf.Timestamp
 	20, // 20: chatto.core.evt.v1.PrivilegedModeActivatedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	20, // 21: chatto.core.evt.v1.PrivilegedModeDeactivatedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	20, // 22: chatto.core.evt.v1.OAuthConsentGrantedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	20, // 23: chatto.core.evt.v1.OAuthConsentDeniedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	20, // 24: chatto.core.evt.v1.OAuthScopedConsentGrantedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	20, // 25: chatto.core.evt.v1.OAuthScopedConsentDeniedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
-	26, // [26:26] is the sub-list for method output_type
-	26, // [26:26] is the sub-list for method input_type
-	26, // [26:26] is the sub-list for extension type_name
-	26, // [26:26] is the sub-list for extension extendee
-	0,  // [0:26] is the sub-list for field type_name
+	21, // 21: chatto.core.evt.v1.PrivilegedModeActivatedEvent.assignments:type_name -> chatto.core.evt.v1.RbacRoleAssignment
+	20, // 22: chatto.core.evt.v1.PrivilegedModeDeactivatedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	20, // 23: chatto.core.evt.v1.OAuthConsentGrantedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	20, // 24: chatto.core.evt.v1.OAuthConsentDeniedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	20, // 25: chatto.core.evt.v1.OAuthScopedConsentGrantedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	20, // 26: chatto.core.evt.v1.OAuthScopedConsentDeniedEvent.request:type_name -> chatto.core.evt.v1.AuditRequestMetadata
+	27, // [27:27] is the sub-list for method output_type
+	27, // [27:27] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_evt_v1_auth_events_proto_init() }
@@ -1512,6 +1524,7 @@ func file_chatto_core_evt_v1_auth_events_proto_init() {
 		return
 	}
 	file_chatto_core_evt_v1_event_values_proto_init()
+	file_chatto_core_evt_v1_rbac_events_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

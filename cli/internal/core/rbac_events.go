@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -77,6 +78,10 @@ func rbacSubjectForEvent(event *evtv1.Event) string {
 func rbacAggregateForEvent(event *evtv1.Event) evtstream.Aggregate {
 	if event == nil {
 		return evtstream.RBACServerAggregate()
+	}
+	if target := cmp.Or(event.GetRbacRoleAssigned().GetScope(), event.GetRbacRoleRevoked().GetScope()); target != nil {
+		// Thread assignments share the containing room's RBAC lane.
+		return evtstream.RBACScopedAggregate(cmp.Or(target.GetGroupId(), target.GetRoomId(), target.GetThread().GetRoomId()))
 	}
 	switch e := event.GetEvent().(type) {
 	case *evtv1.Event_RbacPermissionGranted:

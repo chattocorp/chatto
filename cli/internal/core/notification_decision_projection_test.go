@@ -122,8 +122,8 @@ func TestRestrictedMembershipNotificationDecisions(t *testing.T) {
 	}}
 	after := f.apply(post)
 	require.NoError(t, f.p.withCurrent(time.Now(), func(snapshot *notificationDecisionSnapshot) error {
-		require.False(t, snapshot.canNotifyReaction("U1", "U2", "R1", earlierReaction))
-		require.True(t, snapshot.canNotifyReaction("U1", "U2", "R1", currentReaction))
+		require.False(t, snapshot.canNotifyReaction("U1", "U2", "R1", "", earlierReaction))
+		require.True(t, snapshot.canNotifyReaction("U1", "U2", "R1", "", currentReaction))
 		decisions := buildMessageNotificationDecisions(snapshot, post, after, "")
 		require.Len(t, decisions, 1)
 		require.Equal(t, "U1", decisions[0].recipientID)
@@ -468,7 +468,7 @@ func TestNotificationDecisionContentViewParity(t *testing.T) {
 				require.NoError(t, p.withCurrent(at, func(s *notificationDecisionSnapshot) error {
 					out.badge = s.hasBadgeAttention(badgeQuery{userID: "U1", roomID: "R1", now: at})
 					out.rooms = s.badgeRoomsForUser("U1")
-					out.visible = s.notificationVisibilityExists("U1", "R1")
+					out.visible = s.notificationReadAccess("U1", "R1", "").broad
 					out.recipients = buildMessageNotificationDecisions(s, source, positions[j], "")
 					return nil
 				}))
@@ -524,7 +524,7 @@ func newDecisionTestView(ids *eventIDTable) *decisionTestView {
 		newServerContentComponent("rooms", p.rooms, p.rooms),
 		newInfallibleServerContentComponent("groups", p.groups, p.groups.Apply),
 		newInfallibleServerContentComponent("config", p.config, p.config.Apply),
-		newInfallibleServerContentComponent("rbac", p.rbac, p.rbac.Apply),
+		newServerContentComponent("rbac", p.rbac, p.rbac),
 		newInfallibleServerContentComponent("notification_decisions", p.NotificationSourceProjection, p.NotificationSourceProjection.Apply),
 		newInfallibleServerContentComponent("threads", p.threads, p.threads.Apply),
 		newInfallibleServerContentComponent("timeline", p.timeline, p.timeline.Apply))

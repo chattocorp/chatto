@@ -1,0 +1,101 @@
+<!-- @component A role manager can inspect another person's covering assignments and permission decisions. -->
+<script lang="ts">
+  import { assignmentKey } from '@chatto/client/api/roleAssignment';
+  import {
+    createRoleAssignmentAPI,
+    type RoleAssignmentScope
+  } from '@chatto/client/api/roleAssignments';
+  import {
+    PermissionDecision as State,
+    PermissionDecisionLevel as Level
+  } from '@chatto/api-types/admin/v1/permissions_pb';
+  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { createQuery } from '$lib/query/client';
+  import { adminQueryKeys } from '$lib/query/admin';
+  import { assignmentRead } from '$lib/query/roleAssignments.svelte';
+  import { m } from '$lib/i18n/messages';
+  import { errorMessage } from '$lib/utils/errorMessage';
+  import { Hint, LoadingDots } from '$lib/ui';
+
+  import AssignmentLabel from './AssignmentLabel.svelte';
+  let { target, userId }: { target: RoleAssignmentScope; userId: string } = $props();
+  const scope = useServerScope();
+  let open = $state(false);
+  const query = createQuery(() => {
+    const key = target,
+      user = userId;
+    return {
+      ...assignmentRead,
+      enabled: open,
+      queryKey: [...adminQueryKeys.roleAssignments(scope), 'explain', key, user],
+      queryFn: ({ signal }) =>
+        scope.connection.getAPI(createRoleAssignmentAPI).explainPermissions(user, key, { signal })
+    };
+  });
+  function level(value: Level) {
+    switch (value) {
+      case Level.SERVER:
+        return m('chat.role_scope.server');
+      case Level.GROUP:
+        return m('chat.role_scope.group');
+      case Level.ROOM:
+        return m('chat.role_scope.room');
+      default:
+        return '';
+    }
+  }
+  function decision(value: State) {
+    if (value === State.ALLOW) return m('chat.role_scope.granted');
+    if (value === State.DENY) return m('chat.role_scope.denied');
+    return m('chat.role_scope.no_decision');
+  }
+</script>
+
+<button
+  type="button"
+  class="cursor-pointer self-start link"
+  aria-expanded={open}
+  onclick={() => (open = !open)}>{m('chat.role_scope.explain')}</button
+>
+{#if open}
+  {#if query.isError}<Hint tone="danger">{errorMessage(query.error)}</Hint>
+  {:else if query.isPending}<LoadingDots class="h-8 w-full" />
+  {:else if query.data}
+    <div class="flex flex-col gap-2">
+      <p class="font-medium">{m('chat.management_nav.roles')}</p>
+      {#each query.data.assignments as source (assignmentKey(source))}
+        <AssignmentLabel roleName={source.roleName} target={source.scope} />
+      {/each}
+      <p class="mt-2 font-medium">{m('chat.management_nav.permissions')}</p>
+      {#each query.data.explanations as item (item.permission)}
+        <details class="text-sm wrap-anywhere">
+          <summary class="cursor-pointer"
+            ><bdi dir="ltr">{item.permission}</bdi> · {item.state === State.ALLOW
+              ? m('chat.role_scope.granted')
+              : m('chat.role_scope.denied')}</summary
+          >
+          {#if item.includedByPermission}<p>
+              {m('chat.role_scope.included_by', { permission: item.includedByPermission })}
+            </p>{/if}
+          {#each item.trace as step, index (index)}
+            <p class={step.applied ? 'font-semibold' : 'text-muted'}>
+              <bdi
+                >{step.roleName === '@privileged-mode'
+                  ? m('chat.role_scope.protected')
+                  : step.roleName === userId
+                    ? m('chat.role_scope.user')
+                    : step.roleName}</bdi
+              >
+              {#if level(step.level)}
+                · {level(step.level)}{/if} · {decision(step.decision)}
+              {#if step.applied}
+                · {m('chat.role_scope.winner')}{/if}
+            </p>
+          {:else}
+            <p>{m('chat.role_scope.no_decision')}</p>
+          {/each}
+        </details>
+      {/each}
+    </div>
+  {/if}
+{/if}

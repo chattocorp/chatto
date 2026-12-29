@@ -104,24 +104,31 @@ func (c *ChattoCore) ExplainPermissions(ctx context.Context, actorID, targetUser
 	return c.ExplainPermissionsAtScope(ctx, actorID, targetUserID, PermissionTargetScope{Kind: MatrixScopeRoom, ID: roomID})
 }
 
-// ExplainPermissionsAtScope returns permission explanations for a server,
-// direct-message, or channel-room target.
-func (c *ChattoCore) ExplainPermissionsAtScope(ctx context.Context, actorID, targetUserID string, target PermissionTargetScope) ([]PermissionExplanation, error) {
+func (c *ChattoCore) requirePermissionInspector(ctx context.Context, actorID, targetUserID string) error {
 	if actorID == "" {
-		return nil, ErrNotAuthenticated
+		return ErrNotAuthenticated
 	}
 	if targetUserID == "" {
-		return nil, fmt.Errorf("%w: user id is required", ErrInvalidArgument)
+		return fmt.Errorf("%w: user id is required", ErrInvalidArgument)
 	}
 	if actorID == targetUserID {
-		return nil, ErrPermissionDenied
+		return ErrPermissionDenied
 	}
 	canManage, err := c.CanManageRoles(ctx, actorID)
 	if err != nil {
-		return nil, fmt.Errorf("check role.manage: %w", err)
+		return fmt.Errorf("check role.manage: %w", err)
 	}
 	if !canManage {
-		return nil, ErrPermissionDenied
+		return ErrPermissionDenied
+	}
+	return nil
+}
+
+// ExplainPermissionsAtScope returns permission explanations for a server,
+// direct-message, or channel-room target.
+func (c *ChattoCore) ExplainPermissionsAtScope(ctx context.Context, actorID, targetUserID string, target PermissionTargetScope) ([]PermissionExplanation, error) {
+	if err := c.requirePermissionInspector(ctx, actorID, targetUserID); err != nil {
+		return nil, err
 	}
 	target = normalizePermissionScope(target)
 	if target.Kind == MatrixScopeDM {
@@ -278,9 +285,55 @@ func (c *ChattoCore) SetRolePermissionState(ctx context.Context, actorID, roleNa
 		if !c.rbacModel.roleExists(roleName) {
 			return ErrRoleNotFound
 		}
+		if target == ScopeGroup || target == ScopeRoom {
+			current := c.rbacModel.decision(target, scopeID, roleName, perm)
+			if state == PermissionStateAllow && current != DecisionAllow ||
+				state == PermissionStateNone && current == DecisionDeny {
+				return c.requirePermissionEditAuthority(ctx, actorID, scope, perm)
+			}
+		}
 		return nil
 	}
 	return c.applyPermissionState(ctx, actorID, target, scopeID, rbacRoleSubject, roleName, perm, state, check)
+}
+
+// A room manager cannot use a role or everyone to delegate a permission
+// they lack. Clearing a denial can expose a broader allow. Server role
+// managers retain their existing matrix authority (FDR-001, decision 6).
+func (c *ChattoCore) requirePermissionEditAuthority(ctx context.Context, actor string, scope PermissionTargetScope, perm Permission) error {
+	return c.ReadServerContentView(ctx, func(ctx context.Context, _ uint64) error {
+		if manage, err := c.CanManageRoles(ctx, actor); err != nil || manage {
+			return err
+		}
+		var roomID, groupID string
+		if scope.Kind == MatrixScopeRoom {
+			roomID = scope.ID
+		} else {
+			groupID = scope.ID
+		}
+		r := c.PermResolver()
+		target, err := r.target(ctx, KindChannel, roomID, groupID)
+		if err != nil {
+			return err
+		}
+		bot, owner, _ := c.userModel.isBotAndOwner(actor)
+		subject := actor
+		if bot {
+			subject = owner
+		}
+		return c.checkDelegation(ctx, subject, target, func(at permissionTarget) error {
+			if at.roomID != "" && !PermissionAppliesAtScope(perm, ScopeRoom) {
+				return nil
+			}
+			for _, effect := range at.permissionEffects(perm) {
+				state, _ := r.resolveTargetDetail(ctx, actor, at, effect)
+				if state != DecisionAllow {
+					return ErrPermissionDenied
+				}
+			}
+			return nil
+		})
+	})
 }
 
 func (c *ChattoCore) requireCanManageRolePermissionsForGroup(ctx context.Context, actorID, groupID string) error {
@@ -467,14 +520,8 @@ func (c *ChattoCore) applyPermissionState(ctx context.Context, actorID string, s
 
 func (c *ChattoCore) buildTierRoles(ctx context.Context, scope PermissionScope, roomID, groupID string) (*TierRoles, error) {
 	out := &TierRoles{}
-	if groupID != "" {
-		for _, meta := range PermissionsForScope(ScopeGroup) {
-			out.ApplicablePermissions = append(out.ApplicablePermissions, string(meta.Permission))
-		}
-	} else {
-		for _, meta := range PermissionsForScope(scope) {
-			out.ApplicablePermissions = append(out.ApplicablePermissions, string(meta.Permission))
-		}
+	for _, meta := range PermissionsForScope(scope) {
+		out.ApplicablePermissions = append(out.ApplicablePermissions, string(meta.Permission))
 	}
 
 	roles, err := c.ListServerRoles(ctx)

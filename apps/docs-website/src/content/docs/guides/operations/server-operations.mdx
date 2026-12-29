@@ -490,6 +490,25 @@ A release can prevent a downgrade to an earlier version. Its release notes
 tell you when. To return to an earlier version, restore the backup that you
 made before the upgrade.
 
+### Upgrade from 0.6 to 0.7
+
+Chatto 0.7 reads your existing event log. Plan downtime for the upgrade.
+Do not use a rolling update or downgrade an upgraded server.
+
+1. Make a backup and test the restore in an isolated environment.
+2. Stop all 0.6 replicas, exporters and other event readers. Make sure
+   that your deployment system cannot restart them.
+3. Install 0.7 everywhere before you start any process.
+4. Start the new replicas and event readers. Check projection readiness.
+
+A 0.6 reader ignores the group, room or thread on a local role assignment.
+It can give a room owner control of the whole server. A local revocation
+can also remove a server role. Chatto does not detect mixed versions.
+Revoking a role leaves the original assignment in the event log.
+
+To recover on 0.6, stop all 0.7 processes and restore the pre-upgrade
+backup. You lose all changes after that backup.
+
 To operate more than one replica, see
 [Horizontal Scaling](/guides/infrastructure/horizontal-scaling/).
 

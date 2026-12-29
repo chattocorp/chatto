@@ -214,7 +214,12 @@ Resource-oriented permission decisions for one user.
 
 ### ExplainPermissions
 
-Explains permission resolution for another user. Requires role.manage.
+Explains another user's permissions. Requires role.manage. Use
+assignment_scope for assignment sources. For thread actions inspect
+the thread, and for roots or visible echoes inspect the room. Check
+ListFeatures for scopedRoleAssignments. Missing or inaccessible assignment
+scopes return PERMISSION_DENIED. Unknown users return NOT_FOUND.
+Assignments sort by role name, then broadest to narrowest scope.
 
 ```http
 POST /api/connect/chatto.admin.v1.AdminPermissionService/ExplainPermissions
@@ -231,6 +236,7 @@ Request permission explanations for a user at a typed scope.
 | `user_id` | `string` | User whose permissions should be explained. |
 | `room_id` | `string` | Legacy room scope. Omit for server-scoped permissions. A request that also supplies scope must identify the same room. |
 | `scope` | [`PermissionScope`](/reference/connectrpc-api/types/#chatto-admin-v1-PermissionScope) | Optional typed target. Use DM with an empty ID for direct messages. Omit for server scope. This field replaces room_id for new clients. |
+| `assignment_scope` | [`chatto.api.v1.RoleAssignmentScope`](/reference/connectrpc-api/types/#chatto-api-v1-RoleAssignmentScope) | Inspect a group, grouped room or thread with its covering assignments. Exclusive with room_id and scope. Check the echoed assignment_scope. |
 
 
 <a id="chatto-admin-v1-ExplainPermissionsResponse"></a>
@@ -242,6 +248,8 @@ Permission explanations for all permissions applicable at the requested scope.
 | Field | Type | Description |
 | --- | --- | --- |
 | `explanations` | repeated [`PermissionExplanation`](/reference/connectrpc-api/types/#chatto-admin-v1-PermissionExplanation) | Explanation rows sorted by permission metadata order. |
+| `assignments` | `repeated chatto.api.v1.RoleAssignment` | With assignment_scope, all covering assignments of the user or bot owner except everyone. A role contributes once even with several scopes. Assignment scope is independent of the level of a permission decision. |
+| `assignment_scope` | [`chatto.api.v1.RoleAssignmentScope`](/reference/connectrpc-api/types/#chatto-api-v1-RoleAssignmentScope) | Echo of assignment_scope. If requested, discard missing or mismatched echoes. |
 
 
 <a id="chatto-admin-v1-AdminPermissionService-SetRolePermission"></a>

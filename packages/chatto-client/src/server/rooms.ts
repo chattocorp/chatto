@@ -47,6 +47,8 @@ export type RoomListItem = {
   /** Whether current authority permits joining again without an invitation. */
   viewerCanRejoin?: boolean;
   viewerCanManageRoom: boolean;
+  /** True only for a current local role assignment grant. */
+  viewerCanAssignRoles?: boolean;
   /** For a direct message: whether it has messages. Null for other rooms. */
   hasMessageHistory?: boolean | null;
   /** When the room was created, as an ISO 8601 timestamp; null when unknown. */
@@ -138,6 +140,8 @@ export type RoomListGroup = {
   name: string;
   viewerCanCreateRoom?: boolean;
   viewerCanManageGroup: boolean;
+  /** True only for a current local role assignment grant. */
+  viewerCanAssignRoles?: boolean;
   roomIds: string[];
   items?: RoomListGroupItem[];
 };
@@ -215,6 +219,7 @@ export class RoomListView {
           viewerCanInvite: room.canInvite,
           viewerCanShareHistory: room.canShareHistory,
           viewerCanManageRoom: room.canManageRoom,
+          viewerCanAssignRoles: room.canAssignRoles,
           hasMessageHistory: room.kind === RoomKind.DM ? (entry.hasMessageHistory ?? null) : null,
           createdAt: room.createdAt,
           lastMessageAt: room.lastMessageAt,
@@ -239,6 +244,7 @@ export class RoomListView {
         name: mapped.name,
         viewerCanCreateRoom: mapped.canCreateRoom,
         viewerCanManageGroup: mapped.canManageGroup,
+        viewerCanAssignRoles: mapped.canAssignRoles,
         roomIds: mapped.roomIds,
         items: mapped.items.map((item) =>
           item.type === 'room'

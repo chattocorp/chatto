@@ -145,7 +145,7 @@ func (PermissionScopeKind) EnumDescriptor() ([]byte, []int) {
 type PermissionDecisionLevel int32
 
 const (
-	// No decision level was reached.
+	// No decision level was reached, or a scoped owner override applied.
 	PermissionDecisionLevel_PERMISSION_DECISION_LEVEL_UNSPECIFIED PermissionDecisionLevel = 0
 	// Server-level role or user decision.
 	PermissionDecisionLevel_PERMISSION_DECISION_LEVEL_SERVER PermissionDecisionLevel = 1
@@ -1554,9 +1554,12 @@ type ExplainPermissionsRequest struct {
 	RoomId string `protobuf:"bytes,2,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	// Optional typed target. Use DM with an empty ID for direct messages. Omit
 	// for server scope. This field replaces room_id for new clients.
-	Scope         *PermissionScope `protobuf:"bytes,3,opt,name=scope,proto3" json:"scope,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Scope *PermissionScope `protobuf:"bytes,3,opt,name=scope,proto3" json:"scope,omitempty"`
+	// Inspect a group, grouped room or thread with its covering assignments.
+	// Exclusive with room_id and scope. Check the echoed assignment_scope.
+	AssignmentScope *v1.RoleAssignmentScope `protobuf:"bytes,4,opt,name=assignment_scope,json=assignmentScope,proto3" json:"assignment_scope,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ExplainPermissionsRequest) Reset() {
@@ -1610,13 +1613,26 @@ func (x *ExplainPermissionsRequest) GetScope() *PermissionScope {
 	return nil
 }
 
+func (x *ExplainPermissionsRequest) GetAssignmentScope() *v1.RoleAssignmentScope {
+	if x != nil {
+		return x.AssignmentScope
+	}
+	return nil
+}
+
 // Permission explanations for all permissions applicable at the requested scope.
 type ExplainPermissionsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Explanation rows sorted by permission metadata order.
-	Explanations  []*PermissionExplanation `protobuf:"bytes,1,rep,name=explanations,proto3" json:"explanations,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Explanations []*PermissionExplanation `protobuf:"bytes,1,rep,name=explanations,proto3" json:"explanations,omitempty"`
+	// With assignment_scope, all covering assignments of the user or bot
+	// owner except everyone. A role contributes once even with several scopes.
+	// Assignment scope is independent of the level of a permission decision.
+	Assignments []*v1.RoleAssignment `protobuf:"bytes,2,rep,name=assignments,proto3" json:"assignments,omitempty"`
+	// Echo of assignment_scope. If requested, discard missing or mismatched echoes.
+	AssignmentScope *v1.RoleAssignmentScope `protobuf:"bytes,3,opt,name=assignment_scope,json=assignmentScope,proto3" json:"assignment_scope,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ExplainPermissionsResponse) Reset() {
@@ -1652,6 +1668,20 @@ func (*ExplainPermissionsResponse) Descriptor() ([]byte, []int) {
 func (x *ExplainPermissionsResponse) GetExplanations() []*PermissionExplanation {
 	if x != nil {
 		return x.Explanations
+	}
+	return nil
+}
+
+func (x *ExplainPermissionsResponse) GetAssignments() []*v1.RoleAssignment {
+	if x != nil {
+		return x.Assignments
+	}
+	return nil
+}
+
+func (x *ExplainPermissionsResponse) GetAssignmentScope() *v1.RoleAssignmentScope {
+	if x != nil {
+		return x.AssignmentScope
 	}
 	return nil
 }
@@ -2010,7 +2040,7 @@ var File_chatto_admin_v1_permissions_proto protoreflect.FileDescriptor
 
 const file_chatto_admin_v1_permissions_proto_rawDesc = "" +
 	"\n" +
-	"!chatto/admin/v1/permissions.proto\x12\x0fchatto.admin.v1\x1a\x1bbuf/validate/validate.proto\x1a\x19chatto/api/v1/roles.proto\x1a\x1echatto/api/v1/pagination.proto\"e\n" +
+	"!chatto/admin/v1/permissions.proto\x12\x0fchatto.admin.v1\x1a\x1bbuf/validate/validate.proto\x1a$chatto/api/v1/role_assignments.proto\x1a\x19chatto/api/v1/roles.proto\x1a\x1echatto/api/v1/pagination.proto\"e\n" +
 	"\x0fPermissionScope\x12B\n" +
 	"\x04kind\x18\x01 \x01(\x0e2$.chatto.admin.v1.PermissionScopeKindB\b\xbaH\x05\x82\x01\x02\x10\x01R\x04kind\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\"b\n" +
@@ -2106,13 +2136,16 @@ const file_chatto_admin_v1_permissions_proto_rawDesc = "" +
 	"decided_at\x18\x03 \x01(\x0e2(.chatto.admin.v1.PermissionDecisionLevelR\tdecidedAt\x12&\n" +
 	"\x0fdecided_by_role\x18\x04 \x01(\tR\rdecidedByRole\x12;\n" +
 	"\x05trace\x18\x05 \x03(\v2%.chatto.admin.v1.PermissionTraceEntryR\x05trace\x124\n" +
-	"\x16included_by_permission\x18\x06 \x01(\tR\x14includedByPermission\"\x8e\x01\n" +
+	"\x16included_by_permission\x18\x06 \x01(\tR\x14includedByPermission\"\xdd\x01\n" +
 	"\x19ExplainPermissionsRequest\x12 \n" +
 	"\auser_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06userId\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x126\n" +
-	"\x05scope\x18\x03 \x01(\v2 .chatto.admin.v1.PermissionScopeR\x05scope\"h\n" +
+	"\x05scope\x18\x03 \x01(\v2 .chatto.admin.v1.PermissionScopeR\x05scope\x12M\n" +
+	"\x10assignment_scope\x18\x04 \x01(\v2\".chatto.api.v1.RoleAssignmentScopeR\x0fassignmentScope\"\xf8\x01\n" +
 	"\x1aExplainPermissionsResponse\x12J\n" +
-	"\fexplanations\x18\x01 \x03(\v2&.chatto.admin.v1.PermissionExplanationR\fexplanations\"\xc7\x01\n" +
+	"\fexplanations\x18\x01 \x03(\v2&.chatto.admin.v1.PermissionExplanationR\fexplanations\x12?\n" +
+	"\vassignments\x18\x02 \x03(\v2\x1d.chatto.api.v1.RoleAssignmentR\vassignments\x12M\n" +
+	"\x10assignment_scope\x18\x03 \x01(\v2\".chatto.api.v1.RoleAssignmentScopeR\x0fassignmentScope\"\xc7\x01\n" +
 	"\x1eGetUserPermissionMatrixRequest\x12 \n" +
 	"\auser_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x06userId\x12?\n" +
 	"\x1cinclude_direct_message_scope\x18\x02 \x01(\bR\x19includeDirectMessageScope\x126\n" +
@@ -2216,6 +2249,8 @@ var file_chatto_admin_v1_permissions_proto_goTypes = []any{
 	(*v1.Role)(nil),                             // 31: chatto.api.v1.Role
 	(*v1.PageRequest)(nil),                      // 32: chatto.api.v1.PageRequest
 	(*v1.PageInfo)(nil),                         // 33: chatto.api.v1.PageInfo
+	(*v1.RoleAssignmentScope)(nil),              // 34: chatto.api.v1.RoleAssignmentScope
+	(*v1.RoleAssignment)(nil),                   // 35: chatto.api.v1.RoleAssignment
 }
 var file_chatto_admin_v1_permissions_proto_depIdxs = []int32{
 	1,  // 0: chatto.admin.v1.PermissionScope.kind:type_name -> chatto.admin.v1.PermissionScopeKind
@@ -2254,36 +2289,39 @@ var file_chatto_admin_v1_permissions_proto_depIdxs = []int32{
 	2,  // 33: chatto.admin.v1.PermissionExplanation.decided_at:type_name -> chatto.admin.v1.PermissionDecisionLevel
 	21, // 34: chatto.admin.v1.PermissionExplanation.trace:type_name -> chatto.admin.v1.PermissionTraceEntry
 	3,  // 35: chatto.admin.v1.ExplainPermissionsRequest.scope:type_name -> chatto.admin.v1.PermissionScope
-	22, // 36: chatto.admin.v1.ExplainPermissionsResponse.explanations:type_name -> chatto.admin.v1.PermissionExplanation
-	3,  // 37: chatto.admin.v1.GetUserPermissionMatrixRequest.scope:type_name -> chatto.admin.v1.PermissionScope
-	14, // 38: chatto.admin.v1.GetUserPermissionMatrixResponse.matrix:type_name -> chatto.admin.v1.UserPermissionMatrix
-	0,  // 39: chatto.admin.v1.SetRolePermissionRequest.decision:type_name -> chatto.admin.v1.PermissionDecision
-	3,  // 40: chatto.admin.v1.SetRolePermissionRequest.scope:type_name -> chatto.admin.v1.PermissionScope
-	16, // 41: chatto.admin.v1.SetRolePermissionResponse.decision:type_name -> chatto.admin.v1.PermissionDecisionUpdate
-	0,  // 42: chatto.admin.v1.SetUserPermissionRequest.decision:type_name -> chatto.admin.v1.PermissionDecision
-	3,  // 43: chatto.admin.v1.SetUserPermissionRequest.scope:type_name -> chatto.admin.v1.PermissionScope
-	16, // 44: chatto.admin.v1.SetUserPermissionResponse.decision:type_name -> chatto.admin.v1.PermissionDecisionUpdate
-	7,  // 45: chatto.admin.v1.AdminPermissionService.GetRolePermissionTierMatrix:input_type -> chatto.admin.v1.GetRolePermissionTierMatrixRequest
-	12, // 46: chatto.admin.v1.AdminPermissionService.GetRolePermissionMatrix:input_type -> chatto.admin.v1.GetRolePermissionMatrixRequest
-	17, // 47: chatto.admin.v1.AdminPermissionService.ListRolePermissionDecisions:input_type -> chatto.admin.v1.ListRolePermissionDecisionsRequest
-	25, // 48: chatto.admin.v1.AdminPermissionService.GetUserPermissionMatrix:input_type -> chatto.admin.v1.GetUserPermissionMatrixRequest
-	19, // 49: chatto.admin.v1.AdminPermissionService.ListUserPermissionDecisions:input_type -> chatto.admin.v1.ListUserPermissionDecisionsRequest
-	23, // 50: chatto.admin.v1.AdminPermissionService.ExplainPermissions:input_type -> chatto.admin.v1.ExplainPermissionsRequest
-	27, // 51: chatto.admin.v1.AdminPermissionService.SetRolePermission:input_type -> chatto.admin.v1.SetRolePermissionRequest
-	29, // 52: chatto.admin.v1.AdminPermissionService.SetUserPermission:input_type -> chatto.admin.v1.SetUserPermissionRequest
-	8,  // 53: chatto.admin.v1.AdminPermissionService.GetRolePermissionTierMatrix:output_type -> chatto.admin.v1.GetRolePermissionTierMatrixResponse
-	13, // 54: chatto.admin.v1.AdminPermissionService.GetRolePermissionMatrix:output_type -> chatto.admin.v1.GetRolePermissionMatrixResponse
-	18, // 55: chatto.admin.v1.AdminPermissionService.ListRolePermissionDecisions:output_type -> chatto.admin.v1.ListRolePermissionDecisionsResponse
-	26, // 56: chatto.admin.v1.AdminPermissionService.GetUserPermissionMatrix:output_type -> chatto.admin.v1.GetUserPermissionMatrixResponse
-	20, // 57: chatto.admin.v1.AdminPermissionService.ListUserPermissionDecisions:output_type -> chatto.admin.v1.ListUserPermissionDecisionsResponse
-	24, // 58: chatto.admin.v1.AdminPermissionService.ExplainPermissions:output_type -> chatto.admin.v1.ExplainPermissionsResponse
-	28, // 59: chatto.admin.v1.AdminPermissionService.SetRolePermission:output_type -> chatto.admin.v1.SetRolePermissionResponse
-	30, // 60: chatto.admin.v1.AdminPermissionService.SetUserPermission:output_type -> chatto.admin.v1.SetUserPermissionResponse
-	53, // [53:61] is the sub-list for method output_type
-	45, // [45:53] is the sub-list for method input_type
-	45, // [45:45] is the sub-list for extension type_name
-	45, // [45:45] is the sub-list for extension extendee
-	0,  // [0:45] is the sub-list for field type_name
+	34, // 36: chatto.admin.v1.ExplainPermissionsRequest.assignment_scope:type_name -> chatto.api.v1.RoleAssignmentScope
+	22, // 37: chatto.admin.v1.ExplainPermissionsResponse.explanations:type_name -> chatto.admin.v1.PermissionExplanation
+	35, // 38: chatto.admin.v1.ExplainPermissionsResponse.assignments:type_name -> chatto.api.v1.RoleAssignment
+	34, // 39: chatto.admin.v1.ExplainPermissionsResponse.assignment_scope:type_name -> chatto.api.v1.RoleAssignmentScope
+	3,  // 40: chatto.admin.v1.GetUserPermissionMatrixRequest.scope:type_name -> chatto.admin.v1.PermissionScope
+	14, // 41: chatto.admin.v1.GetUserPermissionMatrixResponse.matrix:type_name -> chatto.admin.v1.UserPermissionMatrix
+	0,  // 42: chatto.admin.v1.SetRolePermissionRequest.decision:type_name -> chatto.admin.v1.PermissionDecision
+	3,  // 43: chatto.admin.v1.SetRolePermissionRequest.scope:type_name -> chatto.admin.v1.PermissionScope
+	16, // 44: chatto.admin.v1.SetRolePermissionResponse.decision:type_name -> chatto.admin.v1.PermissionDecisionUpdate
+	0,  // 45: chatto.admin.v1.SetUserPermissionRequest.decision:type_name -> chatto.admin.v1.PermissionDecision
+	3,  // 46: chatto.admin.v1.SetUserPermissionRequest.scope:type_name -> chatto.admin.v1.PermissionScope
+	16, // 47: chatto.admin.v1.SetUserPermissionResponse.decision:type_name -> chatto.admin.v1.PermissionDecisionUpdate
+	7,  // 48: chatto.admin.v1.AdminPermissionService.GetRolePermissionTierMatrix:input_type -> chatto.admin.v1.GetRolePermissionTierMatrixRequest
+	12, // 49: chatto.admin.v1.AdminPermissionService.GetRolePermissionMatrix:input_type -> chatto.admin.v1.GetRolePermissionMatrixRequest
+	17, // 50: chatto.admin.v1.AdminPermissionService.ListRolePermissionDecisions:input_type -> chatto.admin.v1.ListRolePermissionDecisionsRequest
+	25, // 51: chatto.admin.v1.AdminPermissionService.GetUserPermissionMatrix:input_type -> chatto.admin.v1.GetUserPermissionMatrixRequest
+	19, // 52: chatto.admin.v1.AdminPermissionService.ListUserPermissionDecisions:input_type -> chatto.admin.v1.ListUserPermissionDecisionsRequest
+	23, // 53: chatto.admin.v1.AdminPermissionService.ExplainPermissions:input_type -> chatto.admin.v1.ExplainPermissionsRequest
+	27, // 54: chatto.admin.v1.AdminPermissionService.SetRolePermission:input_type -> chatto.admin.v1.SetRolePermissionRequest
+	29, // 55: chatto.admin.v1.AdminPermissionService.SetUserPermission:input_type -> chatto.admin.v1.SetUserPermissionRequest
+	8,  // 56: chatto.admin.v1.AdminPermissionService.GetRolePermissionTierMatrix:output_type -> chatto.admin.v1.GetRolePermissionTierMatrixResponse
+	13, // 57: chatto.admin.v1.AdminPermissionService.GetRolePermissionMatrix:output_type -> chatto.admin.v1.GetRolePermissionMatrixResponse
+	18, // 58: chatto.admin.v1.AdminPermissionService.ListRolePermissionDecisions:output_type -> chatto.admin.v1.ListRolePermissionDecisionsResponse
+	26, // 59: chatto.admin.v1.AdminPermissionService.GetUserPermissionMatrix:output_type -> chatto.admin.v1.GetUserPermissionMatrixResponse
+	20, // 60: chatto.admin.v1.AdminPermissionService.ListUserPermissionDecisions:output_type -> chatto.admin.v1.ListUserPermissionDecisionsResponse
+	24, // 61: chatto.admin.v1.AdminPermissionService.ExplainPermissions:output_type -> chatto.admin.v1.ExplainPermissionsResponse
+	28, // 62: chatto.admin.v1.AdminPermissionService.SetRolePermission:output_type -> chatto.admin.v1.SetRolePermissionResponse
+	30, // 63: chatto.admin.v1.AdminPermissionService.SetUserPermission:output_type -> chatto.admin.v1.SetUserPermissionResponse
+	56, // [56:64] is the sub-list for method output_type
+	48, // [48:56] is the sub-list for method input_type
+	48, // [48:48] is the sub-list for extension type_name
+	48, // [48:48] is the sub-list for extension extendee
+	0,  // [0:48] is the sub-list for field type_name
 }
 
 func init() { file_chatto_admin_v1_permissions_proto_init() }

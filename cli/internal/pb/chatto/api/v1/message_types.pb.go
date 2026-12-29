@@ -600,8 +600,16 @@ type ThreadViewerState struct {
 	// Earliest time the viewer may reply. Absent when disabled, expired, or
 	// bypassed. The root message starts its author's thread cooldown.
 	SlowModeNextPostAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=slow_mode_next_post_at,json=slowModeNextPostAt,proto3" json:"slow_mode_next_post_at,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Authority in this thread for message.attach, message.manage and role.assign.
+	// Management covers replies without a visible echo and the thread cooldown.
+	// The root and visible echoes require room authority. Membership and archive
+	// rules still apply. Each key occurs at most once. Ignore unknown keys.
+	// An absent key uses the room grant, except that a roster requires both
+	// explicit role.assign and scopedRoleAssignments support. Summaries and
+	// older servers can omit these rows.
+	Permissions   []*PermissionGrant `protobuf:"bytes,5,rep,name=permissions,proto3" json:"permissions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ThreadViewerState) Reset() {
@@ -651,6 +659,13 @@ func (x *ThreadViewerState) GetHasUnreadReplies() bool {
 func (x *ThreadViewerState) GetSlowModeNextPostAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.SlowModeNextPostAt
+	}
+	return nil
+}
+
+func (x *ThreadViewerState) GetPermissions() []*PermissionGrant {
+	if x != nil {
+		return x.Permissions
 	}
 	return nil
 }
@@ -758,8 +773,13 @@ type MessageViewerState struct {
 	// Earliest reply time in this message's canonical thread, including when
 	// the root has no replies. Absent when disabled, expired, or bypassed.
 	ThreadSlowModeNextPostAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=thread_slow_mode_next_post_at,json=threadSlowModeNextPostAt,proto3" json:"thread_slow_mode_next_post_at,omitempty"`
-	unknownFields            protoimpl.UnknownFields
-	sizeCache                protoimpl.SizeCache
+	// Authority for message.manage and message.react on this message. Roots,
+	// echoes and replies with a visible echo use room authority. Membership,
+	// archive and author rules still apply. Each key occurs at most once.
+	// Ignore unknown keys. Use room grants for absent keys only.
+	Permissions   []*PermissionGrant `protobuf:"bytes,3,rep,name=permissions,proto3" json:"permissions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MessageViewerState) Reset() {
@@ -802,6 +822,13 @@ func (x *MessageViewerState) GetCanReplyInThread() bool {
 func (x *MessageViewerState) GetThreadSlowModeNextPostAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ThreadSlowModeNextPostAt
+	}
+	return nil
+}
+
+func (x *MessageViewerState) GetPermissions() []*PermissionGrant {
+	if x != nil {
+		return x.Permissions
 	}
 	return nil
 }
@@ -1039,7 +1066,7 @@ var File_chatto_api_v1_message_types_proto protoreflect.FileDescriptor
 
 const file_chatto_api_v1_message_types_proto_rawDesc = "" +
 	"\n" +
-	"!chatto/api/v1/message_types.proto\x12\rchatto.api.v1\x1a!chatto/api/v1/link_previews.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"^\n" +
+	"!chatto/api/v1/message_types.proto\x12\rchatto.api.v1\x1a!chatto/api/v1/link_previews.proto\x1a\x1fchatto/api/v1/permissions.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"^\n" +
 	"\x0fMessageAssetUrl\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x129\n" +
 	"\n" +
@@ -1080,11 +1107,12 @@ const file_chatto_api_v1_message_types_proto_rawDesc = "" +
 	"\x05count\x18\x02 \x01(\x05R\x05count\x12\x1f\n" +
 	"\vhas_reacted\x18\x03 \x01(\bR\n" +
 	"hasReacted\x12(\n" +
-	"\x10preview_user_ids\x18\x04 \x03(\tR\x0epreviewUserIds\"\xfd\x01\n" +
+	"\x10preview_user_ids\x18\x04 \x03(\tR\x0epreviewUserIds\"\xbf\x02\n" +
 	"\x11ThreadViewerState\x12&\n" +
 	"\fis_following\x18\x01 \x01(\bH\x00R\visFollowing\x88\x01\x01\x121\n" +
 	"\x12has_unread_replies\x18\x02 \x01(\bH\x01R\x10hasUnreadReplies\x88\x01\x01\x12N\n" +
-	"\x16slow_mode_next_post_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x12slowModeNextPostAtB\x0f\n" +
+	"\x16slow_mode_next_post_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x12slowModeNextPostAt\x12@\n" +
+	"\vpermissions\x18\x05 \x03(\v2\x1e.chatto.api.v1.PermissionGrantR\vpermissionsB\x0f\n" +
 	"\r_is_followingB\x15\n" +
 	"\x13_has_unread_repliesJ\x04\b\x03\x10\x04R\x0fattention_level\"\xd4\x02\n" +
 	"\rThreadSummary\x12/\n" +
@@ -1094,10 +1122,11 @@ const file_chatto_api_v1_message_types_proto_rawDesc = "" +
 	"\rlast_reply_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vlastReplyAt\x12?\n" +
 	"\x1cparticipant_preview_user_ids\x18\x04 \x03(\tR\x19participantPreviewUserIds\x12+\n" +
 	"\x11participant_count\x18\x05 \x01(\x05R\x10participantCount\x12C\n" +
-	"\fviewer_state\x18\x06 \x01(\v2 .chatto.api.v1.ThreadViewerStateR\vviewerState\"\xbd\x01\n" +
+	"\fviewer_state\x18\x06 \x01(\v2 .chatto.api.v1.ThreadViewerStateR\vviewerState\"\xff\x01\n" +
 	"\x12MessageViewerState\x122\n" +
 	"\x13can_reply_in_thread\x18\x01 \x01(\bH\x00R\x10canReplyInThread\x88\x01\x01\x12[\n" +
-	"\x1dthread_slow_mode_next_post_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x18threadSlowModeNextPostAtB\x16\n" +
+	"\x1dthread_slow_mode_next_post_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x18threadSlowModeNextPostAt\x12@\n" +
+	"\vpermissions\x18\x03 \x03(\v2\x1e.chatto.api.v1.PermissionGrantR\vpermissionsB\x16\n" +
 	"\x14_can_reply_in_thread\"\xa2\b\n" +
 	"\aMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
@@ -1159,7 +1188,8 @@ var file_chatto_api_v1_message_types_proto_goTypes = []any{
 	(*MessageViewerState)(nil),        // 9: chatto.api.v1.MessageViewerState
 	(*Message)(nil),                   // 10: chatto.api.v1.Message
 	(*timestamppb.Timestamp)(nil),     // 11: google.protobuf.Timestamp
-	(*LinkPreview)(nil),               // 12: chatto.api.v1.LinkPreview
+	(*PermissionGrant)(nil),           // 12: chatto.api.v1.PermissionGrant
+	(*LinkPreview)(nil),               // 13: chatto.api.v1.LinkPreview
 }
 var file_chatto_api_v1_message_types_proto_depIdxs = []int32{
 	11, // 0: chatto.api.v1.MessageAssetUrl.expires_at:type_name -> google.protobuf.Timestamp
@@ -1173,22 +1203,24 @@ var file_chatto_api_v1_message_types_proto_depIdxs = []int32{
 	1,  // 8: chatto.api.v1.MessageAttachment.thumbnail_asset_url:type_name -> chatto.api.v1.MessageAssetUrl
 	4,  // 9: chatto.api.v1.MessageAttachment.video_processing:type_name -> chatto.api.v1.MessageVideoProcessing
 	11, // 10: chatto.api.v1.ThreadViewerState.slow_mode_next_post_at:type_name -> google.protobuf.Timestamp
-	11, // 11: chatto.api.v1.ThreadSummary.last_reply_at:type_name -> google.protobuf.Timestamp
-	7,  // 12: chatto.api.v1.ThreadSummary.viewer_state:type_name -> chatto.api.v1.ThreadViewerState
-	11, // 13: chatto.api.v1.MessageViewerState.thread_slow_mode_next_post_at:type_name -> google.protobuf.Timestamp
-	11, // 14: chatto.api.v1.Message.created_at:type_name -> google.protobuf.Timestamp
-	5,  // 15: chatto.api.v1.Message.attachments:type_name -> chatto.api.v1.MessageAttachment
-	12, // 16: chatto.api.v1.Message.link_preview:type_name -> chatto.api.v1.LinkPreview
-	11, // 17: chatto.api.v1.Message.updated_at:type_name -> google.protobuf.Timestamp
-	6,  // 18: chatto.api.v1.Message.reactions:type_name -> chatto.api.v1.MessageReaction
-	8,  // 19: chatto.api.v1.Message.thread:type_name -> chatto.api.v1.ThreadSummary
-	11, // 20: chatto.api.v1.Message.deleted_at:type_name -> google.protobuf.Timestamp
-	9,  // 21: chatto.api.v1.Message.viewer_state:type_name -> chatto.api.v1.MessageViewerState
-	22, // [22:22] is the sub-list for method output_type
-	22, // [22:22] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	12, // 11: chatto.api.v1.ThreadViewerState.permissions:type_name -> chatto.api.v1.PermissionGrant
+	11, // 12: chatto.api.v1.ThreadSummary.last_reply_at:type_name -> google.protobuf.Timestamp
+	7,  // 13: chatto.api.v1.ThreadSummary.viewer_state:type_name -> chatto.api.v1.ThreadViewerState
+	11, // 14: chatto.api.v1.MessageViewerState.thread_slow_mode_next_post_at:type_name -> google.protobuf.Timestamp
+	12, // 15: chatto.api.v1.MessageViewerState.permissions:type_name -> chatto.api.v1.PermissionGrant
+	11, // 16: chatto.api.v1.Message.created_at:type_name -> google.protobuf.Timestamp
+	5,  // 17: chatto.api.v1.Message.attachments:type_name -> chatto.api.v1.MessageAttachment
+	13, // 18: chatto.api.v1.Message.link_preview:type_name -> chatto.api.v1.LinkPreview
+	11, // 19: chatto.api.v1.Message.updated_at:type_name -> google.protobuf.Timestamp
+	6,  // 20: chatto.api.v1.Message.reactions:type_name -> chatto.api.v1.MessageReaction
+	8,  // 21: chatto.api.v1.Message.thread:type_name -> chatto.api.v1.ThreadSummary
+	11, // 22: chatto.api.v1.Message.deleted_at:type_name -> google.protobuf.Timestamp
+	9,  // 23: chatto.api.v1.Message.viewer_state:type_name -> chatto.api.v1.MessageViewerState
+	24, // [24:24] is the sub-list for method output_type
+	24, // [24:24] is the sub-list for method input_type
+	24, // [24:24] is the sub-list for extension type_name
+	24, // [24:24] is the sub-list for extension extendee
+	0,  // [0:24] is the sub-list for field type_name
 }
 
 func init() { file_chatto_api_v1_message_types_proto_init() }
@@ -1197,6 +1229,7 @@ func file_chatto_api_v1_message_types_proto_init() {
 		return
 	}
 	file_chatto_api_v1_link_previews_proto_init()
+	file_chatto_api_v1_permissions_proto_init()
 	file_chatto_api_v1_message_types_proto_msgTypes[4].OneofWrappers = []any{}
 	file_chatto_api_v1_message_types_proto_msgTypes[6].OneofWrappers = []any{}
 	file_chatto_api_v1_message_types_proto_msgTypes[8].OneofWrappers = []any{}

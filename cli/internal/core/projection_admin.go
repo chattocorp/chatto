@@ -322,8 +322,8 @@ func (p *RBACProjection) adminProjectionEstimate() (int64, int64, []ProjectionAd
 	}
 	assignments := int64(p.assignments.Len())
 	assignmentBytes := p.assignments.EstimatedBytes()
-	for assignment := range p.assignments.All() {
-		assignmentBytes += int64(len(assignment.userID) + len(assignment.roleName) + len(assignment.ownerIssuer))
+	for a := range p.assignments.All() {
+		assignmentBytes += int64(len(a.UserID) + len(a.RoleName) + len(a.ownerIssuer) + len(a.Scope.GroupID) + len(a.Scope.RoomID) + len(a.Scope.ThreadRootEventID))
 	}
 	decisionBytes := memsize.Map(p.decisions)
 	for key, decision := range p.decisions {

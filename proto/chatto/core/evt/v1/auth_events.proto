@@ -4,6 +4,7 @@ package chatto.core.evt.v1;
 
 import "google/protobuf/timestamp.proto";
 import "chatto/core/evt/v1/event_values.proto";
+import "chatto/core/evt/v1/rbac_events.proto";
 
 option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1;evtv1";
 
@@ -93,8 +94,10 @@ message PrivilegedModeActivatedEvent {
   string user_id = 1;
   google.protobuf.Timestamp expires_at = 2;
   AuditRequestMetadata request = 3;
-  // Protected role names selected for this activation. Older events omit the selection.
+  // Legacy server names. Read only for 0.6 records.
   repeated string role_names = 4;
+  // Complete selection. Never combine with role_names.
+  repeated RbacRoleAssignment assignments = 5;
 }
 
 // PrivilegedModeDeactivatedEvent records one explicit transition out of

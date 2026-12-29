@@ -445,7 +445,7 @@ describe('server member detail queries', () => {
     (rendered.container.querySelector('#role-assignment-admin') as HTMLInputElement).click();
     await settle();
 
-    expect(api.assignRole).toHaveBeenCalledWith('alice', 'admin');
+    expect(api.assignRole).toHaveBeenCalledWith('alice', { roleName: 'admin' });
     expect(queryClient.getQueryState(userPermissionsKey)?.isInvalidated).toBe(true);
     expect(rendered.container.textContent).toContain('Admin');
   });

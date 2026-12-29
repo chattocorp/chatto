@@ -323,10 +323,16 @@ Role changes arrive as normal events and do not close the connection. Read
 role metadata after `role_created` or `role_updated`. Apply `roles_reordered`
 to display order, and `role_assigned` and `role_revoked` to member role lists.
 
+Only server assignments change member role lists. A scoped assignment or
+revocation sends `viewer_permissions_changed` to the holder and affected
+bots. It does not disclose the actor, role or scope. A room move or role
+change can also cause this refresh.
+
 Reload all private cached data when:
 
 - an assignment event names your viewer;
-- `role_deleted` or `role_permissions_changed` affects a role that you hold;
+- a role is deleted, because its local assignments disappear with it;
+- `role_permissions_changed` affects a role that you hold;
 - the permissions of `everyone` change;
 - you receive `viewer_permissions_changed`. Bots also receive it when the
   authority of their owner can change.

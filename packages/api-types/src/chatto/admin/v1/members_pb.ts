@@ -9,6 +9,7 @@ import { User } from "../../api/v1/users_pb.js";
 import { PageInfo, PageRequest } from "../../api/v1/pagination_pb.js";
 import { AdminRole } from "./roles_pb.js";
 import { Role } from "../../api/v1/roles_pb.js";
+import { RoleAssignment, RoleAssignmentScope } from "../../api/v1/role_assignments_pb.js";
 
 /**
  * User row returned by server-admin member management reads.
@@ -20,7 +21,7 @@ import { Role } from "../../api/v1/roles_pb.js";
  */
 export class AdminMember extends Message<AdminMember> {
   /**
-   * Explicit role assignments. The implicit everyone role is omitted.
+   * Explicit server roles. The implicit everyone role is omitted.
    *
    * @generated from field: repeated string roles = 5;
    */
@@ -486,7 +487,7 @@ export class BatchGetMembersResponse extends Message<BatchGetMembersResponse> {
 }
 
 /**
- * Explicit role assignments and current assignment limits for one human user.
+ * Explicit assignments and grant and revoke limits at one scope for a human user.
  * This resource contains no account details. The implicit everyone role is
  * omitted from all lists. List order is not significant. Limits are advisory:
  * commands check current authority again. Read this resource again after an
@@ -525,6 +526,13 @@ export class UserRoleAssignments extends Message<UserRoleAssignments> {
    */
   revocableRoleNames: string[] = [];
 
+  /**
+   * Echo of the requested scope. Absent for server roles.
+   *
+   * @generated from field: chatto.api.v1.RoleAssignmentScope scope = 5;
+   */
+  scope?: RoleAssignmentScope;
+
   constructor(data?: PartialMessage<UserRoleAssignments>) {
     super();
     proto3.util.initPartial(data, this);
@@ -537,6 +545,7 @@ export class UserRoleAssignments extends Message<UserRoleAssignments> {
     { no: 2, name: "role_names", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
     { no: 3, name: "assignable_role_names", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
     { no: 4, name: "revocable_role_names", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 5, name: "scope", kind: "message", T: RoleAssignmentScope },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UserRoleAssignments {
@@ -557,6 +566,179 @@ export class UserRoleAssignments extends Message<UserRoleAssignments> {
 }
 
 /**
+ * A roster row. Use UserService for public user details.
+ *
+ * @generated from message chatto.admin.v1.RoleAssignmentMember
+ */
+export class RoleAssignmentMember extends Message<RoleAssignmentMember> {
+  /**
+   * Stable user ID.
+   *
+   * @generated from field: string user_id = 1;
+   */
+  userId = "";
+
+  /**
+   * Role name and exact assignment scope.
+   *
+   * @generated from field: chatto.api.v1.RoleAssignment assignment = 2;
+   */
+  assignment?: RoleAssignment;
+
+  constructor(data?: PartialMessage<RoleAssignmentMember>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.RoleAssignmentMember";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "assignment", kind: "message", T: RoleAssignment },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RoleAssignmentMember {
+    return new RoleAssignmentMember().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RoleAssignmentMember {
+    return new RoleAssignmentMember().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RoleAssignmentMember {
+    return new RoleAssignmentMember().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: RoleAssignmentMember | PlainMessage<RoleAssignmentMember> | undefined, b: RoleAssignmentMember | PlainMessage<RoleAssignmentMember> | undefined): boolean {
+    return proto3.util.equals(RoleAssignmentMember, a, b);
+  }
+}
+
+/**
+ * Supply a user ID, role name or scope. All filters must match. Unknown
+ * fields, including JSON fields, return INVALID_ARGUMENT.
+ *
+ * @generated from message chatto.admin.v1.ListRoleAssignmentsRequest
+ */
+export class ListRoleAssignmentsRequest extends Message<ListRoleAssignmentsRequest> {
+  /**
+   * Filter by stable user ID.
+   *
+   * @generated from field: optional string user_id = 1;
+   */
+  userId?: string;
+
+  /**
+   * Filter by stable role name.
+   *
+   * @generated from field: optional string role_name = 2;
+   */
+  roleName?: string;
+
+  /**
+   * Omit to match any scope. An exact room filter excludes its threads.
+   *
+   * @generated from field: chatto.api.v1.RoleAssignmentScope scope = 3;
+   */
+  scope?: RoleAssignmentScope;
+
+  /**
+   * Defaults to 50 entries. Maximum 100.
+   *
+   * @generated from field: chatto.api.v1.PageRequest page = 4;
+   */
+  page?: PageRequest;
+
+  /**
+   * Exclude server rows. This alone is not a filter. Ignored with an exact scope.
+   *
+   * @generated from field: bool scoped_only = 5;
+   */
+  scopedOnly = false;
+
+  constructor(data?: PartialMessage<ListRoleAssignmentsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.ListRoleAssignmentsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 2, name: "role_name", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 3, name: "scope", kind: "message", T: RoleAssignmentScope },
+    { no: 4, name: "page", kind: "message", T: PageRequest },
+    { no: 5, name: "scoped_only", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListRoleAssignmentsRequest {
+    return new ListRoleAssignmentsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListRoleAssignmentsRequest {
+    return new ListRoleAssignmentsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListRoleAssignmentsRequest {
+    return new ListRoleAssignmentsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListRoleAssignmentsRequest | PlainMessage<ListRoleAssignmentsRequest> | undefined, b: ListRoleAssignmentsRequest | PlainMessage<ListRoleAssignmentsRequest> | undefined): boolean {
+    return proto3.util.equals(ListRoleAssignmentsRequest, a, b);
+  }
+}
+
+/**
+ * Ordered by role name, group ID, room ID, thread root ID and user ID.
+ * Absent IDs sort first. Offsets and totals count only visible rows.
+ *
+ * @generated from message chatto.admin.v1.ListRoleAssignmentsResponse
+ */
+export class ListRoleAssignmentsResponse extends Message<ListRoleAssignmentsResponse> {
+  /**
+   * Matching assignments without private account data.
+   *
+   * @generated from field: repeated chatto.admin.v1.RoleAssignmentMember assignments = 1;
+   */
+  assignments: RoleAssignmentMember[] = [];
+
+  /**
+   * Page metadata for the matching rows.
+   *
+   * @generated from field: chatto.api.v1.PageInfo page = 2;
+   */
+  page?: PageInfo;
+
+  constructor(data?: PartialMessage<ListRoleAssignmentsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chatto.admin.v1.ListRoleAssignmentsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "assignments", kind: "message", T: RoleAssignmentMember, repeated: true },
+    { no: 2, name: "page", kind: "message", T: PageInfo },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListRoleAssignmentsResponse {
+    return new ListRoleAssignmentsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListRoleAssignmentsResponse {
+    return new ListRoleAssignmentsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListRoleAssignmentsResponse {
+    return new ListRoleAssignmentsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListRoleAssignmentsResponse | PlainMessage<ListRoleAssignmentsResponse> | undefined, b: ListRoleAssignmentsResponse | PlainMessage<ListRoleAssignmentsResponse> | undefined): boolean {
+    return proto3.util.equals(ListRoleAssignmentsResponse, a, b);
+  }
+}
+
+/**
  * Request role assignments without administrative account details.
  *
  * @generated from message chatto.admin.v1.GetUserRoleAssignmentsRequest
@@ -569,6 +751,13 @@ export class GetUserRoleAssignmentsRequest extends Message<GetUserRoleAssignment
    */
   userId = "";
 
+  /**
+   * Omit for server roles. Check the returned scope before using the result.
+   *
+   * @generated from field: chatto.api.v1.RoleAssignmentScope scope = 2;
+   */
+  scope?: RoleAssignmentScope;
+
   constructor(data?: PartialMessage<GetUserRoleAssignmentsRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -578,6 +767,7 @@ export class GetUserRoleAssignmentsRequest extends Message<GetUserRoleAssignment
   static readonly typeName = "chatto.admin.v1.GetUserRoleAssignmentsRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "scope", kind: "message", T: RoleAssignmentScope },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetUserRoleAssignmentsRequest {
@@ -652,11 +842,20 @@ export class AssignRoleRequest extends Message<AssignRoleRequest> {
   userId = "";
 
   /**
-   * Role name to assign.
+   * Server-only shorthand. Supply exactly one of role_name and assignment.
+   * Both, neither or unknown fields (including JSON) return INVALID_ARGUMENT.
    *
    * @generated from field: string role_name = 2;
    */
   roleName = "";
+
+  /**
+   * One assignment. Omit scope for the server. Leave role_name empty.
+   * Never send role_name for a scoped change, even on retry.
+   *
+   * @generated from field: chatto.api.v1.RoleAssignment assignment = 3;
+   */
+  assignment?: RoleAssignment;
 
   constructor(data?: PartialMessage<AssignRoleRequest>) {
     super();
@@ -668,6 +867,7 @@ export class AssignRoleRequest extends Message<AssignRoleRequest> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "role_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "assignment", kind: "message", T: RoleAssignment },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AssignRoleRequest {
@@ -694,7 +894,7 @@ export class AssignRoleRequest extends Message<AssignRoleRequest> {
  */
 export class AssignRoleResponse extends Message<AssignRoleResponse> {
   /**
-   * Updated admin member row.
+   * Updated admin member when visible. Omitted on scoped changes.
    *
    * @generated from field: chatto.admin.v1.AdminMember member = 2;
    */
@@ -742,11 +942,20 @@ export class RevokeRoleRequest extends Message<RevokeRoleRequest> {
   userId = "";
 
   /**
-   * Role name to revoke.
+   * Server-only shorthand. Supply exactly one of role_name and assignment.
+   * Both, neither or unknown fields (including JSON) return INVALID_ARGUMENT.
    *
    * @generated from field: string role_name = 2;
    */
   roleName = "";
+
+  /**
+   * One assignment. Omit scope for the server. Leave role_name empty.
+   * Never send role_name for a scoped change, even on retry.
+   *
+   * @generated from field: chatto.api.v1.RoleAssignment assignment = 3;
+   */
+  assignment?: RoleAssignment;
 
   constructor(data?: PartialMessage<RevokeRoleRequest>) {
     super();
@@ -758,6 +967,7 @@ export class RevokeRoleRequest extends Message<RevokeRoleRequest> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "role_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "assignment", kind: "message", T: RoleAssignment },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RevokeRoleRequest {
@@ -784,7 +994,7 @@ export class RevokeRoleRequest extends Message<RevokeRoleRequest> {
  */
 export class RevokeRoleResponse extends Message<RevokeRoleResponse> {
   /**
-   * Updated admin member row.
+   * Updated admin member when visible. Omitted on scoped changes.
    *
    * @generated from field: chatto.admin.v1.AdminMember member = 2;
    */

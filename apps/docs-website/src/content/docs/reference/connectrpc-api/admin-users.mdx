@@ -138,10 +138,12 @@ Batch server-admin member response.
 
 ### GetUserRoleAssignments
 
-Gets explicit roles and current assignment limits for one human user.
-Requires effective role.assign;
-admin.view-users is not required. Returns NOT_FOUND for an unknown or
-deleted user, and FAILED_PRECONDITION for a bot account.
+Gets explicit roles and assignment limits for a human. Requires role.assign
+at the requested scope. Inherited assignments are excluded. An unknown
+user returns NOT_FOUND. A bot returns FAILED_PRECONDITION. A missing
+scope is hidden from callers without server role.assign. Check ListFeatures
+for scopedRoleAssignments. Older servers return server roles. Discard a
+scoped result unless the response echoes the requested scope.
 
 ```http
 POST /api/connect/chatto.admin.v1.AdminUserService/GetUserRoleAssignments
@@ -156,6 +158,7 @@ Request role assignments without administrative account details.
 | Field | Type | Description |
 | --- | --- | --- |
 | `user_id` | `string` | Required stable ID of a human user. |
+| `scope` | [`chatto.api.v1.RoleAssignmentScope`](/reference/connectrpc-api/types/#chatto-api-v1-RoleAssignmentScope) | Omit for server roles. Check the returned scope before using the result. |
 
 
 <a id="chatto-admin-v1-GetUserRoleAssignmentsResponse"></a>
@@ -169,12 +172,65 @@ Current role assignments and limits for the requested user.
 | `assignments` | [`UserRoleAssignments`](/reference/connectrpc-api/types/#chatto-admin-v1-UserRoleAssignments) | Requested assignment state. Resolve role metadata with RoleService. |
 
 
+<a id="chatto-admin-v1-AdminUserService-ListRoleAssignments"></a>
+
+### ListRoleAssignments
+
+Lists assignments where the human caller has effective role.assign.
+Server assignments require server role.assign. Missing rows do not
+prove that the user has no server roles.
+An inaccessible scope filter returns PERMISSION_DENIED. A missing scope
+returns NOT_FOUND to a caller with server role.assign. Without a scope
+filter the response omits inaccessible assignments. Unknown users or roles
+give an empty page. Check ListFeatures for scopedRoleAssignments.
+
+```http
+POST /api/connect/chatto.admin.v1.AdminUserService/ListRoleAssignments
+```
+
+<a id="chatto-admin-v1-ListRoleAssignmentsRequest"></a>
+
+#### Input: ListRoleAssignmentsRequest
+
+Supply a user ID, role name or scope. All filters must match. Unknown
+fields, including JSON fields, return INVALID_ARGUMENT.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `user_id` | `optional string` | Filter by stable user ID. |
+| `role_name` | `optional string` | Filter by stable role name. |
+| `scope` | [`chatto.api.v1.RoleAssignmentScope`](/reference/connectrpc-api/types/#chatto-api-v1-RoleAssignmentScope) | Omit to match any scope. An exact room filter excludes its threads. |
+| `page` | [`chatto.api.v1.PageRequest`](/reference/connectrpc-api/types/#chatto-api-v1-PageRequest) | Defaults to 50 entries. Maximum 100. |
+| `scoped_only` | `bool` | Exclude server rows. This alone is not a filter. Ignored with an exact scope. |
+
+
+<a id="chatto-admin-v1-ListRoleAssignmentsResponse"></a>
+
+#### Result: ListRoleAssignmentsResponse
+
+Ordered by role name, group ID, room ID, thread root ID and user ID.
+Absent IDs sort first. Offsets and totals count only visible rows.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `assignments` | repeated [`RoleAssignmentMember`](/reference/connectrpc-api/types/#chatto-admin-v1-RoleAssignmentMember) | Matching assignments without private account data. |
+| `page` | [`chatto.api.v1.PageInfo`](/reference/connectrpc-api/types/#chatto-api-v1-PageInfo) | Page metadata for the matching rows. |
+
+
 <a id="chatto-admin-v1-AdminUserService-AssignRole"></a>
 
 ### AssignRole
 
-Assigns a role to a user. Requires role.assign, and non-owner callers may
-only assign roles whose granted authority they already possess.
+Assigns exactly one role. Requires role.assign at that scope. Only an
+active covering owner can assign owner. Other callers must hold each
+permission the role allows or denies throughout the scope. A scoped
+denial also requires server role.assign. Use assignment for any scope.
+Older servers accept only role_name for server roles. Check ListFeatures
+for scopedRoleAssignments. Never retry a scoped write with role_name.
+Malformed keys and everyone return INVALID_ARGUMENT. Missing resources
+can be hidden with PERMISSION_DENIED. Bots return FAILED_PRECONDITION.
+Retry ABORTED with the same key. Repeated grants are idempotent.
+Refresh permissions after a self-change.
 
 ```http
 POST /api/connect/chatto.admin.v1.AdminUserService/AssignRole
@@ -189,7 +245,8 @@ Request to assign a role to a user.
 | Field | Type | Description |
 | --- | --- | --- |
 | `user_id` | `string` | Target user ID. |
-| `role_name` | `string` | Role name to assign. |
+| `role_name` | `string` | Server-only shorthand. Supply exactly one of role_name and assignment. Both, neither or unknown fields (including JSON) return INVALID_ARGUMENT. |
+| `assignment` | [`chatto.api.v1.RoleAssignment`](/reference/connectrpc-api/types/#chatto-api-v1-RoleAssignment) | One assignment. Omit scope for the server. Leave role_name empty. Never send role_name for a scoped change, even on retry. |
 
 
 <a id="chatto-admin-v1-AssignRoleResponse"></a>
@@ -200,15 +257,20 @@ Result of assigning a role.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `member` | [`AdminMember`](/reference/connectrpc-api/types/#chatto-admin-v1-AdminMember) | Updated admin member row. |
+| `member` | [`AdminMember`](/reference/connectrpc-api/types/#chatto-admin-v1-AdminMember) | Updated admin member when visible. Omitted on scoped changes. |
 
 
 <a id="chatto-admin-v1-AdminUserService-RevokeRole"></a>
 
 ### RevokeRole
 
-Revokes a role from a user. Requires role.assign, and non-owner callers may
-only revoke roles whose permission decisions are within their authority.
+Removes only the specified assignment. Uses the same key as AssignRole.
+Requires role.assign and the same delegation authority, except removing
+a scoped denial does not require server role.assign. Removing your own
+server owner or admin role returns FAILED_PRECONDITION. Removing your
+own scoped owner or admin role requires active ownership at a broader
+scope or returns PERMISSION_DENIED. Repeated revocations are idempotent.
+Never retry a scoped change with role_name. Refresh permissions after a self-change.
 
 ```http
 POST /api/connect/chatto.admin.v1.AdminUserService/RevokeRole
@@ -223,7 +285,8 @@ Request to revoke a role from a user.
 | Field | Type | Description |
 | --- | --- | --- |
 | `user_id` | `string` | Target user ID. |
-| `role_name` | `string` | Role name to revoke. |
+| `role_name` | `string` | Server-only shorthand. Supply exactly one of role_name and assignment. Both, neither or unknown fields (including JSON) return INVALID_ARGUMENT. |
+| `assignment` | [`chatto.api.v1.RoleAssignment`](/reference/connectrpc-api/types/#chatto-api-v1-RoleAssignment) | One assignment. Omit scope for the server. Leave role_name empty. Never send role_name for a scoped change, even on retry. |
 
 
 <a id="chatto-admin-v1-RevokeRoleResponse"></a>
@@ -234,7 +297,7 @@ Result of revoking a role.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `member` | [`AdminMember`](/reference/connectrpc-api/types/#chatto-admin-v1-AdminMember) | Updated admin member row. |
+| `member` | [`AdminMember`](/reference/connectrpc-api/types/#chatto-admin-v1-AdminMember) | Updated admin member when visible. Omitted on scoped changes. |
 
 
 <a id="chatto-admin-v1-AdminUserService-ChangeUserPassword"></a>

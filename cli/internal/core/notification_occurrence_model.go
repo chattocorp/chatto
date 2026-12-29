@@ -1053,7 +1053,14 @@ func (m *NotificationOccurrenceModel) targetVisibleFromCurrentProjections(ctx co
 		return false, nil
 	}
 	timeline := m.core.roomModel.timeline.Projection()
-	if roomID, ok := timeline.EventRoomID(message.GetEventId()); !ok || roomID != message.GetRoomId() {
+	// Never infer a thread from reply attribution or a notification hint.
+	// Older occurrences can lack the thread ID.
+	handle, ok := timeline.eventIDs.Lookup(message.GetEventId())
+	if !ok {
+		return false, nil
+	}
+	post, ok := timeline.notificationPost(handle)
+	if !ok || post.roomID != message.GetRoomId() {
 		return false, nil
 	}
 	target := m.roomVisibility(ctx, recipientID, message.GetRoomId(), rooms)
@@ -1064,7 +1071,11 @@ func (m *NotificationOccurrenceModel) targetVisibleFromCurrentProjections(ctx co
 		return false, nil
 	}
 	room := target.room
-	if !m.core.authorization.canReadMessageWithAccess(target.access, recipientID, room.GetId(), message.GetEventId()) {
+	access := target.access
+	if hint := message.GetThreadRootEventId(); hint != "" && hint != timeline.eventIDs.Resolve(post.thread) {
+		return false, nil
+	}
+	if !m.core.authorization.canReadMessageWithAccess(access, recipientID, room.GetId(), message.GetEventId()) {
 		return false, nil
 	}
 	messageVisible := func(eventID string) bool {

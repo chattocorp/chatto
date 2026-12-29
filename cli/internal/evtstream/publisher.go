@@ -146,5 +146,5 @@ func validateEvent(event *evtv1.Event) error {
 	if EventTypeOf(event) == "" {
 		return fmt.Errorf("%w: %T is not a durable EVT event type", ErrInvalidEvent, event.GetEvent())
 	}
-	return nil
+	return ValidateRoleChange(event)
 }

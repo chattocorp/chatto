@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 
@@ -705,11 +706,11 @@ func TestAuthGenerationStrictPathsStayStrictInsideWindow(t *testing.T) {
 			return ignoreFreshAuthRequired(core.RequireFreshAuthForBearerToken(f.ctx, f.bearer.AccessToken))
 		}},
 		{name: "cookie privileged mode", run: func(f fixture) error {
-			_, err := core.SetCookiePrivilegedMode(f.ctx, f.cookie, DeactivatePrivilegedMode)
+			_, err := core.SetCookiePrivilegedMode(f.ctx, f.cookie, DeactivatePrivilegedMode, readmodel.PrivilegedSelection{})
 			return err
 		}},
 		{name: "bearer privileged mode", firstPass: true, run: func(f fixture) error {
-			_, err := core.SetBearerPrivilegedMode(f.ctx, f.bearer.AccessToken, DeactivatePrivilegedMode)
+			_, err := core.SetBearerPrivilegedMode(f.ctx, f.bearer.AccessToken, DeactivatePrivilegedMode, readmodel.PrivilegedSelection{})
 			return err
 		}},
 		{name: "logout", run: func(f fixture) error {

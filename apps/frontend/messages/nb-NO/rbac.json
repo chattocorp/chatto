@@ -129,6 +129,7 @@
       "message_react": "Lar en konto legge til og fjerne reaksjoner på meldinger den kan lese.",
       "role_manage": "Lar en konto opprette, endre, ordne og slette roller og tillatelsesinnstillingene deres. Med denne tillatelsen kan en konto endre hva hver rolle på serveren kan gjøre. Gi den bare til personer du betror hele serveren.",
       "role_assign": "Lar en konto gi roller til medlemmer og fjerne dem. En konto som ikke er eier, kan bare tildele roller der den selv har tillatelsene. Bare eiere kan tildele rollen owner.",
+      "role_assign_scoped": "Lar et medlem tildele og fjerne roller her og på underliggende nivåer innenfor sine egne rettigheter. Bare en aktiv eier på dette nivået eller et overordnet nivå kan gi eller fjerne eierskap her.",
       "admin_view_users": "Lar en konto se medlemslisten i serveradministrasjonen. Handlinger på medlemmer krever egne tillatelser, for eksempel role.assign eller user.manage-accounts.",
       "admin_view_audit": "Lar en konto se hendelsesloggen i serveradministrasjonen. Hendelsesloggen registrerer administrative endringer og hver start og stopp av privilegert modus.",
       "user_delete_any": "Lar en konto slette kontoen til et hvilket som helst medlem. Gi den bare til personer som kan bestemme å fjerne noen fra serveren.",

@@ -27,6 +27,7 @@ func discoveryFeatures() []*discoveryv1.ServerFeature {
 		{Id: "directUploads", ProductId: "attachments", ClientOnly: new(false), IntroducedVersion: "0.7.0-beta.0", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_STABLE},
 		{Id: "botAccounts", ProductId: "botAccounts", ClientOnly: new(false), IntroducedVersion: "0.5.0-alpha.1", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_EXPERIMENTAL},
 		{Id: "neighbors", ProductId: "neighbors", ClientOnly: new(false), IntroducedVersion: "0.5.0-alpha.3", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_EXPERIMENTAL},
+		{Id: "scopedRoleAssignments", ProductId: "rolesAndPermissions", ClientOnly: new(false), IntroducedVersion: "0.7.0-beta.0", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_STABLE},
 		{Id: "rolesAndPermissions", ProductId: "rolesAndPermissions", ClientOnly: new(false), IntroducedVersion: "", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_STABLE},
 		{Id: "repliesAndThreads", ProductId: "repliesAndThreads", ClientOnly: new(false), IntroducedVersion: "", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_STABLE},
 		{Id: "threadReplyEcho", ProductId: "threadReplyEcho", ClientOnly: new(false), IntroducedVersion: "", Maturity: discoveryv1.FeatureMaturity_FEATURE_MATURITY_STABLE},

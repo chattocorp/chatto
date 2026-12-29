@@ -5,6 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message as Message$1, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
+import { PermissionGrant } from "./permissions_pb.js";
 import { LinkPreview } from "./link_previews_pb.js";
 
 /**
@@ -534,6 +535,19 @@ export class ThreadViewerState extends Message$1<ThreadViewerState> {
    */
   slowModeNextPostAt?: Timestamp;
 
+  /**
+   * Authority in this thread for message.attach, message.manage and role.assign.
+   * Management covers replies without a visible echo and the thread cooldown.
+   * The root and visible echoes require room authority. Membership and archive
+   * rules still apply. Each key occurs at most once. Ignore unknown keys.
+   * An absent key uses the room grant, except that a roster requires both
+   * explicit role.assign and scopedRoleAssignments support. Summaries and
+   * older servers can omit these rows.
+   *
+   * @generated from field: repeated chatto.api.v1.PermissionGrant permissions = 5;
+   */
+  permissions: PermissionGrant[] = [];
+
   constructor(data?: PartialMessage<ThreadViewerState>) {
     super();
     proto3.util.initPartial(data, this);
@@ -545,6 +559,7 @@ export class ThreadViewerState extends Message$1<ThreadViewerState> {
     { no: 1, name: "is_following", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 2, name: "has_unread_replies", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 4, name: "slow_mode_next_post_at", kind: "message", T: Timestamp },
+    { no: 5, name: "permissions", kind: "message", T: PermissionGrant, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ThreadViewerState {
@@ -670,6 +685,16 @@ export class MessageViewerState extends Message$1<MessageViewerState> {
    */
   threadSlowModeNextPostAt?: Timestamp;
 
+  /**
+   * Authority for message.manage and message.react on this message. Roots,
+   * echoes and replies with a visible echo use room authority. Membership,
+   * archive and author rules still apply. Each key occurs at most once.
+   * Ignore unknown keys. Use room grants for absent keys only.
+   *
+   * @generated from field: repeated chatto.api.v1.PermissionGrant permissions = 3;
+   */
+  permissions: PermissionGrant[] = [];
+
   constructor(data?: PartialMessage<MessageViewerState>) {
     super();
     proto3.util.initPartial(data, this);
@@ -680,6 +705,7 @@ export class MessageViewerState extends Message$1<MessageViewerState> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "can_reply_in_thread", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 2, name: "thread_slow_mode_next_post_at", kind: "message", T: Timestamp },
+    { no: 3, name: "permissions", kind: "message", T: PermissionGrant, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MessageViewerState {

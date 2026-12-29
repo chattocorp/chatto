@@ -512,7 +512,10 @@ type RbacRoleAssignedEvent struct {
 	RoleName string                 `protobuf:"bytes,2,opt,name=role_name,json=roleName,proto3" json:"role_name,omitempty"`
 	// Why the role was assigned. Absent for admin assignments and for events
 	// from older server versions.
-	Reason        *RbacRoleChangeReason `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	Reason *RbacRoleChangeReason `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	// Absent for server assignments, including all records before 0.7.
+	// For a scoped assignment, set a valid scope and omit reason.
+	Scope         *RbacRoleAssignmentScope `protobuf:"bytes,4,opt,name=scope,proto3" json:"scope,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -568,13 +571,24 @@ func (x *RbacRoleAssignedEvent) GetReason() *RbacRoleChangeReason {
 	return nil
 }
 
+func (x *RbacRoleAssignedEvent) GetScope() *RbacRoleAssignmentScope {
+	if x != nil {
+		return x.Scope
+	}
+	return nil
+}
+
+// Remove only the assignment at the specified scope.
 type RbacRoleRevokedEvent struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	UserId   string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	RoleName string                 `protobuf:"bytes,2,opt,name=role_name,json=roleName,proto3" json:"role_name,omitempty"`
 	// Why the role was revoked. Absent for admin revocations and for events
 	// from older server versions.
-	Reason        *RbacRoleChangeReason `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	Reason *RbacRoleChangeReason `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	// Absent for server assignments, including all records before 0.7.
+	// For a scoped assignment, set a valid scope and omit reason.
+	Scope         *RbacRoleAssignmentScope `protobuf:"bytes,4,opt,name=scope,proto3" json:"scope,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -630,6 +644,219 @@ func (x *RbacRoleRevokedEvent) GetReason() *RbacRoleChangeReason {
 	return nil
 }
 
+func (x *RbacRoleRevokedEvent) GetScope() *RbacRoleAssignmentScope {
+	if x != nil {
+		return x.Scope
+	}
+	return nil
+}
+
+// A role held or selected by the user of the enclosing record.
+type RbacRoleAssignment struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	RoleName string                 `protobuf:"bytes,1,opt,name=role_name,json=roleName,proto3" json:"role_name,omitempty"`
+	// Absent means the server. A present scope must identify one valid target.
+	Scope         *RbacRoleAssignmentScope `protobuf:"bytes,2,opt,name=scope,proto3" json:"scope,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RbacRoleAssignment) Reset() {
+	*x = RbacRoleAssignment{}
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RbacRoleAssignment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RbacRoleAssignment) ProtoMessage() {}
+
+func (x *RbacRoleAssignment) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RbacRoleAssignment.ProtoReflect.Descriptor instead.
+func (*RbacRoleAssignment) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *RbacRoleAssignment) GetRoleName() string {
+	if x != nil {
+		return x.RoleName
+	}
+	return ""
+}
+
+func (x *RbacRoleAssignment) GetScope() *RbacRoleAssignmentScope {
+	if x != nil {
+		return x.Scope
+	}
+	return nil
+}
+
+// Reject empty, malformed and unknown scopes.
+type RbacRoleAssignmentScope struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Target:
+	//
+	//	*RbacRoleAssignmentScope_GroupId
+	//	*RbacRoleAssignmentScope_RoomId
+	//	*RbacRoleAssignmentScope_Thread
+	Target        isRbacRoleAssignmentScope_Target `protobuf_oneof:"target"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RbacRoleAssignmentScope) Reset() {
+	*x = RbacRoleAssignmentScope{}
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RbacRoleAssignmentScope) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RbacRoleAssignmentScope) ProtoMessage() {}
+
+func (x *RbacRoleAssignmentScope) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RbacRoleAssignmentScope.ProtoReflect.Descriptor instead.
+func (*RbacRoleAssignmentScope) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *RbacRoleAssignmentScope) GetTarget() isRbacRoleAssignmentScope_Target {
+	if x != nil {
+		return x.Target
+	}
+	return nil
+}
+
+func (x *RbacRoleAssignmentScope) GetGroupId() string {
+	if x != nil {
+		if x, ok := x.Target.(*RbacRoleAssignmentScope_GroupId); ok {
+			return x.GroupId
+		}
+	}
+	return ""
+}
+
+func (x *RbacRoleAssignmentScope) GetRoomId() string {
+	if x != nil {
+		if x, ok := x.Target.(*RbacRoleAssignmentScope_RoomId); ok {
+			return x.RoomId
+		}
+	}
+	return ""
+}
+
+func (x *RbacRoleAssignmentScope) GetThread() *RbacThreadTarget {
+	if x != nil {
+		if x, ok := x.Target.(*RbacRoleAssignmentScope_Thread); ok {
+			return x.Thread
+		}
+	}
+	return nil
+}
+
+type isRbacRoleAssignmentScope_Target interface {
+	isRbacRoleAssignmentScope_Target()
+}
+
+type RbacRoleAssignmentScope_GroupId struct {
+	GroupId string `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3,oneof"`
+}
+
+type RbacRoleAssignmentScope_RoomId struct {
+	RoomId string `protobuf:"bytes,2,opt,name=room_id,json=roomId,proto3,oneof"`
+}
+
+type RbacRoleAssignmentScope_Thread struct {
+	Thread *RbacThreadTarget `protobuf:"bytes,3,opt,name=thread,proto3,oneof"`
+}
+
+func (*RbacRoleAssignmentScope_GroupId) isRbacRoleAssignmentScope_Target() {}
+
+func (*RbacRoleAssignmentScope_RoomId) isRbacRoleAssignmentScope_Target() {}
+
+func (*RbacRoleAssignmentScope_Thread) isRbacRoleAssignmentScope_Target() {}
+
+// Both the containing channel and its root message identify a thread.
+type RbacThreadTarget struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RoomId        string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	RootEventId   string                 `protobuf:"bytes,2,opt,name=root_event_id,json=rootEventId,proto3" json:"root_event_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RbacThreadTarget) Reset() {
+	*x = RbacThreadTarget{}
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RbacThreadTarget) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RbacThreadTarget) ProtoMessage() {}
+
+func (x *RbacThreadTarget) ProtoReflect() protoreflect.Message {
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RbacThreadTarget.ProtoReflect.Descriptor instead.
+func (*RbacThreadTarget) Descriptor() ([]byte, []int) {
+	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *RbacThreadTarget) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *RbacThreadTarget) GetRootEventId() string {
+	if x != nil {
+		return x.RootEventId
+	}
+	return ""
+}
+
 // RbacRoleChangeReason records an automatic cause of a role assignment or
 // revocation. Each kind carries only its own data.
 type RbacRoleChangeReason struct {
@@ -645,7 +872,7 @@ type RbacRoleChangeReason struct {
 
 func (x *RbacRoleChangeReason) Reset() {
 	*x = RbacRoleChangeReason{}
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[9]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -657,7 +884,7 @@ func (x *RbacRoleChangeReason) String() string {
 func (*RbacRoleChangeReason) ProtoMessage() {}
 
 func (x *RbacRoleChangeReason) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[9]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -670,7 +897,7 @@ func (x *RbacRoleChangeReason) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RbacRoleChangeReason.ProtoReflect.Descriptor instead.
 func (*RbacRoleChangeReason) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{9}
+	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *RbacRoleChangeReason) GetReason() isRbacRoleChangeReason_Reason {
@@ -731,7 +958,7 @@ type RbacProviderGroupsReason struct {
 
 func (x *RbacProviderGroupsReason) Reset() {
 	*x = RbacProviderGroupsReason{}
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[10]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -743,7 +970,7 @@ func (x *RbacProviderGroupsReason) String() string {
 func (*RbacProviderGroupsReason) ProtoMessage() {}
 
 func (x *RbacProviderGroupsReason) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[10]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -756,7 +983,7 @@ func (x *RbacProviderGroupsReason) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RbacProviderGroupsReason.ProtoReflect.Descriptor instead.
 func (*RbacProviderGroupsReason) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{10}
+	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *RbacProviderGroupsReason) GetProviderId() string {
@@ -783,7 +1010,7 @@ type RbacConfiguredOwnerReason struct {
 
 func (x *RbacConfiguredOwnerReason) Reset() {
 	*x = RbacConfiguredOwnerReason{}
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[11]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -795,7 +1022,7 @@ func (x *RbacConfiguredOwnerReason) String() string {
 func (*RbacConfiguredOwnerReason) ProtoMessage() {}
 
 func (x *RbacConfiguredOwnerReason) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[11]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -808,7 +1035,7 @@ func (x *RbacConfiguredOwnerReason) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RbacConfiguredOwnerReason.ProtoReflect.Descriptor instead.
 func (*RbacConfiguredOwnerReason) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{11}
+	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{14}
 }
 
 type RbacPermissionScope struct {
@@ -823,7 +1050,7 @@ type RbacPermissionScope struct {
 
 func (x *RbacPermissionScope) Reset() {
 	*x = RbacPermissionScope{}
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[12]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -835,7 +1062,7 @@ func (x *RbacPermissionScope) String() string {
 func (*RbacPermissionScope) ProtoMessage() {}
 
 func (x *RbacPermissionScope) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[12]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -848,7 +1075,7 @@ func (x *RbacPermissionScope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RbacPermissionScope.ProtoReflect.Descriptor instead.
 func (*RbacPermissionScope) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{12}
+	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *RbacPermissionScope) GetKind() RbacPermissionScopeKind {
@@ -876,7 +1103,7 @@ type RbacPermissionSubject struct {
 
 func (x *RbacPermissionSubject) Reset() {
 	*x = RbacPermissionSubject{}
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[13]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -888,7 +1115,7 @@ func (x *RbacPermissionSubject) String() string {
 func (*RbacPermissionSubject) ProtoMessage() {}
 
 func (x *RbacPermissionSubject) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[13]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -901,7 +1128,7 @@ func (x *RbacPermissionSubject) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RbacPermissionSubject.ProtoReflect.Descriptor instead.
 func (*RbacPermissionSubject) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{13}
+	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *RbacPermissionSubject) GetKind() RbacPermissionSubjectKind {
@@ -929,7 +1156,7 @@ type RbacPermissionGrantedEvent struct {
 
 func (x *RbacPermissionGrantedEvent) Reset() {
 	*x = RbacPermissionGrantedEvent{}
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[14]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -941,7 +1168,7 @@ func (x *RbacPermissionGrantedEvent) String() string {
 func (*RbacPermissionGrantedEvent) ProtoMessage() {}
 
 func (x *RbacPermissionGrantedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[14]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -954,7 +1181,7 @@ func (x *RbacPermissionGrantedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RbacPermissionGrantedEvent.ProtoReflect.Descriptor instead.
 func (*RbacPermissionGrantedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{14}
+	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *RbacPermissionGrantedEvent) GetPermission() string {
@@ -989,7 +1216,7 @@ type RbacPermissionDeniedEvent struct {
 
 func (x *RbacPermissionDeniedEvent) Reset() {
 	*x = RbacPermissionDeniedEvent{}
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[15]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1001,7 +1228,7 @@ func (x *RbacPermissionDeniedEvent) String() string {
 func (*RbacPermissionDeniedEvent) ProtoMessage() {}
 
 func (x *RbacPermissionDeniedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[15]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1014,7 +1241,7 @@ func (x *RbacPermissionDeniedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RbacPermissionDeniedEvent.ProtoReflect.Descriptor instead.
 func (*RbacPermissionDeniedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{15}
+	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *RbacPermissionDeniedEvent) GetPermission() string {
@@ -1050,7 +1277,7 @@ type RbacPermissionClearedEvent struct {
 
 func (x *RbacPermissionClearedEvent) Reset() {
 	*x = RbacPermissionClearedEvent{}
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[16]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1062,7 +1289,7 @@ func (x *RbacPermissionClearedEvent) String() string {
 func (*RbacPermissionClearedEvent) ProtoMessage() {}
 
 func (x *RbacPermissionClearedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[16]
+	mi := &file_chatto_core_evt_v1_rbac_events_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1075,7 +1302,7 @@ func (x *RbacPermissionClearedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RbacPermissionClearedEvent.ProtoReflect.Descriptor instead.
 func (*RbacPermissionClearedEvent) Descriptor() ([]byte, []int) {
-	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{16}
+	return file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *RbacPermissionClearedEvent) GetPermission() string {
@@ -1127,15 +1354,28 @@ const file_chatto_core_evt_v1_rbac_events_proto_rawDesc = "" +
 	"\trole_name\x18\x01 \x01(\tR\broleName\"8\n" +
 	"\x17RbacRolesReorderedEvent\x12\x1d\n" +
 	"\n" +
-	"role_names\x18\x01 \x03(\tR\troleNames\"\x8f\x01\n" +
+	"role_names\x18\x01 \x03(\tR\troleNames\"\xd2\x01\n" +
 	"\x15RbacRoleAssignedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1b\n" +
 	"\trole_name\x18\x02 \x01(\tR\broleName\x12@\n" +
-	"\x06reason\x18\x03 \x01(\v2(.chatto.core.evt.v1.RbacRoleChangeReasonR\x06reason\"\x8e\x01\n" +
+	"\x06reason\x18\x03 \x01(\v2(.chatto.core.evt.v1.RbacRoleChangeReasonR\x06reason\x12A\n" +
+	"\x05scope\x18\x04 \x01(\v2+.chatto.core.evt.v1.RbacRoleAssignmentScopeR\x05scope\"\xd1\x01\n" +
 	"\x14RbacRoleRevokedEvent\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1b\n" +
 	"\trole_name\x18\x02 \x01(\tR\broleName\x12@\n" +
-	"\x06reason\x18\x03 \x01(\v2(.chatto.core.evt.v1.RbacRoleChangeReasonR\x06reason\"\xd5\x01\n" +
+	"\x06reason\x18\x03 \x01(\v2(.chatto.core.evt.v1.RbacRoleChangeReasonR\x06reason\x12A\n" +
+	"\x05scope\x18\x04 \x01(\v2+.chatto.core.evt.v1.RbacRoleAssignmentScopeR\x05scope\"t\n" +
+	"\x12RbacRoleAssignment\x12\x1b\n" +
+	"\trole_name\x18\x01 \x01(\tR\broleName\x12A\n" +
+	"\x05scope\x18\x02 \x01(\v2+.chatto.core.evt.v1.RbacRoleAssignmentScopeR\x05scope\"\x9b\x01\n" +
+	"\x17RbacRoleAssignmentScope\x12\x1b\n" +
+	"\bgroup_id\x18\x01 \x01(\tH\x00R\agroupId\x12\x19\n" +
+	"\aroom_id\x18\x02 \x01(\tH\x00R\x06roomId\x12>\n" +
+	"\x06thread\x18\x03 \x01(\v2$.chatto.core.evt.v1.RbacThreadTargetH\x00R\x06threadB\b\n" +
+	"\x06target\"O\n" +
+	"\x10RbacThreadTarget\x12\x17\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\"\n" +
+	"\rroot_event_id\x18\x02 \x01(\tR\vrootEventId\"\xd5\x01\n" +
 	"\x14RbacRoleChangeReason\x12W\n" +
 	"\x0fprovider_groups\x18\x01 \x01(\v2,.chatto.core.evt.v1.RbacProviderGroupsReasonH\x00R\x0eproviderGroups\x12Z\n" +
 	"\x10configured_owner\x18\x02 \x01(\v2-.chatto.core.evt.v1.RbacConfiguredOwnerReasonH\x00R\x0fconfiguredOwnerB\b\n" +
@@ -1194,7 +1434,7 @@ func file_chatto_core_evt_v1_rbac_events_proto_rawDescGZIP() []byte {
 }
 
 var file_chatto_core_evt_v1_rbac_events_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_chatto_core_evt_v1_rbac_events_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_chatto_core_evt_v1_rbac_events_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_chatto_core_evt_v1_rbac_events_proto_goTypes = []any{
 	(RbacPermissionScopeKind)(0),            // 0: chatto.core.evt.v1.RbacPermissionScopeKind
 	(RbacPermissionSubjectKind)(0),          // 1: chatto.core.evt.v1.RbacPermissionSubjectKind
@@ -1207,33 +1447,40 @@ var file_chatto_core_evt_v1_rbac_events_proto_goTypes = []any{
 	(*RbacRolesReorderedEvent)(nil),         // 8: chatto.core.evt.v1.RbacRolesReorderedEvent
 	(*RbacRoleAssignedEvent)(nil),           // 9: chatto.core.evt.v1.RbacRoleAssignedEvent
 	(*RbacRoleRevokedEvent)(nil),            // 10: chatto.core.evt.v1.RbacRoleRevokedEvent
-	(*RbacRoleChangeReason)(nil),            // 11: chatto.core.evt.v1.RbacRoleChangeReason
-	(*RbacProviderGroupsReason)(nil),        // 12: chatto.core.evt.v1.RbacProviderGroupsReason
-	(*RbacConfiguredOwnerReason)(nil),       // 13: chatto.core.evt.v1.RbacConfiguredOwnerReason
-	(*RbacPermissionScope)(nil),             // 14: chatto.core.evt.v1.RbacPermissionScope
-	(*RbacPermissionSubject)(nil),           // 15: chatto.core.evt.v1.RbacPermissionSubject
-	(*RbacPermissionGrantedEvent)(nil),      // 16: chatto.core.evt.v1.RbacPermissionGrantedEvent
-	(*RbacPermissionDeniedEvent)(nil),       // 17: chatto.core.evt.v1.RbacPermissionDeniedEvent
-	(*RbacPermissionClearedEvent)(nil),      // 18: chatto.core.evt.v1.RbacPermissionClearedEvent
+	(*RbacRoleAssignment)(nil),              // 11: chatto.core.evt.v1.RbacRoleAssignment
+	(*RbacRoleAssignmentScope)(nil),         // 12: chatto.core.evt.v1.RbacRoleAssignmentScope
+	(*RbacThreadTarget)(nil),                // 13: chatto.core.evt.v1.RbacThreadTarget
+	(*RbacRoleChangeReason)(nil),            // 14: chatto.core.evt.v1.RbacRoleChangeReason
+	(*RbacProviderGroupsReason)(nil),        // 15: chatto.core.evt.v1.RbacProviderGroupsReason
+	(*RbacConfiguredOwnerReason)(nil),       // 16: chatto.core.evt.v1.RbacConfiguredOwnerReason
+	(*RbacPermissionScope)(nil),             // 17: chatto.core.evt.v1.RbacPermissionScope
+	(*RbacPermissionSubject)(nil),           // 18: chatto.core.evt.v1.RbacPermissionSubject
+	(*RbacPermissionGrantedEvent)(nil),      // 19: chatto.core.evt.v1.RbacPermissionGrantedEvent
+	(*RbacPermissionDeniedEvent)(nil),       // 20: chatto.core.evt.v1.RbacPermissionDeniedEvent
+	(*RbacPermissionClearedEvent)(nil),      // 21: chatto.core.evt.v1.RbacPermissionClearedEvent
 }
 var file_chatto_core_evt_v1_rbac_events_proto_depIdxs = []int32{
-	11, // 0: chatto.core.evt.v1.RbacRoleAssignedEvent.reason:type_name -> chatto.core.evt.v1.RbacRoleChangeReason
-	11, // 1: chatto.core.evt.v1.RbacRoleRevokedEvent.reason:type_name -> chatto.core.evt.v1.RbacRoleChangeReason
-	12, // 2: chatto.core.evt.v1.RbacRoleChangeReason.provider_groups:type_name -> chatto.core.evt.v1.RbacProviderGroupsReason
-	13, // 3: chatto.core.evt.v1.RbacRoleChangeReason.configured_owner:type_name -> chatto.core.evt.v1.RbacConfiguredOwnerReason
-	0,  // 4: chatto.core.evt.v1.RbacPermissionScope.kind:type_name -> chatto.core.evt.v1.RbacPermissionScopeKind
-	1,  // 5: chatto.core.evt.v1.RbacPermissionSubject.kind:type_name -> chatto.core.evt.v1.RbacPermissionSubjectKind
-	14, // 6: chatto.core.evt.v1.RbacPermissionGrantedEvent.scope:type_name -> chatto.core.evt.v1.RbacPermissionScope
-	15, // 7: chatto.core.evt.v1.RbacPermissionGrantedEvent.subject:type_name -> chatto.core.evt.v1.RbacPermissionSubject
-	14, // 8: chatto.core.evt.v1.RbacPermissionDeniedEvent.scope:type_name -> chatto.core.evt.v1.RbacPermissionScope
-	15, // 9: chatto.core.evt.v1.RbacPermissionDeniedEvent.subject:type_name -> chatto.core.evt.v1.RbacPermissionSubject
-	14, // 10: chatto.core.evt.v1.RbacPermissionClearedEvent.scope:type_name -> chatto.core.evt.v1.RbacPermissionScope
-	15, // 11: chatto.core.evt.v1.RbacPermissionClearedEvent.subject:type_name -> chatto.core.evt.v1.RbacPermissionSubject
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	14, // 0: chatto.core.evt.v1.RbacRoleAssignedEvent.reason:type_name -> chatto.core.evt.v1.RbacRoleChangeReason
+	12, // 1: chatto.core.evt.v1.RbacRoleAssignedEvent.scope:type_name -> chatto.core.evt.v1.RbacRoleAssignmentScope
+	14, // 2: chatto.core.evt.v1.RbacRoleRevokedEvent.reason:type_name -> chatto.core.evt.v1.RbacRoleChangeReason
+	12, // 3: chatto.core.evt.v1.RbacRoleRevokedEvent.scope:type_name -> chatto.core.evt.v1.RbacRoleAssignmentScope
+	12, // 4: chatto.core.evt.v1.RbacRoleAssignment.scope:type_name -> chatto.core.evt.v1.RbacRoleAssignmentScope
+	13, // 5: chatto.core.evt.v1.RbacRoleAssignmentScope.thread:type_name -> chatto.core.evt.v1.RbacThreadTarget
+	15, // 6: chatto.core.evt.v1.RbacRoleChangeReason.provider_groups:type_name -> chatto.core.evt.v1.RbacProviderGroupsReason
+	16, // 7: chatto.core.evt.v1.RbacRoleChangeReason.configured_owner:type_name -> chatto.core.evt.v1.RbacConfiguredOwnerReason
+	0,  // 8: chatto.core.evt.v1.RbacPermissionScope.kind:type_name -> chatto.core.evt.v1.RbacPermissionScopeKind
+	1,  // 9: chatto.core.evt.v1.RbacPermissionSubject.kind:type_name -> chatto.core.evt.v1.RbacPermissionSubjectKind
+	17, // 10: chatto.core.evt.v1.RbacPermissionGrantedEvent.scope:type_name -> chatto.core.evt.v1.RbacPermissionScope
+	18, // 11: chatto.core.evt.v1.RbacPermissionGrantedEvent.subject:type_name -> chatto.core.evt.v1.RbacPermissionSubject
+	17, // 12: chatto.core.evt.v1.RbacPermissionDeniedEvent.scope:type_name -> chatto.core.evt.v1.RbacPermissionScope
+	18, // 13: chatto.core.evt.v1.RbacPermissionDeniedEvent.subject:type_name -> chatto.core.evt.v1.RbacPermissionSubject
+	17, // 14: chatto.core.evt.v1.RbacPermissionClearedEvent.scope:type_name -> chatto.core.evt.v1.RbacPermissionScope
+	18, // 15: chatto.core.evt.v1.RbacPermissionClearedEvent.subject:type_name -> chatto.core.evt.v1.RbacPermissionSubject
+	16, // [16:16] is the sub-list for method output_type
+	16, // [16:16] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_chatto_core_evt_v1_rbac_events_proto_init() }
@@ -1241,7 +1488,12 @@ func file_chatto_core_evt_v1_rbac_events_proto_init() {
 	if File_chatto_core_evt_v1_rbac_events_proto != nil {
 		return
 	}
-	file_chatto_core_evt_v1_rbac_events_proto_msgTypes[9].OneofWrappers = []any{
+	file_chatto_core_evt_v1_rbac_events_proto_msgTypes[10].OneofWrappers = []any{
+		(*RbacRoleAssignmentScope_GroupId)(nil),
+		(*RbacRoleAssignmentScope_RoomId)(nil),
+		(*RbacRoleAssignmentScope_Thread)(nil),
+	}
+	file_chatto_core_evt_v1_rbac_events_proto_msgTypes[12].OneofWrappers = []any{
 		(*RbacRoleChangeReason_ProviderGroups)(nil),
 		(*RbacRoleChangeReason_ConfiguredOwner)(nil),
 	}
@@ -1251,7 +1503,7 @@ func file_chatto_core_evt_v1_rbac_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chatto_core_evt_v1_rbac_events_proto_rawDesc), len(file_chatto_core_evt_v1_rbac_events_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   17,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

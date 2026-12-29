@@ -309,7 +309,7 @@ func (c *ChattoCore) cookieSessionRecordFromValidatedCredential(credential Valid
 		record.FreshAuthSource = credential.FreshAuthSource
 	}
 	if !credential.PrivilegedModeExpiresAt.IsZero() {
-		record.PrivilegedRoles = credential.PrivilegedRoles
+		record.PrivilegedAssignments = storedAssignments(credential.PrivilegedSelection)
 		record.PrivilegedModeExpiresAt = timestamppb.New(credential.PrivilegedModeExpiresAt)
 	}
 	return record
