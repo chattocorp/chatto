@@ -6,14 +6,21 @@ Use the section for the resource you change. Paths are relative to `cli/`.
 
 Each record in `EVT` and `live.evt.>` contains one protobuf `Event`.
 Preserve the exact bytes in backups. In role assignments and revocations,
-an absent target means the whole server. A present target identifies a
+an absent scope means the whole server. A present scope identifies a
 group, room or thread. Validate it before append, during replay and on
 snapshot restore. Reject automatic change reasons for local roles. Keep
-local rows out of server indexes and provider reconciliation.
+scoped rows out of server indexes and provider reconciliation.
+
+Read Shield Mode activation events from `assignments` in 0.7 and from
+`role_names` in 0.6. A legacy name always selects a server assignment.
+Cookie and renewable sessions use `privileged_assignments` in JSON.
+They read `privileged_roles` from 0.6 and convert it on the next write.
+Call records use `assignments` and accept legacy `roles`. Do not combine
+both encodings. Each record keeps its original activation deadline.
 
 Chatto 0.7 reads 0.6 history directly. The new RBAC schema fingerprint
 invalidates old snapshots, including the shared content view. A 0.6 reader
-ignores the target and can grant server ownership to a room owner.
+ignores the scope and can grant server ownership to a room owner.
 Do not mix versions or downgrade. Back up and test the restore. Stop all
 replicas, exporters and other event readers. Upgrade them all before
 restart. Recovery on 0.6 requires the pre-upgrade backup and discards

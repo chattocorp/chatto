@@ -147,7 +147,7 @@ denial against the same authority.
 
 ## Compatibility
 
-Use one role assignment in the API, client and frontend. Each assignment
+Use one role assignment throughout the server, API, client and frontend. Each assignment
 identifies a role and has an optional scope. Absence, including JSON null,
 means the server. A present scope must identify one group, room or thread.
 Reject empty, malformed and unknown scopes. Use the complete key for edits,
@@ -175,19 +175,32 @@ When any choice has a scope, send all assignments together and leave legacy
 names empty. A 0.6 server then rejects the entire selection. Never retry
 a scoped request as a server operation or activate all roles on failure.
 
-Store each fact as one Protobuf `Event`. Use field 4 (`target`) on
-`RbacRoleAssignedEvent` and `RbacRoleRevokedEvent`. An absent target means
-the whole server. All 0.6 events retain their meaning without a migration.
-A present target must identify one group, room or thread. Reject invalid
-targets and automatic change reasons on local assignments. A revocation
-removes only the matching user, role and target. Use the existing
-`role_assigned` and `role_revoked` subjects on the server, group or room
-aggregate. A thread uses its room aggregate.
+Use the same key in the projection, commands, permission checks, explanations,
+Shield Mode, sessions, realtime delivery and call recovery. Store the role name
+and optional scope together as `RbacRoleAssignment`. The user ID belongs to
+the containing record. Compare the complete selection after sorting and
+removing duplicates. Never merge assignments just because their names match.
 
-Keep local assignments separate from server and provider assignments in
-the RBAC snapshot. Its schema fingerprint invalidates earlier snapshots,
-including the shared server content snapshot for notification decisions.
-Rebuild from the log and restore the components from the same generation.
+Store each fact as one Protobuf `Event`. Keep `role_name` at field 2 of
+`RbacRoleAssignedEvent` and `RbacRoleRevokedEvent`. Add the optional `scope`
+at field 4. This preserves existing events without a second role name.
+Reject automatic change reasons on scoped assignments. A revocation removes
+only the exact key. Keep the existing `role_assigned` and `role_revoked`
+subjects on the server, group or room aggregate. A thread uses its room.
+
+Use one projection table and one snapshot row per user and assignment.
+Keep the provider issuer as metadata on server rows only. Server membership,
+role counts, provider reconciliation and server ownership must use the exact
+server scope. Resource deletion excludes server rows. The new schema
+fingerprint invalidates earlier snapshots, including the shared content view
+for notification decisions. Rebuild from the log.
+
+Write only the complete assignment list in new Shield Mode activation
+events and session and call records. Read 0.6 name lists as server
+assignments. Reject mixed encodings and invalid scopes before granting any
+authority. When rewriting a session, preserve its activation deadline.
+Audit readers must read `assignments` for 0.7 and `role_names` for 0.6.
+An audit event never restores session authority.
 
 Ship the reader and writer together in 0.7. This replaces the proposal for
 separate events and a reader release. An offline upgrade lets every

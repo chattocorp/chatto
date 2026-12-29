@@ -4,10 +4,9 @@
 
 **Status:** Accepted
 
-> **Amended 2026-12-26.** When scoped roles are available, store the complete
-> selection in one session revision. Keep server names separate from local
-> role and target keys. A legacy name cannot select a local assignment.
-> This prevents a local selection from also activating a broader assignment.
+> **Amended 2026-12-29.** Store the complete selection in one session
+> revision. Each role assignment has an optional scope (ADR-133).
+> A legacy name selects only a server assignment.
 > See [FDR-046](../fdr/FDR-046-privileged-mode.md).
 
 > **Amended 2026-11-19.** Role grants now require activation only when the role is protected. Sessions activate the selected roles. The owner override requires selection of `owner`. Direct user grants apply with Shield Mode on or off. See [FDR-046](../fdr/FDR-046-privileged-mode.md).
@@ -99,7 +98,7 @@ local deadline as a prompt fallback.
 
 Privileged-mode authority stays in runtime state. Chatto writes minimal
 `PrivilegedModeActivatedEvent` and `PrivilegedModeDeactivatedEvent` facts to
-EVT for the event log. The activation fact records the selected role names and the deadline. Older activation facts omit the role names. Automatic
+EVT for the event log. The activation fact records the selected assignments and the deadline. Version 0.6 recorded server role names. Earlier facts can omit the selection. Automatic
 expiry does not require a scheduled event because the activation fact already records the deadline. These facts are audit-only and do
 not change runtime authority during replay. If the runtime-state mutation
 succeeds but its audit append fails, Chatto keeps the runtime result and logs

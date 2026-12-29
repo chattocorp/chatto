@@ -62,7 +62,7 @@ server session when they need them.
 - Asset URLs that Chatto issued during the mode stay usable until their access
   tickets expire.
 - The event log records successful activation and explicit deactivation
-  transitions. The activation entry includes the selected server roles, local assignments and fixed deadline. Automatic
+  transitions. The activation entry includes each selected role, its scope and the fixed deadline. Automatic
   expiry does not add a second event because the deadline is already durable.
 - Each connected server has independent state.
 - Bot API keys keep their current direct permission behavior. Bots do not use
@@ -94,7 +94,7 @@ separately. For example, selecting **Room owner** for #announcements leaves
 identifies both its room and its root message. The picker uses IDs for
 unavailable names and never reads a message to label an assignment.
 
-The user can select up to 64 entries in one scoped request. The server
+The user can select up to 64 entries in one assignment request. The server
 accepts the complete selection or leaves the session unchanged. A role can
 grant access if any assignment that covers the target is active or needs no
 activation. Denials apply while the user holds the role in that scope.
