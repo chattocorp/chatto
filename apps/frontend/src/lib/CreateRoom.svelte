@@ -40,6 +40,7 @@
   let isPrivate = $state(false);
   let name = $derived(initialName);
   let touched = $state(false);
+  // Older servers can reject duplicate public names.
   let nameTaken = $state(false);
   const nameError = $derived.by(() => {
     if (!isPrivate && nameTaken) return m('room.create.name_taken');
@@ -97,7 +98,7 @@
         placeholder={m('room.create.name_placeholder')}
         disabled={loading}
       />
-      {#if !nameError && hasDuplicateRoomName(scope.store.roomList, name, { groupId: group.id })}
+      {#if !loading && !nameError && hasDuplicateRoomName( scope.store.roomList, name, { groupId: group.id } )}
         <Hint tone="warning">{m('room.create.duplicate_name')}</Hint>
       {/if}
       {#if info?.supportsPrivateRooms}
