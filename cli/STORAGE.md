@@ -4,29 +4,20 @@ Use the section for the resource you change. Paths are relative to `cli/`.
 
 ## EVT records
 
-Use [`evtstream.DecodeEvent`](internal/evtstream/codec.go) for records from
-`EVT` and `live.evt.>`. Preserve the exact bytes in backups. Existing facts
-contain a protobuf `Event`. Only local role assignments and revocations
-have a prefix before the protobuf bytes. The first byte is zero. An unsigned
-varint then gives the required reader version (currently 1).
+Each record in `EVT` and `live.evt.>` contains one protobuf `Event`.
+Preserve the exact bytes in backups. In role assignments and revocations,
+an absent target means the whole server. A present target identifies a
+group, room or thread. Validate it before append, during replay and on
+snapshot restore. Reject automatic change reasons for local roles. Keep
+local rows out of server indexes and provider reconciliation.
 
-Zero cannot start a protobuf field. This stops older projectors that would
-otherwise ignore a role with a denial. Reject an unknown version, an absent
-or unexpected prefix on these records, or an invalid assignment key.
-When a reader cannot enforce the effects of a fact, it must also reject
-snapshots with those effects. A new required reader version must invalidate
-incompatible snapshot contracts, including the shared content view.
-
-The publisher validates local assignments and revocations before it
-writes them. Release readers that enforce all three local targets before
-the first writer release (ADR-114). Readers must enforce thread decisions
-and restore RBAC snapshot v3 and notification state from the same generation.
-
-Stop all older replicas, upgrade every reader and take a backup before
-you install a writer. After the first local assignment, even after
-revocation, replay requires a compatible reader. You can return to the
-reader release. To use an incompatible version, restore the pre-write
-backup. This discards later changes.
+Chatto 0.7 reads 0.6 history directly. The new RBAC schema fingerprint
+invalidates old snapshots, including the shared content view. A 0.6 reader
+ignores the target and can grant server ownership to a room owner.
+Do not mix versions or downgrade. Back up and test the restore. Stop all
+replicas, exporters and other event readers. Upgrade them all before
+restart. Recovery on 0.6 requires the pre-upgrade backup and discards
+later changes. See [ADR-133](../docs/adr/ADR-133-scoped-role-assignments.md).
 
 ## Key-value access
 

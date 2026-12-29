@@ -100,6 +100,13 @@ its own code and records its exceptions in its own documentation.
   model can accept the `jetstream.KeyValue` interface so that tests can inject
   faults, but production wiring must pass the bound handle.
 
+Rule 1 has one exception for the Chatto 0.6 to 0.7 upgrade.
+[ADR-133](ADR-133-scoped-role-assignments.md) adds an optional target to
+role assignments and revocations in one release. A 0.6 reader would treat
+a local role as a server role. This upgrade requires a tested backup and
+an offline change of all replicas, exporters and other event readers.
+Mixed versions and downgrades are unsupported.
+
 These known exceptions stay as they are, because they are persisted
 contracts:
 

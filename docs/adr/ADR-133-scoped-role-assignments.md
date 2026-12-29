@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 **Date:** 2026-12-15
-**Revised:** 2026-12-26
+**Revised:** 2026-12-29
 
 ## Context
 
@@ -147,31 +147,39 @@ denial against the same authority.
 
 ## Compatibility
 
-Existing assignment events, RPCs and realtime messages retain their
-server-wide meaning. Use distinct events and RPCs for local assignments.
-An old server could ignore an optional scope on an existing request or
-event and grant server ownership instead. Advertise support through
-`ListFeatures`. Never retry a rejected scoped request as a server assignment.
+Keep separate RPCs for local assignments. An older server could ignore
+a target added to a server assignment request and grant server ownership.
+Advertise support through `ListFeatures`. Never retry a rejected local
+request as a server assignment. Shield Mode selects each role and target
+together. Only server assignments produce public role changes. Send a
+private permission change to the holder for a local change.
 
-Update the RBAC snapshot contract. This also invalidates the shared
-server content snapshot that supplies RBAC state to notification decisions.
-Restore both from the same generation. Test replay of existing logs,
-provider revocation, overlapping assignments and snapshot restoration.
+Store each fact as one Protobuf `Event`. Use field 4 (`target`) on
+`RbacRoleAssignedEvent` and `RbacRoleRevokedEvent`. An absent target means
+the whole server. All 0.6 events retain their meaning without a migration.
+A present target must identify one group, room or thread. Reject invalid
+targets and automatic change reasons on local assignments. A revocation
+removes only the matching user, role and target. Use the existing
+`role_assigned` and `role_revoked` subjects on the server, group or room
+aggregate. A thread uses its room aggregate.
 
-An old reader can ignore an unknown event and expose data by missing a
-denial. For scoped assignment and revocation records only, prefix the EVT
-payload with a zero byte and an unsigned varint for the required reader
-version (initially 1). The remaining bytes encode the usual Event message.
-Zero is an invalid Protobuf field tag. A legacy decoder must fail instead
-of skipping the event. Use one EVT decoder for both formats. Reject unknown
-versions and malformed records. Keep existing records and subjects unchanged.
+Keep local assignments separate from server and provider assignments in
+the RBAC snapshot. Its schema fingerprint invalidates earlier snapshots,
+including the shared server content snapshot for notification decisions.
+Rebuild from the log and restore the components from the same generation.
 
-Deploy compatible readers before enabling writes (ADR-114). Stop all old
-replicas first. A scoped write can stop an old replica during live replay.
-After the first such write, even revocation cannot make a downgrade to an
-older reader safe. Verify this with an old binary on live delivery, cold
-replay and replay after a snapshot. Test backup and restore before enabling
-writes. Document the cutoff in the upgrade guide and release notes.
+Ship the reader and writer together in 0.7. This replaces the proposal for
+separate events and a reader release. An offline upgrade lets every
+consumer keep the same event format and decoder. This is a Chatto
+exception to rule 1 of [ADR-114](ADR-114-jetstream-storage-conventions.md).
+
+A 0.6 reader ignores field 4. It can grant server ownership to a room
+owner or revoke a server role when a local assignment ends. Revocation
+leaves the original event in the log. There is no automatic version check.
+Do not mix versions or downgrade. Back up the server and test the restore.
+Stop all old replicas, exporters and other event readers. Upgrade all of
+them before starting any 0.7 process. To recover on 0.6, restore the
+pre-upgrade backup. This discards all later changes.
 
 ## Consequences
 

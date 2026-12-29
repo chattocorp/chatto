@@ -26,7 +26,6 @@ Related decisions: [ADR-033](../adr/ADR-033-event-sourced-state-with-projections
 
 - `evt.>` in `EVT`: `chatto.core.evt.v1.Event`. Wrapper fields: `id`,
   `created_at`, `actor_id`, optional `import_context`, and the `event` oneof.
-  [The EVT codec](../../cli/internal/evtstream/codec.go) reads a version prefix on local role assignment records.
 - `live.evt.>`: JetStream republish of each committed `EVT` fact. Server-side
   feed only.
 - `live.sync.>`: `chatto.core.pubsub.v1.PubSubEvent` on NATS Core, not stored.

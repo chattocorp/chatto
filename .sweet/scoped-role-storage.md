@@ -2,6 +2,6 @@
 type: upgrade
 ---
 
-Before you install this release, stop all older replicas and upgrade every replica and event reader to the earlier release that reads and enforces local roles in groups, rooms and threads. Check projection readiness, make a backup and test the restore. Then stop the replicas and install this release.
+Upgrade from 0.6 to 0.7 offline. Make a backup and test the restore. Stop all replicas, exporters and other event readers. Install 0.7 everywhere before you restart. Check projection readiness.
 
-An incompatible reader stops at the first local assignment, even after you revoke it. To return to an incompatible version, restore the backup from before that assignment. This discards changes made after the backup.
+Do not mix versions or downgrade. A 0.6 reader treats local roles as server roles and can give a room owner control of the whole server. Revoking the role leaves the assignment in the event log. To recover on 0.6, restore the pre-upgrade backup. You lose all changes after that backup.
