@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
@@ -237,5 +238,85 @@ func TestStorageStartupRecoversAfterNATSRestart(t *testing.T) {
 		}
 	case <-ctx.Done():
 		t.Fatal("startup did not recover")
+	}
+}
+
+func TestNATSRecoveryKeepsCompletedSteps(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		c := &ChattoCore{logger: testCoreLogger()}
+		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+		defer cancel()
+		probes, watches := 0, 0
+		err := c.runNATSRecoverySteps(ctx, []natsRecoveryStep{
+			{"first watch", 0, func(ctx context.Context) error {
+				watches++
+				<-time.After(3 * time.Second)
+				return ctx.Err()
+			}},
+			{"second watch", 0, func(ctx context.Context) error {
+				watches++
+				<-time.After(4 * time.Second)
+				return ctx.Err()
+			}},
+			{"probe", natsRecoveryProbeTimeout, func(ctx context.Context) error {
+				probes++
+				if probes == 1 {
+					<-ctx.Done()
+					return ctx.Err()
+				}
+				return nil
+			}},
+		})
+		if err != nil || watches != 2 || probes != 2 {
+			t.Fatalf("recovery: %v, watches=%d probes=%d", err, watches, probes)
+		}
+	})
+}
+
+func TestNATSRecoveryCancellationStopsWatch(t *testing.T) {
+	c := &ChattoCore{logger: testCoreLogger()}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	err := c.runNATSRecoverySteps(ctx, []natsRecoveryStep{
+		{"watch", 0, func(ctx context.Context) error {
+			cancel()
+			<-ctx.Done()
+			return ctx.Err()
+		}},
+		{"later", 0, func(context.Context) error { t.Fatal("continued after disconnect"); return nil }},
+	})
+	if err != context.Canceled {
+		t.Fatalf("recovery: %v", err)
+	}
+}
+
+// BenchmarkNATSRecovery measures the work after the transport reconnects.
+// Include the local NATS server in allocation counts and count all outgoing
+// messages on this replica, including its background work.
+func BenchmarkNATSRecovery(b *testing.B) {
+	for _, markers := range []int{0, 1000, 10000} {
+		b.Run(fmt.Sprintf("%d_markers", markers), func(b *testing.B) {
+			_, nc := testutil.StartNATS(b)
+			c, err := NewChattoCore(b.Context(), nc, testCoreConfig())
+			if err != nil {
+				b.Fatal(err)
+			}
+			for i := range markers {
+				key := roomReadEventKey(fmt.Sprintf("user%d", i), "room")
+				if _, err := c.storage.runtimeStateKV.Put(b.Context(), key, []byte("message")); err != nil {
+					b.Fatal(err)
+				}
+			}
+			c.logger = testCoreLogger()
+			startCoreServices(b, c)
+			b.ReportAllocs()
+			before := nc.Stats().OutMsgs
+			for b.Loop() {
+				if err := c.recoverNATSGeneration(b.Context()); err != nil {
+					b.Fatal(err)
+				}
+			}
+			b.ReportMetric(float64(nc.Stats().OutMsgs-before)/float64(b.N), "outgoing/op")
+		})
 	}
 }
