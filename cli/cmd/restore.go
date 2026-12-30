@@ -13,6 +13,7 @@ import (
 	"filippo.io/age"
 	"github.com/charmbracelet/log"
 	"github.com/chattocorp/chatto/cli/internal/config"
+	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/cli/internal/embedded_nats"
 	"github.com/chattocorp/chatto/cli/internal/natsresources"
 	"github.com/chattocorp/chatto/cli/pkg/natsauth"
@@ -44,6 +45,8 @@ For external NATS: connects to the running NATS server via the client
 config. Make sure the Chatto application is stopped to avoid concurrent
 writes during restore.
 
+Open uploads with missing temporary chunks must restart after restore.
+
 Conflict handling:
   --conflict=error     Fail if any stream already exists (default)
   --conflict=skip      Skip streams that already exist
@@ -62,7 +65,6 @@ func init() {
 
 func runRestore(cmd *cobra.Command, args []string) error {
 	archivePath := args[0]
-	startTime := time.Now()
 	archive, err := openRestoreArchive(archivePath)
 	if err != nil {
 		return fmt.Errorf("invalid restore archive: %w", err)
@@ -163,8 +165,11 @@ func runRestore(cmd *cobra.Command, args []string) error {
 	// Register the client close last so it runs before embedded server shutdown.
 	defer nc.Close()
 
-	ctx := context.Background()
+	return restoreStreams(cmd.Context(), nc, backupDir, manifest, cfg.NATS.ReplicasOrDefault(), restoreConflict)
+}
 
+func restoreStreams(ctx context.Context, nc *nats.Conn, backupDir string, manifest BackupManifest, targetReplicas int, conflict string) error {
+	startTime := time.Now()
 	js, err := jetstream.New(nc)
 	if err != nil {
 		return fmt.Errorf("failed to create JetStream context: %w", err)
@@ -187,7 +192,7 @@ func runRestore(cmd *cobra.Command, args []string) error {
 
 	// Restore each stream from the manifest
 	streamsDir := filepath.Join(backupDir, "streams")
-	targetReplicas := cfg.NATS.ReplicasOrDefault()
+	var restoredRuntimeState bool
 	var restored, skipped, failed int
 
 	for i, streamInfo := range manifest.Streams {
@@ -210,7 +215,7 @@ func runRestore(cmd *cobra.Command, args []string) error {
 
 		// Handle conflicts with existing streams
 		if existingStreams[streamInfo.Name] {
-			switch restoreConflict {
+			switch conflict {
 			case "error":
 				return fmt.Errorf("stream %q already exists; use --conflict=skip or --conflict=overwrite", streamInfo.Name)
 			case "skip":
@@ -252,8 +257,19 @@ func runRestore(cmd *cobra.Command, args []string) error {
 			continue
 		}
 
+		if streamInfo.Name == natsresources.KeyValueStream(natsresources.RuntimeState) {
+			restoredRuntimeState = true
+		}
 		log.Info(fmt.Sprintf("%s  Done", prefix))
 		restored++
+	}
+
+	// The manifest can list the object stores after the session records.
+	// A skipped runtime bucket belongs to the target and must stay untouched.
+	if restoredRuntimeState {
+		if err := core.InvalidateIncompleteRestoredUploads(ctx, js); err != nil {
+			return fmt.Errorf("validate restored upload sessions: %w", err)
+		}
 	}
 
 	duration := time.Since(startTime)

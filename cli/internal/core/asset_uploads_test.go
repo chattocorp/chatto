@@ -9,6 +9,7 @@ import (
 	"image"
 	"image/color"
 	"image/gif"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -16,7 +17,9 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/assets"
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAssetUploadUsesOneLimitForAllFileTypes(t *testing.T) {
@@ -222,23 +225,12 @@ func TestAssetUploadStaleChunkUpdateDoesNotDeleteCommittedChunk(t *testing.T) {
 		t.Fatalf("committed chunk key count = %d, want 1", len(committed.ChunkKeys))
 	}
 
-	loserKey := assetUploadTempObjectKey(upload.UploadID, 0)
-	if loserKey == committed.ChunkKeys[0] {
-		t.Fatal("upload chunk temp keys are deterministic across attempts")
-	}
-	if _, err := core.storage.serverAssets.Put(ctx, jetstream.ObjectMeta{Name: loserKey}, bytes.NewReader(content)); err != nil {
-		t.Fatalf("store loser chunk: %v", err)
-	}
-	staleSession.ChunkKeys = append(staleSession.ChunkKeys, loserKey)
-	staleSession.CommittedOffset = int64(len(content))
-	if err := core.AssetUploads().updateUpload(ctx, staleSession, staleRevision); err == nil {
-		t.Fatal("stale upload update succeeded")
-	}
-	if err := core.storage.serverAssets.Delete(ctx, loserKey); err != nil && !errors.Is(err, jetstream.ErrObjectNotFound) {
-		t.Fatalf("delete loser chunk: %v", err)
-	}
+	err = core.AssetUploads().commitUploadChunk(ctx, staleSession, staleRevision, content)
+	require.Error(t, err)
+	require.Len(t, staleSession.ChunkKeys, 1)
+	require.NotEqual(t, committed.ChunkKeys[0], staleSession.ChunkKeys[0])
 
-	obj, err := core.storage.serverAssets.Get(ctx, committed.ChunkKeys[0])
+	obj, err := core.storage.uploadChunks.Get(ctx, committed.ChunkKeys[0])
 	if err != nil {
 		t.Fatalf("committed chunk was deleted by stale retry cleanup: %v", err)
 	}
@@ -261,8 +253,7 @@ func TestAssetUploadStaleChunkUpdateDoesNotDeleteCommittedChunk(t *testing.T) {
 	}
 }
 
-// A slow upload stays valid while chunks arrive, and the orphan sweep keeps the
-// chunks of an open session regardless of their age.
+// A slow upload stays valid while chunks arrive, even past the store TTL.
 func TestAssetUploadChunkExtendsSessionAndKeepsOldChunks(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
@@ -313,25 +304,30 @@ func TestAssetUploadChunkExtendsSessionAndKeepsOldChunks(t *testing.T) {
 		t.Fatalf("session expires in %v after a chunk, want approximately %v", remaining, defaultAssetUploadSessionTTL)
 	}
 
-	orphanKey := assetUploadTempObjectKey(NewAssetID(), 0)
-	if _, err := core.storage.serverAssets.PutBytes(ctx, orphanKey, first); err != nil {
-		t.Fatal(err)
-	}
-	sweepTime := time.Now().Add(assetUploadOrphanChunkMaxAge + time.Minute)
-	if err := uploads.cleanupOrphanUploadChunks(ctx, sweepTime); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := core.storage.serverAssets.GetInfo(ctx, orphanKey); !errors.Is(err, jetstream.ErrObjectNotFound) {
-		t.Fatalf("orphan chunk after sweep: %v, want not found", err)
-	}
+	// The first chunk approaches its store TTL before the next append.
+	// Force the renewal deadline without waiting 45 minutes.
+	session, revision, err = uploads.loadUpload(ctx, upload.UploadID)
+	require.NoError(t, err)
+	require.True(t, session.RenewChunksAt.After(session.ExpiresAt))
+	session.RenewChunksAt = time.Now().Add(-time.Minute)
+	require.NoError(t, uploads.updateUpload(ctx, session, revision))
 
-	if _, err := uploads.UploadChunk(ctx, AssetUploadChunkInput{
+	// A stale renewal must not delete the keys in the committed session.
+	require.Error(t, uploads.commitUploadChunk(ctx, session, revision, second))
+	_, err = core.storage.uploadChunks.GetInfo(ctx, committed.ChunkKeys[0])
+	require.NoError(t, err)
+
+	renewed, err := uploads.UploadChunk(ctx, AssetUploadChunkInput{
 		ActorID: user.Id, UploadID: upload.UploadID, Offset: int64(len(first)), Content: second, ChunkSHA256: hash(second),
-	}); err != nil {
-		t.Fatal(err)
-	}
+	})
+	require.NoError(t, err)
+	require.Len(t, renewed.ChunkKeys, 2)
+	require.NotEqual(t, committed.ChunkKeys[0], renewed.ChunkKeys[0])
+	require.True(t, renewed.RenewChunksAt.After(renewed.ExpiresAt))
+	_, err = core.storage.uploadChunks.GetInfo(ctx, committed.ChunkKeys[0])
+	require.ErrorIs(t, err, jetstream.ErrObjectNotFound)
 	if _, _, err := uploads.CompleteUpload(ctx, AssetUploadCompleteInput{ActorID: user.Id, UploadID: upload.UploadID}); err != nil {
-		t.Fatalf("complete slow upload after sweep: %v", err)
+		t.Fatalf("complete slow upload after renewal: %v", err)
 	}
 }
 
@@ -565,4 +561,171 @@ func testAnimatedGIF(t *testing.T) []byte {
 		t.Fatalf("EncodeAll animated GIF: %v", err)
 	}
 	return buf.Bytes()
+}
+
+type noUploadInventory struct {
+	jetstream.ObjectStore
+	t *testing.T
+}
+
+func (s noUploadInventory) Watch(context.Context, ...jetstream.WatchOpt) (jetstream.ObjectWatcher, error) {
+	s.t.Error("upload cleanup opened an object store watch")
+	return nil, errors.New("unexpected object store watch")
+}
+
+func (s noUploadInventory) List(context.Context, ...jetstream.ListObjectsOpt) ([]*jetstream.ObjectInfo, error) {
+	s.t.Error("upload cleanup listed an object store")
+	return nil, errors.New("unexpected object store list")
+}
+
+func TestAssetUploadCleanupHasOneLeaseAcrossReplicas(t *testing.T) {
+	first, nc := newTestCore(t)
+	ctx := testContext(t)
+	second, err := NewChattoCore(ctx, nc, testCoreConfig())
+	if err != nil {
+		t.Fatal(err)
+	}
+	first.storage.serverAssets = noUploadInventory{first.storage.serverAssets, t}
+	first.storage.uploadChunks = noUploadInventory{first.storage.uploadChunks, t}
+	stop := testutil.StartService(t, "first", first.Run, first.WaitForBoot)
+	require.Eventually(t, func() bool { return first.AssetUploads().cleanupLease.CheckOwnership(ctx) == nil }, 3*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool {
+		_, err := second.storage.runtimeStateKV.Get(ctx, legacyUploadCleanupKey)
+		return err == nil
+	}, 3*time.Second, 10*time.Millisecond, "empty store needs no migration")
+	lease := second.AssetUploads().cleanupLease
+	acquired, err := lease.TryAcquire(ctx)
+	require.NoError(t, err)
+	require.False(t, acquired)
+	stop()
+	acquired, err = lease.TryAcquire(ctx)
+	require.NoError(t, err)
+	require.True(t, acquired)
+	require.NoError(t, lease.Release(ctx))
+}
+
+func TestAssetUploadChunkStoreExpiresUncommittedWrites(t *testing.T) {
+	c, _ := newTestCore(t)
+	ctx := testContext(t)
+	cfg := uploadChunksConfig(testCoreConfig())
+	cfg.TTL = time.Second
+	store, err := c.js.CreateOrUpdateObjectStore(ctx, cfg)
+	require.NoError(t, err)
+	key := assetUploadTempObjectKey(NewAssetID(), 0)
+	_, err = store.PutBytes(ctx, key, []byte("orphan"))
+	require.NoError(t, err)
+	_, err = store.GetInfo(ctx, key)
+	require.NoError(t, err)
+	// No cleanup worker runs here. JetStream must reclaim the bytes.
+	require.Eventually(t, func() bool {
+		_, err := store.GetInfo(ctx, key)
+		return errors.Is(err, jetstream.ErrObjectNotFound)
+	}, 5*time.Second, 50*time.Millisecond)
+}
+
+func TestAssetUploadResumesLegacyChunksOnAnotherReplica(t *testing.T) {
+	first, nc := newTestCore(t)
+	ctx := testContext(t)
+	second, err := NewChattoCore(ctx, nc, testCoreConfig())
+	require.NoError(t, err)
+	testutil.StartService(t, "second", second.Run, second.WaitForBoot)
+	user := mustCreateUser(t, ctx, second, SystemActorID, "legacy-chunks", "Legacy Chunks", "password")
+	room := mustCreateRoom(t, ctx, second, user.Id, KindChannel, "", "legacy-chunks", "")
+	_, err = second.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
+	require.NoError(t, err)
+	sum := sha256.Sum256([]byte("ab"))
+	uploads := second.AssetUploads()
+	session, err := uploads.CreateUpload(ctx, AssetUploadCreateInput{
+		ActorID: user.Id, RoomID: room.Id, Filename: "mixed.txt", ContentType: "text/plain",
+		Size: 2, SHA256: hex.EncodeToString(sum[:]),
+	})
+	require.NoError(t, err)
+	session, rev, err := first.AssetUploads().loadUpload(ctx, session.UploadID)
+	require.NoError(t, err)
+	legacy := "asset-upload." + session.UploadID + ".00000000000000000000." + NewAssetID()
+	_, err = first.storage.serverAssets.PutBytes(ctx, legacy, []byte("a"))
+	require.NoError(t, err)
+	session.ChunkKeys = []string{legacy}
+	session.CommittedOffset = 1
+	require.NoError(t, first.AssetUploads().updateUpload(ctx, session, rev))
+
+	last := sha256.Sum256([]byte("b"))
+	appended, err := uploads.UploadChunk(ctx, AssetUploadChunkInput{
+		ActorID: user.Id, UploadID: session.UploadID, Offset: 1, Content: []byte("b"), ChunkSHA256: hex.EncodeToString(last[:]),
+	})
+	require.NoError(t, err)
+	require.Len(t, appended.ChunkKeys, 2)
+	_, err = first.storage.serverAssets.GetInfo(ctx, legacy)
+	require.ErrorIs(t, err, jetstream.ErrObjectNotFound)
+	for _, key := range appended.ChunkKeys {
+		_, err = first.storage.uploadChunks.GetInfo(ctx, key)
+		require.NoError(t, err)
+	}
+	_, attachment, err := uploads.CompleteUpload(ctx, AssetUploadCompleteInput{ActorID: user.Id, UploadID: session.UploadID})
+	require.NoError(t, err)
+	require.NotNil(t, attachment)
+	for _, key := range appended.ChunkKeys {
+		_, err = first.storage.uploadChunks.GetInfo(ctx, key)
+		require.ErrorIs(t, err, jetstream.ErrObjectNotFound)
+	}
+}
+
+type unavailableRestoredChunkStore struct{ jetstream.JetStream }
+
+func (unavailableRestoredChunkStore) ObjectStore(context.Context, string) (jetstream.ObjectStore, error) {
+	return nil, context.DeadlineExceeded
+}
+
+func TestAssetUploadRestoreInvalidatesOnlyMissingChunks(t *testing.T) {
+	c, _ := newTestCore(t)
+	ctx := testContext(t)
+	uploads := c.AssetUploads()
+	session := &AssetUploadSession{
+		ActorID: "owner", UploadID: NewAssetID(), Status: AssetUploadStatusOpen,
+		ExpiresAt: time.Now().Add(defaultAssetUploadSessionTTL), CommittedOffset: 1,
+	}
+	key := assetUploadTempObjectKey(session.UploadID, 0)
+	session.ChunkKeys = []string{key}
+	_, err := c.storage.uploadChunks.PutBytes(ctx, key, []byte("a"))
+	require.NoError(t, err)
+	require.NoError(t, uploads.updateUpload(ctx, session, 0))
+
+	// A temporary storage error does not prove that the bytes are missing.
+	err = InvalidateIncompleteRestoredUploads(ctx, unavailableRestoredChunkStore{c.js})
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.NoError(t, InvalidateIncompleteRestoredUploads(ctx, c.js))
+	_, err = uploads.GetUpload(ctx, session.ActorID, session.UploadID)
+	require.NoError(t, err)
+
+	require.NoError(t, c.storage.uploadChunks.Delete(ctx, key))
+	require.NoError(t, InvalidateIncompleteRestoredUploads(ctx, c.js))
+	_, err = uploads.GetUpload(ctx, session.ActorID, session.UploadID)
+	require.ErrorIs(t, err, ErrNotFound)
+	require.NoError(t, InvalidateIncompleteRestoredUploads(ctx, c.js))
+}
+
+// BenchmarkIdleUploadCleanup measures one complete scheduled pass with no
+// expired sessions. No object store inventory is built before the pass.
+func BenchmarkIdleUploadCleanup(b *testing.B) {
+	for _, count := range []int{0, 1000} {
+		b.Run(strconv.Itoa(count), func(b *testing.B) {
+			_, nc := testutil.StartNATS(b)
+			c, err := NewChattoCore(b.Context(), nc, testCoreConfig())
+			require.NoError(b, err)
+			for i := range count {
+				_, err := c.storage.serverAssets.PutBytes(b.Context(), "asset-"+strconv.Itoa(i), []byte("asset"))
+				require.NoError(b, err)
+			}
+			b.ReportAllocs()
+			before := nc.Stats()
+			for b.Loop() {
+				if err := c.AssetUploads().CleanupExpired(b.Context()); err != nil {
+					b.Fatal(err)
+				}
+			}
+			after := nc.Stats()
+			b.ReportMetric(float64(after.InBytes-before.InBytes)/float64(b.N), "received-B/op")
+			b.ReportMetric(float64(after.OutMsgs-before.OutMsgs)/float64(b.N), "outgoing/op")
+		})
+	}
 }

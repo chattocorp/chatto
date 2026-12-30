@@ -150,7 +150,17 @@ func initializeCoreServices(
 	if err := core.assetModel.configureCleanup(); err != nil {
 		return fmt.Errorf("failed to initialize asset cleanup: %w", err)
 	}
-	core.assetUploadModel = &AssetUploadModel{core: core}
+	uploadCleanupLease, err := lease.New(infra.storage.memoryCacheKV, lease.Options{
+		Name:       "asset-upload-cleanup",
+		TTL:        assetUploadCleanupInterval,
+		RenewEvery: assetUploadCleanupInterval / 3,
+		RetryEvery: assetUploadCleanupInterval / 3,
+		Logger:     logger.WithPrefix("core.AssetUploadCleanupLease"),
+	})
+	if err != nil {
+		return fmt.Errorf("initialize asset upload cleanup lease: %w", err)
+	}
+	core.assetUploadModel = &AssetUploadModel{core: core, cleanupLease: uploadCleanupLease}
 	core.credentialUsage = newCredentialUsageRecorder(
 		infra.storage.runtimeStateKV,
 		logger.WithPrefix("core.CredentialUsage"),

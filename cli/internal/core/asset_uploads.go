@@ -17,19 +17,27 @@ import (
 	"strings"
 	"time"
 
+	"github.com/chattocorp/chatto/cli/internal/lease"
+	"github.com/chattocorp/chatto/cli/internal/natsresources"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
+	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
 const (
 	assetUploadKeyPrefix        = "asset_upload."
-	assetUploadTempObjectPrefix = "asset-upload."
+	assetUploadTempObjectPrefix = "upload_chunk."
+	legacyUploadChunkPrefix     = "asset-upload."
 	// defaultAssetUploadSessionTTL is the time that an open session stays
 	// valid without a new chunk. Each committed chunk starts it again.
 	defaultAssetUploadSessionTTL     = 15 * time.Minute
 	defaultPendingAttachmentAssetTTL = 24 * time.Hour
-	assetUploadCleanupInterval       = 5 * time.Minute
-	assetUploadOrphanChunkMaxAge     = defaultAssetUploadSessionTTL + time.Hour
+	// Each pass lists session keys and reads one record per session.
+	assetUploadCleanupInterval = 5 * time.Minute
+	// JetStream expires uncommitted bytes even if a writer stops mid-upload.
+	// Renew a long upload while two full session lifetimes remain.
+	assetUploadChunkTTL        = defaultAssetUploadSessionTTL + time.Hour
+	assetUploadChunkRenewAfter = assetUploadChunkTTL - 2*defaultAssetUploadSessionTTL
 )
 
 // DefaultAssetUploadChunkSize is the maximum chunk size in bytes for new
@@ -106,16 +114,20 @@ type AssetUploadSession struct {
 	ExpiresAt       time.Time         `json:"expires_at"`
 	AssetID         string            `json:"asset_id,omitempty"`
 	ChunkKeys       []string          `json:"chunk_keys,omitempty"`
+	// RenewChunksAt is the deadline to copy the chunks on the next append.
+	// A zero time also covers sessions written by earlier servers.
+	RenewChunksAt time.Time `json:"renew_chunks_at,omitzero"`
 	// Direct is set only for the direct route to S3. The route never changes.
 	Direct *AssetUploadDirect `json:"direct,omitempty"`
 }
 
 // AssetUploadModel owns attachment upload sessions on the chunked and the direct
 // route, temporary object assembly, and the expiry of pending assets. RunCleanup
-// is a process-local periodic pass; a later pass finds the state that an earlier
-// pass missed.
+// uses a lease to limit duplicate work. Deletion must remain safe if ownership
+// changes while a pass is in progress.
 type AssetUploadModel struct {
-	core *ChattoCore
+	cleanupLease *lease.Lease
+	core         *ChattoCore
 }
 
 func (c *ChattoCore) AssetUploads() *AssetUploadModel {
@@ -215,23 +227,57 @@ func (m *AssetUploadModel) UploadChunk(ctx context.Context, input AssetUploadChu
 	if input.Offset+int64(len(input.Content)) > session.Size {
 		return nil, invalidArgument("chunk exceeds declared upload size")
 	}
-	chunkKey := assetUploadTempObjectKey(session.UploadID, input.Offset)
-	if _, err := putAttachmentObject(ctx, m.core.storage.serverAssets.Put, jetstream.ObjectMeta{
-		Name: chunkKey,
-		Headers: map[string][]string{
-			"Upload-Id": {session.UploadID},
-		},
-	}, bytes.NewReader(input.Content)); err != nil {
-		return nil, fmt.Errorf("store upload chunk: %w", err)
-	}
-	session.ChunkKeys = append(session.ChunkKeys, chunkKey)
-	session.CommittedOffset += int64(len(input.Content))
-	session.ExpiresAt = time.Now().Add(defaultAssetUploadSessionTTL)
-	if err := m.updateUpload(ctx, session, revision); err != nil {
-		_ = m.core.storage.serverAssets.Delete(ctx, chunkKey)
+	if err := m.commitUploadChunk(ctx, session, revision, input.Content); err != nil {
 		return nil, err
 	}
 	return session, nil
+}
+
+// commitUploadChunk owns a private session copy. Discard it on failure.
+func (m *AssetUploadModel) commitUploadChunk(ctx context.Context, session *AssetUploadSession, revision uint64, content []byte) error {
+	// Session expiry slides on every commit. The store TTL applies to each
+	// object separately. Copy old chunks under fresh keys before extending
+	// the session, so a failed compare-and-swap leaves the winner intact.
+	var replaced []string
+	now := time.Now()
+	if !session.RenewChunksAt.After(now) {
+		replaced = session.ChunkKeys
+		session.ChunkKeys = make([]string, 0, len(replaced)+1)
+		for _, key := range replaced {
+			data, err := m.chunkStore(key).GetBytes(ctx, key)
+			if err != nil {
+				return fmt.Errorf("read upload chunk for renewal: %w", err)
+			}
+			if err := m.storeUploadChunk(ctx, session, chunkOffset(key), data); err != nil {
+				return err
+			}
+		}
+		session.RenewChunksAt = now.Add(assetUploadChunkRenewAfter)
+	}
+	if err := m.storeUploadChunk(ctx, session, session.CommittedOffset, content); err != nil {
+		return err
+	}
+	session.CommittedOffset += int64(len(content))
+	session.ExpiresAt = time.Now().Add(defaultAssetUploadSessionTTL)
+	if err := m.updateUpload(ctx, session, revision); err != nil {
+		// The acknowledgement can be lost after a successful commit. Let
+		// the store TTL collect any writes the session did not accept.
+		return err
+	}
+	m.deleteUploadChunks(ctx, replaced)
+	return nil
+}
+
+func (m *AssetUploadModel) storeUploadChunk(ctx context.Context, session *AssetUploadSession, offset int64, data []byte) error {
+	key := assetUploadTempObjectKey(session.UploadID, offset)
+	if _, err := putAttachmentObject(ctx, m.core.storage.uploadChunks.Put, jetstream.ObjectMeta{
+		Name:    key,
+		Headers: map[string][]string{"Upload-Id": {session.UploadID}},
+	}, bytes.NewReader(data)); err != nil {
+		return fmt.Errorf("store upload chunk: %w", err)
+	}
+	session.ChunkKeys = append(session.ChunkKeys, key)
+	return nil
 }
 
 func (m *AssetUploadModel) CompleteUpload(ctx context.Context, input AssetUploadCompleteInput) (*AssetUploadSession, *evtv1.Attachment, error) {
@@ -285,7 +331,7 @@ func (m *AssetUploadModel) CompleteUpload(ctx context.Context, input AssetUpload
 	if err := m.updateUpload(ctx, session, revision); err != nil {
 		return nil, nil, err
 	}
-	m.deleteUploadChunks(ctx, session)
+	m.deleteUploadChunks(ctx, session.ChunkKeys)
 	return session, attachment, nil
 }
 
@@ -317,18 +363,30 @@ func (m *AssetUploadModel) CancelUpload(ctx context.Context, input AssetUploadCa
 	if err := m.updateUpload(ctx, session, revision); err != nil {
 		return nil, err
 	}
-	m.deleteUploadChunks(ctx, session)
+	m.deleteUploadChunks(ctx, session.ChunkKeys)
 	m.abortDirectUpload(ctx, session)
 	_ = m.core.storage.runtimeStateKV.Delete(ctx, assetUploadKey(session.UploadID))
 	return session, nil
 }
 
+// RunCleanup starts the periodic sweep on one replica after replay.
 func (m *AssetUploadModel) RunCleanup(ctx context.Context) error {
+	if err := m.core.WaitForBoot(ctx); err != nil {
+		return err
+	}
+	return m.cleanupLease.Run(ctx, m.runCleanupLoop)
+}
+
+func (m *AssetUploadModel) runCleanupLoop(ctx context.Context) error {
+	var legacy legacyUploadCleanup
 	ticker := time.NewTicker(assetUploadCleanupInterval)
 	defer ticker.Stop()
 	for {
-		if err := m.CleanupExpired(ctx); err != nil {
+		if err := m.CleanupExpired(ctx); err != nil && ctx.Err() == nil {
 			m.core.logger.Warn("Asset upload cleanup failed", "error", err)
+		}
+		if err := legacy.pass(ctx, m, time.Now()); err != nil && ctx.Err() == nil {
+			m.core.logger.Warn("Legacy upload chunk cleanup failed", "error", err)
 		}
 		select {
 		case <-ctx.Done():
@@ -338,18 +396,14 @@ func (m *AssetUploadModel) RunCleanup(ctx context.Context) error {
 	}
 }
 
+// CleanupExpired checks sessions and pending assets. Temporary chunks
+// expire independently in JetStream, including writes without a session.
 func (m *AssetUploadModel) CleanupExpired(ctx context.Context) error {
 	now := time.Now()
 	if err := m.cleanupExpiredUploadSessions(ctx, now); err != nil {
 		return err
 	}
-	if err := m.cleanupOrphanUploadChunks(ctx, now); err != nil {
-		return err
-	}
-	if err := m.cleanupExpiredPendingAssets(ctx, now); err != nil {
-		return err
-	}
-	return nil
+	return m.cleanupExpiredPendingAssets(ctx, now)
 }
 
 func (m *AssetUploadModel) cleanupExpiredUploadSessions(ctx context.Context, now time.Time) error {
@@ -385,62 +439,16 @@ func (m *AssetUploadModel) cleanupExpiredUploadSessions(ctx context.Context, now
 		if session.Status == AssetUploadStatusCompleted && !expired {
 			continue
 		}
-		m.deleteUploadChunks(ctx, &session)
+		m.deleteUploadChunks(ctx, session.ChunkKeys)
 		_ = m.core.storage.runtimeStateKV.Delete(ctx, key)
 	}
 	return nil
 }
 
-// cleanupOrphanUploadChunks deletes old temporary chunks that no open session
-// owns. Age alone is not sufficient, because each chunk extends its session and
-// a slow upload can stay open for longer than assetUploadOrphanChunkMaxAge.
-func (m *AssetUploadModel) cleanupOrphanUploadChunks(ctx context.Context, now time.Time) error {
-	objects, err := m.core.storage.serverAssets.List(ctx)
-	if err != nil {
-		if errors.Is(err, jetstream.ErrNoObjectsFound) {
-			return nil
-		}
-		return fmt.Errorf("list asset upload chunks: %w", err)
-	}
-	cutoff := now.Add(-assetUploadOrphanChunkMaxAge)
-	openUploads := make(map[string]bool)
-	for _, info := range objects {
-		if info == nil || !strings.HasPrefix(info.Name, assetUploadTempObjectPrefix) || info.ModTime.After(cutoff) {
-			continue
-		}
-		uploadID, _, _ := strings.Cut(strings.TrimPrefix(info.Name, assetUploadTempObjectPrefix), ".")
-		open, checked := openUploads[uploadID]
-		if !checked {
-			session, _, err := m.loadUpload(ctx, uploadID)
-			if err != nil && !errors.Is(err, ErrNotFound) {
-				return fmt.Errorf("check owner of asset upload chunk: %w", err)
-			}
-			open = err == nil && session.Status == AssetUploadStatusOpen
-			openUploads[uploadID] = open
-		}
-		if open {
-			continue
-		}
-		if err := m.core.storage.serverAssets.Delete(ctx, info.Name); err != nil && !errors.Is(err, jetstream.ErrObjectNotFound) {
-			m.core.logger.Warn("Failed to delete orphan asset upload chunk", "chunk_key", info.Name, "error", err)
-		}
-	}
-	return nil
-}
-
 func (m *AssetUploadModel) cleanupExpiredPendingAssets(ctx context.Context, now time.Time) error {
-	attached := make(map[string]struct{})
-	for _, owner := range m.core.assetModel.MessageAssetOwners() {
-		if owner.AssetID != "" && !m.core.assetModel.MessageTombstoned(owner.MessageEventID) {
-			attached[owner.AssetID] = struct{}{}
-		}
-	}
 	for _, declared := range m.core.assetModel.PendingExpiredAssets(now) {
 		asset := declared.GetAsset()
 		if asset == nil || asset.GetId() == "" {
-			continue
-		}
-		if _, ok := attached[asset.GetId()]; ok {
 			continue
 		}
 		roomID := declared.GetRoomId()
@@ -609,7 +617,7 @@ func (m *AssetUploadModel) materializeUpload(ctx context.Context, session *Asset
 	hasher := sha256.New()
 	w := io.MultiWriter(tmp, hasher)
 	for _, key := range chunkKeys {
-		obj, err := m.core.storage.serverAssets.Get(ctx, key)
+		obj, err := m.chunkStore(key).Get(ctx, key)
 		if err != nil {
 			return nil, fmt.Errorf("read upload chunk: %w", err)
 		}
@@ -642,10 +650,92 @@ func (m *AssetUploadModel) storeCompletedUpload(ctx context.Context, session *As
 	return attachment, animatedImage, nil
 }
 
-func (m *AssetUploadModel) deleteUploadChunks(ctx context.Context, session *AssetUploadSession) {
-	for _, key := range session.ChunkKeys {
-		if err := m.core.storage.serverAssets.Delete(ctx, key); err != nil && !errors.Is(err, jetstream.ErrObjectNotFound) {
-			m.core.logger.Warn("Failed to delete asset upload chunk", "upload_id", session.UploadID, "error", err)
+// A rolling upgrade can leave keys from both stores in one session.
+// Only legacy temporary keys may address the permanent store.
+func uploadChunkBucket(key string) string {
+	if strings.HasPrefix(key, legacyUploadChunkPrefix) {
+		return natsresources.ServerAssets
+	}
+	return natsresources.UploadChunks
+}
+
+func (m *AssetUploadModel) chunkStore(key string) jetstream.ObjectStore {
+	if uploadChunkBucket(key) == natsresources.ServerAssets {
+		return m.core.storage.serverAssets
+	}
+	return m.core.storage.uploadChunks
+}
+
+// InvalidateIncompleteRestoredUploads runs offline after restoring RUNTIME_STATE
+// and all object stores. Older archives and existing stores can still contain
+// usable chunks. Check only the keys referenced by open, chunked uploads.
+func InvalidateIncompleteRestoredUploads(ctx context.Context, js jetstream.JetStream) error {
+	bucket, err := js.KeyValue(ctx, natsresources.RuntimeState)
+	if err != nil {
+		return err
+	}
+	kv, err := jetstreamutil.NewKeyValue(js, bucket)
+	if err != nil {
+		return err
+	}
+
+	// Cache absent buckets too. A fresh restore usually has no chunk store.
+	stores := make(map[string]jetstream.ObjectStore)
+	hasChunk := func(key string) (bool, error) {
+		name := uploadChunkBucket(key)
+		if _, ok := stores[name]; !ok {
+			store, err := js.ObjectStore(ctx, name)
+			if err != nil && !errors.Is(err, jetstream.ErrBucketNotFound) {
+				return false, err
+			}
+			stores[name] = store
+		}
+		if stores[name] == nil {
+			return false, nil
+		}
+		_, err := stores[name].GetInfo(ctx, key)
+		if errors.Is(err, jetstream.ErrObjectNotFound) {
+			return false, nil
+		}
+		return err == nil, err
+	}
+
+	return visitRuntimeStateSnapshot(ctx, kv, []string{assetUploadKeyPrefix + "*"}, func(entry jetstream.KeyValueEntry) error {
+		var session AssetUploadSession
+		if err := json.Unmarshal(entry.Value(), &session); err != nil {
+			return fmt.Errorf("decode restored upload session: %w", err)
+		}
+		if session.Status != AssetUploadStatusOpen || session.Direct != nil {
+			return nil
+		}
+		incomplete := session.CommittedOffset > 0 && len(session.ChunkKeys) == 0
+		for _, key := range session.ChunkKeys {
+			found, err := hasChunk(key)
+			if err != nil {
+				return fmt.Errorf("check restored upload chunk: %w", err)
+			}
+			if !found {
+				incomplete = true
+				break
+			}
+		}
+		if !incomplete {
+			return nil
+		}
+		// The session can expire while restore is checking its chunks.
+		// Never remove a newer revision.
+		_, err := kv.DeleteAt(ctx, entry.Key(), entry.Revision())
+		if jetstreamutil.IsSequenceConflict(err) {
+			return nil
+		}
+		return err
+	})
+}
+
+func (m *AssetUploadModel) deleteUploadChunks(ctx context.Context, keys []string) {
+	for _, key := range keys {
+		if err := m.chunkStore(key).Delete(ctx, key); err != nil && !errors.Is(err, jetstream.ErrObjectNotFound) {
+			m.core.logger.Warn("Failed to delete asset upload chunk", "error", err)
 		}
 	}
 }

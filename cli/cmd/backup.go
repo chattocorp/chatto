@@ -87,6 +87,7 @@ Excluded from backups by default:
 - User presence (ephemeral, memory-only)
 - Link preview cache (regeneratable)
 - Asset cache (regeneratable)
+- Temporary upload chunks in UPLOAD_CHUNKS (restart incomplete uploads after restore)
 - Search indexes (regeneratable from retained EVT history)
 - S3-backed assets and projection snapshots (back them up through S3)
 
