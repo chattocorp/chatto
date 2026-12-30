@@ -22,6 +22,46 @@ Support two storage backends with NATS ObjectStore as the default:
 
 Each legacy `Attachment` carries a `DeprecatedAsset` field, and each EVT `Asset` inlines the same storage choices — either `NATSAsset{key}` or `S3Asset{key, bucket}` — populated at upload time. Retrieval reads the storage pointer off the proto and goes directly to the indicated backend. The backend choice is per-asset, not per-deployment, so a host that switches from NATS to S3 can serve both eras side by side without any migration step.
 
+### Temporary upload chunks
+
+Chatto stores the chunks that it receives in the replicated, file-backed
+`UPLOAD_CHUNKS` Object Store. This applies to both storage backends.
+Direct S3 uploads bypass this store ([ADR-138](ADR-138-direct-uploads-to-object-storage.md)).
+Backups exclude `UPLOAD_CHUNKS`. Replication protects active transfers
+when a process stops. The archive needs only completed files, including
+files that no message uses yet.
+
+After restoring `RUNTIME_STATE` and the object stores, `chatto restore`
+checks the chunk keys of open uploads. It removes the session if a chunk
+is missing. This check also covers archives with legacy chunks in
+`SERVER_ASSETS`. It leaves direct uploads and completed sessions unchanged.
+If restore skips the runtime bucket, it also skips this check.
+
+Only temporary bytes can expire automatically. A separate store lets
+JetStream reclaim abandoned writes without a metadata scan at startup or
+during routine cleanup. The 75-minute lifetime preserves the previous orphan grace
+period. Each committed chunk extends the session by 15 minutes. On the first
+append after 45 minutes, Chatto copies the existing chunks to fresh keys.
+It replaces the session at the expected revision before deleting old keys.
+A missing acknowledgement leaves the new bytes available until they expire.
+
+Earlier servers wrote `asset-upload.` keys in `SERVER_ASSETS`. A new server
+can finish or cancel these sessions and moves the chunks on the next append.
+Earlier servers cannot assemble chunks from the new store. A completion on
+such a replica can be retried on an upgraded server.
+
+The cleanup lease holder checks for abandoned legacy chunks once after
+boot. An empty store needs no inventory. Otherwise, the check starts at
+least 75 minutes after the server creates `UPLOAD_CHUNKS`, to allow older
+replicas to stop writing. It reads object metadata and keeps only legacy
+chunk names with matching upload headers. It waits until the newest chunk
+of an upload is at least 75 minutes old and the session is no longer open.
+
+The lease holder records completion in `RUNTIME_STATE` only after a complete
+inventory and successful cleanup. An interrupted migration can run again.
+After completion, a rollback that writes new legacy chunks is outside the
+scope of this migration.
+
 ## Consequences
 
 - **Zero-dependency default**: Small instances run entirely on embedded NATS. No S3 bucket to provision, no IAM credentials to configure.

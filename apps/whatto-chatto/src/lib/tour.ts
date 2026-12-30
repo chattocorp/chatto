@@ -132,6 +132,11 @@ export const STORES: Store[] = [
     text: 'Files and images. A server can use S3 as an alternative.',
     refs: ['ADR-021']
   },
+  {
+    name: 'UPLOAD_CHUNKS',
+    text: 'Temporary parts of uploads through Chatto. They expire automatically and stay out of backups.',
+    refs: ['ADR-021']
+  },
   { name: 'JOBS', text: 'The facts of durable background jobs.', refs: ['ADR-123'] },
   { name: 'NOTIFICATIONS', text: 'The lifecycle of each notification.', refs: ['ADR-076'] },
   { name: 'LOG', text: 'Operational records that the server retains.', refs: ['ADR-098'] },
