@@ -32,9 +32,10 @@ when a process stops. The archive needs only completed files, including
 files that no message uses yet.
 
 After restoring `RUNTIME_STATE` and the object stores, `chatto restore`
-checks the chunk keys of open uploads. It removes the session if a chunk
-is missing. This check also covers archives with legacy chunks in
-`SERVER_ASSETS`. It leaves direct uploads and completed sessions unchanged.
+checks the chunk keys of open uploads. It removes a session if its record
+cannot be decoded or a chunk is missing. This check also covers archives
+with legacy chunks in `SERVER_ASSETS`. It leaves direct uploads and completed
+sessions unchanged.
 If restore skips the runtime bucket, it also skips this check.
 
 Only temporary bytes can expire automatically. A separate store lets
@@ -44,6 +45,9 @@ period. Each committed chunk extends the session by 15 minutes. On the first
 append after 45 minutes, Chatto copies the existing chunks to fresh keys.
 It replaces the session at the expected revision before deleting old keys.
 A missing acknowledgement leaves the new bytes available until they expire.
+The append request must have time and space to copy the committed bytes.
+With large upload limits and slow storage, the request can time out.
+Each retry starts a new copy. JetStream expires the partial copies.
 
 Earlier servers wrote `asset-upload.` keys in `SERVER_ASSETS`. A new server
 can finish or cancel these sessions and moves the chunks on the next append.
@@ -59,6 +63,8 @@ of an upload is at least 75 minutes old and the session is no longer open.
 
 The lease holder records completion in `RUNTIME_STATE` only after a complete
 inventory and successful cleanup. An interrupted migration can run again.
+It retries deletion markers written since the migration became eligible
+because JetStream can record a deletion before it purges the bytes.
 After completion, a rollback that writes new legacy chunks is outside the
 scope of this migration.
 

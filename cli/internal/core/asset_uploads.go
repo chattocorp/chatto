@@ -426,23 +426,37 @@ func (m *AssetUploadModel) cleanupExpiredUploadSessions(ctx context.Context, now
 			}
 			return fmt.Errorf("load asset upload session for cleanup: %w", err)
 		}
-		var session AssetUploadSession
-		if err := json.Unmarshal(entry.Value(), &session); err != nil {
-			m.core.logger.Warn("Deleting malformed asset upload session", "upload_key", key, "error", err)
-			_ = m.core.storage.runtimeStateKV.Delete(ctx, key)
-			continue
+		if err := m.cleanupUploadSession(ctx, entry, now); err != nil {
+			return fmt.Errorf("remove expired asset upload session: %w", err)
 		}
-		expired := !session.ExpiresAt.After(now)
-		if session.Status == AssetUploadStatusOpen && !expired {
-			continue
-		}
-		if session.Status == AssetUploadStatusCompleted && !expired {
-			continue
-		}
-		m.deleteUploadChunks(ctx, session.ChunkKeys)
-		_ = m.core.storage.runtimeStateKV.Delete(ctx, key)
 	}
 	return nil
+}
+
+func (m *AssetUploadModel) cleanupUploadSession(ctx context.Context, entry jetstream.KeyValueEntry, now time.Time) error {
+	var session AssetUploadSession
+	if err := json.Unmarshal(entry.Value(), &session); err != nil {
+		m.core.logger.Warn("Discarding malformed asset upload session")
+		// Never use keys from a partially decoded record.
+		session = AssetUploadSession{}
+	} else if session.ExpiresAt.After(now) && (session.Status == AssetUploadStatusOpen || session.Status == AssetUploadStatusCompleted) {
+		return nil
+	}
+	// A chunk append can renew the session between the read and deletion.
+	// Only the replica that removed this revision can delete its chunks.
+	removed, err := discardUploadSession(ctx, m.core.storage.runtimeStateKV, entry)
+	if removed {
+		m.deleteUploadChunks(ctx, session.ChunkKeys)
+	}
+	return err
+}
+
+func discardUploadSession(ctx context.Context, kv *jetstreamutil.KeyValue, entry jetstream.KeyValueEntry) (bool, error) {
+	_, err := kv.DeleteAt(ctx, entry.Key(), entry.Revision())
+	if jetstreamutil.IsSequenceConflict(err) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 func (m *AssetUploadModel) cleanupExpiredPendingAssets(ctx context.Context, now time.Time) error {
@@ -703,7 +717,10 @@ func InvalidateIncompleteRestoredUploads(ctx context.Context, js jetstream.JetSt
 	return visitRuntimeStateSnapshot(ctx, kv, []string{assetUploadKeyPrefix + "*"}, func(entry jetstream.KeyValueEntry) error {
 		var session AssetUploadSession
 		if err := json.Unmarshal(entry.Value(), &session); err != nil {
-			return fmt.Errorf("decode restored upload session: %w", err)
+			// A malformed transfer cannot resume. Discard only its session,
+			// as during routine expiry, and continue checking the archive.
+			_, err := discardUploadSession(ctx, kv, entry)
+			return err
 		}
 		if session.Status != AssetUploadStatusOpen || session.Direct != nil {
 			return nil
@@ -724,10 +741,7 @@ func InvalidateIncompleteRestoredUploads(ctx context.Context, js jetstream.JetSt
 		}
 		// The session can expire while restore is checking its chunks.
 		// Never remove a newer revision.
-		_, err := kv.DeleteAt(ctx, entry.Key(), entry.Revision())
-		if jetstreamutil.IsSequenceConflict(err) {
-			return nil
-		}
+		_, err := discardUploadSession(ctx, kv, entry)
 		return err
 	})
 }

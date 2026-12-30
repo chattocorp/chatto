@@ -239,6 +239,8 @@ func TestSkipReason(t *testing.T) {
 		{"KV_AUTH_TOKENS", false, true, "security (prevents token leakage)"},
 		{"OBJ_ASSET_CACHE", false, true, "cache (regeneratable)"},
 		{"OBJ_NEIGHBORHOOD_IMAGES", false, true, "cache (regeneratable)"},
+		{"OBJ_UPLOAD_CHUNKS", false, true, "temporary upload chunks"},
+		{"OBJ_UPLOAD_CHUNKS", true, true, "temporary upload chunks"},
 
 		// With --include-keys, KV_ENCRYPTION_KEYS is backed up; others stay skipped.
 		{"KV_ENCRYPTION_KEYS", true, false, ""},
@@ -257,8 +259,6 @@ func TestSkipReason(t *testing.T) {
 		{"OBJ_INSTANCE_ASSETS", false, false, ""},
 		{"OBJ_PROJECTION_SNAPSHOTS", false, false, ""},
 		{"OBJ_SERVER_ASSETS", false, false, ""},
-		{"OBJ_UPLOAD_CHUNKS", false, true, "temporary upload chunks"},
-		{"OBJ_UPLOAD_CHUNKS", true, true, "temporary upload chunks"},
 		{"SPACE_abc123_EVENTS", false, false, ""},
 		{"KV_SPACE_abc123_CONFIG", false, false, ""},
 		{"KV_SPACE_abc123_RBAC", false, false, ""},
@@ -543,12 +543,13 @@ func TestBackupRestoreRoundTrip(t *testing.T) {
 		}
 	}
 	uploads := map[string]string{
-		"partial":  `{"status":"open","committed_offset":5,"chunk_keys":["upload_chunk.partial.0.chunk"]}`,
-		"legacy":   `{"status":"open","committed_offset":5,"chunk_keys":["asset-upload.legacy.0.chunk"]}`,
-		"missing":  `{"status":"open","committed_offset":10,"chunk_keys":["asset-upload.legacy.0.chunk","asset-upload.legacy.5.missing"]}`,
-		"complete": `{"status":"completed","asset_id":"stored","chunk_keys":["upload_chunk.complete.0.chunk"]}`,
-		"empty":    `{"status":"open","committed_offset":0}`,
-		"direct":   `{"status":"open","direct":{"asset_id":"direct"}}`,
+		"malformed": `{"status":`,
+		"partial":   `{"status":"open","committed_offset":5,"chunk_keys":["upload_chunk.partial.0.chunk"]}`,
+		"legacy":    `{"status":"open","committed_offset":5,"chunk_keys":["asset-upload.legacy.0.chunk"]}`,
+		"missing":   `{"status":"open","committed_offset":10,"chunk_keys":["asset-upload.legacy.0.chunk","asset-upload.legacy.5.missing"]}`,
+		"complete":  `{"status":"completed","asset_id":"stored","chunk_keys":["upload_chunk.complete.0.chunk"]}`,
+		"empty":     `{"status":"open","committed_offset":0}`,
+		"direct":    `{"status":"open","direct":{"asset_id":"direct"}}`,
 	}
 	for id, value := range uploads {
 		if _, err := runtimeState.PutString(ctx, "asset_upload."+id, value); err != nil {
@@ -765,7 +766,7 @@ func TestBackupRestoreRoundTrip(t *testing.T) {
 	}
 	for id, value := range uploads {
 		entry, err := restoredRuntimeState.Get(ctx, "asset_upload."+id)
-		if id == "partial" || id == "missing" {
+		if id == "partial" || id == "missing" || id == "malformed" {
 			if !errors.Is(err, jetstream.ErrKeyNotFound) {
 				t.Errorf("incomplete upload %q survived restore: %v", id, err)
 			}

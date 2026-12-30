@@ -7,7 +7,7 @@
       "ADR-008": "d92294479305",
       "ADR-016": "786de2114b6e",
       "ADR-018": "48db8f14d3be",
-      "ADR-021": "e32bfec223cb",
+      "ADR-021": "eb27f7d0e6b3",
       "ADR-033": "19fea2d157b5",
       "ADR-034": "51ade708fbc5",
       "ADR-036": "1966ae7f280a",
@@ -37,7 +37,7 @@
       "ADR-001": "5f7ad8fe2479",
       "ADR-002": "375bcc5aad7a",
       "ADR-018": "48db8f14d3be",
-      "ADR-021": "e32bfec223cb",
+      "ADR-021": "eb27f7d0e6b3",
       "ADR-041": "bdb8afff87fd",
       "ADR-058": "cad65b8a53f3"
     }
@@ -167,7 +167,7 @@
   "how-chatto-scales": {
     "reviewed": "2026-12-30",
     "records": {
-      "ADR-021": "e32bfec223cb",
+      "ADR-021": "eb27f7d0e6b3",
       "ADR-034": "51ade708fbc5",
       "ADR-041": "bdb8afff87fd",
       "ADR-049": "295f1551c994",

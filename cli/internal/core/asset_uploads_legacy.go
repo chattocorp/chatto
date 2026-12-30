@@ -81,7 +81,7 @@ func (s *legacyUploadCleanup) pass(ctx context.Context, m *AssetUploadModel, now
 	}
 	store := m.core.storage.serverAssets
 	if s.pending == nil {
-		pending, err := legacyUploadInventory(ctx, store)
+		pending, err := legacyUploadInventory(ctx, store, s.notBefore)
 		if err != nil {
 			return err
 		}
@@ -115,8 +115,8 @@ func (s *legacyUploadCleanup) pass(ctx context.Context, m *AssetUploadModel, now
 
 // Stream metadata so the size of the permanent library does not determine
 // retained memory. Only the nil snapshot marker proves the scan finished.
-func legacyUploadInventory(ctx context.Context, store jetstream.ObjectStore) (map[string]*legacyUploadChunks, error) {
-	watch, err := store.Watch(ctx, jetstream.IgnoreDeletes())
+func legacyUploadInventory(ctx context.Context, store jetstream.ObjectStore, notBefore time.Time) (map[string]*legacyUploadChunks, error) {
+	watch, err := store.Watch(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -147,6 +147,12 @@ func legacyUploadInventory(ctx context.Context, store jetstream.ObjectStore) (ma
 				return pending, nil
 			}
 			idle.Reset(assetUploadCleanupInterval)
+			// ObjectStore.Delete writes a tombstone before it purges the
+			// bytes. Retry tombstones from an interrupted migration, but
+			// skip the history of uploads deleted before it could start.
+			if info.Deleted && info.ModTime.Before(notBefore) {
+				continue
+			}
 			match := legacyUploadChunkName.FindStringSubmatch(info.Name)
 			if match == nil || info.Headers.Get("Upload-Id") != match[1] || info.Headers.Get("Room-Id") != "" {
 				continue
@@ -158,7 +164,7 @@ func legacyUploadInventory(ctx context.Context, store jetstream.ObjectStore) (ma
 				pending[uploadID] = chunks
 			}
 			chunks.keys = append(chunks.keys, info.Name)
-			if deadline := info.ModTime.Add(assetUploadChunkTTL); deadline.After(chunks.eligibleAt) {
+			if deadline := info.ModTime.Add(assetUploadChunkTTL); !info.Deleted && deadline.After(chunks.eligibleAt) {
 				chunks.eligibleAt = deadline
 			}
 		}

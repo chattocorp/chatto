@@ -125,6 +125,31 @@ func TestAssetUploadLegacyCleanupRetriesAfterHandoff(t *testing.T) {
 	require.ErrorIs(t, err, jetstream.ErrObjectNotFound)
 }
 
+func TestAssetUploadLegacyCleanupRetriesInterruptedPurge(t *testing.T) {
+	c, _ := newTestCore(t)
+	ctx := testContext(t)
+	assets := c.storage.serverAssets
+	key := putLegacyUploadChunk(t, c, NewAssetID())
+	require.NoError(t, assets.Delete(ctx, key))
+	// A crash before the purge leaves the same metadata as a full delete.
+	marker, err := assets.GetInfo(ctx, key, jetstream.GetObjectInfoShowDeleted())
+	require.NoError(t, err)
+	require.True(t, marker.Deleted)
+	pending, err := legacyUploadInventory(ctx, assets, marker.ModTime.Add(time.Nanosecond))
+	require.NoError(t, err)
+	require.Empty(t, pending, "ignore deletions that predate the migration")
+
+	c.storage.serverAssets = legacyUploadDeleteFailure{assets}
+	first := legacyUploadCleanup{notBefore: marker.ModTime}
+	require.ErrorIs(t, first.pass(ctx, c.AssetUploads(), marker.ModTime), context.DeadlineExceeded)
+	require.False(t, first.done)
+
+	c.storage.serverAssets = assets
+	next := legacyUploadCleanup{notBefore: marker.ModTime}
+	require.NoError(t, next.pass(ctx, c.AssetUploads(), marker.ModTime))
+	require.True(t, next.done)
+}
+
 type interruptedLegacyInventory struct {
 	jetstream.ObjectStore
 	updates chan *jetstream.ObjectInfo

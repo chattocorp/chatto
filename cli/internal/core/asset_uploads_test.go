@@ -177,6 +177,36 @@ func TestAssetUploadCleanupDeletesExpiredUnclaimedPendingAsset(t *testing.T) {
 	}
 }
 
+func TestAssetUploadCleanupPreservesRenewedSessionAndChunks(t *testing.T) {
+	c, _ := newTestCore(t)
+	ctx := testContext(t)
+	uploads := c.AssetUploads()
+	session := &AssetUploadSession{UploadID: NewAssetID(), Status: AssetUploadStatusOpen}
+	require.NoError(t, uploads.commitUploadChunk(ctx, session, 0, []byte("first")))
+	stale, err := c.storage.runtimeStateKV.Get(ctx, assetUploadKey(session.UploadID))
+	require.NoError(t, err)
+	cutoff := session.ExpiresAt
+	require.NoError(t, uploads.commitUploadChunk(ctx, session, stale.Revision(), []byte("second")))
+
+	// The sweep read the old expiry just before the append committed.
+	require.NoError(t, uploads.cleanupUploadSession(ctx, stale, cutoff))
+	current, _, err := uploads.loadUpload(ctx, session.UploadID)
+	require.NoError(t, err)
+	require.Equal(t, session.ChunkKeys, current.ChunkKeys)
+	for _, key := range current.ChunkKeys {
+		_, err := c.storage.uploadChunks.GetInfo(ctx, key)
+		require.NoError(t, err)
+	}
+
+	require.NoError(t, uploads.cleanupExpiredUploadSessions(ctx, current.ExpiresAt))
+	_, _, err = uploads.loadUpload(ctx, session.UploadID)
+	require.ErrorIs(t, err, ErrNotFound)
+	for _, key := range current.ChunkKeys {
+		_, err := c.storage.uploadChunks.GetInfo(ctx, key)
+		require.ErrorIs(t, err, jetstream.ErrObjectNotFound)
+	}
+}
+
 func TestAssetUploadStaleChunkUpdateDoesNotDeleteCommittedChunk(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
