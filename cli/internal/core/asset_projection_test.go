@@ -1,10 +1,13 @@
 package core
 
 import (
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -425,5 +428,74 @@ func testCoreAssetProcessingStartedEvent(eventID, assetID string) *evtv1.Event {
 		Event: &evtv1.Event_AssetProcessingStarted{
 			AssetProcessingStarted: &evtv1.AssetProcessingStartedEvent{AssetId: assetID},
 		},
+	}
+}
+
+func TestPendingUploadsAfterReplayAndRestore(t *testing.T) {
+	now := time.Now()
+	create := func(id string, at time.Time) *evtv1.Event {
+		event := testCoreAssetCreatedEvent("room", id, "text/plain")
+		event.GetAssetCreated().PendingExpiresAt = timestamppb.New(at)
+		return event
+	}
+	attach := func(id string) *evtv1.Event {
+		return &evtv1.Event{Id: "attach-" + id, Event: &evtv1.Event_AssetAttached{AssetAttached: &evtv1.AssetAttachedEvent{
+			RoomId: "room", MessageEventId: "msg", AssetId: id, UserId: "user",
+		}}}
+	}
+	p := NewAssetProjection()
+	applyAll(t, p, []*evtv1.Event{
+		create("expired", now), create("open", now.Add(time.Hour)),
+		create("owned", now), attach("owned"),
+		attach("early"), create("early", now),
+		create("legacy", now), bodyEventWithAssets("body", "msg", "room", "user", "", []string{"legacy"}, 7),
+		create("deleted", now), {Id: "delete", Event: &evtv1.Event_AssetDeleted{AssetDeleted: &evtv1.AssetDeletedEvent{AssetId: "deleted"}}},
+		testCoreAssetCreatedEvent("room", "permanent", "text/plain"),
+	})
+	p.CompleteStartupReplay()
+	data, err := p.Snapshot()
+	require.NoError(t, err)
+	restored := NewAssetProjection()
+	require.NoError(t, restored.Apply(create("stale", now), 1))
+	require.NoError(t, restored.Restore(data))
+	for _, projection := range []*AssetProjection{p, restored} {
+		expired := projection.PendingExpiredAssets(now)
+		require.Len(t, expired, 1)
+		require.Equal(t, "expired", expired[0].GetAsset().GetId())
+		require.Len(t, projection.PendingExpiredAssets(now.Add(time.Hour)), 2)
+		require.NoError(t, projection.Apply(attach("open"), 12))
+		require.Len(t, projection.PendingExpiredAssets(now.Add(time.Hour)), 1)
+	}
+}
+
+// BenchmarkPendingUploadScan measures an idle pass after all uploads have
+// been attached. Every original upload deadline has passed.
+func BenchmarkPendingUploadScan(b *testing.B) {
+	for _, count := range []int{1000, 100000} {
+		b.Run(strconv.Itoa(count), func(b *testing.B) {
+			now := time.Now()
+			p := NewAssetProjection()
+			for i := range count {
+				id := "asset-" + strconv.Itoa(i)
+				created := testCoreAssetCreatedEvent("room", id, "text/plain")
+				created.GetAssetCreated().PendingExpiresAt = timestamppb.New(now)
+				if err := p.Apply(created, uint64(2*i+1)); err != nil {
+					b.Fatal(err)
+				}
+				attached := &evtv1.Event{Id: "attach-" + id, Event: &evtv1.Event_AssetAttached{AssetAttached: &evtv1.AssetAttachedEvent{
+					AssetId: id, RoomId: "room", MessageEventId: "msg-" + id, UserId: "user",
+				}}}
+				if err := p.Apply(attached, uint64(2*i+2)); err != nil {
+					b.Fatal(err)
+				}
+			}
+			p.CompleteStartupReplay()
+			b.ReportAllocs()
+			for b.Loop() {
+				if got := p.PendingExpiredAssets(now); len(got) != 0 {
+					b.Fatal("attached upload selected for cleanup")
+				}
+			}
+		})
 	}
 }

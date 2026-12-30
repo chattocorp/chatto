@@ -22,6 +22,9 @@ type AssetProjection struct {
 	events.MemoryProjection
 	replayGuard    projectionReplayGuard
 	assetCreations map[string]*evtv1.AssetCreatedEvent
+	// pendingUploads contains only declarations with an expiry and no
+	// message owner. Rebuild it on restore from the two authoritative maps.
+	pendingUploads map[string]struct{}
 	// Child lists are separate snapshot state. Deleting a parent clears
 	// its list but leaves its children declared. Deleting the last child
 	// leaves an empty list that must still appear in the snapshot.
@@ -87,6 +90,7 @@ func NewAssetProjection() *AssetProjection {
 	return &AssetProjection{
 		replayGuard:             newProjectionReplayGuard(),
 		assetCreations:          make(map[string]*evtv1.AssetCreatedEvent),
+		pendingUploads:          make(map[string]struct{}),
 		assetChildren:           make(map[string][]string),
 		videoManifests:          make(map[string]*VideoAttachmentManifest),
 		deletedAssets:           make(map[string]string),
@@ -140,6 +144,11 @@ func (p *AssetProjection) Apply(event *evtv1.Event, seq uint64) error {
 		if assetID != "" {
 			p.assetCreations[assetID] = proto.Clone(ev.AssetCreated).(*evtv1.AssetCreatedEvent)
 			delete(p.deletedAssets, assetID)
+			if _, owned := p.messageOwners.rows.Get(assetID); !owned && ev.AssetCreated.GetPendingExpiresAt() != nil {
+				p.pendingUploads[assetID] = struct{}{}
+			} else {
+				delete(p.pendingUploads, assetID)
+			}
 			if parentID := ev.AssetCreated.GetParentAssetId(); parentID != "" && !slices.Contains(p.assetChildren[parentID], assetID) {
 				p.assetChildren[parentID] = append(p.assetChildren[parentID], assetID)
 			}
@@ -148,7 +157,7 @@ func (p *AssetProjection) Apply(event *evtv1.Event, seq uint64) error {
 		attached := ev.AssetAttached
 		assetID := attached.GetAssetId()
 		if assetID != "" {
-			p.messageOwners.insert(assetID, attached.GetRoomId(), attached.GetMessageEventId(), attached.GetUserId())
+			p.recordMessageOwnerLocked(assetID, attached.GetRoomId(), attached.GetMessageEventId(), attached.GetUserId())
 		}
 	case *evtv1.Event_AssetProcessingStarted:
 		assetID := ev.AssetProcessingStarted.GetAssetId()
@@ -207,11 +216,17 @@ func (p *AssetProjection) Apply(event *evtv1.Event, seq uint64) error {
 				}
 			}
 			delete(p.assetCreations, assetID)
+			delete(p.pendingUploads, assetID)
 			delete(p.assetChildren, assetID)
 			delete(p.videoManifests, assetID)
 		}
 	}
 	return nil
+}
+
+func (p *AssetProjection) recordMessageOwnerLocked(assetID, roomID, messageID, authorID string) {
+	p.messageOwners.insert(assetID, roomID, messageID, authorID)
+	delete(p.pendingUploads, assetID)
 }
 
 func (p *AssetProjection) rememberMessageBodyAssetsLocked(roomID, messageEventID string, body *evtv1.MessageBody, actorID string) {
@@ -235,7 +250,7 @@ func (p *AssetProjection) rememberMessageBodyAssetsLocked(roomID, messageEventID
 				continue
 			}
 		}
-		p.messageOwners.insert(assetID, roomID, messageEventID, authorID)
+		p.recordMessageOwnerLocked(assetID, roomID, messageEventID, authorID)
 	}
 	if preview := body.GetLinkPreview(); preview != nil {
 		assetID := preview.GetImageAssetId()
@@ -397,14 +412,14 @@ func (p *AssetProjection) IsPublicLinkPreviewAsset(assetID string) bool {
 	return ok
 }
 
+// PendingExpiredAssets copies expired upload candidates. The command must
+// still check ownership against the latest asset version before deletion.
 func (p *AssetProjection) PendingExpiredAssets(now time.Time) []*evtv1.AssetCreatedEvent {
 	p.RLock()
 	defer p.RUnlock()
 	var out []*evtv1.AssetCreatedEvent
-	for _, declared := range p.assetCreations {
-		if declared == nil || declared.GetPendingExpiresAt() == nil {
-			continue
-		}
+	for id := range p.pendingUploads {
+		declared := p.assetCreations[id]
 		if declared.GetPendingExpiresAt().AsTime().After(now) {
 			continue
 		}
@@ -471,7 +486,7 @@ func (p *AssetProjection) roomIDOfAssetCreatedLocked(event *evtv1.AssetCreatedEv
 func (p *AssetProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {
 	p.RLock()
 	defer p.RUnlock()
-	bytes := stringMapBytes(p.assetCreations) + stringMapBytes(p.assetChildren)
+	bytes := stringMapBytes(p.assetCreations) + stringMapBytes(p.assetChildren) + memsize.Map(p.pendingUploads)
 	for _, created := range p.assetCreations {
 		bytes += protoBytes(created)
 	}
