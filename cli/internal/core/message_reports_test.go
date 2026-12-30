@@ -153,7 +153,7 @@ func TestMessageReports(t *testing.T) {
 	restored := NewRoomTimelineProjection()
 	require.NoError(t, restored.Restore(snap))
 	require.True(t, restored.retained(edited.BodyEventId))
-	c.secureDeleteObsoleteProjectedMessageBodyEvents(ctx)
+	require.NoError(t, c.runMessageBodySweep(ctx))
 	if _, err := download(mod, id); err != nil {
 		t.Fatalf("policy change shortened existing grace period: %v", err)
 	}

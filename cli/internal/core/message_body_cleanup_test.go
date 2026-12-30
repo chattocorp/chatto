@@ -138,3 +138,52 @@ func TestMessageBodyErasureRetriesPartialDeletion(t *testing.T) {
 	_, err = stream.GetMsg(ctx, seqs[1])
 	require.ErrorIs(t, err, jetstream.ErrMsgNotFound)
 }
+
+// A legacy history can have superseded bodies without a durable edit job.
+// Block erasure to check readiness and interrupt the first pass.
+type blockedBodySweep struct {
+	jetstream.Stream
+	entered chan uint64
+}
+
+func (s *blockedBodySweep) SecureDeleteMsg(ctx context.Context, seq uint64) error {
+	select {
+	case s.entered <- seq:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func TestMessageBodySweepDoesNotBlockBootAndResumesAfterRestart(t *testing.T) {
+	c, nc := newTestCore(t)
+	ctx := testContext(t)
+	subject := evtstream.RoomAggregate("R1").Subject(evtstream.EventMessageBody)
+	old, err := c.EventPublisher.AppendEventually(ctx, subject, bodyEvent("B1", "M1", "R1", "U1", "first", 1))
+	require.NoError(t, err)
+	current, err := c.EventPublisher.AppendEventually(ctx, subject, bodyEvent("B2", "M1", "R1", "U1", "current", 2))
+	require.NoError(t, err)
+	blocked := &blockedBodySweep{Stream: c.storage.serverEvtStream, entered: make(chan uint64, 1)}
+	c.storage.serverEvtStream = blocked
+	stop := testutil.StartService(t, "first", c.Run, c.WaitForBoot)
+	select {
+	case seq := <-blocked.entered:
+		require.Equal(t, old, seq)
+	case <-ctx.Done():
+		t.Fatal("sweep did not try to erase the obsolete version")
+	}
+	require.NoError(t, c.Ready(ctx))
+	stop()
+
+	replacement, err := NewChattoCore(ctx, nc, testCoreConfig())
+	require.NoError(t, err)
+	startCoreServices(t, replacement)
+	require.Eventually(t, func() bool {
+		_, err := blocked.Stream.GetMsg(ctx, old)
+		return errors.Is(err, jetstream.ErrMsgNotFound)
+	}, 5*time.Second, 10*time.Millisecond)
+	_, err = blocked.Stream.GetMsg(ctx, current)
+	require.NoError(t, err)
+	require.NoError(t, replacement.sweepObsoleteBody(ctx, old))
+}

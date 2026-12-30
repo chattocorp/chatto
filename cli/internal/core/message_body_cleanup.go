@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/pkg/events"
@@ -11,7 +12,7 @@ import (
 )
 
 // configureMessageBodyErasure registers the message body erasure job.
-// Existing edit and retraction facts are the durable handoff. The boot sweep
+// Existing edit and retraction facts are the durable handoff. The background sweep
 // covers history from before the effect handoff existed.
 func (c *ChattoCore) configureMessageBodyErasure() error {
 	_, err := c.newEVTEffectJob(jobTypeMessageBodyErasure, []string{
@@ -97,8 +98,63 @@ func (c *ChattoCore) secureDeleteMessageBodyEvents(ctx context.Context, seqs []u
 	return result
 }
 
-func (c *ChattoCore) secureDeleteObsoleteProjectedMessageBodyEvents(ctx context.Context) {
-	if err := c.secureDeleteMessageBodyEvents(ctx, c.roomModel.allObsoleteBodyEventSeqs()); err != nil {
-		c.logger.Warn("Message body erasure during startup failed", "error", err)
+// runMessageBodySweep repairs history from before durable erasure jobs.
+// A restart reconstructs unfinished work from the timeline. Within a pass
+// keep only failed sequences, so one unavailable record cannot block others.
+func (c *ChattoCore) runMessageBodySweep(ctx context.Context) error {
+	if err := c.WaitForBoot(ctx); err != nil {
+		return err
 	}
+	pending := c.roomModel.allObsoleteBodyEventSeqs()
+	for len(pending) > 0 {
+		// The edit that gives the previous body its retention deadline can
+		// follow its replacement in the same committed batch. Catch up after
+		// collecting candidates, before checking their deadlines.
+		err := c.roomModel.waitForContentCurrent(ctx)
+		if err == nil {
+			retry := pending[:0]
+			for _, seq := range pending {
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				if e := c.sweepObsoleteBody(ctx, seq); e != nil {
+					retry = append(retry, seq)
+					err = e
+				}
+			}
+			pending = retry
+		}
+		if err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			c.logger.Warn("Message body sweep will retry", "remaining", len(pending), "error", err)
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(time.Minute):
+			}
+		}
+	}
+	return nil
+}
+
+// A snapshot can still reference bodies erased since it was captured.
+// Check the authoritative record once instead of deleting a missing record
+// and then making a second request to confirm its absence.
+func (c *ChattoCore) sweepObsoleteBody(ctx context.Context, seq uint64) error {
+	body, err := c.storedBody(ctx, seq)
+	if err != nil {
+		return err
+	}
+	if body != nil {
+		if c.roomModel.bodyRetained(body.Body.BodyEventId) {
+			return nil
+		}
+		if err := secureDeleteStreamMessage(ctx, c.storage.serverEvtStream, seq); err != nil {
+			return err
+		}
+	}
+	c.eventReader.Forget(seq)
+	return nil
 }

@@ -210,7 +210,6 @@ func (c *ChattoCore) Run(ctx context.Context) error {
 				return fmt.Errorf("wait for %s: %w", component.name, err)
 			}
 		}
-		c.secureDeleteObsoleteProjectedMessageBodyEvents(gctx)
 		// Apply config-designated owners to already-verified users on every
 		// boot. Changing owners.emails requires a process restart, so this
 		// is the natural point to materialize new config owners as RBAC
