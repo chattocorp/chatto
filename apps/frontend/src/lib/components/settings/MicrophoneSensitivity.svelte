@@ -20,22 +20,24 @@
 </script>
 
 <div class="flex flex-col gap-2">
-  <RangeField
-    {id}
-    label={m('voice.preferences.sensitivity')}
-    min={-60}
-    max={0}
-    bind:value={
-      () => preferences.microphoneThreshold,
-      (value) =>
-        onThresholdChange
-          ? void onThresholdChange(value ?? -60)
-          : preferences.setMicrophoneThreshold(value ?? -60)
-    }
-    displayValue={preferences.microphoneThreshold === -60
-      ? m('voice.preferences.gate_off')
-      : `${preferences.microphoneThreshold} dB`}
-  />
+  {#if preferences.microphoneMode !== 'unprocessed'}
+    <RangeField
+      {id}
+      label={m('voice.preferences.sensitivity')}
+      min={-60}
+      max={0}
+      bind:value={
+        () => preferences.microphoneThreshold,
+        (value) =>
+          onThresholdChange
+            ? void onThresholdChange(value ?? -60)
+            : preferences.setMicrophoneThreshold(value ?? -60)
+      }
+      displayValue={preferences.microphoneThreshold === -60
+        ? m('voice.preferences.gate_off')
+        : `${preferences.microphoneThreshold} dB`}
+    />
+  {/if}
   <div
     role="meter"
     aria-label={m('voice.preferences.input_level')}

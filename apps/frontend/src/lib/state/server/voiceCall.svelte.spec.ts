@@ -64,6 +64,7 @@ let mockMicrophonePublication:
       source?: string;
       isMuted?: boolean;
       audioTrack: {
+        applyConstraints?: ReturnType<typeof vi.fn>;
         getProcessor: ReturnType<typeof vi.fn>;
         setProcessor: ReturnType<typeof vi.fn>;
         stopProcessor?: ReturnType<typeof vi.fn>;
@@ -261,7 +262,7 @@ vi.mock('livekit-client', () => {
       return mockActiveSpeakers;
     }
 
-    constructor(options: Record<string, unknown>) {
+    constructor(public options: Record<string, unknown>) {
       lastRoomOptions = options;
       const playbackState = this.playbackState;
       lastRoom = {
@@ -1242,7 +1243,7 @@ describe('VoiceCallState', () => {
   it('keeps calls usable when optional processor construction fails', async () => {
     processorConstructionFails = true;
     const preferences = new CallPreferencesState('processor-failure');
-    preferences.setVoiceBoosting(true);
+    preferences.setMicrophoneMode('boost');
     mockMicrophonePublication = { audioTrack: { getProcessor: vi.fn(), setProcessor: vi.fn() } };
     const state = new VoiceCallState(
       createVoiceCallClient(),
@@ -1268,7 +1269,7 @@ describe('VoiceCallState', () => {
         : vi.fn().mockResolvedValue(undefined);
       mockMicrophonePublication = { audioTrack: { getProcessor: vi.fn(), setProcessor } };
       const preferences = new CallPreferencesState('processor-attachment');
-      preferences.setVoiceBoosting(true);
+      preferences.setMicrophoneMode('boost');
       const state = new VoiceCallState(
         createVoiceCallClient(),
         () => ({ start: true, join: true, voice: true, camera: true, screenshare: true }),
@@ -1310,9 +1311,65 @@ describe('VoiceCallState', () => {
     }
   });
 
+  it('updates live capture and future tracks without joining again or losing the gate', async () => {
+    const preferences = new CallPreferencesState('mode-switch');
+    preferences.setMicrophoneThreshold(-25);
+    const applyConstraints = vi.fn();
+    let processor: unknown;
+    const stopProcessor = vi.fn(() => {
+      processor = undefined;
+    });
+    const setProcessor = vi.fn((value) => {
+      processor = value;
+    });
+    mockMicrophonePublication = {
+      audioTrack: {
+        applyConstraints,
+        getProcessor: vi.fn(() => processor),
+        stopProcessor,
+        setProcessor
+      }
+    };
+    const state = new VoiceCallState(
+      createVoiceCallClient(),
+      () => ({ start: true, join: true, voice: true, camera: true, screenshare: true }),
+      preferences
+    );
+    try {
+      await state.join('wss://livekit.example.test', 'R1');
+      await state.setMicrophoneMode('unprocessed');
+      const off = {
+        autoGainControl: false,
+        echoCancellation: false,
+        noiseSuppression: false,
+        voiceIsolation: false
+      };
+      expect(applyConstraints).toHaveBeenCalledWith(off);
+      expect(lastRoomOptions?.audioCaptureDefaults).toMatchObject(off);
+      expect(stopProcessor).toHaveBeenCalledOnce();
+      applyConstraints.mockRejectedValueOnce(new Error('unsupported'));
+      await state.setMicrophoneMode('standard');
+      expect(preferences.microphoneMode).toBe('unprocessed');
+      expect(state.microphoneGateUnavailable).toBe(false);
+      expect(lastRoomOptions?.audioCaptureDefaults).toMatchObject(off);
+      await state.setMicrophoneMode('boost');
+      expect(applyConstraints).toHaveBeenLastCalledWith({
+        autoGainControl: true,
+        echoCancellation: true,
+        noiseSuppression: true,
+        voiceIsolation: true
+      });
+      expect(preferences.microphoneThreshold).toBe(-25);
+      expect(setProcessor).toHaveBeenCalledTimes(2);
+      expect(state.connected).toBe(true);
+    } finally {
+      await state.leave();
+    }
+  });
+
   it('runs the gate independently and removes processing only when both controls are off', async () => {
     const preferences = new CallPreferencesState('call-effects');
-    preferences.setVoiceBoosting(false);
+    preferences.setMicrophoneMode('standard');
     preferences.setMicrophoneThreshold(-20);
     let processor: unknown;
     const setProcessor = vi.fn(async (value) => {
@@ -1333,9 +1390,9 @@ describe('VoiceCallState', () => {
       await state.join('wss://livekit.example.test', 'R1');
       expect(setProcessor).toHaveBeenCalledOnce();
       expect(preferences.voiceBoosting).toBe(false);
-      await state.setVoiceBoosting(true);
+      await state.setMicrophoneMode('boost');
       expect(setProcessor).toHaveBeenCalledOnce();
-      await state.setVoiceBoosting(false);
+      await state.setMicrophoneMode('standard');
       expect(stopProcessor).not.toHaveBeenCalled();
       expect(preferences.microphoneThreshold).toBe(-20);
       await state.setMicrophoneThreshold(-60);
@@ -1423,7 +1480,7 @@ describe('VoiceCallState', () => {
 
   it('does not report Boost disabled when removing the SDK processor fails', async () => {
     const preferences = new CallPreferencesState('failed-disable');
-    preferences.setVoiceBoosting(true);
+    preferences.setMicrophoneMode('boost');
     let processor: unknown;
     const setProcessor = vi.fn(async (value) => {
       processor = value;
@@ -1439,7 +1496,7 @@ describe('VoiceCallState', () => {
     );
     try {
       await state.join('wss://livekit.example.test', 'R1');
-      await state.setVoiceBoosting(false);
+      await state.setMicrophoneMode('standard');
       expect(preferences.voiceBoosting).toBe(true);
       expect(state.microphoneGateUnavailable).toBe(true);
     } finally {
@@ -1449,7 +1506,7 @@ describe('VoiceCallState', () => {
 
   it('serializes a pending processor attachment with disabling Boost', async () => {
     const preferences = new CallPreferencesState('queued-effects');
-    preferences.setVoiceBoosting(false);
+    preferences.setMicrophoneMode('standard');
     const gate = deferredVoid();
     let processor: unknown;
     const setProcessor = vi.fn(async (value) => {
@@ -1468,9 +1525,9 @@ describe('VoiceCallState', () => {
       preferences
     );
     await state.join('wss://livekit.example.test', 'R1');
-    const enable = state.setVoiceBoosting(true);
+    const enable = state.setMicrophoneMode('boost');
     await vi.waitFor(() => expect(setProcessor).toHaveBeenCalledOnce());
-    const disable = state.setVoiceBoosting(false);
+    const disable = state.setMicrophoneMode('standard');
     gate.resolve();
     await Promise.all([enable, disable]);
     expect(stopProcessor).toHaveBeenCalledOnce();

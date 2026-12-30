@@ -90,7 +90,11 @@
       "test_in_call": "マイクをテストする前に通話から退出してください。",
       "processing": "マイク音声処理",
       "voice_boosting": "音声の強化",
-      "voice_boosting_description": "マイクの音声を改善します。音声に問題が生じる場合はオフにしてください。"
+      "voice_boosting_description": "標準の処理に加えて音色と音量を調整し、声に厚みを持たせて音量を均一にします。",
+      "unprocessed": "処理なし",
+      "unprocessed_description": "音声処理を行いません。エコーを防ぐにはヘッドホンを使用してください。",
+      "standard": "標準",
+      "standard_description": "エコーや背景ノイズを抑え、音量を自動調整します。"
     },
     "participant_audio": {
       "local_only": "自分に聞こえる音だけを変更します",

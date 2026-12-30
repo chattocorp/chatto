@@ -90,7 +90,11 @@
       "test_in_call": "غادر مكالمتك قبل اختبار الميكروفون.",
       "processing": "معالجة الميكروفون",
       "voice_boosting": "تحسين الصوت",
-      "voice_boosting_description": "حسّن صوت الميكروفون. أوقف هذا الخيار إذا تسبب في مشكلات صوتية."
+      "voice_boosting_description": "يضبط أيضًا نبرة الصوت ومستواه ليصبح أكثر امتلاءً وتوازنًا.",
+      "unprocessed": "بدون معالجة",
+      "unprocessed_description": "بدون معالجة الصوت. استخدم سماعات الرأس لتجنب الصدى.",
+      "standard": "قياسي",
+      "standard_description": "يقلل الصدى وضوضاء الخلفية ويضبط مستوى الصوت تلقائيًا."
     },
     "participant_audio": {
       "local_only": "يغيّر ما تسمعه أنت فقط",

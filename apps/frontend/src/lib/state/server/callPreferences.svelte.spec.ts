@@ -100,7 +100,7 @@ it('defaults voice boosting to off and persists opt-in independently of other pr
   state.setMicrophoneThreshold(-25);
   state.setParticipantVolume('bob', 'voiceVolume', 125);
   for (const enabled of [false, true]) {
-    state.setVoiceBoosting(enabled);
+    state.setMicrophoneMode(enabled ? 'boost' : 'standard');
     const restored = new CallPreferencesState('voice-boosting');
     expect(restored.voiceBoosting).toBe(enabled);
     expect(restored.effects.compressor).toBe(enabled);
@@ -154,9 +154,24 @@ it('keeps an explicit opt-out even when old processing fields remain', () => {
   expect(state.effects.polish).toBe(0);
   state.setJoinMuted(true);
   const saved = JSON.parse(localStorage.getItem('chatto:i:opt-out:callPreferences')!);
-  expect(saved.voiceBoostingEnabled).toBe(false);
+  expect(saved.microphoneMode).toBe('standard');
   expect(saved).not.toHaveProperty('voiceBoosting');
   expect(saved).not.toHaveProperty('voiceAmount');
   expect(saved).not.toHaveProperty('processingPreset');
   expect(saved).not.toHaveProperty('effects');
+});
+
+it('migrates only explicit Boost opt-ins and keeps the gate setting through bypass', () => {
+  localStorage.setItem(
+    'chatto:i:modes:callPreferences',
+    JSON.stringify({ voiceBoostingEnabled: true, microphoneThreshold: -25 })
+  );
+  const state = new CallPreferencesState('modes');
+  expect(state.microphoneMode).toBe('boost');
+  state.setMicrophoneMode('unprocessed');
+  const restored = new CallPreferencesState('modes');
+  expect(restored.microphoneThreshold).toBe(-60);
+  expect(restored.effects.compressor).toBe(false);
+  restored.setMicrophoneMode('standard');
+  expect(restored.microphoneThreshold).toBe(-25);
 });

@@ -1,3 +1,4 @@
+import type { MicrophoneMode } from '$lib/audio/microphoneCapture';
 import { microphoneEffectsForAmount } from '$lib/audio/microphoneEffects';
 import { GATE_OFF, normalizeGateThreshold } from '$lib/audio/noiseGate';
 import { Codecs, serverSlot, type StorageSlot } from '@chatto/client/storage/slot';
@@ -49,8 +50,18 @@ export interface CallPreferences {
   joinMuted: boolean;
   /** dBFS threshold; -60 disables the optional gate. */
   microphoneThreshold: number;
-  /** Explicit opt-in to microphone enhancement, independent of the noise gate. */
-  voiceBoostingEnabled: boolean;
+  /** Browser processing and optional voice enhancement. */
+  microphoneMode: MicrophoneMode;
+}
+
+// Only the most recent Boost checkbox represented an explicit opt-in.
+function savedMicrophoneMode(
+  raw: Partial<CallPreferences> & { voiceBoostingEnabled?: unknown }
+): MicrophoneMode {
+  const mode = raw?.microphoneMode;
+  if (mode === 'unprocessed' || mode === 'boost') return mode;
+  if (mode === undefined && raw?.voiceBoostingEnabled === true) return 'boost';
+  return 'standard';
 }
 
 const defaults: CallPreferences = {
@@ -59,7 +70,7 @@ const defaults: CallPreferences = {
   speaker: '',
   camera: '',
   joinMuted: false,
-  voiceBoostingEnabled: false,
+  microphoneMode: 'standard',
   microphoneThreshold: GATE_OFF
 };
 
@@ -77,8 +88,7 @@ export class CallPreferencesState {
       speaker: typeof raw?.speaker === 'string' ? raw.speaker : '',
       camera: typeof raw?.camera === 'string' ? raw.camera : '',
       microphoneThreshold: normalizeGateThreshold(raw?.microphoneThreshold),
-      // Previous versions saved default-on values without an explicit opt-in.
-      voiceBoostingEnabled: raw?.voiceBoostingEnabled === true,
+      microphoneMode: savedMicrophoneMode(raw),
       joinMuted: raw?.joinMuted === true
     });
   }
@@ -111,21 +121,25 @@ export class CallPreferencesState {
   }
 
   get effects() {
-    return microphoneEffectsForAmount(this.#value.voiceBoostingEnabled ? 100 : 0);
+    return microphoneEffectsForAmount(this.voiceBoosting ? 100 : 0);
   }
 
   get voiceBoosting(): boolean {
-    return this.#value.voiceBoostingEnabled;
+    return this.microphoneMode === 'boost';
   }
 
-  /** Change voice processing without changing the gate or capture choices. */
-  setVoiceBoosting(enabled: boolean): void {
-    this.#value.voiceBoostingEnabled = enabled;
+  get microphoneMode() {
+    return this.#value.microphoneMode;
+  }
+
+  /** Preserve the saved gate when bypassing all processing. */
+  setMicrophoneMode(mode: MicrophoneMode): void {
+    this.#value.microphoneMode = mode;
     this.#slot.set(this.#value);
   }
 
   get microphoneThreshold() {
-    return this.#value.microphoneThreshold;
+    return this.microphoneMode === 'unprocessed' ? GATE_OFF : this.#value.microphoneThreshold;
   }
 
   setMicrophoneThreshold(value: number): void {

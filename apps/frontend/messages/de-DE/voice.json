@@ -90,7 +90,11 @@
       "test_in_call": "Verlasse deinen Anruf, bevor du das Mikrofon testest.",
       "processing": "Mikrofonverarbeitung",
       "voice_boosting": "Sprachverbesserung",
-      "voice_boosting_description": "Verbessere deinen Mikrofonklang. Standardmäßig aus. Die Noise-Gate-Schwelle funktioniert unabhängig davon."
+      "voice_boosting_description": "Ergänzt Standard um Klang- und Dynamikanpassungen für eine vollere, gleichmäßigere Stimme.",
+      "unprocessed": "Unbearbeitet",
+      "unprocessed_description": "Keine Verarbeitung. Nutze Kopfhörer, um Echos zu vermeiden.",
+      "standard": "Standard",
+      "standard_description": "Echo und Hintergrundgeräusche reduzieren und die Lautstärke automatisch anpassen."
     },
     "participant_audio": {
       "local_only": "Ändert nur, was du hörst",

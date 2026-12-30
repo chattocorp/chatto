@@ -1,5 +1,5 @@
 import { CallAudioLevels } from '$lib/audio/callAudioLevels';
-import { microphoneCaptureOptions } from '$lib/audio/microphoneCapture';
+import { microphoneCaptureOptions, type MicrophoneMode } from '$lib/audio/microphoneCapture';
 import { normalizeMicrophoneEffects, type MicrophoneEffects } from '$lib/audio/microphoneEffects';
 import { MicrophoneProcessor } from '$lib/audio/microphoneProcessor';
 import { GATE_OFF, microphoneMeter } from '$lib/audio/noiseGate';
@@ -37,7 +37,8 @@ export class CallDeviceTest {
     deviceId: string,
     speakerId = '',
     threshold: () => number = () => GATE_OFF,
-    effects: () => MicrophoneEffects = normalizeMicrophoneEffects
+    effects: () => MicrophoneEffects = normalizeMicrophoneEffects,
+    mode: MicrophoneMode = 'standard'
   ): Promise<void> {
     this.cancel();
     const generation = this.#generation;
@@ -65,7 +66,7 @@ export class CallDeviceTest {
       if (speakerId) await this.#selectOutput(speakerId);
       if (generation !== this.#generation) return;
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: microphoneCaptureOptions(deviceId),
+        audio: microphoneCaptureOptions(deviceId, mode),
         video: false
       });
       if (generation !== this.#generation) {
@@ -130,7 +131,7 @@ export class CallDeviceTest {
       const sample = () => {
         if (generation !== this.#generation || !this.active) return;
         if (processing !== needsProcessing()) {
-          void this.start(deviceId, this.#speakerId, threshold, effects);
+          void this.start(deviceId, this.#speakerId, threshold, effects, mode);
           return;
         }
         processor?.setThreshold(threshold());

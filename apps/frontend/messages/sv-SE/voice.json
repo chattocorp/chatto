@@ -90,7 +90,11 @@
       "test_in_call": "Lämna samtalet innan du testar mikrofonen.",
       "processing": "Mikrofonbearbetning",
       "voice_boosting": "Röstförbättring",
-      "voice_boosting_description": "Förbättra ljudet från din mikrofon. Stäng av detta om det orsakar ljudproblem."
+      "voice_boosting_description": "Justerar även klang och volym för en fylligare och jämnare röst.",
+      "unprocessed": "Obearbetat",
+      "unprocessed_description": "Ingen bearbetning. Använd hörlurar för att undvika eko.",
+      "standard": "Standard",
+      "standard_description": "Minskar eko och bakgrundsljud och justerar volymen automatiskt."
     },
     "participant_audio": {
       "local_only": "Ändrar bara vad du hör",

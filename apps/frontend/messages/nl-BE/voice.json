@@ -90,7 +90,11 @@
       "test_in_call": "Verlaat je gesprek voordat je de microfoon test.",
       "processing": "Microfoonverwerking",
       "voice_boosting": "Stemverbetering",
-      "voice_boosting_description": "Verbeter het geluid van je microfoon. Schakel dit uit als het geluidsproblemen veroorzaakt."
+      "voice_boosting_description": "Past naast de standaardverwerking ook klank en volume aan voor een vollere, gelijkmatige stem.",
+      "unprocessed": "Onbewerkt",
+      "unprocessed_description": "Geen bewerking. Gebruik een koptelefoon om echo te voorkomen.",
+      "standard": "Standaard",
+      "standard_description": "Vermindert echo en achtergrondgeluid en past het volume automatisch aan."
     },
     "participant_audio": {
       "local_only": "Verandert alleen wat je hoort",

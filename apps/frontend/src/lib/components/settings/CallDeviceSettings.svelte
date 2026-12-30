@@ -1,5 +1,6 @@
 <!-- @component Browser-local call defaults and an explicitly started microphone test. -->
 <script lang="ts">
+  import { microphoneCaptureOptions, type MicrophoneMode } from '$lib/audio/microphoneCapture';
   import MicrophoneProcessing from './MicrophoneProcessing.svelte';
   import SettingsColumns from './SettingsColumns.svelte';
   import { onMount } from 'svelte';
@@ -15,7 +16,7 @@
   let {
     preferences,
     onDeviceChange,
-    onBoostChange,
+    onModeChange,
     onThresholdChange,
     inCall = false,
     callLevel = 0,
@@ -24,7 +25,7 @@
     preferences: CallPreferencesState;
     /** The active call owns switching and persists only successful changes. */
     onDeviceChange?: (kind: MediaDeviceKind, deviceId: string) => Promise<void>;
-    onBoostChange?: (enabled: boolean) => Promise<void>;
+    onModeChange?: (mode: MicrophoneMode) => Promise<void>;
     onThresholdChange?: (value: number) => Promise<void>;
     inCall?: boolean;
     callLevel?: number;
@@ -97,6 +98,15 @@
     if (restart) await startTest();
   }
 
+  async function changeMode(mode: MicrophoneMode) {
+    if (mode === preferences.microphoneMode) return;
+    if (inCall && onModeChange) return onModeChange(mode);
+    const restart = test.active || test.pending;
+    preferences.setMicrophoneMode(mode);
+    test.cancel();
+    if (restart) await startTest();
+  }
+
   async function startTest() {
     await test.start(
       preferences.microphone,
@@ -107,7 +117,8 @@
           )
         : '',
       () => preferences.microphoneThreshold,
-      () => preferences.effects
+      () => preferences.effects,
+      preferences.microphoneMode
     );
     if (alive) await refresh();
   }
@@ -122,7 +133,10 @@
       if (listed?.some((device) => device.kind === kind && device.label)) continue;
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          audio: kind === 'audioinput',
+          audio:
+            kind === 'audioinput'
+              ? microphoneCaptureOptions(preferences.microphone, preferences.microphoneMode)
+              : false,
           video: kind === 'videoinput'
         });
         stream.getTracks().forEach((track) => track.stop());
@@ -182,7 +196,7 @@
           <div class="flex max-w-xl flex-col gap-4">
             <MicrophoneProcessing
               {preferences}
-              {onBoostChange}
+              onModeChange={changeMode}
               {onThresholdChange}
               level={inCall ? callLevel : test.level}
               unavailable={inCall ? gateUnavailable : test.gateUnavailable}

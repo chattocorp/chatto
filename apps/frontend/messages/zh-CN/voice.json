@@ -90,7 +90,11 @@
       "test_in_call": "请先退出通话，再测试麦克风。",
       "processing": "麦克风处理",
       "voice_boosting": "语音增强",
-      "voice_boosting_description": "改善麦克风音质。如果此功能导致音频问题，请将其关闭。"
+      "voice_boosting_description": "在标准模式下进一步调节音色和音量，让声音更饱满、更平稳。",
+      "unprocessed": "不处理",
+      "unprocessed_description": "不处理音频。请使用耳机以避免回声。",
+      "standard": "标准",
+      "standard_description": "减少回声和背景噪声，并自动调节音量。"
     },
     "participant_audio": {
       "local_only": "仅更改你听到的声音",

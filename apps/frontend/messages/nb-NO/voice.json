@@ -90,7 +90,11 @@
       "test_in_call": "Forlat samtalen før du tester mikrofonen.",
       "processing": "Mikrofonbehandling",
       "voice_boosting": "Stemmeforbedring",
-      "voice_boosting_description": "Forbedre lyden fra mikrofonen din. Slå av dette hvis det gir lydproblemer."
+      "voice_boosting_description": "Justerer også klang og volum for en fyldigere og jevnere stemme.",
+      "unprocessed": "Ubehandlet",
+      "unprocessed_description": "Ingen behandling. Bruk hodetelefoner for å unngå ekko.",
+      "standard": "Standard",
+      "standard_description": "Reduserer ekko og bakgrunnsstøy og justerer volumet automatisk."
     },
     "participant_audio": {
       "local_only": "Endrer bare det du hører",

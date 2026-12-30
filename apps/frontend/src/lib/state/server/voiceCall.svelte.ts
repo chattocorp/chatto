@@ -1,5 +1,9 @@
 import { AUDIO_LEVEL_SAMPLE_INTERVAL_MS, CallAudioLevels } from '$lib/audio/callAudioLevels';
-import { microphoneCaptureOptions } from '$lib/audio/microphoneCapture';
+import {
+  microphoneCaptureOptions,
+  microphoneProcessingOptions,
+  type MicrophoneMode
+} from '$lib/audio/microphoneCapture';
 import {
   isScreenShareAudioSafe,
   SCREEN_SHARE_PUBLISH_OPTIONS,
@@ -731,7 +735,10 @@ export class VoiceCallState implements CallConnection {
         'setSinkId' in HTMLMediaElement.prototype
           ? { audioOutput: { deviceId: outputDevice } }
           : {}),
-        audioCaptureDefaults: microphoneCaptureOptions(this.preferences?.microphone),
+        audioCaptureDefaults: microphoneCaptureOptions(
+          this.preferences?.microphone,
+          this.preferences?.microphoneMode
+        ),
         videoCaptureDefaults: {
           ...(this.preferences?.camera ? { deviceId: { ideal: this.preferences.camera } } : {}),
           resolution: VideoPresets.h720.resolution
@@ -1766,19 +1773,8 @@ export class VoiceCallState implements CallConnection {
   }
 
   /** Apply the user's processing choice to the current publication without rejoining. */
-  async setVoiceBoosting(enabled: boolean): Promise<void> {
-    const room = this.room;
-    this.preferences?.setVoiceBoosting(enabled);
-    const applied = await this.setupMicrophoneProcessor();
-    // Do not claim a raw path if the SDK could not remove the processor.
-    if (
-      !applied &&
-      !enabled &&
-      this.room === room &&
-      this.preferences?.microphoneThreshold === GATE_OFF &&
-      !this.preferences.voiceBoosting
-    )
-      this.preferences.setVoiceBoosting(true);
+  async setMicrophoneMode(mode: MicrophoneMode): Promise<void> {
+    await this.setupMicrophoneProcessor(mode);
   }
 
   /** Apply the independent gate without enabling microphone enhancement. */
@@ -1793,41 +1789,76 @@ export class VoiceCallState implements CallConnection {
   }
 
   /** Serialize processor changes with join, device changes, and reconnects. */
-  private setupMicrophoneProcessor(): Promise<boolean> {
+  private setupMicrophoneProcessor(mode?: MicrophoneMode): Promise<boolean> {
     const room = this.room;
     const change = this.microphoneProcessingInFlight
       .then(async () => {
-        if (!room || this.room !== room) return true;
+        if (this.room !== room) return true;
+        const preferences = this.preferences;
+        const previous = preferences?.microphoneMode;
+        if (!room) {
+          if (mode) preferences?.setMicrophoneMode(mode);
+          return true;
+        }
         const { Track } = getLoadedLiveKit();
         const track = room.localParticipant.getTrackPublication(
           Track.Source.Microphone
         )?.audioTrack;
-        if (
-          !this.preferences ||
-          (!this.preferences.voiceBoosting && this.preferences.microphoneThreshold === GATE_OFF)
-        ) {
-          if (track?.getProcessor()) await track.stopProcessor();
-          if (this.room !== room) return true;
-          this.microphoneProcessor?.dispose();
-          this.microphoneProcessor = null;
-          this.microphoneGateUnavailable = false;
+        const changesCapture = mode && (mode === 'unprocessed') !== (previous === 'unprocessed');
+        const updateCapture = async (choice: MicrophoneMode) => {
+          const options = microphoneProcessingOptions(choice);
+          await track?.applyConstraints(options);
+          // A muted join can have no publication yet. Keep the device choice for future captures.
+          Object.assign((room.options.audioCaptureDefaults ??= {}), options);
+        };
+        if (changesCapture) {
+          try {
+            await updateCapture(mode);
+          } catch (error) {
+            // The browser rejected the constraints. The existing processor is still usable.
+            if (this.room === room) toastError(error, m('voice.media_device_failed'));
+            return false;
+          }
+        }
+        if (this.room !== room) return true;
+        if (mode) preferences?.setMicrophoneMode(mode);
+        try {
+          if (
+            !this.preferences ||
+            (!this.preferences.voiceBoosting && this.preferences.microphoneThreshold === GATE_OFF)
+          ) {
+            if (track?.getProcessor()) await track.stopProcessor();
+            if (this.room !== room) return true;
+            this.microphoneProcessor?.dispose();
+            this.microphoneProcessor = null;
+            this.microphoneGateUnavailable = false;
+            return true;
+          }
+          if (!track) return true;
+          if (!this.microphoneProcessor) {
+            const { MicrophoneProcessor } = await import('$lib/audio/microphoneProcessor');
+            if (this.room !== room) return true;
+            this.microphoneProcessor = new MicrophoneProcessor(
+              this.preferences.microphoneThreshold
+            );
+          }
+          const processor = this.microphoneProcessor;
+          processor.setThreshold(this.preferences.microphoneThreshold);
+          processor.setEffects(this.preferences.effects);
+          if (track.getProcessor() !== processor) await track.setProcessor(processor);
+          if (this.room === room) this.microphoneGateUnavailable = processor.unavailable;
           return true;
+        } catch (error) {
+          if (mode && previous && this.room === room && preferences?.microphoneMode === mode) {
+            preferences.setMicrophoneMode(previous);
+            if (changesCapture) await updateCapture(previous);
+          }
+          throw error;
         }
-        if (!track) return true;
-        if (!this.microphoneProcessor) {
-          const { MicrophoneProcessor } = await import('$lib/audio/microphoneProcessor');
-          if (this.room !== room) return true;
-          this.microphoneProcessor = new MicrophoneProcessor(this.preferences.microphoneThreshold);
-        }
-        const processor = this.microphoneProcessor;
-        processor.setThreshold(this.preferences.microphoneThreshold);
-        processor.setEffects(this.preferences.effects);
-        if (track.getProcessor() !== processor) await track.setProcessor(processor);
-        if (this.room === room) this.microphoneGateUnavailable = processor.unavailable;
-        return true;
       })
-      .catch(() => {
+      .catch((error) => {
         if (this.room === room) {
+          if (mode) toastError(error, m('voice.media_device_failed'));
           if (this.microphoneProcessor) this.microphoneProcessor.unavailable = true;
           this.microphoneGateUnavailable = true;
         }

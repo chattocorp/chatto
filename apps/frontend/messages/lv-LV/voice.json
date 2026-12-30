@@ -90,7 +90,11 @@
       "test_in_call": "Pirms mikrofona pārbaudes atstāj zvanu.",
       "processing": "Mikrofona apstrāde",
       "voice_boosting": "Balss uzlabošana",
-      "voice_boosting_description": "Uzlabojiet mikrofona skaņu. Izslēdziet šo opciju, ja tā rada skaņas problēmas."
+      "voice_boosting_description": "Papildus pielāgo tembru un skaļumu, lai balss skanētu pilnīgāk un vienmērīgāk.",
+      "unprocessed": "Bez apstrādes",
+      "unprocessed_description": "Skaņa netiek apstrādāta. Lai izvairītos no atbalss, izmantojiet austiņas.",
+      "standard": "Standarta",
+      "standard_description": "Mazina atbalsi un fona troksni un automātiski pielāgo skaļumu."
     },
     "participant_audio": {
       "local_only": "Maina tikai to, ko dzirdi tu",

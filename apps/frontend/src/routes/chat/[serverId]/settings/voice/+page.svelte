@@ -18,7 +18,7 @@
       inCall={voiceCall.isInAnyCall}
       callLevel={voiceCall.microphoneLevel}
       gateUnavailable={voiceCall.microphoneGateUnavailable}
-      onBoostChange={(enabled) => voiceCall.setVoiceBoosting(enabled)}
+      onModeChange={(mode) => voiceCall.setMicrophoneMode(mode)}
       onThresholdChange={(value) => voiceCall.setMicrophoneThreshold(value)}
       onDeviceChange={(kind, id) =>
         kind === 'audioinput'
