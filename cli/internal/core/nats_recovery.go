@@ -206,7 +206,11 @@ func (c *ChattoCore) runNATSRecoverySteps(ctx context.Context, steps []natsRecov
 				err = step.run(probe)
 				cancel()
 			} else {
+				slow := time.AfterFunc(30*time.Second, func() {
+					c.logger.Warn("NATS recovery step still running", "step", step.name, "duration", time.Since(begin))
+				})
 				err = step.run(ctx)
+				slow.Stop()
 			}
 			if err == nil {
 				c.logger.Debug("NATS recovery step complete", "step", step.name, "duration", time.Since(begin), "attempts", attempt)

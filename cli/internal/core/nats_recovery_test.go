@@ -255,7 +255,8 @@ func TestNATSRecoveryKeepsCompletedSteps(t *testing.T) {
 			}},
 			{"second watch", 0, func(ctx context.Context) error {
 				watches++
-				<-time.After(4 * time.Second)
+				// A slow step must keep running after the diagnostic warning.
+				<-time.After(35 * time.Second)
 				return ctx.Err()
 			}},
 			{"probe", natsRecoveryProbeTimeout, func(ctx context.Context) error {
