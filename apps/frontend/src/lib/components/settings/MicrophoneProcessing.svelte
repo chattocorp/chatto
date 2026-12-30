@@ -19,7 +19,6 @@
     onModeChange: (mode: MicrophoneMode) => Promise<void>;
     onThresholdChange?: (value: number) => Promise<void>;
   } = $props();
-  let changing = $state(false);
 
   const options = $derived([
     {
@@ -42,16 +41,6 @@
         ]
       : [])
   ] as const);
-
-  async function changeMode(mode: MicrophoneMode) {
-    if (changing || mode === preferences.microphoneMode) return;
-    changing = true;
-    try {
-      await onModeChange(mode);
-    } finally {
-      changing = false;
-    }
-  }
 </script>
 
 <div class="flex flex-col gap-5">
@@ -59,7 +48,7 @@
     label={m('voice.preferences.processing')}
     {options}
     value={preferences.microphoneMode}
-    onchange={changeMode}
+    onchange={onModeChange}
   />
   <MicrophoneSensitivity {preferences} {level} {unavailable} {onThresholdChange} />
 </div>

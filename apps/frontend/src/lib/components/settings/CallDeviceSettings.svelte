@@ -99,8 +99,8 @@
   }
 
   async function changeMode(mode: MicrophoneMode) {
-    if (mode === preferences.microphoneMode) return;
     if (inCall && onModeChange) return onModeChange(mode);
+    if (mode === preferences.microphoneMode) return;
     const restart = test.active || test.pending;
     preferences.setMicrophoneMode(mode);
     test.cancel();

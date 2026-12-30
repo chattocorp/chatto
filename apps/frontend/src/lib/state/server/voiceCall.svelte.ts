@@ -791,6 +791,13 @@ export class VoiceCallState implements CallConnection {
           }
         }
 
+      // A muted join has no track yet. Apply changes made while connecting.
+      if (this.room === room && this.isMuted && this.preferences)
+        Object.assign(
+          (room.options.audioCaptureDefaults ??= {}),
+          microphoneProcessingOptions(this.preferences.microphoneMode)
+        );
+
       // Initial capture can finish after revocation or an explicit leave.
       if (this.room !== room) {
         await room.localParticipant.setMicrophoneEnabled(false);
@@ -1804,22 +1811,45 @@ export class VoiceCallState implements CallConnection {
         const track = room.localParticipant.getTrackPublication(
           Track.Source.Microphone
         )?.audioTrack;
-        const changesCapture = mode && (mode === 'unprocessed') !== (previous === 'unprocessed');
-        const updateCapture = async (choice: MicrophoneMode) => {
-          const options = microphoneProcessingOptions(choice);
-          await track?.applyConstraints(options);
-          // A muted join can have no publication yet. Keep the device choice for future captures.
-          Object.assign((room.options.audioCaptureDefaults ??= {}), options);
-        };
-        if (changesCapture) {
+        // Join and unmute can finish after the user changes the saved mode.
+        const defaults = (room.options.audioCaptureDefaults ??= {});
+        const processed = track?.constraints?.autoGainControl ?? defaults.autoGainControl;
+        const target = mode ?? previous ?? 'standard';
+        const options = microphoneProcessingOptions(target);
+        const changesCapture = processed !== options.autoGainControl;
+        const restoreCapture = async () => {
+          if (this.room !== room) return;
+          const original = microphoneProcessingOptions(
+            processed === false ? 'unprocessed' : 'standard'
+          );
+          Object.assign(defaults, original);
           try {
-            await updateCapture(mode);
+            await track?.restartTrack({ ...defaults });
           } catch (error) {
-            // The browser rejected the constraints. The existing processor is still usable.
-            if (this.room === room) toastError(error, m('voice.media_device_failed'));
+            if (this.room !== room) return;
+            this.isMuted = true;
+            this.notifyMediaDeviceError(
+              getVoiceCallMediaDeviceErrorMessage('microphone', error, 'enable')
+            );
+            await room.localParticipant.setMicrophoneEnabled(false);
+          }
+        };
+        if (changesCapture && track) {
+          try {
+            // Chromium can resolve applyConstraints without changing microphone processing.
+            // Restart capture on the same publication, preserving the selected input and mute.
+            await track.restartTrack({ ...defaults, ...options });
+          } catch (error) {
+            if (this.room !== room) return false;
+            toastError(error, m('voice.media_device_failed'));
+            // LiveKit stops the original track before requesting the replacement.
+            await restoreCapture();
+            if (!mode && this.room === room && preferences?.microphoneMode === target)
+              preferences.setMicrophoneMode(processed === false ? 'unprocessed' : 'standard');
             return false;
           }
         }
+        Object.assign(defaults, options);
         if (this.room !== room) return true;
         if (mode) preferences?.setMicrophoneMode(mode);
         try {
@@ -1851,7 +1881,19 @@ export class VoiceCallState implements CallConnection {
         } catch (error) {
           if (mode && previous && this.room === room && preferences?.microphoneMode === mode) {
             preferences.setMicrophoneMode(previous);
-            if (changesCapture) await updateCapture(previous);
+            if (changesCapture) await restoreCapture();
+            if (
+              this.room === room &&
+              !preferences.voiceBoosting &&
+              preferences.microphoneThreshold === GATE_OFF &&
+              !track?.getProcessor()
+            ) {
+              this.microphoneProcessor?.dispose();
+              this.microphoneProcessor = null;
+              this.microphoneGateUnavailable = false;
+              toastError(error, m('voice.media_device_failed'));
+              return false;
+            }
           }
           throw error;
         }

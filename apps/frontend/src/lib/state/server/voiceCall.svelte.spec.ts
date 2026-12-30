@@ -64,7 +64,7 @@ let mockMicrophonePublication:
       source?: string;
       isMuted?: boolean;
       audioTrack: {
-        applyConstraints?: ReturnType<typeof vi.fn>;
+        restartTrack?: ReturnType<typeof vi.fn>;
         getProcessor: ReturnType<typeof vi.fn>;
         setProcessor: ReturnType<typeof vi.fn>;
         stopProcessor?: ReturnType<typeof vi.fn>;
@@ -1311,10 +1311,44 @@ describe('VoiceCallState', () => {
     }
   });
 
+  it('applies a mode saved while the microphone permission prompt was open', async () => {
+    const preferences = new CallPreferencesState('pending-mode');
+    const restartTrack = vi.fn();
+    mockMicrophonePublication = {
+      audioTrack: { restartTrack, getProcessor: vi.fn(), setProcessor: vi.fn() }
+    };
+    const state = new VoiceCallState(
+      createVoiceCallClient(),
+      () => ({ start: true, join: true, voice: true, camera: true, screenshare: true }),
+      preferences
+    );
+    microphoneGate = deferredVoid();
+    try {
+      const joining = state.join('wss://livekit.example.test', 'R1');
+      await vi.waitFor(() =>
+        expect(lastRoom?.localParticipant.setMicrophoneEnabled).toHaveBeenCalledWith(true)
+      );
+      preferences.setMicrophoneMode('unprocessed');
+      microphoneGate.resolve();
+      await joining;
+      expect(restartTrack).toHaveBeenCalledWith(
+        expect.objectContaining({ autoGainControl: false, deviceId: { ideal: 'default' } })
+      );
+      expect(lastRoomOptions?.audioCaptureDefaults).toMatchObject({ echoCancellation: false });
+      restartTrack.mockRejectedValue(new Error('device lost'));
+      await state.setMicrophoneMode('standard');
+      expect(state.isMuted).toBe(true);
+      expect(lastRoom?.localParticipant.setMicrophoneEnabled).toHaveBeenCalledWith(false);
+    } finally {
+      microphoneGate.resolve();
+      await state.leave();
+    }
+  });
+
   it('updates live capture and future tracks without joining again or losing the gate', async () => {
     const preferences = new CallPreferencesState('mode-switch');
     preferences.setMicrophoneThreshold(-25);
-    const applyConstraints = vi.fn();
+    const restartTrack = vi.fn();
     let processor: unknown;
     const stopProcessor = vi.fn(() => {
       processor = undefined;
@@ -1324,7 +1358,7 @@ describe('VoiceCallState', () => {
     });
     mockMicrophonePublication = {
       audioTrack: {
-        applyConstraints,
+        restartTrack,
         getProcessor: vi.fn(() => processor),
         stopProcessor,
         setProcessor
@@ -1344,21 +1378,24 @@ describe('VoiceCallState', () => {
         noiseSuppression: false,
         voiceIsolation: false
       };
-      expect(applyConstraints).toHaveBeenCalledWith(off);
+      expect(restartTrack).toHaveBeenCalledWith(expect.objectContaining(off));
       expect(lastRoomOptions?.audioCaptureDefaults).toMatchObject(off);
       expect(stopProcessor).toHaveBeenCalledOnce();
-      applyConstraints.mockRejectedValueOnce(new Error('unsupported'));
+      restartTrack.mockRejectedValueOnce(new Error('unsupported'));
       await state.setMicrophoneMode('standard');
       expect(preferences.microphoneMode).toBe('unprocessed');
       expect(state.microphoneGateUnavailable).toBe(false);
+      expect(restartTrack).toHaveBeenLastCalledWith(expect.objectContaining(off));
       expect(lastRoomOptions?.audioCaptureDefaults).toMatchObject(off);
       await state.setMicrophoneMode('boost');
-      expect(applyConstraints).toHaveBeenLastCalledWith({
-        autoGainControl: true,
-        echoCancellation: true,
-        noiseSuppression: true,
-        voiceIsolation: true
-      });
+      expect(restartTrack).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          autoGainControl: true,
+          echoCancellation: true,
+          noiseSuppression: true,
+          voiceIsolation: true
+        })
+      );
       expect(preferences.microphoneThreshold).toBe(-25);
       expect(setProcessor).toHaveBeenCalledTimes(2);
       expect(state.connected).toBe(true);
