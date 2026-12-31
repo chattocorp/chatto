@@ -16,6 +16,7 @@
     <CallDeviceSettings
       preferences={voiceCall.preferences}
       inCall={voiceCall.isInAnyCall}
+      cameraBusy={voiceCall.callCameraBusy}
       callLevel={voiceCall.microphoneLevel}
       gateUnavailable={voiceCall.microphoneGateUnavailable}
       onModeChange={(mode) => voiceCall.setMicrophoneMode(mode)}

@@ -597,5 +597,111 @@ it('restarts an active test with browser processing off when switching to Unproc
   } finally {
     await screen.unmount();
     await context.close();
+    vi.restoreAllMocks();
   }
+});
+
+describe('Local camera preview', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.spyOn(navigator.mediaDevices, 'enumerateDevices').mockResolvedValue([
+      visibleMicrophone,
+      visibleCamera
+    ]);
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  function camera(facingMode = 'user') {
+    const stream = document.createElement('canvas').captureStream(30);
+    const [track] = stream.getVideoTracks();
+    vi.spyOn(track, 'getSettings').mockReturnValue({
+      width: 1280,
+      height: 720,
+      frameRate: 29.97,
+      facingMode
+    });
+    return { stream, track };
+  }
+
+  it('only opens video on request, mirrors locally and switches the active preview', async () => {
+    const first = camera();
+    const next = camera('environment');
+    const capture = vi
+      .spyOn(navigator.mediaDevices, 'getUserMedia')
+      .mockResolvedValueOnce(first.stream)
+      .mockResolvedValueOnce(next.stream);
+    const screen = render(CallDeviceSettings, { preferences: new CallPreferencesState('preview') });
+    const picker = screen.getByRole('combobox', { name: 'Camera', exact: true });
+    await picker.selectOptions('camera');
+    expect(capture).not.toHaveBeenCalled();
+    await screen.getByRole('button', { name: 'Preview camera' }).click();
+    expect(capture).toHaveBeenCalledWith({
+      audio: false,
+      video: expect.objectContaining({ deviceId: { exact: 'camera' } })
+    });
+    const mirror = screen.getByRole('checkbox', { name: 'Mirror preview' });
+    await expect.element(mirror).toBeChecked();
+    const video = screen.container.querySelector('video')!;
+    expect(video.srcObject).toBe(first.stream);
+    expect(video.muted).toBe(true);
+    await expect.element(screen.getByText('1280 × 720 · 29.97 fps')).toBeVisible();
+    await screen.getByText('Mirror preview').click();
+    expect(video.classList.contains('-scale-x-100')).toBe(false);
+    expect(capture).toHaveBeenCalledOnce();
+    await picker.selectOptions('');
+    await vi.waitFor(() => expect(video.srcObject).toBe(next.stream));
+    expect(first.track.readyState).toBe('ended');
+    expect(capture).toHaveBeenCalledTimes(2);
+    await screen.getByRole('button', { name: 'Stop preview' }).click();
+    expect(next.track.readyState).toBe('ended');
+    expect(video.srcObject).toBeNull();
+  });
+
+  it.each(['stop', 'navigation', 'call camera'] as const)(
+    'releases late camera access after %s',
+    async (action) => {
+      const { stream, track } = camera();
+      let grant!: (stream: MediaStream) => void;
+      const capture = vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            grant = resolve;
+          })
+      );
+      const props = { preferences: new CallPreferencesState('pending-preview'), inCall: true };
+      const screen = render(CallDeviceSettings, props);
+      await screen.getByRole('button', { name: 'Preview camera' }).click();
+      await vi.waitFor(() => expect(capture).toHaveBeenCalledOnce());
+      if (action === 'stop') await screen.getByRole('button', { name: 'Stop preview' }).click();
+      else if (action === 'navigation') await screen.unmount();
+      else await screen.rerender({ ...props, cameraBusy: true });
+      grant(stream);
+      await vi.waitFor(() => expect(track.readyState).toBe('ended'));
+      expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+    }
+  );
+
+  it('recovers after denial, leaves the rear camera unmirrored and handles unplugging', async () => {
+    const { stream, track } = camera('environment');
+    vi.spyOn(navigator.mediaDevices, 'getUserMedia')
+      .mockRejectedValueOnce(new DOMException('', 'NotAllowedError'))
+      .mockResolvedValueOnce(stream);
+    const screen = render(CallDeviceSettings, {
+      preferences: new CallPreferencesState('retry-preview')
+    });
+    const start = screen.getByRole('button', { name: 'Preview camera' });
+    await start.click();
+    const denied = screen.getByText(/Camera access was denied/);
+    await expect.element(denied).toBeVisible();
+    await screen.getByRole('combobox', { name: 'Camera', exact: true }).selectOptions('camera');
+    await expect.element(denied).not.toBeInTheDocument();
+    await start.click();
+    await expect
+      .element(screen.getByRole('checkbox', { name: 'Mirror preview' }))
+      .not.toBeChecked();
+    track.dispatchEvent(new Event('ended'));
+    await expect.element(start).toBeVisible();
+    expect(track.readyState).toBe('ended');
+  });
 });

@@ -786,8 +786,7 @@ describe('VoiceCallState', () => {
       expect(lastRoom!.localParticipant.setMicrophoneEnabled).toHaveBeenLastCalledWith(false);
 
       handlers.get('togglecamera')!();
-      await flushPromises(20);
-      expect(state.isCameraEnabled).toBe(true);
+      await vi.waitFor(() => expect(state.isCameraEnabled).toBe(true));
       expect(session.setCameraActive).toHaveBeenLastCalledWith(true);
 
       const oldHandler = handlers.get('togglecamera')!;
@@ -873,8 +872,7 @@ describe('VoiceCallState', () => {
       await state.reconcilePermissions();
       const oldCameraHandler = handlers.get('togglecamera')!;
       oldCameraHandler();
-      await flushPromises(20);
-      expect(state.isCameraEnabled).toBe(true);
+      await vi.waitFor(() => expect(state.isCameraEnabled).toBe(true));
 
       permissions.voice = false;
       await state.reconcilePermissions();
@@ -2676,6 +2674,24 @@ describe('VoiceCallState', () => {
     expect(state.isMuted).toBe(true);
   });
 
+  it('blocks previews on other servers while a call starts and uses the camera', async () => {
+    const active = createPermittedCallState(createVoiceCallClient());
+    const other = createPermittedCallState(createVoiceCallClient());
+    await active.join('wss://livekit.example.test', 'R1');
+    try {
+      expect(other.callCameraBusy).toBe(false);
+      const enabling = active.toggleCamera();
+      expect(other.callCameraBusy).toBe(true);
+      await enabling;
+      expect(active.isCameraEnabled).toBe(true);
+      expect(other.callCameraBusy).toBe(true);
+      await active.toggleCamera();
+      expect(other.callCameraBusy).toBe(false);
+    } finally {
+      await active.leave();
+    }
+  });
+
   it('keeps camera pending until LiveKit applies the toggle', async () => {
     const client = createVoiceCallClient();
     const state = createPermittedCallState(client);
@@ -2683,11 +2699,11 @@ describe('VoiceCallState', () => {
     cameraGate = deferredVoid();
 
     const toggle = state.toggleCamera();
-    await flushPromises();
-
+    await vi.waitFor(() =>
+      expect(lastRoom?.localParticipant.setCameraEnabled).toHaveBeenLastCalledWith(true)
+    );
     expect(state.isCameraPending).toBe(true);
     expect(state.isCameraEnabled).toBe(false);
-    expect(lastRoom?.localParticipant.setCameraEnabled).toHaveBeenLastCalledWith(true);
 
     cameraGate.resolve();
     await toggle;

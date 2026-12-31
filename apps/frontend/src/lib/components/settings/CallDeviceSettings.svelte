@@ -1,6 +1,7 @@
 <!-- @component Browser-local call defaults and an explicitly started microphone test. -->
 <script lang="ts">
   import { microphoneCaptureOptions, type MicrophoneMode } from '$lib/audio/microphoneCapture';
+  import CameraPreview from './CameraPreview.svelte';
   import MicrophoneProcessing from './MicrophoneProcessing.svelte';
   import SettingsColumns from './SettingsColumns.svelte';
   import { onMount } from 'svelte';
@@ -19,6 +20,7 @@
     onModeChange,
     onThresholdChange,
     inCall = false,
+    cameraBusy = false,
     callLevel = 0,
     gateUnavailable = false
   }: {
@@ -28,6 +30,8 @@
     onModeChange?: (mode: MicrophoneMode) => Promise<void>;
     onThresholdChange?: (value: number) => Promise<void>;
     inCall?: boolean;
+    /** LiveKit owns camera capture while publishing or changing camera state. */
+    cameraBusy?: boolean;
     callLevel?: number;
     gateUnavailable?: boolean;
   } = $props();
@@ -127,7 +131,7 @@
     let listed = await refresh();
     let discoveryFailed = false;
     for (const kind of ['audioinput', 'videoinput'] as const) {
-      if (!alive || inCall) return;
+      if (!alive || inCall || (kind === 'videoinput' && cameraBusy)) return;
       if (listed?.some((device) => device.kind === kind && device.label)) continue;
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -178,6 +182,9 @@
               value={preferences.camera}
               onValueChange={(value) => select('videoinput', value)}
             />
+            {#if !cameraBusy}
+              <CameraPreview deviceId={preferences.camera} onAccess={refresh} />
+            {/if}
             {#if deviceError}<Hint>{m('voice.media_device_failed')}</Hint>{/if}
           </div>
         </Panel>
