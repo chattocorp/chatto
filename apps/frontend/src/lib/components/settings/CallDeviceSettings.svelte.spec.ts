@@ -694,7 +694,10 @@ describe('Local camera preview', () => {
     });
     const start = screen.getByRole('button', { name: 'Preview camera' });
     await start.click();
-    await expect.element(screen.getByText(/Camera access was denied/)).toBeVisible();
+    const denied = screen.getByText(/Camera access was denied/);
+    await expect.element(denied).toBeVisible();
+    await screen.getByRole('combobox', { name: 'Camera', exact: true }).selectOptions('camera');
+    await expect.element(denied).not.toBeInTheDocument();
     await start.click();
     await expect
       .element(screen.getByRole('checkbox', { name: 'Mirror preview' }))

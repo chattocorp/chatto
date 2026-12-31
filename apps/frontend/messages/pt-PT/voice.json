@@ -81,7 +81,7 @@
       "preview_camera": "Testar câmara",
       "stop_preview": "Parar pré-visualização",
       "mirror_preview": "Espelhar pré-visualização",
-      "private_preview": "Só pode ver esta pré-visualização no seu dispositivo.",
+      "private_preview": "Esta pré-visualização só é visível para si.",
       "capture_details": "Detalhes da captura",
       "frame_rate": "{rate} fotogramas/s",
       "start_test": "Iniciar teste do microfone",

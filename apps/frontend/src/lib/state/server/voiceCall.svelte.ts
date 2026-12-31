@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { AUDIO_LEVEL_SAMPLE_INTERVAL_MS, CallAudioLevels } from '$lib/audio/callAudioLevels';
 import { microphoneCaptureOptions, type MicrophoneMode } from '$lib/audio/microphoneCapture';
 import {
@@ -105,10 +106,12 @@ let liveKitModule: LiveKitModule | null = null;
 let liveKitModulePromise: Promise<LiveKitModule> | null = null;
 
 /** Serialize media joins across servers in this app; only one call may own media. */
-const callCoordinator: { pending: Promise<void>; active: VoiceCallState | null } = {
-  pending: Promise.resolve(),
-  active: null
-};
+class CallCoordinator {
+  pending = Promise.resolve();
+  active = $state.raw<VoiceCallState | null>(null);
+}
+
+const callCoordinator = new CallCoordinator();
 
 /** An explicit join may replace the active call. An automatic join must keep it. */
 export type CallJoinIntent = 'explicit' | 'automatic';
@@ -407,6 +410,12 @@ export class VoiceCallState implements CallConnection {
   get canUseVoice(): boolean {
     return !!this.roomId && this.permissionsFor(this.roomId).voice;
   }
+  /** Settings can be open on a different server from the call using the camera. */
+  get callCameraBusy(): boolean {
+    const active = callCoordinator.active;
+    return !!active && (active.isCameraPending || active.isCameraEnabled);
+  }
+
   get canUseCamera(): boolean {
     return !!this.roomId && this.permissionsFor(this.roomId).camera;
   }
@@ -1075,9 +1084,9 @@ export class VoiceCallState implements CallConnection {
     const room = this.room;
     if (!room) return;
 
+    this.isCameraPending = true;
     const togglePromise = this.performToggleCamera(room);
     this.cameraToggleInFlight = togglePromise;
-    this.isCameraPending = true;
     try {
       await togglePromise;
     } finally {
@@ -1090,6 +1099,11 @@ export class VoiceCallState implements CallConnection {
 
   private async performToggleCamera(room: Room): Promise<void> {
     const newEnabled = !this.isCameraEnabled;
+    if (newEnabled) {
+      // Let the settings preview release exclusive cameras before LiveKit opens one.
+      await tick();
+      if (this.room !== room || !this.canUseCamera) return;
+    }
     try {
       await this.runExplicitMediaDeviceOperation(() =>
         room.localParticipant.setCameraEnabled(newEnabled)

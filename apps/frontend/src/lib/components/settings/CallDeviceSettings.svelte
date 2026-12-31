@@ -131,7 +131,7 @@
     let listed = await refresh();
     let discoveryFailed = false;
     for (const kind of ['audioinput', 'videoinput'] as const) {
-      if (!alive || inCall) return;
+      if (!alive || inCall || (kind === 'videoinput' && cameraBusy)) return;
       if (listed?.some((device) => device.kind === kind && device.label)) continue;
       try {
         const stream = await navigator.mediaDevices.getUserMedia({

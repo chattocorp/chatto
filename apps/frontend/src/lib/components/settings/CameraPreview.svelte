@@ -10,7 +10,7 @@
   let open = $state(false);
   let settings = $state.raw<MediaTrackSettings>();
   let mirror = $state<boolean>();
-  let failure = $state('');
+  let failure = $state<{ deviceId: string; message: string }>();
   const mirrored = $derived(mirror ?? settings?.facingMode !== 'environment');
 
   // The attachment runs again when the picker changes. Stop the previous stream
@@ -23,7 +23,10 @@
 
     function fail(error: unknown) {
       if (disposed) return;
-      failure = getVoiceCallMediaDeviceErrorMessage('camera', error, 'enable');
+      failure = {
+        deviceId: selected,
+        message: getVoiceCallMediaDeviceErrorMessage('camera', error, 'enable')
+      };
       open = false;
     }
 
@@ -107,7 +110,7 @@
     <Button
       variant="secondary"
       onclick={() => {
-        failure = '';
+        failure = undefined;
         open = !open;
       }}
     >
@@ -116,5 +119,5 @@
     </Button>
     {#if open}<span class="text-sm text-muted">{m('voice.preferences.private_preview')}</span>{/if}
   </div>
-  {#if failure}<Hint>{failure}</Hint>{/if}
+  {#if failure?.deviceId === deviceId}<Hint>{failure.message}</Hint>{/if}
 </div>
