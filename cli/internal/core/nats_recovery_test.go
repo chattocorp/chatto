@@ -13,6 +13,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/nats-io/nats-server/v2/server"
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stretchr/testify/require"
 )
 
 func TestChattoCoreRecoversAfterExternalNATSRestart(t *testing.T) {
@@ -146,6 +147,56 @@ func TestChattoCoreRecoversAfterExternalNATSRestart(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("core did not stop after its NATS connection permanently closed")
 	}
+}
+
+func TestNATSRecoveryRestartsDuringWatchRebuild(t *testing.T) {
+	ns, nc := testutil.StartNATS(t)
+	// Keep the downstream watch owners running on a separate connection.
+	// This loop sees only the reconnect counter, as when status events coalesce.
+	owner := startReplica(t, ns, testCoreConfig())
+	js, err := jetstream.New(nc)
+	require.NoError(t, err)
+	c := &ChattoCore{
+		nc:                      nc,
+		js:                      js,
+		config:                  owner.config,
+		logger:                  testCoreLogger(),
+		projections:             owner.projections,
+		messageUI:               newMessageUIIndex(nil),
+		readStateModel:          owner.readStateModel,
+		notificationOccurrences: owner.notificationOccurrences,
+		presenceModel:           owner.presenceModel,
+	}
+	c.natsRecoveryState.Store(natsRecoveryReady)
+	testutil.StartService(t, "NATS recovery", func(ctx context.Context) error {
+		return c.runNATSRecovery(ctx, nil)
+	}, c.Ready)
+
+	// Hold each rebuild at its reply channel. The second request must
+	// arrive even though the first watch has never reported completion.
+	reconnect := func() chan error {
+		t.Helper()
+		require.NoError(t, nc.ForceReconnect())
+		select {
+		case reply := <-c.messageUI.resync:
+			return reply
+		case <-time.After(5 * time.Second):
+			t.Fatal("recovery did not request a fresh message UI watch")
+			return nil
+		}
+	}
+	first := reconnect()
+	second := reconnect()
+	require.Equal(t, uint64(2), nc.Stats().Reconnects)
+	first <- nil
+	ctx := testContext(t)
+	require.Error(t, c.Ready(ctx))
+	require.Equal(t, uint64(0), c.natsRecoveredReconnects.Load())
+	second <- nil
+	waitForRecoveryTest(t, 5*time.Second, func() bool {
+		return c.Ready(ctx) == nil
+	}, "the second rebuild to restore readiness")
+	require.Equal(t, uint64(2), c.natsRecoveredReconnects.Load())
 }
 
 func TestNATSRecoveryLivenessError(t *testing.T) {
