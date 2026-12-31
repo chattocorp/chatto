@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
@@ -74,11 +75,12 @@ func TestProjectorReportsBlockedCommitAfterStartupAsStalled(t *testing.T) {
 	})
 
 	status := waitForProjectorStatus(t, projector, func(s ProjectorStatus) bool { return s.StartupComplete })
-	if status.LastCommitAt.IsZero() || status.ObservedSeq != status.LastSeq {
+	if status.LastSourceCheckAt.IsZero() || status.LastCommitAt.IsZero() || status.ObservedSeq != status.LastSeq {
 		t.Fatalf("caught-up status = %#v", status)
 	}
 
 	// An idle, caught-up projector stays healthy without new writes.
+	waitForProjectorStatus(t, projector, func(s ProjectorStatus) bool { return s.LastSourceCheckAt.After(status.LastSourceCheckAt) })
 	time.Sleep(3 * stallAfter)
 	if status := projector.Status(); status.Stalled || status.PendingFor != 0 || status.CurrentOperation != ProjectorIdle {
 		t.Fatalf("idle projector status = %#v", status)
@@ -176,4 +178,24 @@ func TestProjectorRejectsNegativeStallThreshold(t *testing.T) {
 	if err == nil {
 		t.Fatal("NewDecodedProjector accepted a negative stall threshold")
 	}
+}
+
+func TestProjectorFailedSourceCheckKeepsLastSuccess(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		stream := startupErrorStream{err: errors.New("source unavailable")}
+		p := must(NewDecodedProjector(stubJetStream{}, stream, &timeoutTestProjection{},
+			func([]byte) (DecodedEvent[string], error) { return DecodedEvent[string]{}, nil }, ProjectorOptions{}))
+		p.sourceCheckInterval = time.Second
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		last := time.Now()
+		p.setStartupTarget(10, last)
+		go p.runSourceChecks(ctx)
+		synctest.Wait()
+		time.Sleep(2 * time.Second)
+		synctest.Wait()
+		if got := p.Status().LastSourceCheckAt; !got.Equal(last) {
+			t.Fatalf("failed checks advanced last success from %v to %v", last, got)
+		}
+	})
 }

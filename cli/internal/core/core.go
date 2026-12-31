@@ -148,6 +148,8 @@ type ChattoCore struct {
 	// projectionEstimates holds the keys of projections whose admin memory
 	// estimate runs now. See boundedProjectionEstimate.
 	projectionEstimates sync.Map
+	// metricEstimates caches completed estimates by projection key for scrapes.
+	metricEstimates sync.Map
 
 	// bootDone is closed by Run once all projection startup hooks and
 	// boot-time mutations (ensureChannelRoomsAreInAGroup) have

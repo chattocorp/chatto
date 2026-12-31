@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -56,4 +57,50 @@ func TestBoundedProjectionEstimateDoesNotWaitForBlockedProjection(t *testing.T) 
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
+}
+
+func TestProjectionMetricStatesUseLocalStatus(t *testing.T) {
+	c, nc := newTestCore(t)
+	before := nc.Stats().OutMsgs
+	for _, state := range c.ProjectionMetricStates(testContext(t)) {
+		if state.EstimateAvailable || !state.LastSourceCheckAt.IsZero() {
+			t.Fatalf("unstarted projection %s reported a sample", state.Key)
+		}
+	}
+	if got := nc.Stats().OutMsgs - before; got != 0 {
+		t.Fatalf("metrics sent %d messages", got)
+	}
+	startCoreServices(t, c)
+	for _, state := range c.ProjectionMetricStates(testContext(t)) {
+		if state.LastSourceCheckAt.IsZero() || !state.EstimateAvailable {
+			t.Fatalf("missing startup sample for %s", state.Key)
+		}
+	}
+}
+
+func TestMetricEstimateSurvivesSlowScrape(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		c := &ChattoCore{}
+		release := make(chan struct{})
+		calls := 0
+		p := projectionRegistration{key: "slow", estimate: func() (int64, int64, []ProjectionAdminMetric) {
+			calls++
+			<-release
+			return int64(calls), 100, nil
+		}}
+		if _, ok := c.metricEstimate(t.Context(), p); ok {
+			t.Fatal("blocked estimate reported as available")
+		}
+		close(release)
+		synctest.Wait()
+		got, ok := c.metricEstimate(t.Context(), p)
+		if !ok || got.entries != 1 || calls != 1 {
+			t.Fatal("late result was not cached")
+		}
+		time.Sleep(metricEstimateLifetime)
+		got, ok = c.metricEstimate(t.Context(), p)
+		if !ok || got.entries != 2 {
+			t.Fatal("expired estimate was not refreshed")
+		}
+	})
 }

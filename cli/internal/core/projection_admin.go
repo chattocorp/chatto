@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"slices"
 	"time"
 	"unsafe"
 
@@ -34,6 +35,7 @@ type ProjectionAdminState struct {
 	PendingFor               time.Duration
 	CurrentOperation         string
 	CurrentOperationDuration time.Duration
+	LastSourceCheckAt        time.Time
 	LastCommitAt             time.Time
 	LastCommitDuration       time.Duration
 	// EstimateAvailable is false when the memory estimate did not finish in
@@ -97,65 +99,100 @@ func (c *ChattoCore) ProjectionAdminStates(ctx context.Context) ([]ProjectionAdm
 	if err != nil {
 		return nil, err
 	}
-	streamLastSeq := info.State.LastSeq
-
 	states := make([]ProjectionAdminState, 0, len(c.projections))
-	add := func(key string, name string, projector *events.Projector, entries int64, estimatedBytes int64, metrics []ProjectionAdminMetric) error {
-		targetSeq, err := projector.CurrentTargetSeq(ctx)
+	for _, p := range c.projections {
+		estimate, ok := c.boundedProjectionEstimate(ctx, p.key, p.estimate)
+		target, err := p.projector.CurrentTargetSeq(ctx)
 		if err != nil {
-			return err
-		}
-		status := projector.Status()
-		var failure string
-		if status.Err != nil {
-			failure = status.Err.Error()
-		}
-		lastApplied := status.LastSeq
-		var lag uint64
-		if targetSeq > lastApplied {
-			lag = targetSeq - lastApplied
-		}
-		var avg int64
-		if entries > 0 {
-			avg = estimatedBytes / entries
-		}
-		states = append(states, ProjectionAdminState{
-			Key:                      key,
-			Name:                     name,
-			Subjects:                 projector.Subjects(),
-			Started:                  status.Started,
-			StartupComplete:          status.StartupComplete,
-			StartupDuration:          status.StartupDuration.Seconds(),
-			StartupMessages:          status.StartupMessages,
-			LastAppliedSeq:           lastApplied,
-			MatchingStreamSeq:        targetSeq,
-			StreamLastSeq:            streamLastSeq,
-			Lag:                      lag,
-			Failed:                   status.Err != nil,
-			FailedSeq:                status.FailedSeq,
-			Failure:                  failure,
-			Stalled:                  status.Stalled,
-			PendingFor:               status.PendingFor,
-			CurrentOperation:         string(status.CurrentOperation),
-			CurrentOperationDuration: status.CurrentOperationDuration,
-			LastCommitAt:             status.LastCommitAt,
-			LastCommitDuration:       status.LastCommitDuration,
-			EntryCount:               entries,
-			EstimatedBytes:           estimatedBytes,
-			AverageEntryBytes:        avg,
-			Metrics:                  metrics,
-		})
-		return nil
-	}
-
-	for _, projection := range c.projections {
-		estimate, ok := c.boundedProjectionEstimate(ctx, projection.key, projection.estimate)
-		if err := add(projection.key, projection.name, projection.projector, estimate.entries, estimate.bytes, estimate.metrics); err != nil {
 			return nil, err
 		}
-		states[len(states)-1].EstimateAvailable = ok
+		states = append(states, p.diagnostics(p.projector.Status(), target, info.State.LastSeq, estimate, ok))
 	}
 	return states, nil
+}
+
+// ProjectionMetricStates reports local observations without requesting stream
+// tails. Only the operator page needs a fresh target and the global stream tail.
+func (c *ChattoCore) ProjectionMetricStates(ctx context.Context) []ProjectionAdminState {
+	states := make([]ProjectionAdminState, 0, len(c.projections))
+	for _, p := range c.projections {
+		status := p.projector.Status()
+		var estimate projectionEstimate
+		var ok bool
+		if status.StartupComplete {
+			estimate, ok = c.metricEstimate(ctx, p)
+		}
+		states = append(states, p.diagnostics(status, status.ObservedSeq, 0, estimate, ok))
+	}
+	return states
+}
+
+const metricEstimateLifetime = 5 * time.Minute
+
+type cachedProjectionEstimate struct {
+	value projectionEstimate
+	at    time.Time
+}
+
+func (c *ChattoCore) metricEstimate(ctx context.Context, p projectionRegistration) (projectionEstimate, bool) {
+	if value, ok := c.metricEstimates.Load(p.key); ok {
+		cached := value.(cachedProjectionEstimate)
+		if time.Since(cached.at) < metricEstimateLifetime {
+			return cached.value, true
+		}
+	}
+	// Publish inside the worker. A slow estimate can outlive the requesting
+	// scrape and still serve later scrapes without starting another walk.
+	return c.boundedProjectionEstimate(ctx, p.key, func() (int64, int64, []ProjectionAdminMetric) {
+		entries, bytes, metrics := p.estimate()
+		c.metricEstimates.Store(p.key, cachedProjectionEstimate{projectionEstimate{entries, bytes, metrics}, time.Now()})
+		return entries, bytes, metrics
+	})
+}
+
+func (p projectionRegistration) diagnostics(status events.ProjectorStatus, targetSeq, streamLastSeq uint64, estimate projectionEstimate, ok bool) ProjectionAdminState {
+	entries, estimatedBytes, metrics := estimate.entries, estimate.bytes, slices.Clone(estimate.metrics)
+	var failure string
+	if status.Err != nil {
+		failure = status.Err.Error()
+	}
+	lastApplied := status.LastSeq
+	var lag uint64
+	if targetSeq > lastApplied {
+		lag = targetSeq - lastApplied
+	}
+	var avg int64
+	if entries > 0 {
+		avg = estimatedBytes / entries
+	}
+	return ProjectionAdminState{
+		Key:                      p.key,
+		Name:                     p.name,
+		Subjects:                 p.projector.Subjects(),
+		Started:                  status.Started,
+		StartupComplete:          status.StartupComplete,
+		StartupDuration:          status.StartupDuration.Seconds(),
+		StartupMessages:          status.StartupMessages,
+		LastAppliedSeq:           lastApplied,
+		MatchingStreamSeq:        targetSeq,
+		StreamLastSeq:            streamLastSeq,
+		Lag:                      lag,
+		Failed:                   status.Err != nil,
+		FailedSeq:                status.FailedSeq,
+		Failure:                  failure,
+		Stalled:                  status.Stalled,
+		PendingFor:               status.PendingFor,
+		CurrentOperation:         string(status.CurrentOperation),
+		CurrentOperationDuration: status.CurrentOperationDuration,
+		EstimateAvailable:        ok,
+		LastSourceCheckAt:        status.LastSourceCheckAt,
+		LastCommitAt:             status.LastCommitAt,
+		LastCommitDuration:       status.LastCommitDuration,
+		EntryCount:               entries,
+		EstimatedBytes:           estimatedBytes,
+		AverageEntryBytes:        avg,
+		Metrics:                  metrics,
+	}
 }
 
 func (p *RoomCatalogProjection) adminProjectionEstimate() (int64, int64, []ProjectionAdminMetric) {

@@ -131,6 +131,7 @@ type chattoCollector struct {
 	projectionStartupMsgs       *prometheus.Desc
 	projectionFailed            *prometheus.Desc
 	projectionLastApplied       *prometheus.Desc
+	projectionSourceCheck       *prometheus.Desc
 	projectionTarget            *prometheus.Desc
 	projectionLag               *prometheus.Desc
 	projectionEntries           *prometheus.Desc
@@ -313,15 +314,20 @@ func newChattoCollector(server *HTTPServer) *chattoCollector {
 			[]string{"projection"},
 			nil,
 		),
+		projectionSourceCheck: prometheus.NewDesc(
+			"chatto_projection_last_source_check_timestamp_seconds",
+			"Unix time of the last successful startup or periodic source check.",
+			[]string{"projection"}, nil,
+		),
 		projectionTarget: prometheus.NewDesc(
 			"chatto_projection_target_sequence",
-			"Current matching EVT stream target sequence for a process-local projection.",
+			"Highest matching stream sequence observed by this projection.",
 			[]string{"projection"},
 			nil,
 		),
 		projectionLag: prometheus.NewDesc(
 			"chatto_projection_lag_events",
-			"Number of matching EVT stream events not yet applied by a process-local projection.",
+			"Sequence gap between the observed target and last applied event.",
 			[]string{"projection"},
 			nil,
 		),
@@ -410,6 +416,7 @@ func (c *chattoCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.projectionStartupMsgs
 	ch <- c.projectionFailed
 	ch <- c.projectionLastApplied
+	ch <- c.projectionSourceCheck
 	ch <- c.projectionTarget
 	ch <- c.projectionLag
 	ch <- c.projectionEntries
@@ -499,13 +506,12 @@ func (c *chattoCollector) collectCoreMetrics(ch chan<- prometheus.Metric) {
 		ch <- prometheus.MustNewConstMetric(c.modelInfo, prometheus.GaugeValue, 1, modelKey)
 	}
 
-	projections, err := c.server.core.ProjectionAdminStates(ctx)
-	if err != nil {
-		ch <- prometheus.MustNewConstMetric(c.scrapeError, prometheus.GaugeValue, 1, "projections")
-		return
-	}
-	ch <- prometheus.MustNewConstMetric(c.scrapeError, prometheus.GaugeValue, 0, "projections")
+	projections := c.server.core.ProjectionMetricStates(ctx)
+	ch <- prometheus.MustNewConstMetric(c.scrapeError, prometheus.GaugeValue, boolMetric(ctx.Err() != nil), "projections")
 	for _, projection := range projections {
+		if !projection.LastSourceCheckAt.IsZero() {
+			ch <- prometheus.MustNewConstMetric(c.projectionSourceCheck, prometheus.GaugeValue, float64(projection.LastSourceCheckAt.UnixNano())/1e9, projection.Key)
+		}
 		started := boolMetric(projection.Started)
 		failed := boolMetric(projection.Failed)
 		ch <- prometheus.MustNewConstMetric(c.projectionStarted, prometheus.GaugeValue, started, projection.Key)
