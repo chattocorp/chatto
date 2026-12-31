@@ -190,3 +190,19 @@ server.
   `CHATTO_DIAGNOSTICS_STARTUP_CPU_PROFILE=.context/bench/startup.pprof`.
 - Runtime pprof: set `CHATTO_METRICS_ENABLED=true`,
   `CHATTO_METRICS_PPROF=true`, and bind metrics to localhost.
+
+## Idle community benchmark
+
+From `cli/`, run:
+
+```sh
+mise x -- go test -timeout 6m -trimpath -tags test_endpoints -run '^$' -bench '^BenchmarkIdleCommunity$' -benchtime=1x ./internal/http_server
+```
+
+Compare an empty community with one that has 1,000 messages. Two replicas
+share one embedded NATS server. Each iteration measures one idle minute
+across both replicas, then one metrics scrape per replica. The first scrape
+has a cold estimate cache. Server API totals exclude direct gets. Outgoing
+messages and payload bytes include background traffic on both connections.
+KV sequence changes include lease renewals. A minute does not include every
+maintenance interval or the cost of replication between NATS servers.
