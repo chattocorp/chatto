@@ -38,13 +38,19 @@ with legacy chunks in `SERVER_ASSETS`. It leaves direct uploads and completed
 sessions unchanged.
 If restore skips the runtime bucket, it also skips this check.
 
-Only temporary bytes can expire automatically. A separate store lets
-JetStream reclaim abandoned writes without a metadata scan at startup or
-during routine cleanup. The 75-minute lifetime preserves the previous orphan grace
-period. Each committed chunk extends the session by 15 minutes. On the first
-append after 45 minutes, Chatto copies the existing chunks to fresh keys.
+JetStream expires each session by key and reclaims temporary chunks after
+75 minutes. Routine cleanup checks only the index of pending assets.
+It does not list sessions or stored objects.
+
+Each append must start at the committed offset. The session therefore
+lists chunks in byte order. Each committed chunk extends the session by
+15 minutes. On the first append after 45 minutes, Chatto copies the existing
+chunks to fresh keys in the same order.
 It replaces the session at the expected revision before deleting old keys.
 A missing acknowledgement leaves the new bytes available until they expire.
+On completion, Chatto saves the asset ID and clears the chunk list and
+renewal deadline in the same update. Only then does it delete the chunks.
+
 The append request must have time and space to copy the committed bytes.
 With large upload limits and slow storage, the request can time out.
 Each retry starts a new copy. JetStream expires the partial copies.

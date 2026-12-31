@@ -11,9 +11,6 @@ import (
 	"io"
 	"mime"
 	"os"
-	"slices"
-	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -32,8 +29,7 @@ const (
 	// valid without a new chunk. Each committed chunk starts it again.
 	defaultAssetUploadSessionTTL     = 15 * time.Minute
 	defaultPendingAttachmentAssetTTL = 24 * time.Hour
-	// Each pass lists session keys and reads one record per session.
-	assetUploadCleanupInterval = 5 * time.Minute
+	assetUploadCleanupInterval       = 5 * time.Minute
 	// JetStream expires uncommitted bytes even if a writer stops mid-upload.
 	// Renew a long upload while two full session lifetimes remain.
 	assetUploadChunkTTL        = defaultAssetUploadSessionTTL + time.Hour
@@ -113,7 +109,9 @@ type AssetUploadSession struct {
 	MaxChunkSize    int32             `json:"max_chunk_size"`
 	ExpiresAt       time.Time         `json:"expires_at"`
 	AssetID         string            `json:"asset_id,omitempty"`
-	ChunkKeys       []string          `json:"chunk_keys,omitempty"`
+	// ChunkKeys lists committed chunks in byte order. Every append checks
+	// the next offset and the session revision. Renewal preserves this order.
+	ChunkKeys []string `json:"chunk_keys,omitempty"`
 	// RenewChunksAt is the deadline to copy the chunks on the next append.
 	// A zero time also covers sessions written by earlier servers.
 	RenewChunksAt time.Time `json:"renew_chunks_at,omitzero"`
@@ -243,14 +241,16 @@ func (m *AssetUploadModel) commitUploadChunk(ctx context.Context, session *Asset
 	if !session.RenewChunksAt.After(now) {
 		replaced = session.ChunkKeys
 		session.ChunkKeys = make([]string, 0, len(replaced)+1)
+		var offset int64
 		for _, key := range replaced {
 			data, err := m.chunkStore(key).GetBytes(ctx, key)
 			if err != nil {
 				return fmt.Errorf("read upload chunk for renewal: %w", err)
 			}
-			if err := m.storeUploadChunk(ctx, session, chunkOffset(key), data); err != nil {
+			if err := m.storeUploadChunk(ctx, session, offset, data); err != nil {
 				return err
 			}
+			offset += int64(len(data))
 		}
 		session.RenewChunksAt = now.Add(assetUploadChunkRenewAfter)
 	}
@@ -325,13 +325,18 @@ func (m *AssetUploadModel) CompleteUpload(ctx context.Context, input AssetUpload
 		m.core.mediaModel.deleteUnrecordedAttachment(ctx, attachment)
 		return nil, nil, err
 	}
+	// A repeated completion needs only the asset ID. Keep the keys locally
+	// until the session update succeeds, in case another writer wins.
+	chunkKeys := session.ChunkKeys
+	session.ChunkKeys = nil
+	session.RenewChunksAt = time.Time{}
 	session.Status = AssetUploadStatusCompleted
 	session.AssetID = attachment.GetId()
 	session.ExpiresAt = pendingExpiresAt
 	if err := m.updateUpload(ctx, session, revision); err != nil {
 		return nil, nil, err
 	}
-	m.deleteUploadChunks(ctx, session.ChunkKeys)
+	m.deleteUploadChunks(ctx, chunkKeys)
 	return session, attachment, nil
 }
 
@@ -396,70 +401,10 @@ func (m *AssetUploadModel) runCleanupLoop(ctx context.Context) error {
 	}
 }
 
-// CleanupExpired checks sessions and pending assets. Temporary chunks
-// expire independently in JetStream, including writes without a session.
+// CleanupExpired removes unattached assets past their deadline. JetStream
+// expires session records and temporary chunks independently.
 func (m *AssetUploadModel) CleanupExpired(ctx context.Context) error {
 	now := time.Now()
-	if err := m.cleanupExpiredUploadSessions(ctx, now); err != nil {
-		return err
-	}
-	return m.cleanupExpiredPendingAssets(ctx, now)
-}
-
-func (m *AssetUploadModel) cleanupExpiredUploadSessions(ctx context.Context, now time.Time) error {
-	lister, err := m.core.storage.runtimeStateKV.ListKeysFiltered(ctx, assetUploadKeyPrefix+"*")
-	if err != nil {
-		if errors.Is(err, jetstream.ErrNoKeysFound) {
-			return nil
-		}
-		return fmt.Errorf("list asset upload sessions: %w", err)
-	}
-	var keys []string
-	for key := range lister.Keys() {
-		keys = append(keys, key)
-	}
-	for _, key := range keys {
-		entry, err := m.core.storage.runtimeStateKV.Get(ctx, key)
-		if err != nil {
-			if errors.Is(err, jetstream.ErrKeyNotFound) {
-				continue
-			}
-			return fmt.Errorf("load asset upload session for cleanup: %w", err)
-		}
-		if err := m.cleanupUploadSession(ctx, entry, now); err != nil {
-			return fmt.Errorf("remove expired asset upload session: %w", err)
-		}
-	}
-	return nil
-}
-
-func (m *AssetUploadModel) cleanupUploadSession(ctx context.Context, entry jetstream.KeyValueEntry, now time.Time) error {
-	var session AssetUploadSession
-	if err := json.Unmarshal(entry.Value(), &session); err != nil {
-		m.core.logger.Warn("Discarding malformed asset upload session")
-		// Never use keys from a partially decoded record.
-		session = AssetUploadSession{}
-	} else if session.ExpiresAt.After(now) && (session.Status == AssetUploadStatusOpen || session.Status == AssetUploadStatusCompleted) {
-		return nil
-	}
-	// A chunk append can renew the session between the read and deletion.
-	// Only the replica that removed this revision can delete its chunks.
-	removed, err := discardUploadSession(ctx, m.core.storage.runtimeStateKV, entry)
-	if removed {
-		m.deleteUploadChunks(ctx, session.ChunkKeys)
-	}
-	return err
-}
-
-func discardUploadSession(ctx context.Context, kv *jetstreamutil.KeyValue, entry jetstream.KeyValueEntry) (bool, error) {
-	_, err := kv.DeleteAt(ctx, entry.Key(), entry.Revision())
-	if jetstreamutil.IsSequenceConflict(err) {
-		return false, nil
-	}
-	return err == nil, err
-}
-
-func (m *AssetUploadModel) cleanupExpiredPendingAssets(ctx context.Context, now time.Time) error {
 	for _, declared := range m.core.assetModel.PendingExpiredAssets(now) {
 		asset := declared.GetAsset()
 		if asset == nil || asset.GetId() == "" {
@@ -624,13 +569,9 @@ func (m *AssetUploadModel) materializeUpload(ctx context.Context, session *Asset
 			os.Remove(tmp.Name())
 		}
 	}()
-	chunkKeys := append([]string(nil), session.ChunkKeys...)
-	sort.Slice(chunkKeys, func(i, j int) bool {
-		return chunkOffset(chunkKeys[i]) < chunkOffset(chunkKeys[j])
-	})
 	hasher := sha256.New()
 	w := io.MultiWriter(tmp, hasher)
-	for _, key := range chunkKeys {
+	for _, key := range session.ChunkKeys {
 		obj, err := m.chunkStore(key).Get(ctx, key)
 		if err != nil {
 			return nil, fmt.Errorf("read upload chunk: %w", err)
@@ -714,35 +655,37 @@ func InvalidateIncompleteRestoredUploads(ctx context.Context, js jetstream.JetSt
 		return err == nil, err
 	}
 
+	// A session can expire while restore checks it. Never remove a newer revision.
+	discard := func(entry jetstream.KeyValueEntry) error {
+		_, err := kv.DeleteAt(ctx, entry.Key(), entry.Revision())
+		if jetstreamutil.IsSequenceConflict(err) {
+			return nil
+		}
+		return err
+	}
+
 	return visitRuntimeStateSnapshot(ctx, kv, []string{assetUploadKeyPrefix + "*"}, func(entry jetstream.KeyValueEntry) error {
 		var session AssetUploadSession
 		if err := json.Unmarshal(entry.Value(), &session); err != nil {
-			// A malformed transfer cannot resume. Discard only its session,
-			// as during routine expiry, and continue checking the archive.
-			_, err := discardUploadSession(ctx, kv, entry)
-			return err
+			// A malformed transfer cannot resume. Never use partially decoded keys.
+			return discard(entry)
 		}
 		if session.Status != AssetUploadStatusOpen || session.Direct != nil {
 			return nil
 		}
-		incomplete := session.CommittedOffset > 0 && len(session.ChunkKeys) == 0
+		if session.CommittedOffset > 0 && len(session.ChunkKeys) == 0 {
+			return discard(entry)
+		}
 		for _, key := range session.ChunkKeys {
 			found, err := hasChunk(key)
 			if err != nil {
 				return fmt.Errorf("check restored upload chunk: %w", err)
 			}
 			if !found {
-				incomplete = true
-				break
+				return discard(entry)
 			}
 		}
-		if !incomplete {
-			return nil
-		}
-		// The session can expire while restore is checking its chunks.
-		// Never remove a newer revision.
-		_, err := discardUploadSession(ctx, kv, entry)
-		return err
+		return nil
 	})
 }
 
@@ -760,20 +703,6 @@ func assetUploadKey(uploadID string) string {
 
 func assetUploadTempObjectKey(uploadID string, offset int64) string {
 	return fmt.Sprintf("%s%s.%020d.%s", assetUploadTempObjectPrefix, uploadID, offset, NewAssetID())
-}
-
-func chunkOffset(key string) int64 {
-	parts := strings.Split(strings.TrimPrefix(key, assetUploadTempObjectPrefix), ".")
-	for _, part := range slices.Backward(parts) {
-		if len(part) != 20 {
-			continue
-		}
-		offset, err := strconv.ParseInt(part, 10, 64)
-		if err == nil {
-			return offset
-		}
-	}
-	return 0
 }
 
 func validSHA256Hex(value string) bool {

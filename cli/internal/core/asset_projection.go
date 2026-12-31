@@ -58,6 +58,15 @@ func newAssetOwners() assetOwners {
 	}
 }
 
+// Apply and snapshot restore must agree on which uploads can expire.
+func (o *assetOwners) isPendingUpload(creation *evtv1.AssetCreatedEvent) bool {
+	if creation.GetPendingExpiresAt() == nil {
+		return false
+	}
+	_, owned := o.rows.Get(creation.GetAsset().GetId())
+	return !owned
+}
+
 func (o *assetOwners) insert(assetID, roomID, messageEventID, authorID string) bool {
 	if _, exists := o.rows.Get(assetID); exists {
 		return false
@@ -144,7 +153,7 @@ func (p *AssetProjection) Apply(event *evtv1.Event, seq uint64) error {
 		if assetID != "" {
 			p.assetCreations[assetID] = proto.Clone(ev.AssetCreated).(*evtv1.AssetCreatedEvent)
 			delete(p.deletedAssets, assetID)
-			if _, owned := p.messageOwners.rows.Get(assetID); !owned && ev.AssetCreated.GetPendingExpiresAt() != nil {
+			if p.messageOwners.isPendingUpload(ev.AssetCreated) {
 				p.pendingUploads[assetID] = struct{}{}
 			} else {
 				delete(p.pendingUploads, assetID)

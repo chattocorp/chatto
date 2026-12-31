@@ -130,8 +130,9 @@ server.
   Allocation counts include the embedded NATS server. The outgoing message
   count includes background work on the same connection. The upload benchmark
   measures candidate selection with no pending uploads and up to 100,000
-  attached assets. The idle cleanup benchmark starts without an object
-  inventory, with up to 1,000 stored objects and no expired uploads. The received byte count should stay flat as the store grows.
+  attached assets. The idle cleanup benchmark uses up to 1,000 stored objects
+  and 1,000 live sessions. The pass should send no requests to JetStream.
+  It excludes lease renewal and the one-time check for legacy chunks.
 - Run `mise bench-projections` for projection replay throughput, allocations,
   and retained Go heap. It uses a versioned deterministic protobuf fixture and
   reports room timeline, threads, and combined results at multiple history

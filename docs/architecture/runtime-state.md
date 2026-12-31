@@ -100,7 +100,8 @@ Messages, assets, and previews:
   30 minutes. Operator historical import claim.
 - `asset_upload.{uploadId}`: JSON, 15 minutes after the last committed chunk
   while open, 24 hours when complete. A direct upload to S3 has a fixed expiry
-  24 hours after its creation while open (ADR-138). Attachment upload session.
+  24 hours after its creation while open (ADR-138). JetStream expires each
+  session by key. Completed sessions no longer need the temporary chunk keys.
 - [`legacy_upload_chunks_cleaned`](../../cli/internal/core/asset_uploads_legacy.go):
   empty completion marker, no expiry (ADR-021).
 - `link_preview.{urlHash}`: protobuf `CachedLinkPreview`, 24 hours (1 hour

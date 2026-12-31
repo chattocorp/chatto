@@ -522,8 +522,9 @@ func TestBackupRestoreRoundTrip(t *testing.T) {
 		t.Fatal("Failed to create snapshot object store:", err)
 	}
 	runtimeState, err := srcJS.CreateKeyValue(ctx, jetstream.KeyValueConfig{
-		Bucket:  "RUNTIME_STATE",
-		Storage: jetstream.FileStorage,
+		Bucket:         "RUNTIME_STATE",
+		Storage:        jetstream.FileStorage,
+		LimitMarkerTTL: 24 * time.Hour,
 	})
 	if err != nil {
 		t.Fatal("Failed to create runtime state bucket:", err)
@@ -551,10 +552,19 @@ func TestBackupRestoreRoundTrip(t *testing.T) {
 		"empty":     `{"status":"open","committed_offset":0}`,
 		"direct":    `{"status":"open","direct":{"asset_id":"direct"}}`,
 	}
+	const sessionTTL = 15 * time.Minute
 	for id, value := range uploads {
-		if _, err := runtimeState.PutString(ctx, "asset_upload."+id, value); err != nil {
+		ttl := sessionTTL
+		if id == "complete" || id == "direct" {
+			ttl = 24 * time.Hour
+		}
+		if _, err := runtimeState.Create(ctx, "asset_upload."+id, []byte(value), jetstream.KeyTTL(ttl)); err != nil {
 			t.Fatal(err)
 		}
+	}
+	sourceUpload, err := runtimeState.Get(ctx, "asset_upload.legacy")
+	if err != nil {
+		t.Fatal(err)
 	}
 	const uiKey = "message_ui.room.original"
 	for _, value := range []string{"previous encrypted view", "latest encrypted view"} {
@@ -773,6 +783,20 @@ func TestBackupRestoreRoundTrip(t *testing.T) {
 		} else if err != nil || string(entry.Value()) != value {
 			t.Errorf("restore changed upload %q: %v", id, err)
 		}
+	}
+
+	// JetStream must expire the session at its original deadline, even
+	// when no Chatto process is running to clean it up.
+	runtimeStream, err := dstJS.Stream(ctx, "KV_RUNTIME_STATE")
+	if err != nil {
+		t.Fatal(err)
+	}
+	restoredUpload, err := runtimeStream.GetMsg(ctx, sourceUpload.Revision())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ttl := restoredUpload.Header.Get(jetstream.MsgTTLHeader); ttl != sessionTTL.String() || !restoredUpload.Time.Equal(sourceUpload.Created()) {
+		t.Fatalf("restored session created at %v with TTL %q, want %v with TTL %v", restoredUpload.Time, ttl, sourceUpload.Created(), sessionTTL)
 	}
 
 	// A second restore with --conflict=skip must not change target sessions.

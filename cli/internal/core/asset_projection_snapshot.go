@@ -144,7 +144,7 @@ func (p *AssetProjection) Restore(data []byte) error {
 	}
 	pendingUploads := make(map[string]struct{})
 	for id, creation := range creations {
-		if _, owned := messageOwners.rows.Get(id); !owned && creation.GetPendingExpiresAt() != nil {
+		if messageOwners.isPendingUpload(creation) {
 			pendingUploads[id] = struct{}{}
 		}
 	}

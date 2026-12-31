@@ -156,7 +156,7 @@ pools:
 - [LiveKit reconciliation](../../cli/internal/core/call_model.go): the elected
   replica repairs calls and media permissions.
 - [Upload expiry](../../cli/internal/core/asset_uploads.go): the lease holder
-  removes expired sessions and pending assets. JetStream expires temporary chunks.
+  removes expired pending assets. JetStream expires sessions and temporary chunks.
 - [Legacy upload cleanup](../../cli/internal/core/asset_uploads_legacy.go):
   the same lease holder removes abandoned chunks from `SERVER_ASSETS` once.
 - [Push-subscription reconciliation](../../cli/internal/core/push_subscription_cleanup.go):
