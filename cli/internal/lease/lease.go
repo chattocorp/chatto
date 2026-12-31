@@ -233,38 +233,26 @@ func (l *Lease) Release(ctx context.Context) error {
 // from work releases leadership and keeps the acquisition loop alive.
 func (l *Lease) Run(ctx context.Context, work func(context.Context) error) error {
 	for {
-		if err := ctx.Err(); err != nil {
+		ran, err := l.TryRun(ctx, work)
+		switch {
+		case !ran:
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			if err != nil {
+				l.logWarn("lease acquisition failed", "error", err)
+			}
+		case errors.Is(err, ErrLost):
+			l.logWarn("lease lost")
+			continue
+		case errors.Is(err, ErrYield):
+			l.logWarn("lease yielded")
+		default:
 			return err
 		}
-		acquired, err := l.TryAcquire(ctx)
-		if err != nil {
-			l.logWarn("lease acquisition failed", "error", err)
-			if err := sleepContext(ctx, l.retryEvery); err != nil {
-				return err
-			}
-			continue
-		}
-		if !acquired {
-			if err := sleepContext(ctx, l.retryEvery); err != nil {
-				return err
-			}
-			continue
-		}
-		if err := l.runAsLeader(ctx, work, 0); err != nil {
-			if errors.Is(err, ErrLost) {
-				l.logWarn("lease lost")
-				continue
-			}
-			if errors.Is(err, ErrYield) {
-				l.logWarn("lease yielded")
-				if err := sleepContext(ctx, l.retryEvery); err != nil {
-					return err
-				}
-				continue
-			}
+		if err := sleepContext(ctx, l.retryEvery); err != nil {
 			return err
 		}
-		return nil
 	}
 }
 
@@ -278,11 +266,8 @@ func (l *Lease) TryRun(ctx context.Context, work func(context.Context) error) (b
 		return false, err
 	}
 	acquired, err := l.TryAcquire(ctx)
-	if err != nil {
+	if err != nil || !acquired {
 		return false, err
-	}
-	if !acquired {
-		return false, nil
 	}
 	return true, l.runAsLeader(ctx, work, 0)
 }
@@ -363,14 +348,18 @@ func (l *Lease) runAsLeader(ctx context.Context, work func(context.Context) erro
 			l.releaseBestEffort()
 			return err
 		}
-		// No more renewals can race this revision-checked extension.
-		// Do not release on an ambiguous acknowledgement.
-		finish, stop := context.WithTimeout(context.Background(), defaultReleaseWait)
-		defer stop()
-		claim := *l
-		claim.ttl = cooldown
-		return claim.Renew(finish)
+		return l.startCooldown(cooldown)
 	}
+}
+
+// Renewals have stopped. Extend the owned revision even during shutdown.
+// Never release on an ambiguous acknowledgement. The value receiver keeps
+// the longer TTL local to this write.
+func (l Lease) startCooldown(cooldown time.Duration) error {
+	ctx, cancel := context.WithTimeout(context.Background(), defaultReleaseWait)
+	defer cancel()
+	l.ttl = cooldown
+	return l.Renew(ctx)
 }
 
 func (l *Lease) renewAtRevision(ctx context.Context, revision uint64, acquiredAt time.Time) error {

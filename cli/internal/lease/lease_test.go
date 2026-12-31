@@ -333,6 +333,23 @@ func TestLeaseRunAllowsOneLeaderAndThenHandsOff(t *testing.T) {
 	require.ErrorIs(t, <-secondDone, context.Canceled)
 }
 
+func TestLeaseRunRetriesLossAndReturnsWorkError(t *testing.T) {
+	ctx, kv := setupLeaseTest(t)
+	l := newTestLease(t, kv, "job", "owner-a")
+	failure := errors.New("stop work")
+	attempts := 0
+	err := l.Run(ctx, func(context.Context) error {
+		attempts++
+		if attempts == 1 {
+			return ErrLost
+		}
+		return failure
+	})
+	require.ErrorIs(t, err, failure)
+	require.Equal(t, 2, attempts)
+	require.ErrorIs(t, l.CheckOwnership(ctx), ErrLost)
+}
+
 func TestLeaseRunContinuesAfterYield(t *testing.T) {
 	_, kv := setupLeaseTest(t)
 	l := newTestLease(t, kv, "job", "owner-a")
