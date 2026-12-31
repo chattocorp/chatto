@@ -22,7 +22,7 @@ type projectionRegistration struct {
 	componentSnapshots bool
 	streamName         string
 	identityResolver   events.StreamIdentityResolver
-	estimate           func() (entries int64, estimatedBytes int64, metrics []ProjectionAdminMetric)
+	estimator          *projectionEstimator
 }
 
 type projectionWaitTarget struct {

@@ -1,63 +1,10 @@
 package core
 
 import (
-	"context"
 	"testing"
 	"testing/synctest"
 	"time"
 )
-
-// A blocked projection lock must not block projection diagnostics.
-func TestBoundedProjectionEstimateDoesNotWaitForBlockedProjection(t *testing.T) {
-	c := &ChattoCore{}
-	release := make(chan struct{})
-	finished := make(chan struct{})
-	blocked := func() (int64, int64, []ProjectionAdminMetric) {
-		defer close(finished)
-		<-release
-		return 1, 2, nil
-	}
-
-	start := time.Now()
-	if _, ok := c.boundedProjectionEstimate(context.Background(), "blocked", blocked); ok {
-		t.Fatal("blocked estimate reported as available")
-	}
-	if elapsed := time.Since(start); elapsed > 5*projectionEstimateTimeout {
-		t.Fatalf("blocked estimate waited %s", elapsed)
-	}
-
-	// While the first estimate still waits, a later call starts no second one.
-	start = time.Now()
-	if _, ok := c.boundedProjectionEstimate(context.Background(), "blocked", func() (int64, int64, []ProjectionAdminMetric) {
-		t.Error("second estimate started while the first one still runs")
-		return 0, 0, nil
-	}); ok {
-		t.Fatal("estimate in flight reported as available")
-	}
-	if elapsed := time.Since(start); elapsed > projectionEstimateTimeout/2 {
-		t.Fatalf("call with an estimate in flight waited %s", elapsed)
-	}
-
-	close(release)
-	<-finished
-	// The first goroutine removes its key after it returns.
-	deadline := time.Now().Add(time.Second)
-	for {
-		estimate, ok := c.boundedProjectionEstimate(context.Background(), "blocked", func() (int64, int64, []ProjectionAdminMetric) {
-			return 3, 4, nil
-		})
-		if ok {
-			if estimate.entries != 3 || estimate.bytes != 4 {
-				t.Fatalf("estimate = %#v", estimate)
-			}
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("estimate stayed unavailable after the projection lock was released")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-}
 
 func TestProjectionMetricStatesUseLocalStatus(t *testing.T) {
 	c, nc := newTestCore(t)
@@ -78,29 +25,38 @@ func TestProjectionMetricStatesUseLocalStatus(t *testing.T) {
 	}
 }
 
-func TestMetricEstimateSurvivesSlowScrape(t *testing.T) {
+func TestProjectionEstimatorSharesOneWalkAcrossDiagnostics(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		c := &ChattoCore{}
 		release := make(chan struct{})
 		calls := 0
-		p := projectionRegistration{key: "slow", estimate: func() (int64, int64, []ProjectionAdminMetric) {
+		e := &projectionEstimator{estimate: func() (int64, int64, []ProjectionAdminMetric) {
 			calls++
 			<-release
 			return int64(calls), 100, nil
 		}}
-		if _, ok := c.metricEstimate(t.Context(), p); ok {
-			t.Fatal("blocked estimate reported as available")
+
+		start := time.Now()
+		if _, ok := e.read(t.Context(), metricEstimateLifetime); ok || time.Since(start) != projectionEstimateTimeout {
+			t.Fatal("blocked scrape did not time out at the estimate deadline")
+		}
+		start = time.Now()
+		if _, ok := e.read(t.Context(), 0); ok || time.Since(start) != 0 {
+			t.Fatal("admin request waited for a second walk")
 		}
 		close(release)
 		synctest.Wait()
-		got, ok := c.metricEstimate(t.Context(), p)
-		if !ok || got.entries != 1 || calls != 1 {
-			t.Fatal("late result was not cached")
+
+		check := func(maxAge time.Duration, want int64) {
+			t.Helper()
+			got, ok := e.read(t.Context(), maxAge)
+			if !ok || got.entries != want || got.bytes != 100 {
+				t.Fatalf("estimate with max age %s = %#v, available %v, want walk %d", maxAge, got, ok, want)
+			}
 		}
+		check(metricEstimateLifetime, 1) // The late result filled the cache.
+		check(0, 2)                      // Admin requests always ask for a fresh value.
+		check(metricEstimateLifetime, 1)
 		time.Sleep(metricEstimateLifetime)
-		got, ok = c.metricEstimate(t.Context(), p)
-		if !ok || got.entries != 2 {
-			t.Fatal("expired estimate was not refreshed")
-		}
+		check(metricEstimateLifetime, 3)
 	})
 }

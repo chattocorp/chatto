@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"slices"
+	"sync"
 	"time"
 	"unsafe"
 
@@ -65,20 +66,47 @@ type projectionEstimate struct {
 	metrics        []ProjectionAdminMetric
 }
 
-// boundedProjectionEstimate runs estimate in its own goroutine and waits at
-// most projectionEstimateTimeout, or until ctx ends. At most one estimate per
-// projection runs at a time: while an earlier estimate still waits for a lock,
-// later calls return at once, so a blocked projection holds at most one
-// goroutine. ok is false when no estimate is available.
-func (c *ChattoCore) boundedProjectionEstimate(ctx context.Context, key string, estimate func() (int64, int64, []ProjectionAdminMetric)) (projectionEstimate, bool) {
-	if _, running := c.projectionEstimates.LoadOrStore(key, struct{}{}); running {
+const metricEstimateLifetime = 5 * time.Minute
+
+// A registration and its copies share one estimator. The mutex protects
+// only the state below. The projection walk can block indefinitely.
+type projectionEstimator struct {
+	estimate func() (int64, int64, []ProjectionAdminMetric)
+
+	mu       sync.Mutex
+	running  bool
+	cached   projectionEstimate
+	cachedAt time.Time
+}
+
+// read permits one walk at a time. A zero maxAge requests a live admin
+// estimate and leaves the metrics cache untouched.
+func (e *projectionEstimator) read(ctx context.Context, maxAge time.Duration) (projectionEstimate, bool) {
+	e.mu.Lock()
+	if maxAge > 0 && time.Since(e.cachedAt) < maxAge {
+		cached := e.cached
+		e.mu.Unlock()
+		return cached, true
+	}
+	if e.running {
+		e.mu.Unlock()
 		return projectionEstimate{}, false
 	}
+	e.running = true
+	e.mu.Unlock()
+
 	result := make(chan projectionEstimate, 1)
 	go func() {
-		defer c.projectionEstimates.Delete(key)
-		entries, bytes, metrics := estimate()
-		result <- projectionEstimate{entries: entries, bytes: bytes, metrics: metrics}
+		entries, bytes, metrics := e.estimate()
+		value := projectionEstimate{entries, bytes, metrics}
+		e.mu.Lock()
+		// A late result still serves later scrapes after the caller times out.
+		if maxAge > 0 {
+			e.cached, e.cachedAt = value, time.Now()
+		}
+		e.running = false
+		e.mu.Unlock()
+		result <- value
 	}()
 	timer := time.NewTimer(projectionEstimateTimeout)
 	defer timer.Stop()
@@ -101,7 +129,7 @@ func (c *ChattoCore) ProjectionAdminStates(ctx context.Context) ([]ProjectionAdm
 	}
 	states := make([]ProjectionAdminState, 0, len(c.projections))
 	for _, p := range c.projections {
-		estimate, ok := c.boundedProjectionEstimate(ctx, p.key, p.estimate)
+		estimate, ok := p.estimator.read(ctx, 0)
 		target, err := p.projector.CurrentTargetSeq(ctx)
 		if err != nil {
 			return nil, err
@@ -120,34 +148,11 @@ func (c *ChattoCore) ProjectionMetricStates(ctx context.Context) []ProjectionAdm
 		var estimate projectionEstimate
 		var ok bool
 		if status.StartupComplete {
-			estimate, ok = c.metricEstimate(ctx, p)
+			estimate, ok = p.estimator.read(ctx, metricEstimateLifetime)
 		}
 		states = append(states, p.diagnostics(status, status.ObservedSeq, 0, estimate, ok))
 	}
 	return states
-}
-
-const metricEstimateLifetime = 5 * time.Minute
-
-type cachedProjectionEstimate struct {
-	value projectionEstimate
-	at    time.Time
-}
-
-func (c *ChattoCore) metricEstimate(ctx context.Context, p projectionRegistration) (projectionEstimate, bool) {
-	if value, ok := c.metricEstimates.Load(p.key); ok {
-		cached := value.(cachedProjectionEstimate)
-		if time.Since(cached.at) < metricEstimateLifetime {
-			return cached.value, true
-		}
-	}
-	// Publish inside the worker. A slow estimate can outlive the requesting
-	// scrape and still serve later scrapes without starting another walk.
-	return c.boundedProjectionEstimate(ctx, p.key, func() (int64, int64, []ProjectionAdminMetric) {
-		entries, bytes, metrics := p.estimate()
-		c.metricEstimates.Store(p.key, cachedProjectionEstimate{projectionEstimate{entries, bytes, metrics}, time.Now()})
-		return entries, bytes, metrics
-	})
 }
 
 func (p projectionRegistration) diagnostics(status events.ProjectorStatus, targetSeq, streamLastSeq uint64, estimate projectionEstimate, ok bool) ProjectionAdminState {

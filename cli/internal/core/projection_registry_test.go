@@ -44,7 +44,7 @@ func TestProjectionRegistryDrivesAdminStates(t *testing.T) {
 		if projection.projector == nil {
 			t.Fatalf("projection %q has nil projector", projection.name)
 		}
-		if projection.estimate == nil {
+		if projection.estimator == nil || projection.estimator.estimate == nil {
 			t.Fatalf("projection %q has nil estimate", projection.name)
 		}
 		if projection.streamName == "" || projection.identityResolver == nil {
