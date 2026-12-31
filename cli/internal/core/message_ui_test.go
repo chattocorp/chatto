@@ -182,6 +182,8 @@ func TestMessageUINoticesAndDeletion(t *testing.T) {
 	msg, err := c.Messages().PostMessage(ctx, MessagePostInput{ActorID: f.author, RoomID: f.room, Body: "poll"})
 	require.NoError(t, err)
 	id := msg.Event.Id
+	require.False(t, c.uiObsolete(f.room, id))
+	require.False(t, c.uiObsolete(f.room, "unknown-message"))
 	pub, err := c.SetMessageUI(ctx, f.author, f.room, id, "", []UIChange{{Viewer: f.viewers[0], Document: resultUI}})
 	require.NoError(t, err)
 	marker, err := c.Messages().PostMessage(ctx, MessagePostInput{ActorID: f.author, RoomID: f.room, Body: "shared marker", InitialUI: voteUI})
@@ -222,7 +224,7 @@ func TestMessageUINoticesAndDeletion(t *testing.T) {
 	require.NoError(t, c.Messages().DeleteMessage(ctx, MessageDeleteInput{ActorID: f.author, RoomID: f.room, EventID: id}))
 	_, err = c.GetMessageUI(ctx, f.viewers[0], f.room, id)
 	require.Error(t, err)
-	require.NoError(t, c.cleanUI(ctx))
+	require.NoError(t, c.cleanUI(ctx, c.messageUI.snapshot()))
 	_, err = c.storage.runtimeStateKV.Get(ctx, uiKey(f.room, id))
 	require.ErrorIs(t, err, jetstream.ErrKeyNotFound)
 }
@@ -444,7 +446,7 @@ func TestMessageUICleanupUsesOnlyIndexedRevisions(t *testing.T) {
 	rev, err := kv.Put(ctx, key, []byte("replacement"))
 	require.NoError(t, err)
 	require.NoError(t, c.messageUI.wait(ctx, rev))
-	require.NoError(t, c.cleanUISnapshot(ctx, snapshot))
+	require.NoError(t, c.cleanUI(ctx, snapshot))
 	entry, err := kv.Get(ctx, key)
 	require.NoError(t, err)
 	require.Equal(t, rev, entry.Revision())
@@ -456,8 +458,7 @@ func TestMessageUICleanupUsesOnlyIndexedRevisions(t *testing.T) {
 
 func TestMessageUICleanupEmptyIndexNeedsNoBrokerRequests(t *testing.T) {
 	c, nc := newTestCore(t)
-	close(c.messageUI.ready)
 	before := nc.Stats().OutMsgs
-	require.NoError(t, c.cleanUI(testContext(t)))
+	require.NoError(t, c.cleanUI(testContext(t), c.messageUI.snapshot()))
 	require.Equal(t, before, nc.Stats().OutMsgs)
 }

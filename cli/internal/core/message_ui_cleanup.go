@@ -10,19 +10,16 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 )
 
-// The durable room facts are the work list. Reconcile at boot and periodically
-// so a crash after a retraction or a concurrent late write cannot leak storage.
-// Every replica can run this pass. A stale pass cannot erase a newer revision.
+// Boot waits for the initial message UI index. Repeat cleanup to catch
+// late writes and recover from a crash after a retraction.
 func (c *ChattoCore) runUICleanup(ctx context.Context) error {
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-c.bootDone:
+	if err := c.WaitForBoot(ctx); err != nil {
+		return err
 	}
 	ticker := time.NewTicker(15 * time.Minute)
 	defer ticker.Stop()
 	for {
-		if err := c.cleanUI(ctx); err != nil && ctx.Err() == nil {
+		if err := c.cleanUI(ctx, c.messageUI.snapshot()); err != nil && ctx.Err() == nil {
 			c.logger.Warn("message UI cleanup will retry")
 		}
 		select {
@@ -33,14 +30,7 @@ func (c *ChattoCore) runUICleanup(ctx context.Context) error {
 	}
 }
 
-func (c *ChattoCore) cleanUI(ctx context.Context) error {
-	if err := c.messageUI.waitReady(ctx); err != nil {
-		return err
-	}
-	return c.cleanUISnapshot(ctx, c.messageUI.snapshot())
-}
-
-func (c *ChattoCore) cleanUISnapshot(ctx context.Context, keys map[string]uint64) error {
+func (c *ChattoCore) cleanUI(ctx context.Context, keys map[string]uint64) error {
 	if len(keys) == 0 {
 		return nil
 	}
@@ -57,9 +47,7 @@ func (c *ChattoCore) cleanUISnapshot(ctx context.Context, keys map[string]uint64
 		if !found || !ok || room == "" || id == "" || strings.Contains(id, ".") {
 			continue
 		}
-		entry, exists := c.roomModel.timelineEntry(id)
-		_, roomExists := c.roomModel.room(room)
-		if roomExists && (!exists || entry.RoomID != room || !c.roomModel.messageHydrationState(id).HasDeletedAt && !c.CaptureUserContentSnapshot(timelineEntryMessageAuthorID(entry)).Deleted()) {
+		if !c.uiObsolete(room, id) {
 			continue
 		}
 		_, err := c.storage.runtimeStateKV.DeleteAt(ctx, key, revision)
@@ -68,4 +56,18 @@ func (c *ChattoCore) cleanUISnapshot(ctx context.Context, keys map[string]uint64
 		}
 	}
 	return failure
+}
+
+// A missing room is enough to remove its UI. In a live room, require
+// a matching message and positive evidence of message or author deletion.
+func (c *ChattoCore) uiObsolete(room, id string) bool {
+	if !c.roomModel.roomExists(room) {
+		return true
+	}
+	entry, ok := c.roomModel.timelineEntry(id)
+	if !ok || entry.RoomID != room {
+		return false
+	}
+	return c.roomModel.messageHydrationState(id).HasDeletedAt ||
+		c.CaptureUserContentSnapshot(timelineEntryMessageAuthorID(entry)).Deleted()
 }
