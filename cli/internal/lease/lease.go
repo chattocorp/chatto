@@ -158,20 +158,21 @@ func (l *Lease) OwnerID() string {
 // already owns the visible record, it refreshes that record and treats the lease
 // as reacquired; this supports retry loops after transient renewal errors.
 func (l *Lease) TryAcquire(ctx context.Context) (bool, error) {
-	created, err := l.tryCreate(ctx)
-	if err != nil {
-		return false, err
-	}
-	if created {
-		return true, nil
-	}
+	return l.tryAcquire(ctx, true)
+}
 
+// Read first so a follower needs only one request while the lease is held.
+// Create and renewal still use the server's revision check to decide races.
+func (l *Lease) tryAcquire(ctx context.Context, renewOwned bool) (bool, error) {
 	entry, err := l.kv.Get(ctx, l.key)
+	if errors.Is(err, jetstream.ErrKeyNotFound) {
+		return l.tryCreate(ctx)
+	}
 	if err != nil {
-		if errors.Is(err, jetstream.ErrKeyNotFound) {
-			return false, nil
-		}
 		return false, fmt.Errorf("read lease %s: %w", l.name, err)
+	}
+	if !renewOwned {
+		return false, nil
 	}
 	record, err := DecodeRecord(entry.Value())
 	if err != nil || record.OwnerID != l.ownerID {
@@ -249,7 +250,7 @@ func (l *Lease) Run(ctx context.Context, work func(context.Context) error) error
 			}
 			continue
 		}
-		if err := l.runAsLeader(ctx, work); err != nil {
+		if err := l.runAsLeader(ctx, work, 0); err != nil {
 			if errors.Is(err, ErrLost) {
 				l.logWarn("lease lost")
 				continue
@@ -283,7 +284,7 @@ func (l *Lease) TryRun(ctx context.Context, work func(context.Context) error) (b
 	if !acquired {
 		return false, nil
 	}
-	return true, l.runAsLeader(ctx, work)
+	return true, l.runAsLeader(ctx, work, 0)
 }
 
 // TryRunWithCooldown atomically claims work only when no live record exists.
@@ -306,35 +307,69 @@ func (l *Lease) TryRunWithCooldown(ctx context.Context, work func(context.Contex
 	return true, nil
 }
 
-func (l *Lease) runAsLeader(ctx context.Context, work func(context.Context) error) error {
+// TryRunPeriodic renews the short lease only during work. On success it
+// leaves an expiring record for cooldown, which starts at completion. Even
+// this owner skips a live record. Failed work can retry on the next poll.
+func (l *Lease) TryRunPeriodic(ctx context.Context, cooldown time.Duration, work func(context.Context) error) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	if cooldown <= 0 {
+		return false, fmt.Errorf("lease cooldown must be positive")
+	}
+	acquired, err := l.tryAcquire(ctx, false)
+	if err != nil || !acquired {
+		return false, err
+	}
+	return true, l.runAsLeader(ctx, work, cooldown)
+}
+
+func (l *Lease) runAsLeader(ctx context.Context, work func(context.Context) error, cooldown time.Duration) error {
 	leaderCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	errCh := make(chan error, 1)
 	go func() {
-		errCh <- work(leaderCtx)
+		err := work(leaderCtx)
+		if err == nil && cooldown > 0 {
+			// Decide completion here. Later shutdown cannot undo a successful pass.
+			err = leaderCtx.Err()
+		}
+		errCh <- err
 	}()
 
 	ticker := time.NewTicker(l.renewEvery)
 	defer ticker.Stop()
 
 	for {
+		var err error
 		select {
-		case err := <-errCh:
-			l.releaseBestEffort()
-			return err
+		case err = <-errCh:
 		case <-ticker.C:
 			if err := l.Renew(ctx); err != nil {
 				cancel()
 				<-errCh
 				return ErrLost
 			}
+			continue
 		case <-ctx.Done():
 			cancel()
-			<-errCh
-			l.releaseBestEffort()
-			return ctx.Err()
+			err = <-errCh
+			if cooldown == 0 || err != nil {
+				err = ctx.Err()
+			}
 		}
+		if err != nil || cooldown == 0 {
+			l.releaseBestEffort()
+			return err
+		}
+		// No more renewals can race this revision-checked extension.
+		// Do not release on an ambiguous acknowledgement.
+		finish, stop := context.WithTimeout(context.Background(), defaultReleaseWait)
+		defer stop()
+		claim := *l
+		claim.ttl = cooldown
+		return claim.Renew(finish)
 	}
 }
 
