@@ -254,6 +254,7 @@ type Projector struct {
 	// sourceCheckInterval sets how often Run reads the source sequence. Zero
 	// uses projectionSourceCheckInterval.
 	sourceCheckInterval time.Duration
+	sourceChecks        *ProjectionSourceChecks
 }
 
 // ProjectorStatus is a concurrency-safe snapshot of a projector's
@@ -286,8 +287,8 @@ type ProjectorStatus struct {
 	// the result of the latest periodic source check. Work is pending while
 	// ObservedSeq is greater than LastSeq.
 	ObservedSeq uint64
-	// LastSourceCheckAt is when the startup or periodic source lookup last
-	// succeeded. Delivery alone does not establish that the source is current.
+	// LastSourceCheckAt records the last successful startup or periodic
+	// check. For a reused target it is the start of the shared metadata read.
 	LastSourceCheckAt time.Time
 	// LastCommitAt is when the projector last committed progress. It is zero
 	// before the first commit in this process.
@@ -345,6 +346,9 @@ type ProjectorOptions struct {
 	// Checkpoint enables local checkpoint restore. It cannot be combined
 	// with Snapshots.
 	Checkpoint *CheckpointOptions
+	// SourceChecks optionally shares periodic metadata reads with other
+	// projectors on this stream. Nil checks each subject on every tick.
+	SourceChecks *ProjectionSourceChecks
 	// StallAfter is how long pending work can wait without committed
 	// progress before Status reports the projector as stalled. Zero uses
 	// DefaultProjectorStallAfter. It must be longer than the live batch
@@ -459,6 +463,9 @@ func newProjector[E any](
 	if opts.Snapshots != nil && opts.Checkpoint != nil {
 		return nil, fmt.Errorf("projection cannot use both snapshots and a local checkpoint")
 	}
+	if opts.SourceChecks != nil && opts.SourceChecks.resolve == nil {
+		return nil, fmt.Errorf("projection source checks require a stream identity resolver")
+	}
 	if opts.StallAfter < 0 {
 		return nil, fmt.Errorf("projection stall threshold must not be negative")
 	}
@@ -470,6 +477,7 @@ func newProjector[E any](
 	p := &Projector{
 		js:                  js,
 		stream:              stream,
+		sourceChecks:        opts.SourceChecks,
 		proj:                proj,
 		logger:              normalizeLogger(opts.Logger),
 		consumerName:        opts.ConsumerName,
@@ -972,12 +980,12 @@ func (p *Projector) observeDelivered(seq uint64) {
 }
 
 // observeSource records the newest matching source sequence.
-func (p *Projector) observeSource(seq uint64) {
+func (p *Projector) observeSource(seq uint64, checkedAt time.Time) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.sourceSeq = seq
-	p.lastSourceCheckAt = time.Now()
-	p.updatePendingLocked(p.lastSourceCheckAt, false)
+	p.lastSourceCheckAt = checkedAt
+	p.updatePendingLocked(time.Now(), false)
 }
 
 func (p *Projector) advanceLocked(seq uint64, now time.Time) {
@@ -1680,7 +1688,7 @@ func (p *Projector) diagnosticKey() string {
 	return reflect.TypeOf(p.proj).Elem().String()
 }
 
-// runSourceChecks reads the newest matching source sequence at a fixed
+// runSourceChecks checks the newest matching source sequence at a fixed
 // interval until ctx ends, so that pending work is visible also when the
 // consumer stops delivering. It logs each change of the stall state. It never
 // takes applyMu, so a blocked commit cannot stop it.
@@ -1689,21 +1697,25 @@ func (p *Projector) runSourceChecks(ctx context.Context) {
 	if interval <= 0 {
 		interval = projectionSourceCheckInterval
 	}
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
+	epoch := time.Now()
+	if p.sourceChecks != nil {
+		epoch = p.sourceChecks.epoch
+	}
+	var previous sourceCheck
 	stalled := false
 	for {
+		// All projectors in a group use the same deadline, even after a
+		// slow restore. Skip missed rounds instead of replaying them.
+		round := epoch.Add(time.Since(epoch).Truncate(interval) + interval)
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
+		case <-time.After(time.Until(round)):
 		}
 		checkCtx, cancel := context.WithTimeout(ctx, projectionSourceCheckTimeout)
-		target, err := p.currentTarget(checkCtx)
+		err := p.checkSource(checkCtx, round, &previous)
 		cancel()
-		if err == nil {
-			p.observeSource(target.seq)
-		} else if ctx.Err() == nil {
+		if err != nil && ctx.Err() == nil {
 			p.logger.Debug("Projection source check failed", "projection", p.diagnosticKey(), "error", err)
 		}
 		status := p.Status()

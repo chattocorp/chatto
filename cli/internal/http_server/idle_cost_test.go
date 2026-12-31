@@ -58,8 +58,9 @@ func BenchmarkIdleCommunity(b *testing.B) {
 				require.NoError(b, c.WaitForProjectionsCurrent(b.Context()))
 				require.NoError(b, c.Ready(b.Context()))
 			}
-			// Give boot maintenance and effects from the fixture time to drain.
-			time.Sleep(5 * time.Second)
+			// Let the first periodic check establish each projection's exact
+			// target before measuring steady-state traffic.
+			time.Sleep(35 * time.Second)
 			// Observe renewal attempts separately. Keep the observer off the
 			// measured connections so it does not inflate received bytes.
 			observer, err := nats.Connect(nats.DefaultURL, nats.InProcessServer(ns))

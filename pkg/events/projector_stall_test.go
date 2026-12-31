@@ -64,7 +64,7 @@ func TestProjectorReportsBlockedCommitAfterStartupAsStalled(t *testing.T) {
 	projection := &blockingStallProjection{release: make(chan struct{})}
 	projector := must(NewDecodedProjector(js, stream, projection, func(data []byte) (DecodedEvent[string], error) {
 		return DecodedEvent[string]{Event: string(data), ID: string(data)}, nil
-	}, ProjectorOptions{StallAfter: stallAfter}))
+	}, ProjectorOptions{StallAfter: stallAfter, SourceChecks: testSourceChecks()}))
 	projector.sourceCheckInterval = 10 * time.Millisecond
 	runCtx, stop := context.WithCancel(context.Background())
 	done := make(chan error, 1)
@@ -109,19 +109,19 @@ func TestProjectorStallNeedsPendingWork(t *testing.T) {
 	const stallAfter = time.Minute
 	p := statusProjector(stallAfter)
 	p.advance(10)
-	p.observeSource(10)
+	p.observeSource(10, time.Now())
 	if status := p.statusAt(time.Now().Add(time.Hour)); status.Stalled || status.PendingFor != 0 {
 		t.Fatalf("caught-up projector status = %#v", status)
 	}
 
 	// The source check finds work that the consumer has not delivered.
-	p.observeSource(12)
+	p.observeSource(12, time.Now())
 	if status := p.statusAt(time.Now().Add(stallAfter + time.Second)); !status.Stalled || status.ObservedSeq != 12 {
 		t.Fatalf("undelivered work status = %#v", status)
 	}
 
 	// A deleted newest event lowers the source sequence and ends the stall.
-	p.observeSource(10)
+	p.observeSource(10, time.Now())
 	if status := p.statusAt(time.Now().Add(time.Hour)); status.Stalled || status.PendingFor != 0 {
 		t.Fatalf("status after source deletion = %#v", status)
 	}
@@ -130,7 +130,7 @@ func TestProjectorStallNeedsPendingWork(t *testing.T) {
 func TestProjectorAdvancingReplayIsNotStalled(t *testing.T) {
 	const stallAfter = time.Minute
 	p := statusProjector(stallAfter)
-	p.observeSource(100)
+	p.observeSource(100, time.Now())
 	for seq := uint64(1); seq < 100; seq++ {
 		p.advance(seq)
 		// Each commit restarts the interval, so only a full interval without
@@ -150,13 +150,13 @@ func TestProjectorAdvancingReplayIsNotStalled(t *testing.T) {
 
 func TestProjectorFailedOrStoppedIsNotStalled(t *testing.T) {
 	p := statusProjector(time.Minute)
-	p.observeSource(5)
+	p.observeSource(5, time.Now())
 	p.fail(1, errors.New("broken"))
 	if status := p.statusAt(time.Now().Add(time.Hour)); status.Stalled || status.Err == nil {
 		t.Fatalf("failed projector status = %#v", status)
 	}
 	notStarted := &Projector{stallAfter: time.Minute}
-	notStarted.observeSource(5)
+	notStarted.observeSource(5, time.Now())
 	if status := notStarted.statusAt(time.Now().Add(time.Hour)); status.Stalled {
 		t.Fatalf("projector before Run status = %#v", status)
 	}

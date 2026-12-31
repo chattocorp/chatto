@@ -95,6 +95,11 @@ func (r *projectionRegistrar) projectorOptions(
 type projectionStream struct {
 	name     string
 	identity events.StreamIdentityResolver
+	checks   *events.ProjectionSourceChecks
+}
+
+func newProjectionStream(name string, identity events.StreamIdentityResolver) projectionStream {
+	return projectionStream{name: name, identity: identity, checks: events.NewProjectionSourceChecks(identity)}
 }
 
 // registerProjection opens a separate stream handle for each projector and
@@ -114,6 +119,7 @@ func registerProjection[P events.SubjectProjection](
 	}
 	_, componentSnapshots := any(projection).(events.ComponentSnapshotProjection)
 	opts := r.projectorOptions(componentSnapshots, key, name, source.identity, snapshotPolicy)
+	opts.SourceChecks = source.checks
 	handle, err := newHandle(r.infra.js, stream, projection, opts)
 	if err != nil {
 		return events.ProjectionHandle[P]{}, fmt.Errorf("construct %s projector: %w", key, err)
@@ -163,8 +169,8 @@ func initializeCoreProjections(
 	registrar := &projectionRegistrar{ctx: ctx, infra: infra, logger: logger}
 	projections := &coreProjections{}
 
-	evt := projectionStream{infra.storage.serverEvtStream.CachedInfo().Config.Name, evtstream.IdentityFromInfo}
-	notificationLog := projectionStream{infra.storage.notificationStream.CachedInfo().Config.Name, notificationstream.IdentityFromInfo}
+	evt := newProjectionStream(infra.storage.serverEvtStream.CachedInfo().Config.Name, evtstream.IdentityFromInfo)
+	notificationLog := newProjectionStream(infra.storage.notificationStream.CachedInfo().Config.Name, notificationstream.IdentityFromInfo)
 
 	// The content components and the independent occurrence projection
 	// intern each message ID once per process.

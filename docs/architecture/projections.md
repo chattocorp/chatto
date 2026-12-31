@@ -15,6 +15,10 @@ copy it.
 - `Subjects()` of each projection gives the subjects that it reads.
 - `ChattoCore.Run` starts one process-local ordered consumer for each
   registered projector. Boot waits until all of them are current.
+- On each replica, the registered projectors share one periodic metadata
+  read per stream. Each projector checks its own filters again when the
+  stream changes. Boot, explicit waits and administration queries still
+  read current targets.
 
 ## Server Content View components
 

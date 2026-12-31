@@ -221,6 +221,22 @@ matching sequence (`ObservedSeq`), the last commit time and duration, and the
 current operation and its duration. `Run` refreshes `ObservedSeq` from the
 stream every 30 seconds, so pending work is visible also when delivery stops.
 
+By default, each periodic check reads the last message for each filter.
+To reduce idle traffic, create one `NewProjectionSourceChecks(resolve)` per
+stream in the process. Pass it to each projector in `ProjectorOptions.SourceChecks`.
+Use the application's stream identity resolver. The first check reads stream
+metadata and each projector's exact target. On later checks, one metadata
+read is enough if the stream, leader, connection, last sequence and message
+count are unchanged. Each projector keeps its own target. `LastSourceCheckAt`
+then reports when the shared read started.
+
+On a change, the metadata read costs one extra request per stream. If the
+metadata read fails, each projector tries its exact lookup within the same
+timeout. A failed check leaves the last successful timestamp unchanged.
+Direct reads can return a replica's older result, so projectors with direct
+reads enabled always check their filters. Startup, waits and explicit target
+queries do not use the periodic results.
+
 `Stalled` is true when events wait (`ObservedSeq > LastSeq`) and the projector
 commits no progress for `ProjectorOptions.StallAfter` (default five minutes).
 Each commit restarts `PendingFor`. Thus an idle, caught-up projector and a slow
