@@ -63,7 +63,9 @@ The key expires after 30 minutes. Only `EVT` proves that the message exists.
 
 When an administrator deactivates an account, a fact goes to `EVT`. A replica that is behind does not know this yet. To be exact, a replica can ask NATS for the newest position of that user and wait until its projection has applied it. This strict check costs requests to NATS for each API request.
 
-ADR-127 sets a limit for the delay. After a strict check accepts a user, the replica remembers this for 60 seconds. During that time, it checks the credentials of that user against its own projection only.
+ADR-127 limits how long a replica can use its local projections to accept a credential. A strict check can open a window for one user. A replica can also ask NATS for the latest credential changes for all users and wait for its projections to apply them. This proof uses its own reads, separate from the periodic checks that detect stalled projectors.
+
+In both cases, the window lasts at most 60 seconds from the start of the check. If the replica detects a lost connection or a failed or stalled User Auth projector, it ends the window early.
 
 Only a "valid" answer can be old. If the projection says that the credential is not valid, the replica runs the strict check before it rejects. Thus, the worst case has a limit: a replica that is behind can accept a revoked credential for 60 seconds at most.
 

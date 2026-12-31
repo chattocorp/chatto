@@ -445,12 +445,13 @@ this decision contradicts. No persisted contract changes.
   - A shorter NATS ping interval makes gate 1 detect a silent partition
     faster. It is a connection option, and it changes the reconnect behavior
     of all NATS clients in the process.
-- **A proof without reads.** Each projector already reads the newest position
-  of its subject filters from the stream leader at an interval
-  (`projectionSourceCheckInterval`, 30 seconds). If the projector status gave
-  the start time and the result of the last successful source check, a replica
-  could use that check as its proof and send no additional reads. This needs a
-  new status field in `pkg/events`.
+- **A proof without additional reads.** Every 30 seconds, projectors check
+  their source. They can reuse exact filter positions when a shared metadata
+  read shows that the stream is unchanged. For a reused position,
+  `LastSourceCheckAt` gives the start of the metadata read. For an exact
+  lookup, it gives the completion time. A proof would need the start time
+  and result of each successful check together. Section 8 still uses its
+  own reads.
 - **Measurements after rollout.** Confirm the effect with the JetStream API
   request rate on the stream leader, the number of strict checks each second,
   the number of replica proofs each second
