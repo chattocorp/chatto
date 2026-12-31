@@ -1,7 +1,7 @@
 # FDR-016: Voice Calls
 
 **Status:** Active
-**Last reviewed:** 2026-12-22
+**Last reviewed:** 2026-12-30
 
 ## Overview
 
@@ -80,21 +80,21 @@ Operators can limit concurrent call participants with `livekit.max_global_partic
 - Calls use the system output when the browser cannot select a media-element
   output device. If the browser blocks playback, **Enable call audio** resumes it.
 
-- **Voice boosting** is off by default. It enables microphone enhancement
-  independently of the noise gate. Both choices are saved per browser and server.
-  Previous default-on Boost values do not enable the explicit opt-in. Device,
-  volume, gate, and join-muted choices are retained. A saved gate threshold
-  applies with Boost off too.
-  With both controls off, calls use native LiveKit capture and playback.
-  With Boost on, optional microphone processing adds low-cut filtering, EQ,
-  compression, bass control, de-essing, and peak limiting. The gate has a softer
-  closing transition to preserve quiet word endings. Capture retains browser
-  echo cancellation, noise suppression, and automatic gain control.
-  Disabling Boost keeps an active gate. Setting the gate to Off and disabling
-  Boost removes optional processing without leaving the call.
-  Users can disable both controls if processing fails. A failed optional
-  processor does not own or stop the original capture track.
-- **Noise gate threshold** and its input meter remain visible with Boost off.
+- **Microphone processing** has three modes. The browser saves the choice
+  for each server. Changes apply to the current call without a rejoin.
+  - **Standard** is the default. It requests echo cancellation, noise
+    suppression, automatic gain control and voice isolation.
+  - **Voice Boost** adds low-cut filtering, EQ, compression, bass control,
+    de-essing and peak limiting to Standard. The gate closes more slowly
+    to preserve quiet word endings. Users who explicitly enabled voice
+    boosting keep this mode.
+  - **Unprocessed** requests that the browser disable all four features.
+    It bypasses Chatto's effects and noise gate. Use headphones to avoid
+    echo. Browser support varies. Hardware and system effects can still apply.
+  - A failed optional processor does not own or stop the original capture track.
+- **Noise gate threshold** is available in Standard and Voice Boost.
+  Unprocessed keeps the saved threshold for the next use of either mode.
+  The input meter is available in all modes.
   The threshold defaults to **Off**. Higher thresholds suppress quieter sounds.
   The meter shows input before the gate. Muted calls show no input activity.
   The gate uses a short attack, a hold period, a lower closing threshold, and a
@@ -137,15 +137,13 @@ Operators can limit concurrent call participants with `livekit.max_global_partic
   keep capture active. A failed explicit output selection stops the test instead
   of silently playing through another device. Input changes restart an active
   test. Camera choices do not interrupt it. Navigation discards the sample,
-  and late capture results are stopped. The test and calls share microphone
-  capture options: mono input, echo cancellation, noise suppression, automatic
-  gain control, and voice isolation where the browser supports it.
+  and late capture results are stopped. Device discovery, tests and calls
+  request mono microphone input with the selected mode.
   Calls publish microphone audio at up to 64 kbps, with discontinuous
   transmission during silence and redundant audio encoding.
-  With both processing controls off, the test records the browser capture
-  stream. With either control enabled, it records the processed track. The
-  input meter works in both modes and shows input before the gate. Switching between
-  this bypass and processing starts a new sample and keeps the selected speaker.
+  The test records the processed track if Boost or the gate is active.
+  Otherwise it records the browser capture stream. A mode change discards
+  any previous sample and restarts an active test with the selected speaker.
 - Opening the settings page requests microphone and camera access separately
   when their device names are unavailable and no call is active on the selected
   server. The browser may show permission dialogs. Each successful request

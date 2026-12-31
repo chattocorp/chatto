@@ -90,7 +90,11 @@
       "test_in_call": "Mikrofonu test etmeden önce aramadan ayrılın.",
       "processing": "Mikrofon işleme",
       "voice_boosting": "Ses iyileştirme",
-      "voice_boosting_description": "Mikrofon sesini iyileştirin. Ses sorunlarına neden olursa bu seçeneği kapatın."
+      "voice_boosting_description": "Daha dolgun ve dengeli bir ses için ayrıca tonu ve ses düzeyini ayarlar.",
+      "unprocessed": "İşlenmemiş",
+      "unprocessed_description": "Ses işlenmez. Yankıyı önlemek için kulaklık kullanın.",
+      "standard": "Standart",
+      "standard_description": "Yankıyı ve arka plan gürültüsünü azaltır, ses düzeyini otomatik ayarlar."
     },
     "participant_audio": {
       "local_only": "Yalnızca sizin duyduklarınızı değiştirir",

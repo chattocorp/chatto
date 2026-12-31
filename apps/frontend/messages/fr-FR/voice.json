@@ -90,7 +90,11 @@
       "test_in_call": "Quittez votre appel avant de tester le microphone.",
       "processing": "Traitement du microphone",
       "voice_boosting": "Amélioration de la voix",
-      "voice_boosting_description": "Améliorez le son de votre microphone. Désactivez cette option si elle cause des problèmes audio."
+      "voice_boosting_description": "Ajoute au mode standard une correction du timbre et du volume pour une voix plus riche et régulière.",
+      "unprocessed": "Sans traitement",
+      "unprocessed_description": "Utilisez un casque pour éviter l’écho sans traitement audio.",
+      "standard": "Standard",
+      "standard_description": "Réduit l’écho et le bruit de fond et règle automatiquement le volume."
     },
     "participant_audio": {
       "local_only": "Modifie uniquement ce que vous entendez",

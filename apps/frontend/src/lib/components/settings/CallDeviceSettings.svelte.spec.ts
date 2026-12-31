@@ -217,7 +217,7 @@ describe('Call device settings', () => {
     const preferences = new CallPreferencesState('missing-test-devices');
     preferences.setDevice('audioinput', 'missing-mic');
     preferences.setDevice('audiooutput', 'missing-speaker');
-    preferences.setVoiceBoosting(false);
+    preferences.setMicrophoneMode('standard');
     const screen = render(CallDeviceSettings, { preferences });
     try {
       const microphone = screen.getByRole('combobox', { name: 'Microphone', exact: true });
@@ -270,7 +270,7 @@ describe('Call device settings', () => {
     const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:microphone-test');
     const preferences = new CallPreferencesState('playback-refresh');
-    preferences.setVoiceBoosting(true);
+    preferences.setMicrophoneMode('boost');
     const screen = render(CallDeviceSettings, { preferences });
     try {
       await screen.getByRole('button', { name: 'Start microphone test' }).click();
@@ -331,7 +331,10 @@ describe('Call device settings', () => {
     await expect
       .element(screen.getByRole('option', { name: 'Microphone', exact: true }))
       .toBeInTheDocument();
-    expect(capture).toHaveBeenCalledExactlyOnceWith({ audio: true, video: false });
+    expect(capture).toHaveBeenCalledExactlyOnceWith({
+      audio: expect.objectContaining({ autoGainControl: true }),
+      video: false
+    });
     expect(stop).toHaveBeenCalledOnce();
     expect(enumerate).toHaveBeenCalledTimes(2);
   });
@@ -452,18 +455,20 @@ it('keeps the noise gate visible and independent of default-off voice boosting',
   const preferences = new CallPreferencesState('voice-ui');
   preferences.setMicrophoneThreshold(-30);
   const screen = render(CallDeviceSettings, { preferences });
-  const checkbox = screen.getByRole('checkbox', { name: 'Voice boosting' });
-  await expect.element(checkbox).not.toBeChecked();
-  expect(screen.container.querySelectorAll('input[type=range]')).toHaveLength(1);
-  checkbox.element().focus();
-  await userEvent.keyboard(' ');
-  await expect.element(checkbox).toBeChecked();
+  const standard = screen.getByRole('radio', { name: /^Standard/ });
+  await expect.element(standard).toHaveAttribute('aria-checked', 'true');
+  standard.element().focus();
+  await userEvent.keyboard('{ArrowDown}');
   expect(new CallPreferencesState('voice-ui').voiceBoosting).toBe(true);
-  expect(preferences.effects.compressor).toBe(true);
-  await userEvent.keyboard(' ');
-  await expect.element(checkbox).not.toBeChecked();
+  expect(preferences.microphoneProcessing.effects.compressor).toBe(true);
+  await screen.getByRole('radio', { name: /^Unprocessed/ }).click();
+  expect(new CallPreferencesState('voice-ui').microphoneMode).toBe('unprocessed');
+  expect(preferences.microphoneThreshold).toBe(-60);
+  expect(screen.container.querySelector('input[type=range]')).toBeNull();
+  await expect.element(screen.getByRole('meter')).toBeInTheDocument();
+  await standard.click();
   expect(new CallPreferencesState('voice-ui').voiceBoosting).toBe(false);
-  expect(preferences.effects.treble).toBe(0);
+  expect(preferences.microphoneProcessing.effects.treble).toBe(0);
   expect(preferences.microphoneThreshold).toBe(-30);
   expect(screen.container.querySelectorAll('input[type=range]')).toHaveLength(1);
 });
@@ -478,14 +483,14 @@ it('disables voice boosting when processing is unavailable', async () => {
     inCall: true,
     gateUnavailable: true
   });
-  await expect.element(screen.getByRole('checkbox', { name: 'Voice boosting' })).toBeDisabled();
+  await expect.element(screen.getByRole('radio', { name: /^Voice Boost/ })).not.toBeInTheDocument();
 });
 
 it('switches the selected test output without stopping capture or requiring another Start click', async () => {
   const context = new AudioContext();
   const stream = context.createMediaStreamDestination().stream;
   const preferences = new CallPreferencesState('live-output');
-  preferences.setVoiceBoosting(true);
+  preferences.setMicrophoneMode('boost');
   const capture = vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockResolvedValue(stream);
   const sink = vi.spyOn(HTMLMediaElement.prototype, 'setSinkId').mockResolvedValue(undefined);
   vi.spyOn(navigator.mediaDevices, 'enumerateDevices').mockResolvedValue([
@@ -520,20 +525,19 @@ it('switches the selected test output without stopping capture or requiring anot
 
 it('lets the call own Boost changes and allows disabling a failed processor', async () => {
   const preferences = new CallPreferencesState('call-boost-toggle');
-  preferences.setVoiceBoosting(true);
-  const change = vi.fn(async (enabled: boolean) => preferences.setVoiceBoosting(enabled));
+  preferences.setMicrophoneMode('boost');
+  const change = vi.fn(async (mode: typeof preferences.microphoneMode) =>
+    preferences.setMicrophoneMode(mode)
+  );
   const screen = render(CallDeviceSettings, {
     preferences,
     inCall: true,
     gateUnavailable: true,
-    onBoostChange: change
+    onModeChange: change
   });
-  const checkbox = screen.getByRole('checkbox', { name: 'Voice boosting' });
-  await expect.element(checkbox).toBeEnabled();
-  checkbox.element().focus();
-  await userEvent.keyboard(' ');
-  expect(change).toHaveBeenCalledWith(false);
-  await expect.element(checkbox).not.toBeChecked();
+  await screen.getByRole('radio', { name: /^Standard/ }).click();
+  expect(change).toHaveBeenCalledWith('standard');
+  expect(preferences.voiceBoosting).toBe(false);
 });
 
 it('routes independent gate changes through the active call and keeps Off available after a failure', async () => {
@@ -557,4 +561,41 @@ it('routes independent gate changes through the active call and keeps Off availa
   expect(change).toHaveBeenCalledWith(-60);
   expect(preferences.microphoneThreshold).toBe(-60);
   expect(preferences.voiceBoosting).toBe(false);
+});
+
+it('restarts an active test with browser processing off when switching to Unprocessed', async () => {
+  const context = new AudioContext();
+  const first = context.createMediaStreamDestination().stream;
+  const second = context.createMediaStreamDestination().stream;
+  vi.spyOn(navigator.mediaDevices, 'enumerateDevices').mockResolvedValue([
+    visibleCamera,
+    visibleMicrophone
+  ]);
+  const capture = vi
+    .spyOn(navigator.mediaDevices, 'getUserMedia')
+    .mockResolvedValueOnce(first)
+    .mockResolvedValueOnce(second);
+  const preferences = new CallPreferencesState('switch-test-mode');
+  const screen = render(CallDeviceSettings, { preferences });
+  try {
+    await screen.getByRole('button', { name: 'Start microphone test' }).click();
+    await expect.element(screen.getByRole('button', { name: 'Stop and play' })).toBeInTheDocument();
+    await screen.getByRole('radio', { name: /^Unprocessed/ }).click();
+    await vi.waitFor(() =>
+      expect(capture).toHaveBeenLastCalledWith({
+        audio: expect.objectContaining({
+          autoGainControl: false,
+          echoCancellation: false,
+          noiseSuppression: false,
+          voiceIsolation: false
+        }),
+        video: false
+      })
+    );
+    expect(first.getAudioTracks()[0].readyState).toBe('ended');
+    await expect.element(screen.getByRole('button', { name: 'Stop and play' })).toBeInTheDocument();
+  } finally {
+    await screen.unmount();
+    await context.close();
+  }
 });

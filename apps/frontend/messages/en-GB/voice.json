@@ -89,8 +89,12 @@
       "test_failed": "Could not test the microphone. Check device access and try again.",
       "test_in_call": "Leave your call before testing the microphone.",
       "processing": "Microphone processing",
-      "voice_boosting": "Voice boosting",
-      "voice_boosting_description": "Enhance your microphone sound. Off by default. The noise gate works separately."
+      "voice_boosting": "Voice Boost",
+      "voice_boosting_description": "Add tone and volume adjustments to Standard for a fuller, more even voice.",
+      "unprocessed": "Unprocessed",
+      "unprocessed_description": "Skip audio processing. Use headphones to prevent echo.",
+      "standard": "Standard",
+      "standard_description": "Reduce echo and background noise and adjust volume automatically."
     },
     "participant_audio": {
       "local_only": "Only changes what you hear",

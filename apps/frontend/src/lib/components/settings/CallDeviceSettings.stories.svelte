@@ -42,12 +42,16 @@
 </Story>
 
 <Story name="Sensitivity during a call" asChild>
-  <CallDeviceSettingsStoryHarness inCall effects threshold={-30} />
+  <CallDeviceSettingsStoryHarness inCall mode="boost" threshold={-30} />
 </Story>
 <Story name="Sensitivity unavailable" asChild>
-  <CallDeviceSettingsStoryHarness inCall effects threshold={-30} gateUnavailable />
+  <CallDeviceSettingsStoryHarness inCall mode="boost" threshold={-30} gateUnavailable />
 </Story>
 
 <Story name="Noise gate without voice boosting" asChild>
-  <CallDeviceSettingsStoryHarness inCall threshold={-35} effects={false} />
+  <CallDeviceSettingsStoryHarness inCall threshold={-35} />
+</Story>
+
+<Story name="Unprocessed microphone" asChild>
+  <CallDeviceSettingsStoryHarness inCall mode="unprocessed" threshold={-30} />
 </Story>

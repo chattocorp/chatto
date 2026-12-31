@@ -90,7 +90,11 @@
       "test_in_call": "Enne mikrofoni testimist lahku kõnest.",
       "processing": "Mikrofoni töötlus",
       "voice_boosting": "Hääle täiustamine",
-      "voice_boosting_description": "Paranda mikrofoni heli. Lülita see välja, kui see põhjustab heliprobleeme."
+      "voice_boosting_description": "Reguleerib lisaks tämbrit ja helitugevust, et hääl oleks täidlasem ja ühtlasem.",
+      "unprocessed": "Töötlemata",
+      "unprocessed_description": "Heli ei töödelda. Kaja vältimiseks kasutage kõrvaklappe.",
+      "standard": "Tavaline",
+      "standard_description": "Vähendab kaja ja taustamüra ning reguleerib helitugevust automaatselt."
     },
     "participant_audio": {
       "local_only": "Muudab ainult seda, mida sina kuuled",

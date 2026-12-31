@@ -1,13 +1,14 @@
 <script lang="ts">
+  import type { MicrophoneMode } from '$lib/audio/microphoneCapture';
   import CallDeviceSettings from './CallDeviceSettings.svelte';
   import { CallPreferencesState } from '$lib/state/server/callPreferences.svelte';
-  function createPreferences(unavailable: boolean, threshold: number, effects: boolean) {
+  function createPreferences(unavailable: boolean, threshold: number, mode: MicrophoneMode) {
     const preferences = new CallPreferencesState('storybook-call-devices');
     preferences.setDevice('audioinput', unavailable ? 'unavailable-microphone' : '');
     preferences.setDevice('audiooutput', '');
     preferences.setDevice('videoinput', '');
     preferences.setJoinMuted(unavailable);
-    preferences.setVoiceBoosting(effects);
+    preferences.setMicrophoneMode(mode);
     preferences.setMicrophoneThreshold(threshold);
     return preferences;
   }
@@ -15,10 +16,10 @@
     unavailable = false,
     inCall = false,
     threshold = -60,
-    effects = false,
+    mode = 'standard',
     gateUnavailable = false
   }: {
-    effects?: boolean;
+    mode?: MicrophoneMode;
     unavailable?: boolean;
     inCall?: boolean;
     threshold?: number;
@@ -27,8 +28,8 @@
   let lastSwitch = $state('');
 </script>
 
-{#key `${unavailable}:${threshold}:${effects}`}
-  {@const preferences = createPreferences(unavailable, threshold, effects)}
+{#key `${unavailable}:${threshold}:${mode}`}
+  {@const preferences = createPreferences(unavailable, threshold, mode)}
   <CallDeviceSettings
     {preferences}
     {inCall}

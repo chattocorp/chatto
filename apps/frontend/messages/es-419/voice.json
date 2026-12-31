@@ -90,7 +90,11 @@
       "test_in_call": "Sal de la llamada antes de probar el micrófono.",
       "processing": "Procesamiento del micrófono",
       "voice_boosting": "Mejora de voz",
-      "voice_boosting_description": "Mejora el audio de tu micrófono. Desactiva esta opción si causa problemas de audio."
+      "voice_boosting_description": "Añade ajustes de tono y volumen al modo estándar para una voz más plena y uniforme.",
+      "unprocessed": "Sin procesar",
+      "unprocessed_description": "Sin procesamiento. Usa auriculares para evitar el eco.",
+      "standard": "Estándar",
+      "standard_description": "Reduce el eco y el ruido de fondo y ajusta el volumen automáticamente."
     },
     "participant_audio": {
       "local_only": "Solo cambia lo que oyes",

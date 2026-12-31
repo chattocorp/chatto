@@ -90,7 +90,11 @@
       "test_in_call": "Forlasu vian vokon antaŭ ol testi la mikrofonon.",
       "processing": "Mikrofona prilaborado",
       "voice_boosting": "Voĉplibonigo",
-      "voice_boosting_description": "Plibonigu la sonon de via mikrofono. Malŝaltu ĉi tion se ĝi kaŭzas sonproblemojn."
+      "voice_boosting_description": "Aldone ĝustigas la sonkoloron kaj laŭtecon por pli plena kaj egala voĉo.",
+      "unprocessed": "Neprilaborita",
+      "unprocessed_description": "Sen prilaborado. Uzu kapaŭskultilojn por eviti eĥon.",
+      "standard": "Norma",
+      "standard_description": "Reduktas eĥon kaj fonan bruon kaj aŭtomate ĝustigas la laŭtecon."
     },
     "participant_audio": {
       "local_only": "Ŝanĝas nur tion, kion vi aŭdas",

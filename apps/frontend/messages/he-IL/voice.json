@@ -90,7 +90,11 @@
       "test_in_call": "יש לצאת מהשיחה לפני בדיקת המיקרופון.",
       "processing": "עיבוד מיקרופון",
       "voice_boosting": "שיפור קול",
-      "voice_boosting_description": "שיפור השמע מהמיקרופון. יש לכבות אפשרות זו אם היא גורמת לבעיות שמע."
+      "voice_boosting_description": "מתאים גם את גוון הקול ועוצמתו לקבלת קול מלא ואחיד יותר.",
+      "unprocessed": "ללא עיבוד",
+      "unprocessed_description": "ללא עיבוד שמע. השתמש באוזניות כדי למנוע הד.",
+      "standard": "רגיל",
+      "standard_description": "מפחית הד ורעשי רקע ומתאים את עוצמת הקול אוטומטית."
     },
     "participant_audio": {
       "local_only": "משנה רק את מה שאתה שומע",

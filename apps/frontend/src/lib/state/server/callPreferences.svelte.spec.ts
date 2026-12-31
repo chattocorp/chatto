@@ -92,7 +92,7 @@ describe('CallPreferencesState', () => {
 it('defaults voice boosting to off and persists opt-in independently of other preferences', () => {
   const state = new CallPreferencesState('voice-boosting');
   expect(state.voiceBoosting).toBe(false);
-  expect(state.effects.polish).toBe(0);
+  expect(state.microphoneProcessing.effects.polish).toBe(0);
   state.setDevice('audioinput', 'chosen');
   state.setDevice('audiooutput', 'speaker');
   state.setDevice('videoinput', 'camera');
@@ -100,11 +100,11 @@ it('defaults voice boosting to off and persists opt-in independently of other pr
   state.setMicrophoneThreshold(-25);
   state.setParticipantVolume('bob', 'voiceVolume', 125);
   for (const enabled of [false, true]) {
-    state.setVoiceBoosting(enabled);
+    state.setMicrophoneMode(enabled ? 'boost' : 'standard');
     const restored = new CallPreferencesState('voice-boosting');
     expect(restored.voiceBoosting).toBe(enabled);
-    expect(restored.effects.compressor).toBe(enabled);
-    expect(restored.effects.polish).toBe(enabled ? 1 : 0);
+    expect(restored.microphoneProcessing.effects.compressor).toBe(enabled);
+    expect(restored.microphoneProcessing.effects.polish).toBe(enabled ? 1 : 0);
     expect(restored.microphoneThreshold).toBe(-25);
     expect([restored.microphone, restored.speaker, restored.camera]).toEqual([
       'chosen',
@@ -134,7 +134,7 @@ it.each([
   );
   const state = new CallPreferencesState('migration');
   expect(state.voiceBoosting).toBe(false);
-  expect(state.effects.polish).toBe(0);
+  expect(state.microphoneProcessing.effects.polish).toBe(0);
   expect(state.microphone).toBe('mic');
   expect(state.microphoneThreshold).toBe(-30);
 });
@@ -151,12 +151,27 @@ it('keeps an explicit opt-out even when old processing fields remain', () => {
   );
   const state = new CallPreferencesState('opt-out');
   expect(state.voiceBoosting).toBe(false);
-  expect(state.effects.polish).toBe(0);
+  expect(state.microphoneProcessing.effects.polish).toBe(0);
   state.setJoinMuted(true);
   const saved = JSON.parse(localStorage.getItem('chatto:i:opt-out:callPreferences')!);
-  expect(saved.voiceBoostingEnabled).toBe(false);
+  expect(saved.microphoneMode).toBe('standard');
   expect(saved).not.toHaveProperty('voiceBoosting');
   expect(saved).not.toHaveProperty('voiceAmount');
   expect(saved).not.toHaveProperty('processingPreset');
   expect(saved).not.toHaveProperty('effects');
+});
+
+it('migrates only explicit Boost opt-ins and keeps the gate setting through bypass', () => {
+  localStorage.setItem(
+    'chatto:i:modes:callPreferences',
+    JSON.stringify({ voiceBoostingEnabled: true, microphoneThreshold: -25 })
+  );
+  const state = new CallPreferencesState('modes');
+  expect(state.microphoneMode).toBe('boost');
+  state.setMicrophoneMode('unprocessed');
+  const restored = new CallPreferencesState('modes');
+  expect(restored.microphoneThreshold).toBe(-60);
+  expect(restored.microphoneProcessing.effects.compressor).toBe(false);
+  restored.setMicrophoneMode('standard');
+  expect(restored.microphoneThreshold).toBe(-25);
 });

@@ -90,7 +90,11 @@
       "test_in_call": "請先離開通話，再測試麥克風。",
       "processing": "麥克風處理",
       "voice_boosting": "語音增強",
-      "voice_boosting_description": "改善麥克風音質。如果此功能造成音訊問題，請將其關閉。"
+      "voice_boosting_description": "在標準模式下進一步調整音色和音量，讓聲音更飽滿、更平穩。",
+      "unprocessed": "未處理",
+      "unprocessed_description": "不處理音訊。請使用耳機以避免回音。",
+      "standard": "標準",
+      "standard_description": "減少回音和背景雜訊，並自動調整音量。"
     },
     "participant_audio": {
       "local_only": "僅變更你聽到的聲音",

@@ -90,7 +90,11 @@
       "test_in_call": "Před testem mikrofonu opusťte hovor.",
       "processing": "Zpracování mikrofonu",
       "voice_boosting": "Vylepšení hlasu",
-      "voice_boosting_description": "Vylepšete zvuk mikrofonu. Pokud tato funkce způsobuje problémy se zvukem, vypněte ji."
+      "voice_boosting_description": "Navíc upravuje barvu a hlasitost pro plnější a vyrovnanější hlas.",
+      "unprocessed": "Bez zpracování",
+      "unprocessed_description": "Bez úprav zvuku. Použijte sluchátka, aby nevznikala ozvěna.",
+      "standard": "Standardní",
+      "standard_description": "Omezuje ozvěnu a hluk na pozadí a automaticky upravuje hlasitost."
     },
     "participant_audio": {
       "local_only": "Mění pouze to, co slyšíte",

@@ -1,11 +1,11 @@
 import { AUDIO_LEVEL_SAMPLE_INTERVAL_MS, CallAudioLevels } from '$lib/audio/callAudioLevels';
-import { microphoneCaptureOptions } from '$lib/audio/microphoneCapture';
+import { microphoneCaptureOptions, type MicrophoneMode } from '$lib/audio/microphoneCapture';
 import {
   isScreenShareAudioSafe,
   SCREEN_SHARE_PUBLISH_OPTIONS,
   screenShareCaptureOptions
 } from '$lib/audio/screenShareAudio';
-import type { MicrophoneProcessor } from '$lib/audio/microphoneProcessor';
+import { CallMicrophone } from './callMicrophone.svelte';
 import { GATE_OFF, microphoneMeter } from '$lib/audio/noiseGate';
 import { participantVolumeGain } from '$lib/audio/participantVolume';
 import { endCallVideo } from '$lib/state/callPictureInPicture';
@@ -374,13 +374,13 @@ export class VoiceCallState implements CallConnection {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- deliberately non-reactive, polled imperatively at 60Hz
   private audioLevelCache = new Map<string, AudioLevelInfo>();
 
-  // Optional microphone processing uses the context owned by LiveKit.
-  private microphoneProcessor: MicrophoneProcessor | null = null;
+  private microphone = $state.raw<CallMicrophone | null>(null);
   private audioLevels = new CallAudioLevels();
-  private microphoneProcessingInFlight: Promise<boolean> = Promise.resolve(true);
   /** Pre-gate microphone activity, with SDK fallback; zero while muted. */
   microphoneLevel = $state(0);
-  microphoneGateUnavailable = $state(false);
+  get microphoneGateUnavailable() {
+    return this.microphone?.unavailable ?? false;
+  }
 
   private unsavedParticipantAudio = $state<Record<string, ParticipantAudioPreferences>>({});
   /** Native LiveKit playback uses media elements and cannot amplify above 100%. */
@@ -684,7 +684,7 @@ export class VoiceCallState implements CallConnection {
     let ownedRoom: Room | null = null;
 
     try {
-      const { ExternalE2EEKeyProvider, Room, VideoPresets } = await loadLiveKit();
+      const { ExternalE2EEKeyProvider, Room, Track, VideoPresets } = await loadLiveKit();
 
       await this.#api.joinCall(roomId);
       joinIntentRecorded = true;
@@ -731,7 +731,10 @@ export class VoiceCallState implements CallConnection {
         'setSinkId' in HTMLMediaElement.prototype
           ? { audioOutput: { deviceId: outputDevice } }
           : {}),
-        audioCaptureDefaults: microphoneCaptureOptions(this.preferences?.microphone),
+        audioCaptureDefaults: microphoneCaptureOptions(
+          this.preferences?.microphone,
+          this.preferences?.microphoneProcessing
+        ),
         videoCaptureDefaults: {
           ...(this.preferences?.camera ? { deviceId: { ideal: this.preferences.camera } } : {}),
           resolution: VideoPresets.h720.resolution
@@ -752,6 +755,19 @@ export class VoiceCallState implements CallConnection {
         disconnectOnPageLeave: true
       });
 
+      if (this.preferences) {
+        this.microphone = new CallMicrophone(
+          this.room,
+          Track.Source.Microphone,
+          this.preferences,
+          (error) => {
+            this.isMuted = true;
+            this.notifyMediaDeviceError(
+              getVoiceCallMediaDeviceErrorMessage('microphone', error, 'enable')
+            );
+          }
+        );
+      }
       this.setupRoomEventListeners();
       const room = this.room;
       ownedRoom = room;
@@ -771,10 +787,7 @@ export class VoiceCallState implements CallConnection {
       if (this.canUseVoice && !startMuted && !this.preferences?.joinMuted)
         try {
           await this.runExplicitMediaDeviceOperation(() => this.enableMicrophone(room));
-          if (this.room === room) {
-            this.isMuted = false;
-            await this.setupMicrophoneProcessor();
-          }
+          if (this.room === room) this.isMuted = false;
         } catch (err) {
           if (this.room === room) {
             this.isMuted = true;
@@ -783,6 +796,18 @@ export class VoiceCallState implements CallConnection {
             );
           }
         }
+
+      // Settings write directly to preferences until connected. Reconcile any edits
+      // made while LiveKit was restarting capture or attaching the processor.
+      while (this.room === room && this.microphone && this.preferences) {
+        const { mode, threshold } = this.preferences.microphoneProcessing;
+        await this.microphone.apply();
+        if (
+          mode === this.preferences.microphoneMode &&
+          threshold === this.preferences.microphoneThreshold
+        )
+          break;
+      }
 
       // Initial capture can finish after revocation or an explicit leave.
       if (this.room !== room) {
@@ -1017,7 +1042,7 @@ export class VoiceCallState implements CallConnection {
     this.isMuted = newMuted;
 
     if (!newMuted) {
-      await this.setupMicrophoneProcessor();
+      await this.microphone?.apply();
     }
 
     this.updateParticipants();
@@ -1373,7 +1398,7 @@ export class VoiceCallState implements CallConnection {
 
     // Attach processing if the device change created a new local track.
     if (!this.isMuted) {
-      await this.setupMicrophoneProcessor();
+      await this.microphone?.apply();
     }
   }
 
@@ -1433,7 +1458,7 @@ export class VoiceCallState implements CallConnection {
     });
     this.room.on(RoomEvent.Reconnected, () => {
       this.updateParticipants();
-      void this.setupMicrophoneProcessor();
+      void this.microphone?.apply();
     });
     this.room.on(RoomEvent.ParticipantConnected, () => {
       this.applyAllParticipantAudioVolumes();
@@ -1736,16 +1761,14 @@ export class VoiceCallState implements CallConnection {
       if (source) tracks.push([participant.identity, source]);
     }
     this.audioLevels.update(tracks);
-    this.microphoneProcessor?.setThreshold(this.preferences?.microphoneThreshold ?? GATE_OFF);
+    const processorLevel = this.microphone?.sampleLevel();
     const inputLevel =
       this.isMuted || isParticipantMuted(this.room.localParticipant)
         ? 0
         : (this.audioLevels.get(this.room.localParticipant.identity) ??
-          this.microphoneProcessor?.level ??
+          processorLevel ??
           this.room.localParticipant.audioLevel);
     this.microphoneLevel = microphoneMeter(inputLevel);
-    if (this.microphoneProcessor)
-      this.microphoneGateUnavailable = this.microphoneProcessor.unavailable;
 
     // A participant who left must not retain the last sampled activity.
     this.audioLevelCache.clear();
@@ -1766,19 +1789,9 @@ export class VoiceCallState implements CallConnection {
   }
 
   /** Apply the user's processing choice to the current publication without rejoining. */
-  async setVoiceBoosting(enabled: boolean): Promise<void> {
-    const room = this.room;
-    this.preferences?.setVoiceBoosting(enabled);
-    const applied = await this.setupMicrophoneProcessor();
-    // Do not claim a raw path if the SDK could not remove the processor.
-    if (
-      !applied &&
-      !enabled &&
-      this.room === room &&
-      this.preferences?.microphoneThreshold === GATE_OFF &&
-      !this.preferences.voiceBoosting
-    )
-      this.preferences.setVoiceBoosting(true);
+  async setMicrophoneMode(mode: MicrophoneMode): Promise<void> {
+    if (this.microphone) await this.microphone.apply(mode);
+    else this.preferences?.setMicrophoneMode(mode);
   }
 
   /** Apply the independent gate without enabling microphone enhancement. */
@@ -1786,55 +1799,11 @@ export class VoiceCallState implements CallConnection {
     const room = this.room;
     const previous = this.preferences?.microphoneThreshold ?? GATE_OFF;
     this.preferences?.setMicrophoneThreshold(value);
+    if (!this.microphone) return;
     const requested = this.preferences?.microphoneThreshold;
-    const applied = await this.setupMicrophoneProcessor();
+    const applied = await this.microphone.apply();
     if (!applied && this.room === room && this.preferences?.microphoneThreshold === requested)
       this.preferences?.setMicrophoneThreshold(previous);
-  }
-
-  /** Serialize processor changes with join, device changes, and reconnects. */
-  private setupMicrophoneProcessor(): Promise<boolean> {
-    const room = this.room;
-    const change = this.microphoneProcessingInFlight
-      .then(async () => {
-        if (!room || this.room !== room) return true;
-        const { Track } = getLoadedLiveKit();
-        const track = room.localParticipant.getTrackPublication(
-          Track.Source.Microphone
-        )?.audioTrack;
-        if (
-          !this.preferences ||
-          (!this.preferences.voiceBoosting && this.preferences.microphoneThreshold === GATE_OFF)
-        ) {
-          if (track?.getProcessor()) await track.stopProcessor();
-          if (this.room !== room) return true;
-          this.microphoneProcessor?.dispose();
-          this.microphoneProcessor = null;
-          this.microphoneGateUnavailable = false;
-          return true;
-        }
-        if (!track) return true;
-        if (!this.microphoneProcessor) {
-          const { MicrophoneProcessor } = await import('$lib/audio/microphoneProcessor');
-          if (this.room !== room) return true;
-          this.microphoneProcessor = new MicrophoneProcessor(this.preferences.microphoneThreshold);
-        }
-        const processor = this.microphoneProcessor;
-        processor.setThreshold(this.preferences.microphoneThreshold);
-        processor.setEffects(this.preferences.effects);
-        if (track.getProcessor() !== processor) await track.setProcessor(processor);
-        if (this.room === room) this.microphoneGateUnavailable = processor.unavailable;
-        return true;
-      })
-      .catch(() => {
-        if (this.room === room) {
-          if (this.microphoneProcessor) this.microphoneProcessor.unavailable = true;
-          this.microphoneGateUnavailable = true;
-        }
-        return false;
-      });
-    this.microphoneProcessingInFlight = change;
-    return change;
   }
 
   private cleanup(): void {
@@ -1847,15 +1816,12 @@ export class VoiceCallState implements CallConnection {
       if (participant.videoTrack) endCallVideo(participant.videoTrack);
       if (participant.screenShareTrack) endCallVideo(participant.screenShareTrack);
     }
-    this.microphoneProcessor?.dispose();
-    this.microphoneProcessor = null;
+    this.microphone?.dispose();
+    this.microphone = null;
     this.audioLevels.clear();
     if (typeof document !== 'undefined')
       document.removeEventListener('visibilitychange', this.handleVisibilityChange);
-    // A new call must not wait for a module load from the previous call.
-    this.microphoneProcessingInFlight = Promise.resolve(true);
     this.microphoneLevel = 0;
-    this.microphoneGateUnavailable = false;
     const disconnectedRoomId = this.roomId;
     const disconnectedCallId = this.activeCallId;
     const wasConnected = this.connected;

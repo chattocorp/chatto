@@ -1,5 +1,6 @@
 <!-- @component Browser-local call defaults and an explicitly started microphone test. -->
 <script lang="ts">
+  import { microphoneCaptureOptions, type MicrophoneMode } from '$lib/audio/microphoneCapture';
   import MicrophoneProcessing from './MicrophoneProcessing.svelte';
   import SettingsColumns from './SettingsColumns.svelte';
   import { onMount } from 'svelte';
@@ -15,7 +16,7 @@
   let {
     preferences,
     onDeviceChange,
-    onBoostChange,
+    onModeChange,
     onThresholdChange,
     inCall = false,
     callLevel = 0,
@@ -24,7 +25,7 @@
     preferences: CallPreferencesState;
     /** The active call owns switching and persists only successful changes. */
     onDeviceChange?: (kind: MediaDeviceKind, deviceId: string) => Promise<void>;
-    onBoostChange?: (enabled: boolean) => Promise<void>;
+    onModeChange?: (mode: MicrophoneMode) => Promise<void>;
     onThresholdChange?: (value: number) => Promise<void>;
     inCall?: boolean;
     callLevel?: number;
@@ -97,18 +98,26 @@
     if (restart) await startTest();
   }
 
+  async function changeMode(mode: MicrophoneMode) {
+    if (inCall && onModeChange) return onModeChange(mode);
+    if (mode === preferences.microphoneMode) return;
+    const restart = test.active || test.pending;
+    preferences.setMicrophoneMode(mode);
+    if (restart) await startTest();
+    else test.cancel();
+  }
+
   async function startTest() {
-    await test.start(
-      preferences.microphone,
-      outputSupported
+    await test.start({
+      microphone: preferences.microphone,
+      speaker: outputSupported
         ? availableCallDevice(
             preferences.speaker,
             devices.filter((device) => device.kind === 'audiooutput')
           )
         : '',
-      () => preferences.microphoneThreshold,
-      () => preferences.effects
-    );
+      processing: () => preferences.microphoneProcessing
+    });
     if (alive) await refresh();
   }
 
@@ -122,7 +131,10 @@
       if (listed?.some((device) => device.kind === kind && device.label)) continue;
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          audio: kind === 'audioinput',
+          audio:
+            kind === 'audioinput'
+              ? microphoneCaptureOptions(preferences.microphone, preferences.microphoneProcessing)
+              : false,
           video: kind === 'videoinput'
         });
         stream.getTracks().forEach((track) => track.stop());
@@ -182,7 +194,7 @@
           <div class="flex max-w-xl flex-col gap-4">
             <MicrophoneProcessing
               {preferences}
-              {onBoostChange}
+              onModeChange={changeMode}
               {onThresholdChange}
               level={inCall ? callLevel : test.level}
               unavailable={inCall ? gateUnavailable : test.gateUnavailable}

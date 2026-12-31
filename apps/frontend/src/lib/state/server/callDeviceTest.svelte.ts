@@ -1,9 +1,19 @@
 import { CallAudioLevels } from '$lib/audio/callAudioLevels';
-import { microphoneCaptureOptions } from '$lib/audio/microphoneCapture';
-import { normalizeMicrophoneEffects, type MicrophoneEffects } from '$lib/audio/microphoneEffects';
+import {
+  microphoneCaptureOptions,
+  microphoneProcessing,
+  type MicrophoneProcessing
+} from '$lib/audio/microphoneCapture';
 import { MicrophoneProcessor } from '$lib/audio/microphoneProcessor';
-import { GATE_OFF, microphoneMeter } from '$lib/audio/noiseGate';
+import { microphoneMeter } from '$lib/audio/noiseGate';
 import type { Track } from 'livekit-client';
+
+interface MicrophoneTestOptions {
+  microphone?: string;
+  speaker?: string;
+  /** Read live gate changes while recording. */
+  processing?: () => MicrophoneProcessing;
+}
 
 const MAX_RECORDING_MS = 10_000;
 
@@ -33,28 +43,18 @@ export class CallDeviceTest {
   #outputChange: Promise<unknown> = Promise.resolve();
   #speakerId = '';
 
-  async start(
-    deviceId: string,
-    speakerId = '',
-    threshold: () => number = () => GATE_OFF,
-    effects: () => MicrophoneEffects = normalizeMicrophoneEffects
-  ): Promise<void> {
+  /** Replace the current sample and record from the selected input. */
+  async start({
+    microphone = '',
+    speaker = '',
+    processing = microphoneProcessing
+  }: MicrophoneTestOptions = {}): Promise<void> {
     this.cancel();
     const generation = this.#generation;
     this.pending = true;
     this.error = false;
-    this.#speakerId = speakerId;
-    const needsProcessing = () => {
-      const value = effects();
-      return (
-        threshold() > GATE_OFF ||
-        value.lowCut ||
-        value.equalizer ||
-        value.compressor ||
-        (value.polish ?? 0) > 0
-      );
-    };
-    const processing = needsProcessing();
+    this.#speakerId = speaker;
+    const initial = processing();
     try {
       if (typeof MediaRecorder === 'undefined') throw new Error('Recording unavailable');
       const audio = new Audio();
@@ -62,10 +62,10 @@ export class CallDeviceTest {
       audio.onended = () => {
         if (generation === this.#generation) this.playing = false;
       };
-      if (speakerId) await this.#selectOutput(speakerId);
+      if (speaker) await this.#selectOutput(speaker);
       if (generation !== this.#generation) return;
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: microphoneCaptureOptions(deviceId),
+        audio: microphoneCaptureOptions(microphone, initial),
         video: false
       });
       if (generation !== this.#generation) {
@@ -89,12 +89,12 @@ export class CallDeviceTest {
       const track = stream.getAudioTracks()[0];
       let processor: MicrophoneProcessor | undefined;
       let recordedStream = stream;
-      if (processing) {
+      if (initial.needsProcessor) {
         const context = new AudioContext();
         this.#context = context;
-        processor = new MicrophoneProcessor(threshold());
+        processor = new MicrophoneProcessor(initial.threshold);
         this.#processor = processor;
-        processor.setEffects(effects());
+        processor.setEffects(initial.effects);
         await processor.init({
           track,
           audioContext: context,
@@ -129,12 +129,13 @@ export class CallDeviceTest {
       this.#timeout = setTimeout(() => this.stop(), MAX_RECORDING_MS);
       const sample = () => {
         if (generation !== this.#generation || !this.active) return;
-        if (processing !== needsProcessing()) {
-          void this.start(deviceId, this.#speakerId, threshold, effects);
+        const current = processing();
+        if (initial.mode !== current.mode || initial.needsProcessor !== current.needsProcessor) {
+          void this.start({ microphone, speaker: this.#speakerId, processing });
           return;
         }
-        processor?.setThreshold(threshold());
-        processor?.setEffects(effects());
+        processor?.setThreshold(current.threshold);
+        processor?.setEffects(current.effects);
         this.gateUnavailable = processor?.unavailable ?? false;
         this.#audioLevels.update(track ? [['microphone', track]] : []);
         this.level = microphoneMeter(this.#audioLevels.get('microphone') ?? processor?.level ?? 0);
