@@ -24,8 +24,11 @@ import (
 const (
 	pushSubscriptionCleanupRetryDelay = 30 * time.Second
 
-	// Only a successful pass starts the shared cooldown. A failed or
-	// interrupted pass can retry after the short lease expires.
+	// Each pass lists two RUNTIME_STATE key families, then reads each owner
+	// record, its subscription and each user's deletion fact through the
+	// leader. A few hundred subscriptions can cost more than 1,000 requests.
+	// Only a successful pass starts the shared cooldown. A failed pass can
+	// retry on the next poll.
 	pushSubscriptionReconcileEvery     = time.Hour
 	pushSubscriptionReconcilePoll      = time.Minute
 	pushSubscriptionReconcileLeaseTTL  = time.Minute
