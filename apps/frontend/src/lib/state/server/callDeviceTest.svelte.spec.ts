@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { microphoneEffectsForAmount } from '$lib/audio/microphoneEffects';
+import { microphoneProcessing } from '$lib/audio/microphoneCapture';
 import { MicrophoneProcessor } from '$lib/audio/microphoneProcessor';
 import { CallDeviceTest } from './callDeviceTest.svelte';
 
@@ -80,7 +80,7 @@ describe('CallDeviceTest', () => {
     vi.stubGlobal('AudioContext', context);
     const test = makeTest();
 
-    await test.start('microphone');
+    await test.start({ microphone: 'microphone' });
     expect(context).toHaveBeenCalledOnce();
     expect(test.active).toBe(true);
     expect(FakeRecorder.instances[0].stream).toBe(stream);
@@ -119,12 +119,7 @@ describe('CallDeviceTest', () => {
     const play = vi.mocked(HTMLMediaElement.prototype.play);
     const test = makeTest();
 
-    await test.start(
-      '',
-      '',
-      () => -50,
-      () => microphoneEffectsForAmount(50)
-    );
+    await test.start({ processing: () => microphoneProcessing('boost', -50) });
     expect(FakeRecorder.instances[0].stream.getAudioTracks()[0]).toBe(
       processed.getAudioTracks()[0]
     );
@@ -155,7 +150,7 @@ describe('CallDeviceTest', () => {
       return 1 as unknown as ReturnType<typeof setTimeout>;
     });
     const test = makeTest();
-    await test.start('');
+    await test.start();
     expect(schedule).toHaveBeenCalledWith(expect.any(Function), 10_000);
     timeout!();
     await vi.waitFor(() => expect(test.playing).toBe(true));
@@ -167,7 +162,7 @@ describe('CallDeviceTest', () => {
     const stream = makeStream();
     vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockResolvedValue(stream);
     const test = makeTest();
-    await test.start('');
+    await test.start();
     test.stop();
     expect(test.finalizing).toBe(true);
     expect(stream.getAudioTracks()[0].readyState).toBe('ended');
@@ -183,7 +178,7 @@ describe('CallDeviceTest', () => {
     const play = vi.mocked(HTMLMediaElement.prototype.play);
     play.mockRejectedValueOnce(new DOMException('Blocked', 'NotAllowedError'));
     const test = makeTest();
-    await test.start('');
+    await test.start();
     test.stop();
     await vi.waitFor(() => expect(test.playbackBlocked).toBe(true));
     expect(test.hasRecording).toBe(true);
@@ -201,7 +196,7 @@ describe('CallDeviceTest', () => {
       () => new Promise<void>((resolve) => (finishPlay = resolve))
     );
     const test = makeTest();
-    await test.start('');
+    await test.start();
     test.stop();
     await vi.waitFor(() => expect(finishPlay).toBeDefined());
     const audio = vi.mocked(HTMLMediaElement.prototype.play).mock.contexts[0] as HTMLMediaElement;
@@ -218,7 +213,7 @@ describe('CallDeviceTest', () => {
     const stream = makeStream();
     vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockResolvedValue(stream);
     const test = makeTest();
-    await test.start('');
+    await test.start();
     test.stop();
     await vi.waitFor(() => expect(test.error).toBe(true));
     expect(test.hasRecording).toBe(false);
@@ -229,7 +224,7 @@ describe('CallDeviceTest', () => {
     vi.stubGlobal('MediaRecorder', undefined);
     const capture = vi.spyOn(navigator.mediaDevices, 'getUserMedia');
     const test = makeTest();
-    await test.start('');
+    await test.start();
     expect(test.error).toBe(true);
     expect(capture).not.toHaveBeenCalled();
   });
@@ -239,7 +234,7 @@ describe('CallDeviceTest', () => {
       new DOMException('Denied', 'NotAllowedError')
     );
     const test = makeTest();
-    await test.start('microphone');
+    await test.start({ microphone: 'microphone' });
     expect(test.error).toBe(true);
     expect(test.active).toBe(false);
     expect(test.pending).toBe(false);
@@ -252,7 +247,7 @@ describe('CallDeviceTest', () => {
     const capture = vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockResolvedValue(stream);
     const sink = vi.spyOn(HTMLMediaElement.prototype, 'setSinkId').mockResolvedValue();
     const test = makeTest();
-    await test.start('', 'first');
+    await test.start({ speaker: 'first' });
     expect(await test.setSpeaker('second')).toBe(true);
     expect(capture).toHaveBeenCalledOnce();
     expect(stream.getAudioTracks()[0].readyState).toBe('live');
@@ -279,7 +274,7 @@ describe('CallDeviceTest', () => {
     const capture = vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockResolvedValue(stream);
     const test = makeTest();
     try {
-      await test.start('', 'first');
+      await test.start({ speaker: 'first' });
       expect(test.error).toBe(true);
       expect(sink).not.toHaveBeenCalled();
       expect(capture).not.toHaveBeenCalled();
@@ -295,7 +290,7 @@ describe('CallDeviceTest', () => {
       new Error('Missing output')
     );
     const test = makeTest();
-    await test.start('', 'missing');
+    await test.start({ speaker: 'missing' });
     expect(test.error).toBe(true);
     expect(capture).not.toHaveBeenCalled();
     expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
@@ -308,7 +303,7 @@ describe('CallDeviceTest', () => {
       new Error('Missing output')
     );
     const test = makeTest();
-    await test.start('');
+    await test.start();
     expect(await test.setSpeaker('missing')).toBe(false);
     expect(test.error).toBe(true);
     expect(stream.getAudioTracks()[0].readyState).toBe('ended');
@@ -319,10 +314,10 @@ describe('CallDeviceTest', () => {
     vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockImplementation(async () => makeStream());
     const revoke = vi.mocked(URL.revokeObjectURL);
     const test = makeTest();
-    await test.start('');
+    await test.start();
     test.stop();
     await vi.waitFor(() => expect(test.hasRecording).toBe(true));
-    await test.start('');
+    await test.start();
     expect(revoke).toHaveBeenCalledWith('blob:microphone-test');
     expect(test.hasRecording).toBe(false);
     expect(test.active).toBe(true);
@@ -333,7 +328,7 @@ describe('CallDeviceTest', () => {
     const stream = makeStream();
     vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockResolvedValue(stream);
     const test = makeTest();
-    await test.start('');
+    await test.start();
     test.cancel();
     await Promise.resolve();
     expect(stream.getAudioTracks()[0].readyState).toBe('ended');
@@ -350,7 +345,7 @@ describe('CallDeviceTest', () => {
         })
     );
     const test = makeTest();
-    const pending = test.start('');
+    const pending = test.start();
     test.cancel();
     const stream = makeStream();
     resolve(stream);
@@ -368,7 +363,7 @@ describe('CallDeviceTest', () => {
         })
     );
     const test = makeTest();
-    const pending = test.start('');
+    const pending = test.start();
     expect(test.pending).toBe(true);
     test.stop();
     const stream = makeStream();
@@ -392,15 +387,10 @@ describe('CallDeviceTest', () => {
     ) {
       this.processedTrack = track;
     });
-    let amount = 0;
+    let threshold = -60;
     const test = makeTest();
-    await test.start(
-      '',
-      '',
-      () => -60,
-      () => microphoneEffectsForAmount(amount)
-    );
-    amount = 50;
+    await test.start({ processing: () => microphoneProcessing('standard', threshold) });
+    threshold = -30;
     await vi.waitFor(() => expect(FakeRecorder.instances).toHaveLength(2));
     expect(streams[0].getAudioTracks()[0].readyState).toBe('ended');
     expect(streams[1].getAudioTracks()[0].readyState).toBe('live');

@@ -103,23 +103,21 @@
     if (mode === preferences.microphoneMode) return;
     const restart = test.active || test.pending;
     preferences.setMicrophoneMode(mode);
-    test.cancel();
     if (restart) await startTest();
+    else test.cancel();
   }
 
   async function startTest() {
-    await test.start(
-      preferences.microphone,
-      outputSupported
+    await test.start({
+      microphone: preferences.microphone,
+      speaker: outputSupported
         ? availableCallDevice(
             preferences.speaker,
             devices.filter((device) => device.kind === 'audiooutput')
           )
         : '',
-      () => preferences.microphoneThreshold,
-      () => preferences.effects,
-      preferences.microphoneMode
-    );
+      processing: () => preferences.microphoneProcessing
+    });
     if (alive) await refresh();
   }
 
@@ -135,7 +133,7 @@
         const stream = await navigator.mediaDevices.getUserMedia({
           audio:
             kind === 'audioinput'
-              ? microphoneCaptureOptions(preferences.microphone, preferences.microphoneMode)
+              ? microphoneCaptureOptions(preferences.microphone, preferences.microphoneProcessing)
               : false,
           video: kind === 'videoinput'
         });

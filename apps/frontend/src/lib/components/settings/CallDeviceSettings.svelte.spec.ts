@@ -460,7 +460,7 @@ it('keeps the noise gate visible and independent of default-off voice boosting',
   standard.element().focus();
   await userEvent.keyboard('{ArrowDown}');
   expect(new CallPreferencesState('voice-ui').voiceBoosting).toBe(true);
-  expect(preferences.effects.compressor).toBe(true);
+  expect(preferences.microphoneProcessing.effects.compressor).toBe(true);
   await screen.getByRole('radio', { name: /^Unprocessed/ }).click();
   expect(new CallPreferencesState('voice-ui').microphoneMode).toBe('unprocessed');
   expect(preferences.microphoneThreshold).toBe(-60);
@@ -468,7 +468,7 @@ it('keeps the noise gate visible and independent of default-off voice boosting',
   await expect.element(screen.getByRole('meter')).toBeInTheDocument();
   await standard.click();
   expect(new CallPreferencesState('voice-ui').voiceBoosting).toBe(false);
-  expect(preferences.effects.treble).toBe(0);
+  expect(preferences.microphoneProcessing.effects.treble).toBe(0);
   expect(preferences.microphoneThreshold).toBe(-30);
   expect(screen.container.querySelectorAll('input[type=range]')).toHaveLength(1);
 });

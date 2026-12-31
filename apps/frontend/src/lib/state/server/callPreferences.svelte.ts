@@ -1,5 +1,4 @@
-import type { MicrophoneMode } from '$lib/audio/microphoneCapture';
-import { microphoneEffectsForAmount } from '$lib/audio/microphoneEffects';
+import { microphoneProcessing, type MicrophoneMode } from '$lib/audio/microphoneCapture';
 import { GATE_OFF, normalizeGateThreshold } from '$lib/audio/noiseGate';
 import { Codecs, serverSlot, type StorageSlot } from '@chatto/client/storage/slot';
 
@@ -120,8 +119,12 @@ export class CallPreferencesState {
     this.#slot.set(this.#value);
   }
 
-  get effects() {
-    return microphoneEffectsForAmount(this.voiceBoosting ? 100 : 0);
+  /** Share one effective configuration across calls, discovery and the local test. */
+  readonly microphoneProcessing = $derived(this.processingFor(this.microphoneMode));
+
+  /** Preview a queued mode change before committing it to storage. */
+  processingFor(mode: MicrophoneMode) {
+    return microphoneProcessing(mode, this.#value.microphoneThreshold);
   }
 
   get voiceBoosting(): boolean {
@@ -139,7 +142,7 @@ export class CallPreferencesState {
   }
 
   get microphoneThreshold() {
-    return this.microphoneMode === 'unprocessed' ? GATE_OFF : this.#value.microphoneThreshold;
+    return this.microphoneProcessing.threshold;
   }
 
   setMicrophoneThreshold(value: number): void {
