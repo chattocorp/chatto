@@ -12,6 +12,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/runtimeunit"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/nats-io/nats-server/v2/server"
+	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/stretchr/testify/require"
 )
@@ -169,7 +170,7 @@ func TestNATSRecoveryRestartsDuringWatchRebuild(t *testing.T) {
 	}
 	c.natsRecoveryState.Store(natsRecoveryReady)
 	testutil.StartService(t, "NATS recovery", func(ctx context.Context) error {
-		return c.runNATSRecovery(ctx, nil)
+		return c.runNATSRecovery(ctx, nil, c.recoverNATSGeneration)
 	}, c.Ready)
 
 	// Hold each rebuild at its reply channel. The second request must
@@ -197,6 +198,86 @@ func TestNATSRecoveryRestartsDuringWatchRebuild(t *testing.T) {
 		return c.Ready(ctx) == nil
 	}, "the second rebuild to restore readiness")
 	require.Equal(t, uint64(2), c.natsRecoveredReconnects.Load())
+}
+
+func TestNATSRecoveryIgnoresLateSuccess(t *testing.T) {
+	// Both status events arrive after the transport is already healthy.
+	// The reconnect counter alone cannot distinguish the two attempts.
+	_, nc := testutil.StartNATS(t)
+	synctest.Test(t, func(t *testing.T) {
+		c := &ChattoCore{nc: nc, logger: testCoreLogger()}
+		c.natsRecoveryState.Store(natsRecoveryReady)
+		statuses := make(chan nats.Status)
+		type rebuild struct {
+			ctx     context.Context
+			release chan struct{}
+		}
+		started := make(chan rebuild, 1)
+		run := func(ctx context.Context) error {
+			r := rebuild{ctx, make(chan struct{})}
+			started <- r
+			// A rebuild can finish successfully as its cancellation arrives.
+			select {
+			case <-r.release:
+			case <-t.Context().Done():
+			}
+			return nil
+		}
+		testutil.StartService(t, "NATS recovery", func(ctx context.Context) error {
+			return c.runNATSRecovery(ctx, statuses, run)
+		}, func(context.Context) error { return nil })
+
+		interrupt := func(status nats.Status) rebuild {
+			t.Helper()
+			statuses <- status
+			synctest.Wait()
+			require.Equal(t, natsRecoveryInProgress, c.natsRecoveryState.Load())
+			statuses <- nats.CONNECTED
+			synctest.Wait()
+			require.Len(t, started, 1)
+			return <-started
+		}
+		first := interrupt(nats.DISCONNECTED)
+		start := c.natsRecoveryStartedAt.Load()
+		require.NotZero(t, start)
+		// Advance virtual time so a reset of the liveness clock is visible.
+		time.Sleep(2 * natsRecoveryPollInterval)
+		second := interrupt(nats.RECONNECTING)
+		require.ErrorIs(t, first.ctx.Err(), context.Canceled)
+		close(first.release)
+		synctest.Wait()
+		require.Equal(t, natsRecoveryInProgress, c.natsRecoveryState.Load())
+		require.Equal(t, start, c.natsRecoveryStartedAt.Load())
+		require.NoError(t, second.ctx.Err())
+
+		close(second.release)
+		synctest.Wait()
+		require.Equal(t, natsRecoveryReady, c.natsRecoveryState.Load())
+		require.Zero(t, c.natsRecoveryStartedAt.Load())
+		require.ErrorIs(t, second.ctx.Err(), context.Canceled)
+	})
+}
+
+func TestRequestResyncCancellation(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		requests := make(chan chan error)
+		for _, accepted := range []bool{false, true} {
+			ctx, cancel := context.WithCancel(t.Context())
+			result := make(chan error, 1)
+			go func() { result <- requestResync(ctx, requests) }()
+			synctest.Wait()
+			var reply chan error
+			if accepted {
+				reply = <-requests
+			}
+			cancel()
+			require.ErrorIs(t, <-result, context.Canceled)
+			if accepted {
+				// The owner must be able to finish even after its waiter left.
+				reply <- nil
+			}
+		}
+	})
 }
 
 func TestNATSRecoveryLivenessError(t *testing.T) {

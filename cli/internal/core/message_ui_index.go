@@ -44,18 +44,7 @@ func (i *messageUIIndex) waitReady(ctx context.Context) error {
 }
 
 func (i *messageUIIndex) resynchronize(ctx context.Context) error {
-	done := make(chan error, 1)
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case i.resync <- done:
-	}
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case err := <-done:
-		return err
-	}
+	return requestResync(ctx, i.resync)
 }
 
 // A successful mutation must be visible to subsequent local timeline reads.

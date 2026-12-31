@@ -286,18 +286,7 @@ func (i *notificationBoundaryIndex) waitReady(ctx context.Context) error {
 }
 
 func (i *notificationBoundaryIndex) resync(ctx context.Context) error {
-	done := make(chan error, 1)
-	select {
-	case i.resyncRequests <- done:
-	case <-ctx.Done():
-		return ctx.Err()
-	}
-	select {
-	case err := <-done:
-		return err
-	case <-ctx.Done():
-		return ctx.Err()
-	}
+	return requestResync(ctx, i.resyncRequests)
 }
 
 func parseNotificationReadBoundaryKey(key string) (notificationReadBoundaryScope, bool) {
