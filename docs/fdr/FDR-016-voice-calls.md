@@ -1,7 +1,7 @@
 # FDR-016: Voice Calls
 
 **Status:** Active
-**Last reviewed:** 2026-12-30
+**Last reviewed:** 2026-12-31
 
 ## Overview
 
@@ -124,7 +124,17 @@ Operators can limit concurrent call participants with `livekit.max_global_partic
   missing saved device. The device picker shows the system default fallback
   and keeps the saved choice. A local test also uses the default output when
   the saved speaker is absent or output selection is unsupported.
-- Camera selection does not start video. Joining muted does not request
+- **Preview camera** opens a local video-only stream below the camera picker.
+  Selecting a camera does not start a preview. With a preview open, selecting
+  another camera replaces the stream. An unavailable explicit camera shows
+  an error. The preview does not record video or send it to LiveKit.
+  The preview mirrors front and desktop cameras by default. **Mirror preview**
+  affects only this view. **Capture details** shows the resolution and frame
+  rate when the browser supplies them.
+  Stopping the preview, leaving settings or starting the call camera releases
+  the preview stream, including late permission grants. A call that already
+  uses the camera does not offer a second capture.
+- Joining muted does not request
   microphone access merely to list devices. Browser support controls whether
   a speaker can be selected.
 - Device choices use compact dropdowns so long device lists do not expand the
