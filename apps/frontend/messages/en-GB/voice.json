@@ -82,7 +82,6 @@
       "stop_preview": "Stop preview",
       "mirror_preview": "Mirror preview",
       "private_preview": "Only you can see this preview.",
-      "capture_details": "Capture details",
       "frame_rate": "{rate} fps",
       "start_test": "Start microphone test",
       "stop_test": "Stop and play",

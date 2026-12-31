@@ -82,28 +82,31 @@
       {#if !settings}<LoadingFog class="absolute inset-0" />{/if}
     </div>
     {#if settings}
+      {@const resolution = settings.width && settings.height}
+      {#if resolution || settings.frameRate}
+        <p class="text-sm text-muted">
+          {#if resolution}
+            <bdi dir="ltr">{settings.width} × {settings.height}</bdi>
+          {/if}
+          {#if resolution && settings.frameRate}
+            ·
+          {/if}
+          {#if settings.frameRate}
+            <bdi
+              >{m('voice.preferences.frame_rate', {
+                rate: settings.frameRate.toLocaleString(getFormattingLocale(), {
+                  maximumFractionDigits: 2
+                })
+              })}</bdi
+            >
+          {/if}
+        </p>
+      {/if}
       <Checkbox
         id="mirror-preview"
         label={m('voice.preferences.mirror_preview')}
         bind:checked={() => mirrored, (value) => (mirror = value)}
       />
-      {#if (settings.width && settings.height) || settings.frameRate}
-        <details class="text-sm text-muted">
-          <summary class="cursor-pointer">{m('voice.preferences.capture_details')}</summary>
-          <div class="mt-1 flex flex-wrap gap-3">
-            {#if settings.width && settings.height}<bdi dir="ltr"
-                >{settings.width} × {settings.height}</bdi
-              >{/if}
-            {#if settings.frameRate}<span
-                >{m('voice.preferences.frame_rate', {
-                  rate: settings.frameRate.toLocaleString(getFormattingLocale(), {
-                    maximumFractionDigits: 2
-                  })
-                })}</span
-              >{/if}
-          </div>
-        </details>
-      {/if}
     {/if}
   {/if}
   <div class="flex flex-wrap items-center gap-3">

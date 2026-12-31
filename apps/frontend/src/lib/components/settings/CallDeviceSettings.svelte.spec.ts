@@ -645,9 +645,7 @@ describe('Local camera preview', () => {
     const video = screen.container.querySelector('video')!;
     expect(video.srcObject).toBe(first.stream);
     expect(video.muted).toBe(true);
-    await screen.getByText('Capture details').click();
-    await expect.element(screen.getByText('1280 × 720')).toBeVisible();
-    await expect.element(screen.getByText('29.97 fps')).toBeVisible();
+    await expect.element(screen.getByText('1280 × 720 · 29.97 fps')).toBeVisible();
     await screen.getByText('Mirror preview').click();
     expect(video.classList.contains('-scale-x-100')).toBe(false);
     expect(capture).toHaveBeenCalledOnce();

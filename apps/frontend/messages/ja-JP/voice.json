@@ -82,7 +82,6 @@
       "stop_preview": "プレビューを停止",
       "mirror_preview": "プレビューを左右反転",
       "private_preview": "このプレビューは自分だけに表示されます。",
-      "capture_details": "映像の詳細",
       "frame_rate": "毎秒{rate}フレーム",
       "start_test": "マイクテストを開始",
       "stop_test": "停止して再生",

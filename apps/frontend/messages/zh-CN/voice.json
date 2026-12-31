@@ -82,7 +82,6 @@
       "stop_preview": "停止预览",
       "mirror_preview": "镜像预览",
       "private_preview": "只有你能看到此预览。",
-      "capture_details": "采集详情",
       "frame_rate": "每秒 {rate} 帧",
       "start_test": "开始麦克风测试",
       "stop_test": "停止并播放",

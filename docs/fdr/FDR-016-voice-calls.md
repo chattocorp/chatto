@@ -129,8 +129,8 @@ Operators can limit concurrent call participants with `livekit.max_global_partic
   another camera replaces the stream. An unavailable explicit camera shows
   an error. The preview does not record video or send it to LiveKit.
   The preview mirrors front and desktop cameras by default. **Mirror preview**
-  affects only this view. **Capture details** shows the resolution and frame
-  rate when the browser supplies them.
+  affects only this view. The resolution and frame rate appear below the
+  video when the browser supplies them.
   Stopping the preview, leaving settings or starting the call camera releases
   the preview stream, including late permission grants. A call that already
   uses the camera does not offer a second capture.
