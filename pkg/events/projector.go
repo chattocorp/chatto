@@ -76,9 +76,10 @@ const (
 	// byte limit, the server does not send that status.
 	//
 	// Known limits of this option:
-	//   - Idle heartbeats also use places in the channel. If Apply blocks for
-	//     longer than two heartbeat intervals (10 seconds) while the pull
-	//     waits, and then enough events arrive to fill the rest of the pull,
+	//   - Idle heartbeats also use places in the channel. A two-minute pull
+	//     can add up to about 24 heartbeats at five-second intervals.
+	//     If Apply blocks for longer than two heartbeat intervals (10 seconds)
+	//     while the pull waits, and enough events then fill the rest of the pull,
 	//     nats.go can drop the last of them. A later event shows the gap, and
 	//     the ordered consumer resets. Until a later event arrives, the
 	//     projection does not apply the dropped event.
