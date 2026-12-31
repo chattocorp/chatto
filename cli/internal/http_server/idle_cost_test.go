@@ -5,11 +5,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/core"
+	"github.com/chattocorp/chatto/cli/internal/lease"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/nats-io/nats-server/v2/server"
 	"github.com/nats-io/nats.go"
@@ -17,7 +19,7 @@ import (
 )
 
 // BenchmarkIdleCommunity measures both replicas together. One iteration is
-// one minute without clients, followed by a separate scrape of each replica.
+// one minute without clients, followed by two scrapes of each replica.
 func BenchmarkIdleCommunity(b *testing.B) {
 	for _, messages := range []int{0, 1000} {
 		b.Run(fmt.Sprintf("%d_messages", messages), func(b *testing.B) {
@@ -58,22 +60,49 @@ func BenchmarkIdleCommunity(b *testing.B) {
 			}
 			// Give boot maintenance and effects from the fixture time to drain.
 			time.Sleep(5 * time.Second)
-			var idle, scrapes idleCost
+			// Observe renewal attempts separately. Keep the observer off the
+			// measured connections so it does not inflate received bytes.
+			observer, err := nats.Connect(nats.DefaultURL, nats.InProcessServer(ns))
+			require.NoError(b, err)
+			b.Cleanup(observer.Close)
+			var renewals atomic.Uint64
+			_, err = observer.Subscribe("$KV.MEMORY_CACHE.lease.>", func(msg *nats.Msg) {
+				record, err := lease.DecodeRecord(msg.Data)
+				if err == nil && record.RenewedAt.After(record.AcquiredAt) {
+					renewals.Add(1)
+				}
+			})
+			require.NoError(b, err)
+			require.NoError(b, observer.Flush())
+			var idle idleCost
+			var scrapes [2]idleCost
+			var elapsed [2]time.Duration
 			for b.Loop() {
 				before := sampleIdleCost(b, ns, conns)
 				time.Sleep(time.Minute)
 				after := sampleIdleCost(b, ns, conns)
 				idle.addDelta(before, after)
-				for _, handler := range handlers {
-					w := httptest.NewRecorder()
-					handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/metrics", nil))
-					require.Equal(b, http.StatusOK, w.Code)
-					require.Contains(b, w.Body.String(), "chatto_ready 1")
+				for i := range scrapes {
+					before = after
+					start := time.Now()
+					for _, handler := range handlers {
+						w := httptest.NewRecorder()
+						handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+						require.Equal(b, http.StatusOK, w.Code)
+						require.Contains(b, w.Body.String(), "chatto_ready 1")
+					}
+					elapsed[i] += time.Since(start)
+					after = sampleIdleCost(b, ns, conns)
+					scrapes[i].addDelta(before, after)
 				}
-				scrapes.addDelta(after, sampleIdleCost(b, ns, conns))
 			}
 			idle.report(b, b.N, "min")
-			scrapes.report(b, b.N*len(handlers), "scrape")
+			b.ReportMetric(float64(renewals.Load())/float64(b.N), "lease-renewals/min")
+			for i, unit := range []string{"first-scrape", "repeat-scrape"} {
+				n := b.N * len(handlers)
+				scrapes[i].report(b, n, unit)
+				b.ReportMetric(float64(elapsed[i].Microseconds())/float64(n), "us/"+unit)
+			}
 		})
 	}
 }
