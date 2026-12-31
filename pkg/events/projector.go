@@ -84,7 +84,14 @@ const (
 	//     projection does not apply the dropped event.
 	//   - No byte limit applies. A projector that is behind can buffer up to
 	//     this many events, whatever their size.
-	projectionPullMaxMessages     = 1000
+	projectionPullMaxMessages = 1000
+	// Each idle projector renews one pull every two minutes. JetStream
+	// delivers matching events as they arrive. Keep the heartbeat independent
+	// of the pull lifetime so a lost pull is still detected after two missed
+	// heartbeats. Each projector owns its consumer, so a long pull cannot
+	// take work from another replica.
+	projectionPullExpiry          = 2 * time.Minute
+	projectionPullHeartbeat       = 5 * time.Second
 	projectionSnapshotLoadTimeout = 15 * time.Second
 	// Ordered pull consumers cannot issue another pull while a synchronous
 	// projection Apply is running. Keep their cleanup window comfortably above
@@ -1140,7 +1147,11 @@ func (p *Projector) Run(ctx context.Context) (runErr error) {
 	// iterator costs some time on each message (nats.go creates and stops a
 	// heartbeat timer in every Next call). Ordered delivery is worth that
 	// cost. See projectionPullMaxMessages for the buffer size.
-	messages, err := cons.Messages(jetstream.PullMaxMessages(projectionPullMaxMessages))
+	messages, err := cons.Messages(
+		jetstream.PullMaxMessages(projectionPullMaxMessages),
+		jetstream.PullExpiry(projectionPullExpiry),
+		jetstream.PullHeartbeat(projectionPullHeartbeat),
+	)
 	if err != nil {
 		return fmt.Errorf("start consume: %w", err)
 	}

@@ -2,6 +2,7 @@ package events
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -394,6 +395,39 @@ func TestProjectorResetMoreThanOnce(t *testing.T) {
 		t.Fatalf("LastSeq after WaitForCurrent = %d, want %d", got, second)
 	}
 	h.expectApplied(s, first, second)
+}
+
+// Check what the client sends to JetStream without waiting for a pull to expire.
+func TestProjectorPullLifetimeAcrossReset(t *testing.T) {
+	h := newResetHarness(t)
+	pulls := must(h.conn.SubscribeSync("$JS.API.CONSUMER.MSG.NEXT.EVENTS_RESET.*"))
+	defer pulls.Unsubscribe()
+	checkPull := func() string {
+		t.Helper()
+		msg, err := pulls.NextMsgWithContext(h.ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var pull struct {
+			Expires   time.Duration `json:"expires"`
+			Heartbeat time.Duration `json:"idle_heartbeat"`
+			Batch     int           `json:"batch"`
+		}
+		if err := json.Unmarshal(msg.Data, &pull); err != nil {
+			t.Fatal(err)
+		}
+		if pull.Expires != 2*time.Minute || pull.Heartbeat != 5*time.Second || pull.Batch != 1000 {
+			t.Fatalf("ordered consumer pull = %+v, want 2m expiry, 5s heartbeat and batch 1000", pull)
+		}
+		return msg.Subject
+	}
+	h.start(h.projection, true)
+	first := checkPull()
+	h.reconnect()
+	if checkPull() == first {
+		t.Fatal("expected a pull for the replacement consumer")
+	}
+	h.waitFor(h.append(resetConsumedSubject, "after reset"))
 }
 
 // TestProjectorResetWhileIdle forces reconnects while no event is handled.
