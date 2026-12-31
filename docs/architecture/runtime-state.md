@@ -100,7 +100,10 @@ Messages, assets, and previews:
   30 minutes. Operator historical import claim.
 - `asset_upload.{uploadId}`: JSON, 15 minutes after the last committed chunk
   while open, 24 hours when complete. A direct upload to S3 has a fixed expiry
-  24 hours after its creation while open (ADR-138). Attachment upload session.
+  24 hours after its creation while open (ADR-138). JetStream expires each
+  session by key. Completed sessions no longer need the temporary chunk keys.
+- [`legacy_upload_chunks_cleaned`](../../cli/internal/core/asset_uploads_legacy.go):
+  empty completion marker, no expiry (ADR-021).
 - `link_preview.{urlHash}`: protobuf `CachedLinkPreview`, 24 hours (1 hour
   after a failed fetch).
 - `link_preview_token.{hmac}`: JSON, 30 minutes. Composer link-preview token.
@@ -124,7 +127,7 @@ Keys and other records:
   idle. Shared rate-limit state
   ([`rate_limits.go`](../../cli/internal/core/rate_limits.go), ADR-131).
 - `presence.{userId}`: protobuf `UserPresence`, 60 seconds. Live status.
-- `lease.{name}`: JSON lease. Names: `livekit_reconciler`,
+- `lease.{name}`: JSON lease. Names: `livekit_reconciler`, `asset-upload-cleanup`,
   `projection-snapshot-threads`, `projection-snapshot-expiry`,
   `push-subscription-deletion-reconcile`.
 - `livekit.reconciliation.list_failures`: consecutive LiveKit listing failure
@@ -166,7 +169,12 @@ Keys and other records:
   images and media. Link-preview IDs are keyed hashes of the content.
 - `{assetId}`: private attachment binaries and historical flat-key public
   assets.
-- `asset-upload.{uploadId}.{offset:020}.{chunkId}`: temporary upload chunk.
+- `asset-upload.{uploadId}.{offset:020}.{chunkId}`: legacy upload chunk.
+
+`UPLOAD_CHUNKS`:
+
+- `upload_chunk.{uploadId}.{offset:020}.{chunkId}`: temporary chunk, 75 minutes
+  ([`asset_uploads.go`](../../cli/internal/core/asset_uploads.go), ADR-021).
 
 S3 asset keys (`path_prefix` applies only at the S3 boundary):
 

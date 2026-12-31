@@ -97,21 +97,26 @@ func (p *RoomTimelineProjection) AllObsoleteBodyEventSeqs() []uint64 {
 	p.RLock()
 	defer p.RUnlock()
 	var out []uint64
-	for _, row := range p.entries {
-		if row.bodyIndex == 0 {
-			continue
-		}
-		state := p.bodyStates[row.bodyIndex-1]
-		if state.currentSequence == 0 {
-			continue
-		}
-		eventID := p.eventIDs.Resolve(row.event)
-		history := p.bodyHistory[row.bodyIndex]
-		out = p.appendObsoleteBodySequencesLocked(out, eventID, history, state.currentSequence)
+	// Superseded versions are already sparse. Look up only messages whose
+	// last version is also obsolete. A hidden echo can later be retracted.
+	for _, history := range p.bodyHistory {
+		out = append(out, history...)
 	}
-	for eventID, state := range p.orphanBodyStates {
-		history := p.orphanBodyHistory[eventID]
-		out = p.appendObsoleteBodySequencesLocked(out, eventID, history, state.currentSequence)
+	for _, history := range p.orphanBodyHistory {
+		out = append(out, history...)
+	}
+	for id := range p.retractedFlags {
+		if state, ok := p.bodyStateLocked(id); ok {
+			out = append(out, state.currentSequence)
+		}
+	}
+	for id := range p.hiddenEchoes {
+		if _, retracted := p.retractedFlags[id]; retracted {
+			continue
+		}
+		if state, ok := p.bodyStateLocked(id); ok {
+			out = append(out, state.currentSequence)
+		}
 	}
 	return out
 }

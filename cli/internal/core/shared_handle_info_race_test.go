@@ -75,7 +75,7 @@ func TestNATSRecoveryCheckDoesNotRefreshSharedHandles(t *testing.T) {
 	ctx := testContext(t)
 	readEVT, readRuntimeState := readSharedEVT(ctx, c), readSharedRuntimeState(ctx, c)
 	runConcurrently(t, func() error {
-		return c.verifyNATSRecovery(ctx)
+		return c.recoverNATSGeneration(ctx)
 	}, func() error {
 		if err := readEVT(); err != nil {
 			return err

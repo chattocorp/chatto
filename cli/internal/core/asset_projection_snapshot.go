@@ -142,6 +142,12 @@ func (p *AssetProjection) Restore(data []byte) error {
 			return fmt.Errorf("asset snapshot repeats message owner %q", row.GetAssetId())
 		}
 	}
+	pendingUploads := make(map[string]struct{})
+	for id, creation := range creations {
+		if messageOwners.isPendingUpload(creation) {
+			pendingUploads[id] = struct{}{}
+		}
+	}
 	publicLinkPreviewAssets := make(map[string]struct{}, len(snapshot.GetPublicLinkPreviewAssetIds()))
 	if err := insertUniqueIDs(publicLinkPreviewAssets, snapshot.GetPublicLinkPreviewAssetIds(),
 		"asset snapshot has empty public link preview asset ID", "asset snapshot repeats public link preview asset"); err != nil {
@@ -151,6 +157,7 @@ func (p *AssetProjection) Restore(data []byte) error {
 	p.assetCreations, p.assetChildren = creations, children
 	p.videoManifests, p.deletedAssets = manifests, deleted
 	p.messageOwners, p.publicLinkPreviewAssets = messageOwners, publicLinkPreviewAssets
+	p.pendingUploads = pendingUploads
 	p.replayGuard = guard
 	p.Unlock()
 	return nil

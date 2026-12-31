@@ -919,9 +919,8 @@ func TestAuthGenerationWindowReconnectEndsWindow(t *testing.T) {
 	}
 	// The reconnect counter changed, so the record is invalid whatever the
 	// state of the recovery.
-	// The test does not validate the credential during the recovery: a
-	// strict check then reads the EVT stream handle while verifyNATSRecovery
-	// calls its Info method, which nats.go does not synchronize.
+	// Exercise the window directly. The shared-handle race test covers
+	// concurrent recovery and reads from EVT.
 	if core.authWindow.allows(user.Id, core.natsReconnects()) {
 		t.Fatal("record valid after a reconnect")
 	}

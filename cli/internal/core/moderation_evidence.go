@@ -28,7 +28,7 @@ func (c *ChattoCore) resolveEvidence(ctx context.Context, sub *evtv1.ReportSubmi
 		lookup = c.dekResolver.retainedMessageKey(c.EventPublisher, request.GetUserKeyShreddingRequested())
 	}
 	current, deleted, known := c.roomModel.latestBodyReference(sub.MessageId)
-	if (!known || deleted || current.BodyEventID != v.BodyEventId) && !c.roomModel.timeline.Projection().retained(v.BodyEventId) {
+	if (!known || deleted || current.BodyEventID != v.BodyEventId) && !c.roomModel.bodyRetained(v.BodyEventId) {
 		return missing, nil
 	}
 	b, err := c.storedBody(ctx, v.BodySequence)

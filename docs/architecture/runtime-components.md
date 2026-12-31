@@ -155,11 +155,15 @@ pools:
   resolves pending alerts past their deadline.
 - [LiveKit reconciliation](../../cli/internal/core/call_model.go): the elected
   replica repairs calls and media permissions.
-- [Upload expiry](../../cli/internal/core/asset_uploads.go): removes expired
-  upload sessions and pending assets.
+- [Upload expiry](../../cli/internal/core/asset_uploads.go): the lease holder
+  removes expired pending assets. JetStream expires sessions and temporary chunks.
+- [Legacy upload cleanup](../../cli/internal/core/asset_uploads_legacy.go):
+  the same lease holder removes abandoned chunks from `SERVER_ASSETS` once.
 - [Push-subscription reconciliation](../../cli/internal/core/push_subscription_cleanup.go):
   a lease holder scans for late subscriptions and orphan endpoint claims.
-- [Boot repair](../../cli/internal/core/core.go): body sweep, configuration and
+- [Message body sweep](../../cli/internal/core/message_body_cleanup.go): each
+  replica checks obsolete versions after boot and retries failed erasures.
+- [Boot repair](../../cli/internal/core/core.go): configuration and
   layout repairs, and the [media startup scan](../../cli/internal/core/asset_model.go).
 - [`neighborhoodDiscovery`](../../cli/internal/core/neighborhood_discovery.go):
   runs a Neighborhood discovery pass when a read finds the directory due

@@ -239,6 +239,8 @@ func TestSkipReason(t *testing.T) {
 		{"KV_AUTH_TOKENS", false, true, "security (prevents token leakage)"},
 		{"OBJ_ASSET_CACHE", false, true, "cache (regeneratable)"},
 		{"OBJ_NEIGHBORHOOD_IMAGES", false, true, "cache (regeneratable)"},
+		{"OBJ_UPLOAD_CHUNKS", false, true, "temporary upload chunks"},
+		{"OBJ_UPLOAD_CHUNKS", true, true, "temporary upload chunks"},
 
 		// With --include-keys, KV_ENCRYPTION_KEYS is backed up; others stay skipped.
 		{"KV_ENCRYPTION_KEYS", true, false, ""},
@@ -520,11 +522,49 @@ func TestBackupRestoreRoundTrip(t *testing.T) {
 		t.Fatal("Failed to create snapshot object store:", err)
 	}
 	runtimeState, err := srcJS.CreateKeyValue(ctx, jetstream.KeyValueConfig{
-		Bucket:  "RUNTIME_STATE",
-		Storage: jetstream.FileStorage,
+		Bucket:         "RUNTIME_STATE",
+		Storage:        jetstream.FileStorage,
+		LimitMarkerTTL: 24 * time.Hour,
 	})
 	if err != nil {
 		t.Fatal("Failed to create runtime state bucket:", err)
+	}
+	// Only the temporary store is excluded. Older sessions can still
+	// reference chunks in the permanent asset store.
+	for bucket, key := range map[string]string{
+		"UPLOAD_CHUNKS": "upload_chunk.partial.0.chunk",
+		"SERVER_ASSETS": "asset-upload.legacy.0.chunk",
+	} {
+		store, err := srcJS.CreateObjectStore(ctx, jetstream.ObjectStoreConfig{Bucket: bucket, Storage: jetstream.FileStorage})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := store.PutBytes(ctx, key, []byte("chunk")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	uploads := map[string]string{
+		"malformed": `{"status":`,
+		"partial":   `{"status":"open","committed_offset":5,"chunk_keys":["upload_chunk.partial.0.chunk"]}`,
+		"legacy":    `{"status":"open","committed_offset":5,"chunk_keys":["asset-upload.legacy.0.chunk"]}`,
+		"missing":   `{"status":"open","committed_offset":10,"chunk_keys":["asset-upload.legacy.0.chunk","asset-upload.legacy.5.missing"]}`,
+		"complete":  `{"status":"completed","asset_id":"stored","chunk_keys":["upload_chunk.complete.0.chunk"]}`,
+		"empty":     `{"status":"open","committed_offset":0}`,
+		"direct":    `{"status":"open","direct":{"asset_id":"direct"}}`,
+	}
+	const sessionTTL = 15 * time.Minute
+	for id, value := range uploads {
+		ttl := sessionTTL
+		if id == "complete" || id == "direct" {
+			ttl = 24 * time.Hour
+		}
+		if _, err := runtimeState.Create(ctx, "asset_upload."+id, []byte(value), jetstream.KeyTTL(ttl)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sourceUpload, err := runtimeState.Get(ctx, "asset_upload.legacy")
+	if err != nil {
+		t.Fatal(err)
 	}
 	const uiKey = "message_ui.room.original"
 	for _, value := range []string{"previous encrypted view", "latest encrypted view"} {
@@ -651,29 +691,21 @@ func TestBackupRestoreRoundTrip(t *testing.T) {
 		t.Fatal("Failed to parse restored manifest:", err)
 	}
 
-	dstMgr, err := jsm.New(dstNC)
+	if _, err := os.Stat(filepath.Join(restoredBackupDir, "streams", "OBJ_UPLOAD_CHUNKS")); !os.IsNotExist(err) {
+		t.Fatalf("temporary chunks in backup archive: %v", err)
+	}
+	if err := restoreStreams(ctx, dstNC, restoredBackupDir, restoredManifest, 1, "error"); err != nil {
+		t.Fatal(err)
+	}
+	restored, err := enumerateStreams(ctx, dstJS)
 	if err != nil {
-		t.Fatal("Failed to create dst JSM manager:", err)
+		t.Fatal(err)
 	}
-
-	restoredStreamsDir := filepath.Join(restoredBackupDir, "streams")
-
-	var restoredCount int
-	for _, streamInfo := range restoredManifest.Streams {
-		if streamInfo.Type == "skipped" || streamInfo.Error != "" {
-			continue
-		}
-
-		streamDir := filepath.Join(restoredStreamsDir, streamInfo.Name)
-		_, _, err := dstMgr.RestoreSnapshotFromDirectory(ctx, streamInfo.Name, streamDir)
-		if err != nil {
-			t.Fatalf("Failed to restore stream %s: %v", streamInfo.Name, err)
-		}
-		restoredCount++
+	if len(restored) != manifest.Stats.TotalStreams {
+		t.Errorf("Restored %d streams, expected %d", len(restored), manifest.Stats.TotalStreams)
 	}
-
-	if restoredCount != manifest.Stats.TotalStreams {
-		t.Errorf("Restored %d streams, expected %d", restoredCount, manifest.Stats.TotalStreams)
+	if _, err := dstJS.ObjectStore(ctx, "UPLOAD_CHUNKS"); !errors.Is(err, jetstream.ErrBucketNotFound) {
+		t.Fatalf("temporary store after restore: %v", err)
 	}
 
 	// --- Verify: check all data survived the round-trip ---
@@ -742,6 +774,42 @@ func TestBackupRestoreRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal("Failed to open restored runtime state:", err)
 	}
+	for id, value := range uploads {
+		entry, err := restoredRuntimeState.Get(ctx, "asset_upload."+id)
+		if id == "partial" || id == "missing" || id == "malformed" {
+			if !errors.Is(err, jetstream.ErrKeyNotFound) {
+				t.Errorf("incomplete upload %q survived restore: %v", id, err)
+			}
+		} else if err != nil || string(entry.Value()) != value {
+			t.Errorf("restore changed upload %q: %v", id, err)
+		}
+	}
+
+	// JetStream must expire the session at its original deadline, even
+	// when no Chatto process is running to clean it up.
+	runtimeStream, err := dstJS.Stream(ctx, "KV_RUNTIME_STATE")
+	if err != nil {
+		t.Fatal(err)
+	}
+	restoredUpload, err := runtimeStream.GetMsg(ctx, sourceUpload.Revision())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ttl := restoredUpload.Header.Get(jetstream.MsgTTLHeader); ttl != sessionTTL.String() || !restoredUpload.Time.Equal(sourceUpload.Created()) {
+		t.Fatalf("restored session created at %v with TTL %q, want %v with TTL %v", restoredUpload.Time, ttl, sourceUpload.Created(), sessionTTL)
+	}
+
+	// A second restore with --conflict=skip must not change target sessions.
+	if _, err := restoredRuntimeState.PutString(ctx, "asset_upload.existing", uploads["partial"]); err != nil {
+		t.Fatal(err)
+	}
+	if err := restoreStreams(ctx, dstNC, restoredBackupDir, restoredManifest, 1, "skip"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := restoredRuntimeState.Get(ctx, "asset_upload.existing"); err != nil {
+		t.Fatalf("skipped runtime state was modified: %v", err)
+	}
+
 	ui, err := restoredRuntimeState.Get(ctx, uiKey)
 	if err != nil || string(ui.Value()) != "latest encrypted view" {
 		t.Fatalf("missing latest message UI in restored runtime state: %v", err)

@@ -29,7 +29,7 @@ lists every durable consumer for the owner-only diagnostics.
   `chatto-effect-handoff-v2`; `asset_cleanup` job.
 - Obsolete or retracted message-body erasure: room edit and retraction facts;
   `chatto-effect-handoff-v2`; `message_body_erasure` job. A retraction
-  also erases the bodies of linked echoes. The boot sweep covers older history.
+  also erases the bodies of linked echoes. A background sweep after boot covers older history.
 - Custom emoji replacement or deletion hands the retired image and still to
   `emoji_cleanup` through `chatto-effect-handoff-v2`. Before each upload,
   [emoji storage](../../cli/internal/core/emoji_storage.go) schedules
@@ -100,8 +100,7 @@ Follow-up work is tracked in
   completion can duplicate a Web Push alert, a webhook request, or an email.
 - Live disconnect after credential revocation, local sound hints, and
   `live.sync.>` invalidations are not recovered.
-- The message-body boot sweep and the compensation paths have no
-  crash-and-restart tests.
+- The compensation paths have no crash-and-restart tests.
 
 ## Key sources and decisions
 

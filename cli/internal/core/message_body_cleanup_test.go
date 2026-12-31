@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
@@ -13,6 +14,7 @@ import (
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 )
 
 // Both replicas finish boot before any message exists. The surviving replica
@@ -137,4 +139,122 @@ func TestMessageBodyErasureRetriesPartialDeletion(t *testing.T) {
 	require.NoError(t, core.secureDeleteMessageBodyEvents(ctx, seqs))
 	_, err = stream.GetMsg(ctx, seqs[1])
 	require.ErrorIs(t, err, jetstream.ErrMsgNotFound)
+}
+
+// Keep JetStream I/O inside the virtual clock used for the sweep retry.
+type sweepTestStream struct {
+	jetstream.Stream
+	bodies       map[uint64]*jetstream.RawStreamMsg
+	firstFailure time.Time
+	retryReads   []uint64
+}
+
+func (*sweepTestStream) GetLastMsgForSubject(context.Context, string) (*jetstream.RawStreamMsg, error) {
+	// No pending room directory updates.
+	return nil, jetstream.ErrMsgNotFound
+}
+
+func (s *sweepTestStream) GetMsg(_ context.Context, seq uint64, _ ...jetstream.GetMsgOpt) (*jetstream.RawStreamMsg, error) {
+	if !s.firstFailure.IsZero() && time.Now().After(s.firstFailure) {
+		s.retryReads = append(s.retryReads, seq)
+	}
+	if msg := s.bodies[seq]; msg != nil {
+		return msg, nil
+	}
+	return nil, jetstream.ErrMsgNotFound
+}
+
+func (s *sweepTestStream) SecureDeleteMsg(_ context.Context, seq uint64) error {
+	if seq == 1 && s.firstFailure.IsZero() {
+		s.firstFailure = time.Now()
+		return errors.New("temporary erasure failure")
+	}
+	delete(s.bodies, seq)
+	return nil
+}
+
+func TestMessageBodySweepRetriesOnlyFailedBodies(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		stream := &sweepTestStream{bodies: make(map[uint64]*jetstream.RawStreamMsg)}
+		timeline := NewRoomTimelineProjection()
+		for i, id := range []string{"B1", "B2", "B3"} {
+			seq := uint64(i + 1)
+			event := bodyEvent(id, "M1", "R1", "U1", id, i+1)
+			require.NoError(t, timeline.Apply(event, seq))
+			data, err := proto.Marshal(event)
+			require.NoError(t, err)
+			stream.bodies[seq] = &jetstream.RawStreamMsg{
+				Sequence: seq, Subject: evtstream.RoomAggregate("R1").SubjectFor(event), Data: data,
+			}
+		}
+		harness := &testEventHarness{js: detachedJetStream{}, stream: stream}
+		c := &ChattoCore{
+			bootDone: make(chan struct{}),
+			logger:   testCoreLogger(),
+			storage:  &storage{serverEvtStream: stream},
+			roomModel: &RoomModel{
+				directory: testProjectionHandle(harness, NewRoomDirectoryProjection()),
+				timeline:  detachedTestProjectionHandle(timeline),
+			},
+		}
+		close(c.bootDone)
+		ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+		defer cancel()
+		require.NoError(t, c.runMessageBodySweep(ctx))
+		// The first pass must erase B2 even though B1 failed. Only B1
+		// needs another lookup when the retry timer fires.
+		require.Equal(t, time.Minute, time.Since(stream.firstFailure))
+		require.Equal(t, []uint64{1}, stream.retryReads)
+		require.Len(t, stream.bodies, 1)
+		require.Contains(t, stream.bodies, uint64(3))
+	})
+}
+
+// A legacy history can have superseded bodies without a durable edit job.
+// Block erasure to check readiness and interrupt the first pass.
+type blockedBodySweep struct {
+	jetstream.Stream
+	entered chan uint64
+}
+
+func (s *blockedBodySweep) SecureDeleteMsg(ctx context.Context, seq uint64) error {
+	select {
+	case s.entered <- seq:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func TestMessageBodySweepDoesNotBlockBootAndResumesAfterRestart(t *testing.T) {
+	c, nc := newTestCore(t)
+	ctx := testContext(t)
+	subject := evtstream.RoomAggregate("R1").Subject(evtstream.EventMessageBody)
+	old, err := c.EventPublisher.AppendEventually(ctx, subject, bodyEvent("B1", "M1", "R1", "U1", "first", 1))
+	require.NoError(t, err)
+	current, err := c.EventPublisher.AppendEventually(ctx, subject, bodyEvent("B2", "M1", "R1", "U1", "current", 2))
+	require.NoError(t, err)
+	blocked := &blockedBodySweep{Stream: c.storage.serverEvtStream, entered: make(chan uint64, 1)}
+	c.storage.serverEvtStream = blocked
+	stop := testutil.StartService(t, "first", c.Run, c.WaitForBoot)
+	select {
+	case seq := <-blocked.entered:
+		require.Equal(t, old, seq)
+	case <-ctx.Done():
+		t.Fatal("sweep did not try to erase the obsolete version")
+	}
+	require.NoError(t, c.Ready(ctx))
+	stop()
+
+	replacement, err := NewChattoCore(ctx, nc, testCoreConfig())
+	require.NoError(t, err)
+	startCoreServices(t, replacement)
+	require.Eventually(t, func() bool {
+		_, err := blocked.Stream.GetMsg(ctx, old)
+		return errors.Is(err, jetstream.ErrMsgNotFound)
+	}, 5*time.Second, 10*time.Millisecond)
+	_, err = blocked.Stream.GetMsg(ctx, current)
+	require.NoError(t, err)
+	require.NoError(t, replacement.sweepObsoleteBody(ctx, old))
 }

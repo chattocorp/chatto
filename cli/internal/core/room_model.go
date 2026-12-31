@@ -304,6 +304,10 @@ func (m *RoomModel) allObsoleteBodyEventSeqs() []uint64 {
 	return m.timeline.Projection().AllObsoleteBodyEventSeqs()
 }
 
+func (m *RoomModel) bodyRetained(bodyEventID string) bool {
+	return m.timeline.Projection().retained(bodyEventID)
+}
+
 func (m *RoomModel) messageTombstoned(eventID string) bool {
 	return m.timeline.Projection().MessageTombstoned(eventID)
 }

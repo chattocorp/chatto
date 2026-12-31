@@ -1,7 +1,7 @@
 # FDR-040: Backup and Restore
 
 **Status:** Active
-**Last reviewed:** 2026-12-26
+**Last reviewed:** 2026-12-30
 
 ## Overview
 
@@ -16,6 +16,9 @@ separate backup policy.
   and Object Stores to one compressed archive.
 - The archive includes `EVT`, `RUNTIME_STATE`, notification history,
   NATS-backed assets, and NATS-backed projection snapshots.
+- Backups exclude temporary upload chunks. After a restore, members must
+  restart an upload if any of its chunks are missing. Completed NATS uploads
+  remain available even before a member attaches them to a message.
 - Regeneratable caches, user presence, and S3-backed objects are not included.
 - Encryption keys are not included by default. `--include-keys` makes a backup
   self-contained for the built-in KMS.
@@ -48,8 +51,9 @@ separate backup policy.
 
 ### 1. Back up the NATS storage boundary as one unit
 
-**Decision:** One data archive contains the persistent NATS streams, KV
-buckets, and Object Stores that are not excluded for security or regeneration.
+**Decision:** One data archive contains the persistent NATS data needed to
+recover the server. It excludes temporary upload chunks because members
+can start an incomplete transfer again.
 **Why:** The event log, runtime records, notifications, and NATS-backed assets
 form one restore boundary. A resource-by-resource operator procedure is easier
 to run incorrectly.

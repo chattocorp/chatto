@@ -124,6 +124,15 @@ server.
 ## Local Profiling
 
 - Store local benchmark/profiling artifacts under `.context/bench/`.
+- From `cli/`, run
+  `mise x -- go test -timeout 2m ./internal/core -run '^$' -bench '^Benchmark(NATSRecovery|PendingUploadScan|IdleUploadCleanup)$' -benchmem`.
+  Recovery measures the work after reconnection with up to 10,000 read markers.
+  Allocation counts include the embedded NATS server. The outgoing message
+  count includes background work on the same connection. The upload benchmark
+  measures candidate selection with no pending uploads and up to 100,000
+  attached assets. The idle cleanup benchmark uses up to 1,000 stored objects
+  and 1,000 live sessions. The pass should send no requests to JetStream.
+  It excludes lease renewal and the one-time check for legacy chunks.
 - Run `mise bench-projections` for projection replay throughput, allocations,
   and retained Go heap. It uses a versioned deterministic protobuf fixture and
   reports room timeline, threads, and combined results at multiple history

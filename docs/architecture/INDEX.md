@@ -59,7 +59,8 @@ Related decisions: [ADR-033](../adr/ADR-033-event-sourced-state-with-projections
   ([ADR-036](../adr/ADR-036-runtime-state-kv-boundary.md)).
 - Volatile shared state goes to `MEMORY_CACHE`.
 - Key encryption keys go to `ENCRYPTION_KEYS`.
-- Binary data goes to `SERVER_ASSETS` or to S3.
+- Permanent assets go to `SERVER_ASSETS` or to S3. Chatto stores temporary
+  upload chunks in `UPLOAD_CHUNKS` ([ADR-021](../adr/ADR-021-dual-asset-storage.md)).
 - Disposable derived data goes to `ASSET_CACHE` and `PROJECTION_SNAPSHOTS`.
 - The notification lifecycle goes to `NOTIFICATIONS`, background job facts go
   to `JOBS`, and retained operational records go to `LOG`.

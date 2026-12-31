@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -34,6 +35,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/core/remoteimage"
 	"github.com/chattocorp/chatto/cli/internal/email"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	"github.com/chattocorp/chatto/cli/internal/natsresources"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	"github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1/apiv1connect"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -1979,7 +1981,14 @@ func TestAsset_PublicServerRouteRejectsPrivateAndUnknownNATSObjects(t *testing.T
 		t.Fatalf("upload chunk keys = %v, want one committed chunk", session.ChunkKeys)
 	}
 	chunkKey := session.ChunkKeys[0]
-	if _, err := store.GetInfo(env.ctx, chunkKey); err != nil {
+	chunks, err := env.js.ObjectStore(env.ctx, natsresources.UploadChunks)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.GetInfo(env.ctx, chunkKey); !errors.Is(err, jetstream.ErrObjectNotFound) {
+		t.Fatalf("upload chunk in permanent store: %v", err)
+	}
+	if _, err := chunks.GetInfo(env.ctx, chunkKey); err != nil {
 		t.Fatalf("get committed upload chunk fixture: %v", err)
 	}
 	assertStatus("/assets/server/"+chunkKey, http.StatusNotFound)
@@ -1991,6 +2000,7 @@ func TestAsset_PublicServerRouteRejectsPrivateAndUnknownNATSObjects(t *testing.T
 		key     string
 		headers map[string][]string
 	}{
+		{key: "asset-upload.legacy.00000000000000000000.chunk", headers: map[string][]string{"Upload-Id": {"legacy"}}},
 		{key: "internal/projection-snapshots/v1/objects/0123456789abcdef0123456789abcdef"},
 		{key: "attachments/" + assetID},
 		{key: "spaces/server/attachments/" + assetID},

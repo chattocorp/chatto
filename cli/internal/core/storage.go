@@ -29,7 +29,8 @@ type storage struct {
 	encryptionKV   *jetstreamutil.KeyValue // ENCRYPTION_KEYS - KMS KEKs (excluded from backups)
 	runtimeStateKV *jetstreamutil.KeyValue // RUNTIME_STATE  - persisted latest-value runtime/user state + wrapped app DEKs
 
-	serverAssets       jetstream.ObjectStore // SERVER_ASSETS - all NATS-backed asset binaries
+	serverAssets       jetstream.ObjectStore // SERVER_ASSETS - permanent binaries and legacy chunks
+	uploadChunks       jetstream.ObjectStore // UPLOAD_CHUNKS - expiring resumable upload bytes
 	serverEvtStream    jetstream.Stream      // EVT - authoritative domain event log (ADR-033/034).
 	logStream          jetstream.Stream      // LOG - retained operational diagnostics; excluded from backups.
 	notificationStream jetstream.Stream      // NOTIFICATIONS - bounded notification lifecycle event log.
@@ -70,6 +71,11 @@ func newStorage(js jetstream.JetStream, ctx context.Context, cfg config.CoreConf
 		return nil, err
 	}
 
+	uploadChunks, err := createObjectStore(ctx, js, uploadChunksConfig(cfg))
+	if err != nil {
+		return nil, err
+	}
+
 	serverEvtStream, err := createIdentifiedStream(ctx, js, evtStreamConfig(cfg), evtStreamIdentity)
 	if err != nil {
 		return nil, err
@@ -98,6 +104,7 @@ func newStorage(js jetstream.JetStream, ctx context.Context, cfg config.CoreConf
 		encryptionKV:       encryptionKV,
 		runtimeStateKV:     runtimeStateKV,
 		serverAssets:       serverAssets,
+		uploadChunks:       uploadChunks,
 		serverEvtStream:    serverEvtStream,
 		notificationStream: notificationStream,
 		memoryCacheKV:      memoryCacheKV,
@@ -161,6 +168,17 @@ func serverAssetsConfig(cfg config.CoreConfig) jetstream.ObjectStoreConfig {
 		Storage:     jetstream.FileStorage,
 		Compression: true,
 		Replicas:    cfg.Replicas,
+	}
+}
+
+func uploadChunksConfig(cfg config.CoreConfig) jetstream.ObjectStoreConfig {
+	return jetstream.ObjectStoreConfig{
+		Bucket:      natsresources.UploadChunks,
+		Description: "Temporary resumable upload chunks",
+		Storage:     jetstream.FileStorage,
+		Compression: true,
+		Replicas:    cfg.Replicas,
+		TTL:         assetUploadChunkTTL,
 	}
 }
 

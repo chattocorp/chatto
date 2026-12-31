@@ -30,6 +30,8 @@ const (
 	MemoryCache = "MEMORY_CACHE"
 	// ServerAssets is the default store for persisted asset binaries.
 	ServerAssets = "SERVER_ASSETS"
+	// UploadChunks holds temporary bytes for resumable upload sessions.
+	UploadChunks = "UPLOAD_CHUNKS"
 	// AssetCache holds resized images and Neighborhood image copies for seven days.
 	AssetCache = "ASSET_CACHE"
 	// NeighborhoodImages is the legacy Neighborhood image cache (ADR-106).
@@ -103,6 +105,7 @@ var current = []Resource{
 	{Name: RuntimeState, Kind: KindKeyValue, Backup: BackupInclude},
 	{Name: MemoryCache, Kind: KindKeyValue, Backup: BackupSkip, SkipReason: skipEphemeral},
 	{Name: ServerAssets, Kind: KindObjectStore, Backup: BackupInclude},
+	{Name: UploadChunks, Kind: KindObjectStore, Backup: BackupSkip, SkipReason: "temporary upload chunks"},
 	{Name: AssetCache, Kind: KindObjectStore, Backup: BackupSkip, SkipReason: skipCache},
 	// Snapshots are disposable, but a backup keeps them so that a restored
 	// server can start without a full replay.

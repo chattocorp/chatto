@@ -50,6 +50,10 @@ func TestStorageConfigsArePinned(t *testing.T) {
 			Bucket: "SERVER_ASSETS", Description: "Server asset binaries (avatars, branding, link previews, attachments)",
 			Storage: jetstream.FileStorage, Compression: true, Replicas: 3,
 		}},
+		"UPLOAD_CHUNKS": {uploadChunksConfig(cfg), {
+			Bucket: "UPLOAD_CHUNKS", Description: "Temporary resumable upload chunks",
+			Storage: jetstream.FileStorage, Compression: true, TTL: 75 * time.Minute, Replicas: 3,
+		}},
 		"PROJECTION_SNAPSHOTS": {projectionSnapshotsConfig(cfg), {
 			Bucket: "PROJECTION_SNAPSHOTS", Description: "Encrypted ephemeral projection snapshots",
 			Storage: jetstream.FileStorage, Compression: true, Replicas: 3, TTL: 7 * day,
