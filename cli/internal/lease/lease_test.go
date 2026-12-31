@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/stretchr/testify/require"
 
@@ -44,6 +45,12 @@ func (l *captureLeaseLogger) contains(want string) bool {
 
 func setupLeaseTest(t *testing.T) (context.Context, *jetstreamutil.KeyValue) {
 	t.Helper()
+	ctx, kv, _ := setupLeaseConnection(t)
+	return ctx, kv
+}
+
+func setupLeaseConnection(t *testing.T) (context.Context, *jetstreamutil.KeyValue, *nats.Conn) {
+	t.Helper()
 	_, nc := testutil.StartNATS(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	t.Cleanup(cancel)
@@ -58,7 +65,7 @@ func setupLeaseTest(t *testing.T) (context.Context, *jetstreamutil.KeyValue) {
 	require.NoError(t, err)
 	bound, err := jetstreamutil.NewKeyValue(js, kv)
 	require.NoError(t, err)
-	return ctx, bound
+	return ctx, bound, nc
 }
 
 func newTestLease(t *testing.T, kv *jetstreamutil.KeyValue, name, owner string) *Lease {
@@ -75,7 +82,7 @@ func newTestLease(t *testing.T, kv *jetstreamutil.KeyValue, name, owner string) 
 }
 
 func TestLeaseTryAcquireExcludesOtherOwnersAndReleaseHandsOff(t *testing.T) {
-	ctx, kv := setupLeaseTest(t)
+	ctx, kv, nc := setupLeaseConnection(t)
 	first := newTestLease(t, kv, "job", "owner-a")
 	second := newTestLease(t, kv, "job", "owner-b")
 
@@ -83,9 +90,11 @@ func TestLeaseTryAcquireExcludesOtherOwnersAndReleaseHandsOff(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, acquired)
 
+	before := nc.Stats().OutMsgs
 	acquired, err = second.TryAcquire(ctx)
 	require.NoError(t, err)
 	require.False(t, acquired)
+	require.Equal(t, uint64(1), nc.Stats().OutMsgs-before, "followers need only one read")
 
 	require.NoError(t, second.Release(ctx))
 	entry, err := kv.Get(ctx, first.Key())
@@ -324,6 +333,23 @@ func TestLeaseRunAllowsOneLeaderAndThenHandsOff(t *testing.T) {
 	require.ErrorIs(t, <-secondDone, context.Canceled)
 }
 
+func TestLeaseRunRetriesLossAndReturnsWorkError(t *testing.T) {
+	ctx, kv := setupLeaseTest(t)
+	l := newTestLease(t, kv, "job", "owner-a")
+	failure := errors.New("stop work")
+	attempts := 0
+	err := l.Run(ctx, func(context.Context) error {
+		attempts++
+		if attempts == 1 {
+			return ErrLost
+		}
+		return failure
+	})
+	require.ErrorIs(t, err, failure)
+	require.Equal(t, 2, attempts)
+	require.ErrorIs(t, l.CheckOwnership(ctx), ErrLost)
+}
+
 func TestLeaseRunContinuesAfterYield(t *testing.T) {
 	_, kv := setupLeaseTest(t)
 	l := newTestLease(t, kv, "job", "owner-a")
@@ -352,4 +378,67 @@ func TestLeaseRunContinuesAfterYield(t *testing.T) {
 	}, time.Second, 10*time.Millisecond)
 	require.Equal(t, int32(2), <-attemptCh)
 	require.ErrorIs(t, <-done, context.Canceled)
+}
+
+func TestLeasePeriodicRenewsThenCoolsDown(t *testing.T) {
+	ctx, kv := setupLeaseTest(t)
+	first := newTestLease(t, kv, "periodic", "first")
+	second := newTestLease(t, kv, "periodic", "second")
+	const cooldown = time.Hour
+	run, err := first.TryRunPeriodic(ctx, cooldown, func(ctx context.Context) error {
+		// Exercise several renewals and outlive the original claim.
+		select {
+		case <-time.After(first.ttl + first.renewEvery):
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+		return first.CheckOwnership(ctx)
+	})
+	require.NoError(t, err)
+	require.True(t, run)
+	entry, err := kv.Get(ctx, first.Key())
+	require.NoError(t, err)
+	record, err := DecodeRecord(entry.Value())
+	require.NoError(t, err)
+	require.Equal(t, cooldown, record.ExpiresAt.Sub(record.RenewedAt))
+	for _, l := range []*Lease{first, second} {
+		ran, err := l.TryRunPeriodic(ctx, cooldown, func(context.Context) error { return errors.New("unexpected pass") })
+		require.NoError(t, err)
+		require.False(t, ran)
+	}
+	after, err := kv.Get(ctx, first.Key())
+	require.NoError(t, err)
+	require.Equal(t, entry.Revision(), after.Revision())
+}
+
+func TestLeasePeriodicFailureAndLoss(t *testing.T) {
+	ctx, kv := setupLeaseTest(t)
+	first := newTestLease(t, kv, "periodic", "first")
+	second := newTestLease(t, kv, "periodic", "second")
+	failure := errors.New("failed")
+	ran, err := first.TryRunPeriodic(ctx, time.Hour, func(context.Context) error { return failure })
+	require.True(t, ran)
+	require.ErrorIs(t, err, failure)
+	cancelled, cancel := context.WithCancel(ctx)
+	defer cancel()
+	ran, err = first.TryRunPeriodic(cancelled, time.Hour, func(ctx context.Context) error {
+		cancel()
+		<-ctx.Done()
+		return nil // Cancellation must not start a cooldown, even on a clean exit.
+	})
+	require.True(t, ran)
+	require.ErrorIs(t, err, context.Canceled)
+	ran, err = first.TryRunPeriodic(ctx, time.Hour, func(ctx context.Context) error {
+		if err := first.Release(ctx); err != nil {
+			return err
+		}
+		ok, err := second.TryAcquire(ctx)
+		if !ok || err != nil {
+			return errors.New("handoff failed")
+		}
+		return nil
+	})
+	require.True(t, ran)
+	require.ErrorIs(t, err, ErrLost)
+	require.NoError(t, second.CheckOwnership(ctx))
 }

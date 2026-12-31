@@ -129,7 +129,7 @@ func registerProjection[P events.SubjectProjection](
 		componentSnapshots: componentSnapshots,
 		streamName:         source.name,
 		identityResolver:   source.identity,
-		estimate:           estimate,
+		estimator:          &projectionEstimator{estimate: estimate},
 	})
 	return handle, nil
 }

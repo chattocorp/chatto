@@ -182,6 +182,8 @@ func TestMessageUINoticesAndDeletion(t *testing.T) {
 	msg, err := c.Messages().PostMessage(ctx, MessagePostInput{ActorID: f.author, RoomID: f.room, Body: "poll"})
 	require.NoError(t, err)
 	id := msg.Event.Id
+	require.False(t, c.uiObsolete(f.room, id))
+	require.False(t, c.uiObsolete(f.room, "unknown-message"))
 	pub, err := c.SetMessageUI(ctx, f.author, f.room, id, "", []UIChange{{Viewer: f.viewers[0], Document: resultUI}})
 	require.NoError(t, err)
 	marker, err := c.Messages().PostMessage(ctx, MessagePostInput{ActorID: f.author, RoomID: f.room, Body: "shared marker", InitialUI: voteUI})
@@ -222,7 +224,7 @@ func TestMessageUINoticesAndDeletion(t *testing.T) {
 	require.NoError(t, c.Messages().DeleteMessage(ctx, MessageDeleteInput{ActorID: f.author, RoomID: f.room, EventID: id}))
 	_, err = c.GetMessageUI(ctx, f.viewers[0], f.room, id)
 	require.Error(t, err)
-	require.NoError(t, c.cleanUI(ctx))
+	require.NoError(t, c.cleanUI(ctx, c.messageUI.snapshot()))
 	_, err = c.storage.runtimeStateKV.Get(ctx, uiKey(f.room, id))
 	require.ErrorIs(t, err, jetstream.ErrKeyNotFound)
 }
@@ -421,4 +423,42 @@ func TestMessageUIIndexRetriesRecovery(t *testing.T) {
 	require.True(t, c.HasMessageUI("room", "post"))
 	require.NoError(t, <-done)
 	require.True(t, c.HasMessageUI("room", "post"))
+}
+
+func TestMessageUICleanupUsesOnlyIndexedRevisions(t *testing.T) {
+	// Start only the index and its projection so the boot pass cannot
+	// remove test keys before we simulate the concurrent replacement.
+	c, _ := newTestCore(t)
+	startTestProjector(t, c.roomModel.directory.Projector())
+	testutil.StartService(t, "message UI", c.messageUI.run, c.messageUI.waitReady)
+	ctx := testContext(t)
+	kv := c.storage.runtimeStateKV
+	key := uiKey("missing-room", "replaced")
+	other := uiKey("missing-room", "obsolete")
+	future := uiPrefix + "v2.room.id"
+	for _, k := range []string{key, other, future} {
+		rev, err := kv.Put(ctx, k, []byte("original"))
+		require.NoError(t, err)
+		require.NoError(t, c.messageUI.wait(ctx, rev))
+	}
+	snapshot := c.messageUI.snapshot()
+	require.Contains(t, snapshot, future)
+	rev, err := kv.Put(ctx, key, []byte("replacement"))
+	require.NoError(t, err)
+	require.NoError(t, c.messageUI.wait(ctx, rev))
+	require.NoError(t, c.cleanUI(ctx, snapshot))
+	entry, err := kv.Get(ctx, key)
+	require.NoError(t, err)
+	require.Equal(t, rev, entry.Revision())
+	_, err = kv.Get(ctx, other)
+	require.ErrorIs(t, err, jetstream.ErrKeyNotFound)
+	_, err = kv.Get(ctx, future)
+	require.NoError(t, err)
+}
+
+func TestMessageUICleanupEmptyIndexNeedsNoBrokerRequests(t *testing.T) {
+	c, nc := newTestCore(t)
+	before := nc.Stats().OutMsgs
+	require.NoError(t, c.cleanUI(testContext(t), c.messageUI.snapshot()))
+	require.Equal(t, before, nc.Stats().OutMsgs)
 }

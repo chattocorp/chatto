@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"maps"
 	"sync"
 	"time"
 
@@ -16,7 +17,7 @@ type messageUIIndex struct {
 	ready    chan struct{}
 	resync   chan chan error
 	mu       sync.RWMutex
-	keys     map[string]struct{}
+	keys     map[string]uint64
 	revision uint64
 	changed  chan struct{}
 }
@@ -32,6 +33,14 @@ func (c *ChattoCore) HasMessageUI(room, id string) bool {
 	defer i.mu.RUnlock()
 	_, ok := i.keys[uiKey(room, id)]
 	return ok
+}
+
+// snapshot returns the revisions of the last complete watch, including
+// live updates. Cleanup may race a replacement or a watcher rebuild.
+func (i *messageUIIndex) snapshot() map[string]uint64 {
+	i.mu.RLock()
+	defer i.mu.RUnlock()
+	return maps.Clone(i.keys)
 }
 
 func (i *messageUIIndex) waitReady(ctx context.Context) error {
@@ -76,9 +85,9 @@ func (i *messageUIIndex) advance(revision uint64) {
 	}
 }
 
-func applyUIKey(keys map[string]struct{}, entry jetstream.KeyValueEntry) {
+func applyUIKey(keys map[string]uint64, entry jetstream.KeyValueEntry) {
 	if entry.Operation() == jetstream.KeyValuePut {
-		keys[entry.Key()] = struct{}{}
+		keys[entry.Key()] = entry.Revision()
 	} else {
 		delete(keys, entry.Key())
 	}
@@ -111,7 +120,7 @@ func (i *messageUIIndex) run(ctx context.Context) error {
 
 func (i *messageUIIndex) consume(ctx context.Context, updates <-chan jetstream.KeyValueEntry, done chan error) (chan error, error) {
 	// Keep serving the previous complete set while a new watch catches up.
-	pending := make(map[string]struct{})
+	pending := make(map[string]uint64)
 	var revision uint64
 	var restart <-chan chan error
 	for {

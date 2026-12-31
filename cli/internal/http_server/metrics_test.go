@@ -167,6 +167,7 @@ func TestMetricsServerUsesProjectionAndModelKeys(t *testing.T) {
 	for _, want := range []string{
 		`chatto_projection_stalled{projection="server_content_view"} 0`,
 		`chatto_projection_pending_seconds{projection="server_content_view"}`,
+		`chatto_projection_last_source_check_timestamp_seconds{projection="server_content_view"}`,
 		`chatto_projection_last_commit_duration_seconds{projection="server_content_view"}`,
 	} {
 		if !strings.Contains(text, want) {

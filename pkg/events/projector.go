@@ -244,6 +244,7 @@ type Projector struct {
 	// pending; it is zero while the projector is caught up.
 	deliveredSeq       uint64
 	sourceSeq          uint64
+	lastSourceCheckAt  time.Time
 	pendingSince       time.Time
 	lastCommitAt       time.Time
 	lastCommitDuration time.Duration
@@ -285,6 +286,9 @@ type ProjectorStatus struct {
 	// the result of the latest periodic source check. Work is pending while
 	// ObservedSeq is greater than LastSeq.
 	ObservedSeq uint64
+	// LastSourceCheckAt is when the startup or periodic source lookup last
+	// succeeded. Delivery alone does not establish that the source is current.
+	LastSourceCheckAt time.Time
 	// LastCommitAt is when the projector last committed progress. It is zero
 	// before the first commit in this process.
 	LastCommitAt time.Time
@@ -530,6 +534,7 @@ func (p *Projector) statusAt(now time.Time) ProjectorStatus {
 		LatestSnapshotSeq:    p.latestSnapshotSeq,
 		LatestSnapshotAt:     p.latestSnapshotAt,
 		ObservedSeq:          p.observedSeqLocked(),
+		LastSourceCheckAt:    p.lastSourceCheckAt,
 		LastCommitAt:         p.lastCommitAt,
 		LastCommitDuration:   p.lastCommitDuration,
 		CurrentOperation:     p.operation,
@@ -971,7 +976,8 @@ func (p *Projector) observeSource(seq uint64) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.sourceSeq = seq
-	p.updatePendingLocked(time.Now(), false)
+	p.lastSourceCheckAt = time.Now()
+	p.updatePendingLocked(p.lastSourceCheckAt, false)
 }
 
 func (p *Projector) advanceLocked(seq uint64, now time.Time) {
@@ -1061,6 +1067,7 @@ func (p *Projector) Run(ctx context.Context) (runErr error) {
 	if err != nil {
 		return fmt.Errorf("read projection startup target: %w", err)
 	}
+	checkedAt := time.Now()
 	p.applyMu.Lock()
 	p.startOperation(ProjectorRestoring)
 	restoreErr := p.restoreForRun(ctx, target.seq)
@@ -1069,7 +1076,7 @@ func (p *Projector) Run(ctx context.Context) (runErr error) {
 	if restoreErr != nil {
 		return restoreErr
 	}
-	p.setStartupTarget(target.seq)
+	p.setStartupTarget(target.seq, checkedAt)
 
 	consumerConfig := jetstream.OrderedConsumerConfig{
 		FilterSubjects:    p.replaySubjects,
@@ -1730,9 +1737,10 @@ func (p *Projector) logStartupComplete(summary startupSummary) {
 	)
 }
 
-func (p *Projector) setStartupTarget(seq uint64) {
+func (p *Projector) setStartupTarget(seq uint64, checkedAt time.Time) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.startupTargetSeq = seq
+	p.lastSourceCheckAt = checkedAt
 	p.updatePendingLocked(time.Now(), false)
 }

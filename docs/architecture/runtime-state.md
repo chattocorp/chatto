@@ -129,7 +129,9 @@ Keys and other records:
 - `presence.{userId}`: protobuf `UserPresence`, 60 seconds. Live status.
 - `lease.{name}`: JSON lease. Names: `livekit_reconciler`, `asset-upload-cleanup`,
   `projection-snapshot-threads`, `projection-snapshot-expiry`,
-  `push-subscription-deletion-reconcile`.
+  `push-subscription-deletion-reconcile`. The push cleanup lease expires after
+  one minute during a scan. A successful scan extends it to one hour. All
+  replicas skip the next scan until this key expires.
 - `livekit.reconciliation.list_failures`: consecutive LiveKit listing failure
   counter.
 - `neighborhood.directory`: protobuf `NeighborhoodDirectory`, no TTL. Latest

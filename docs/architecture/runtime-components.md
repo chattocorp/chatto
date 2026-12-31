@@ -160,7 +160,9 @@ pools:
 - [Legacy upload cleanup](../../cli/internal/core/asset_uploads_legacy.go):
   the same lease holder removes abandoned chunks from `SERVER_ASSETS` once.
 - [Push-subscription reconciliation](../../cli/internal/core/push_subscription_cleanup.go):
-  a lease holder scans for late subscriptions and orphan endpoint claims.
+  each replica checks the lease at startup and once a minute. One replica
+  scans for late subscriptions and orphan endpoint claims. It renews the lease
+  only during the scan. Success starts a shared one-hour cooldown.
 - [Message body sweep](../../cli/internal/core/message_body_cleanup.go): each
   replica checks obsolete versions after boot and retries failed erasures.
 - [Boot repair](../../cli/internal/core/core.go): configuration and
@@ -178,8 +180,9 @@ pools:
 
 - [Message UI index](../../cli/internal/core/message_ui_index.go) watches runtime key metadata on each replica and rebuilds on NATS recovery.
 - [Message UI cleanup](../../cli/internal/core/message_ui_cleanup.go) checks
-  runtime keys against current deletion facts at startup and every 15 minutes.
-  Each replica deletes obsolete records by revision. No separate job is needed.
+  the local index at startup and every 15 minutes. An empty index needs no
+  broker request. Each replica takes a copy, waits for current deletion facts,
+  then deletes obsolete records only at the revisions in that copy.
 
 ## Background jobs
 

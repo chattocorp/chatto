@@ -154,6 +154,7 @@ warning when a projection stalls and an info message when it recovers.
 
 | Metric | Type | Labels |
 | --- | --- | --- |
+| `chatto_projection_last_source_check_timestamp_seconds` | Gauge | `projection` |
 | `chatto_projection_stalled` | Gauge | `projection` |
 | `chatto_projection_pending_seconds` | Gauge | `projection` |
 | `chatto_projection_current_operation_seconds` | Gauge | `projection`, `operation` |
@@ -170,7 +171,20 @@ warning when a projection stalls and an info message when it recovers.
 | `chatto_search_provider_query_probe_in_flight_seconds` | Gauge | none |
 
 The `chatto_projection_*` metrics describe the projections of the replica that
-you scrape. The `chatto_search_provider_*` metrics describe the search provider
+you scrape. The target sequence and lag use the highest matching sequence
+that the replica has observed. Each projection checks the stream at startup
+and every 30 seconds. If a check fails, the target can be older.
+
+Use `chatto_projection_last_source_check_timestamp_seconds` to see when the
+last check succeeded. It is absent until the first successful check.
+Use `chatto_ready` to check current readiness.
+`chatto_metrics_scrape_error{collector="projections"}` reports a scrape timeout.
+A slow readiness check can use the time available for the scrape, even when
+the replica has valid projection samples. Entry counts and memory estimates,
+including component sizes, can be up to five minutes old. The administration
+view requests current values.
+
+The `chatto_search_provider_*` metrics describe the search provider
 that answered the status request of the scrape. When you run more than one
 search provider, each scrape can describe a different provider. A stalled
 search provider reports the `degraded` state. It continues to answer queries,

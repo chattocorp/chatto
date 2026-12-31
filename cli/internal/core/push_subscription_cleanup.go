@@ -11,7 +11,6 @@ import (
 
 	"github.com/charmbracelet/log"
 	"github.com/nats-io/nats.go/jetstream"
-	"golang.org/x/sync/errgroup"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
@@ -25,32 +24,22 @@ import (
 const (
 	pushSubscriptionCleanupRetryDelay = 30 * time.Second
 
-	// pushSubscriptionReconcileEvery is the time between two reconciliation
-	// passes. A pass is a safety net behind the per-account cleanup job: it
-	// repairs a subscription that was saved after its account was deleted, a
-	// cleanup that failed partway, and an owner record without a subscription.
-	// These cases are rare, and a pass is not cheap: it lists two key families
-	// of RUNTIME_STATE and reads each owner record, its subscription, and the
-	// deletion fact of each user through the stream leader. On a server with
-	// some hundred subscriptions that is more than a thousand requests. Thus,
-	// the interval is long. It is also the longest time that such a leftover
-	// record stays after a successful pass.
-	pushSubscriptionReconcileEvery = time.Hour
-	// pushSubscriptionReconcileRetry is the time until the next pass after a
-	// pass that failed, so a transient failure does not wait a full interval.
-	pushSubscriptionReconcileRetry     = time.Minute
+	// Each pass lists two RUNTIME_STATE key families, then reads each owner
+	// record, its subscription and each user's deletion fact through the
+	// leader. A few hundred subscriptions can cost more than 1,000 requests.
+	// Only a successful pass starts the shared cooldown. A failed pass can
+	// retry on the next poll.
+	pushSubscriptionReconcileEvery     = time.Hour
+	pushSubscriptionReconcilePoll      = time.Minute
 	pushSubscriptionReconcileLeaseTTL  = time.Minute
 	pushSubscriptionReconcileLeaseName = "push-subscription-deletion-reconcile"
 )
 
 // pushSubscriptionCleanupModel turns the existing UserAccountDeleted domain
 // fact into recoverable physical removal of Web Push credentials. The durable
-// consumer handles the normal path. One leased pass at startup, and then one
-// each pushSubscriptionReconcileEvery, scans the current subscription and
-// owner keyspaces once, using the permanent EVT fact as its fence, to repair
-// late writes, old partial failures, and orphaned owner records without
-// replaying a global scan for every deleted account. A new lease holder, for
-// example after a deploy, starts with a pass.
+// consumer handles the normal path. An hourly reconciliation uses the
+// permanent deletion fact to repair late writes and orphaned endpoint claims.
+// The cooldown survives replica handoff while MEMORY_CACHE is available.
 type pushSubscriptionCleanupModel struct {
 	core           *ChattoCore
 	worker         *jobqueue.Effect
@@ -80,12 +69,17 @@ func newPushSubscriptionCleanupModel(
 }
 
 func (m *pushSubscriptionCleanupModel) Run(ctx context.Context) error {
-	g, gctx := errgroup.WithContext(ctx)
-	g.Go(func() error {
-		m.runReconciler(gctx)
-		return nil
-	})
-	return g.Wait()
+	for {
+		_, err := m.reconcileLease.TryRunPeriodic(ctx, pushSubscriptionReconcileEvery, m.reconcileDeletedAccountPushState)
+		if err != nil && ctx.Err() == nil {
+			m.logger.Warn("Failed to reconcile push subscriptions for deleted accounts", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(pushSubscriptionReconcilePoll):
+		}
+	}
 }
 
 func (m *pushSubscriptionCleanupModel) processDelivery(ctx context.Context, delivery events.DurableDelivery) error {
@@ -105,41 +99,6 @@ func (m *pushSubscriptionCleanupModel) processDelivery(ctx context.Context, deli
 		return fmt.Errorf("delete push subscriptions for deleted account: %w", err)
 	}
 	return nil
-}
-
-func (m *pushSubscriptionCleanupModel) runReconciler(ctx context.Context) {
-	err := m.reconcileLease.Run(ctx, func(leaderCtx context.Context) error {
-		for {
-			err := m.reconcileDeletedAccountPushState(leaderCtx)
-			if err != nil && leaderCtx.Err() == nil {
-				m.logger.Warn("Failed to reconcile push subscriptions for deleted accounts", "error", err)
-			}
-			timer := time.NewTimer(pushSubscriptionReconcileDelay(err))
-			select {
-			case <-leaderCtx.Done():
-				if !timer.Stop() {
-					select {
-					case <-timer.C:
-					default:
-					}
-				}
-				return nil
-			case <-timer.C:
-			}
-		}
-	})
-	if err != nil && ctx.Err() == nil {
-		m.logger.Warn("Push-subscription reconciliation lease stopped", "error", err)
-	}
-}
-
-// pushSubscriptionReconcileDelay returns the time until the next pass. The
-// full interval applies only after a pass without an error.
-func pushSubscriptionReconcileDelay(passErr error) time.Duration {
-	if passErr != nil {
-		return pushSubscriptionReconcileRetry
-	}
-	return pushSubscriptionReconcileEvery
 }
 
 func (m *pushSubscriptionCleanupModel) reconcileDeletedAccountPushState(ctx context.Context) (resultErr error) {
