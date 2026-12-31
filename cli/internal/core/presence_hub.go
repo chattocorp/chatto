@@ -295,18 +295,7 @@ func (h *PresenceHub) Run(ctx context.Context) error {
 
 // Resync replaces the watcher and waits for its latest-value snapshot.
 func (h *PresenceHub) Resync(ctx context.Context) error {
-	done := make(chan error, 1)
-	select {
-	case h.resyncRequests <- done:
-	case <-ctx.Done():
-		return ctx.Err()
-	}
-	select {
-	case err := <-done:
-		return err
-	case <-ctx.Done():
-		return ctx.Err()
-	}
+	return requestResync(ctx, h.resyncRequests)
 }
 
 func (h *PresenceHub) applyWatcherEntry(entry jetstream.KeyValueEntry, fanOut bool) {

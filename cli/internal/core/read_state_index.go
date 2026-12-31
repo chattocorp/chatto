@@ -139,18 +139,7 @@ func (i *ReadStateIndex) resetSnapshot() {
 
 // Resync replaces the watcher and waits for its latest-value snapshot.
 func (i *ReadStateIndex) Resync(ctx context.Context) error {
-	done := make(chan error, 1)
-	select {
-	case i.resyncRequests <- done:
-	case <-ctx.Done():
-		return ctx.Err()
-	}
-	select {
-	case err := <-done:
-		return err
-	case <-ctx.Done():
-		return ctx.Err()
-	}
+	return requestResync(ctx, i.resyncRequests)
 }
 
 // WaitReady blocks until the watcher's initial latest-value snapshot has been

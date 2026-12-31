@@ -21,58 +21,36 @@ const (
 	natsRecoveryInProgress
 )
 
-type natsRecoveryResult struct {
-	generation uint64
-	err        error
+type natsRecoveryAttempt struct {
+	reconnects uint64
+	cancel     context.CancelFunc
+	done       <-chan error // nil disables the select case between attempts
+}
+
+func (a *natsRecoveryAttempt) stop() {
+	if a.cancel != nil {
+		a.cancel()
+		*a = natsRecoveryAttempt{}
+	}
 }
 
 // runNATSRecovery turns a NATS transport reconnect into an application-level
 // recovery boundary. Core NATS subscriptions and JetStream consumers recover
 // through the SDK, but realtime clients must reconnect across the unobservable
 // gap and serving readiness must wait for local projections to catch up.
-func (c *ChattoCore) runNATSRecovery(ctx context.Context, statuses <-chan nats.Status) error {
+func (c *ChattoCore) runNATSRecovery(ctx context.Context, statuses <-chan nats.Status, rebuild func(context.Context) error) error {
 	ticker := time.NewTicker(natsRecoveryPollInterval)
 	defer ticker.Stop()
 
-	results := make(chan natsRecoveryResult, 1)
-	continuityLost := false
-	var generation, recoveringReconnects uint64
-	var recoveryCancel context.CancelFunc
-
-	suspend := func() {
-		if !continuityLost || recoveryCancel != nil {
-			generation++
-		}
-		continuityLost = true
-		if recoveryCancel != nil {
-			recoveryCancel()
-			recoveryCancel = nil
-		}
-		c.suspendForNATSRecovery()
-	}
-	startRecovery := func() {
-		if !continuityLost || recoveryCancel != nil || !c.nc.IsConnected() {
-			return
-		}
-		recoveryCtx, cancel := context.WithCancel(ctx)
-		recoveryCancel = cancel
-		recoveringReconnects = c.nc.Stats().Reconnects
-		workerGeneration := generation
-		go func() {
-			err := c.recoverNATSGeneration(recoveryCtx)
-			select {
-			case results <- natsRecoveryResult{generation: workerGeneration, err: err}:
-			case <-ctx.Done():
-			}
-		}()
-	}
+	var attempt natsRecoveryAttempt
+	defer attempt.stop()
+	suspended := false
 
 	for {
+		var interrupted, closed, finished bool
+		var result error
 		select {
 		case <-ctx.Done():
-			if recoveryCancel != nil {
-				recoveryCancel()
-			}
 			return ctx.Err()
 		case status, ok := <-statuses:
 			if !ok {
@@ -81,71 +59,57 @@ func (c *ChattoCore) runNATSRecovery(ctx context.Context, statuses <-chan nats.S
 				}
 				return fmt.Errorf("NATS connection status listener stopped")
 			}
-			switch status {
-			case nats.DISCONNECTED, nats.RECONNECTING:
-				if !continuityLost {
-					c.logger.Warn("NATS continuity lost; suspending readiness and realtime delivery")
-				}
-				suspend()
-			case nats.CONNECTED:
-				startRecovery()
-			case nats.CLOSED:
-				suspend()
-				return fmt.Errorf("NATS connection permanently closed")
-			}
-		case result := <-results:
-			if result.generation != generation {
-				continue
-			}
-			if recoveryCancel != nil {
-				recoveryCancel()
-			}
-			recoveryCancel = nil
-			if result.err != nil {
-				if ctx.Err() != nil {
-					return ctx.Err()
-				}
-				startRecovery()
-				continue
-			}
-			if !c.nc.IsConnected() || recoveringReconnects != c.nc.Stats().Reconnects {
-				suspend()
-				startRecovery()
-				continue
-			}
-			if c.myEventsModel != nil && c.myEventsModel.hub != nil {
-				c.myEventsModel.hub.beginGeneration()
-			}
-			c.natsRecoveredReconnects.Store(recoveringReconnects)
-			c.natsRecoveryState.Store(natsRecoveryReady)
-			c.natsRecoveryStartedAt.Store(0)
-			continuityLost = false
+			interrupted = status == nats.DISCONNECTED || status == nats.RECONNECTING
+			closed = status == nats.CLOSED
+		case result, finished = <-attempt.done:
 		case <-ticker.C:
-			switch {
-			case c.nc.IsClosed():
-				suspend()
-				return fmt.Errorf("NATS connection permanently closed")
-			case !c.nc.IsConnected():
-				if !continuityLost || recoveryCancel != nil {
-					suspend()
-				}
-			case recoveryCancel != nil && recoveringReconnects != c.nc.Stats().Reconnects:
-				// A second disconnect can interrupt a watch while it rebuilds.
-				suspend()
-				startRecovery()
-			case c.natsRecoveredReconnects.Load() != c.nc.Stats().Reconnects:
-				// Status callbacks are advisory and may be coalesced during a
-				// fast local restart. The reconnect counter is monotonic, so it
-				// also fences readiness when the transition notifications race.
-				if !continuityLost {
-					c.logger.Warn("NATS reconnect detected; suspending readiness and realtime delivery")
-					suspend()
-				}
-				startRecovery()
-			case continuityLost:
-				startRecovery()
+		}
+
+		// Reconcile every wake-up against the live connection, including a
+		// successful rebuild. Fast reconnects can coalesce status events.
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if closed || c.nc.IsClosed() {
+			c.suspendForNATSRecovery()
+			return fmt.Errorf("NATS connection permanently closed")
+		}
+		connected := !interrupted && c.nc.IsConnected()
+		reconnects := c.nc.Stats().Reconnects
+		expected := c.natsRecoveredReconnects.Load()
+		if attempt.done != nil {
+			expected = attempt.reconnects
+		}
+
+		// A queued disconnect still invalidates the attempt even if NATS
+		// is already connected and boot has recorded the new counter.
+		if !connected || reconnects != expected {
+			if !suspended {
+				c.logger.Warn("NATS continuity lost; suspending readiness and realtime delivery")
+			}
+			// Don't clear the cache again on each tick of the same outage.
+			if interrupted || !suspended || attempt.done != nil {
+				attempt.stop()
+				c.suspendForNATSRecovery()
+				suspended = true
+			}
+		} else if finished {
+			attempt.stop()
+			if result == nil {
+				c.resumeAfterNATSRecovery(reconnects)
+				suspended = false
 			}
 		}
+
+		if !suspended || attempt.done != nil || !connected {
+			continue
+		}
+		// Only this attempt can send to done. A cancelled worker can finish
+		// without blocking or delivering its result to a later attempt.
+		recoveryCtx, cancel := context.WithCancel(ctx)
+		done := make(chan error, 1)
+		attempt = natsRecoveryAttempt{reconnects: reconnects, cancel: cancel, done: done}
+		go func() { done <- rebuild(recoveryCtx) }()
 	}
 }
 
@@ -161,6 +125,32 @@ func (c *ChattoCore) suspendForNATSRecovery() {
 	}
 	if c.myEventsModel != nil && c.myEventsModel.hub != nil {
 		c.myEventsModel.hub.quarantine("NATS connection interrupted")
+	}
+}
+
+func (c *ChattoCore) resumeAfterNATSRecovery(reconnects uint64) {
+	if c.myEventsModel != nil && c.myEventsModel.hub != nil {
+		c.myEventsModel.hub.beginGeneration()
+	}
+	c.natsRecoveredReconnects.Store(reconnects)
+	c.natsRecoveryState.Store(natsRecoveryReady)
+	c.natsRecoveryStartedAt.Store(0)
+}
+
+// requestResync waits for the watch owner to accept and finish a rebuild.
+// Its single reply must never block the owner if recovery is cancelled.
+func requestResync(ctx context.Context, requests chan<- chan error) error {
+	done := make(chan error, 1)
+	select {
+	case requests <- done:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+		return ctx.Err()
 	}
 }
 

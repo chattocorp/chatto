@@ -44,7 +44,7 @@ func (b backgroundComponent) start(ctx context.Context) error {
 func (c *ChattoCore) backgroundComponents(natsStatus <-chan nats.Status) []backgroundComponent {
 	list := []backgroundComponent{{
 		name: "NATS recovery",
-		run:  func(ctx context.Context) error { return c.runNATSRecovery(ctx, natsStatus) },
+		run:  func(ctx context.Context) error { return c.runNATSRecovery(ctx, natsStatus, c.recoverNATSGeneration) },
 	}}
 	if c.eventReader != nil {
 		list = append(list, backgroundComponent{name: "event reader", run: c.eventReader.Run})
