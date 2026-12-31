@@ -1339,6 +1339,48 @@ describe('VoiceCallState', () => {
     }
   });
 
+  it('applies settings changed while the processor is attaching during join', async () => {
+    const preferences = new CallPreferencesState('late-join-mode');
+    preferences.setMicrophoneMode('boost');
+    const attaching = deferredVoid();
+    let processor: unknown;
+    const setProcessor = vi.fn(async (value) => {
+      await attaching.promise;
+      processor = value;
+    });
+    const restartTrack = vi.fn();
+    const stopProcessor = vi.fn();
+    mockMicrophonePublication = {
+      audioTrack: {
+        getProcessor: vi.fn(() => processor),
+        setProcessor,
+        stopProcessor,
+        restartTrack
+      }
+    };
+    const state = new VoiceCallState(
+      createVoiceCallClient(),
+      () => ({ start: true, join: true, voice: true, camera: true, screenshare: true }),
+      preferences
+    );
+    try {
+      const joining = state.join('wss://livekit.example.test', 'R1');
+      await vi.waitFor(() => expect(setProcessor).toHaveBeenCalledOnce());
+      preferences.setMicrophoneMode('unprocessed');
+      attaching.resolve();
+      await joining;
+      expect(state.connected).toBe(true);
+      expect(stopProcessor).toHaveBeenCalledOnce();
+      expect(restartTrack).toHaveBeenCalledWith(
+        expect.objectContaining({ echoCancellation: false })
+      );
+      expect(preferences.microphoneMode).toBe('unprocessed');
+    } finally {
+      attaching.resolve();
+      await state.leave();
+    }
+  });
+
   it('applies a mode saved while the microphone permission prompt was open', async () => {
     const preferences = new CallPreferencesState('pending-mode');
     const restartTrack = vi.fn();

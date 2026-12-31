@@ -797,8 +797,17 @@ export class VoiceCallState implements CallConnection {
           }
         }
 
-      // Include mode changes made during join, even if capture starts later.
-      if (this.room === room) await this.microphone?.apply();
+      // Settings write directly to preferences until connected. Reconcile any edits
+      // made while LiveKit was restarting capture or attaching the processor.
+      while (this.room === room && this.microphone && this.preferences) {
+        const { mode, threshold } = this.preferences.microphoneProcessing;
+        await this.microphone.apply();
+        if (
+          mode === this.preferences.microphoneMode &&
+          threshold === this.preferences.microphoneThreshold
+        )
+          break;
+      }
 
       // Initial capture can finish after revocation or an explicit leave.
       if (this.room !== room) {
