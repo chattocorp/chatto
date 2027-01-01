@@ -1,0 +1,36 @@
+# The workflow runs Bake in the directory of prebuilt image contexts.
+variable "REVISION" {}
+variable "IMAGE_VERSION" {}
+variable "SAVE_RUNTIME_CACHE" {
+  default = false
+}
+
+target "runtime" {
+  matrix = { arch = ["amd64", "arm64"] }
+  name = "runtime-${arch}"
+  context = "linux-${arch}"
+  platforms = ["linux/${arch}"]
+  target = "runtime"
+  cache-from = ["type=gha,scope=chatto-main-${arch}"]
+  cache-to = SAVE_RUNTIME_CACHE ? ["type=gha,scope=chatto-main-${arch},mode=max"] : []
+  output = ["type=cacheonly"]
+}
+
+# BuildKit shares the runtime steps with the cache targets above. Never
+# export the commit-specific binary to the Actions cache.
+target "server" {
+  matrix = { arch = ["amd64", "arm64"] }
+  name = "server-${arch}"
+  context = "linux-${arch}"
+  platforms = ["linux/${arch}"]
+  cache-from = ["type=gha,scope=chatto-main-${arch}"]
+  tags = ["ghcr.io/chattocorp/chatto:${REVISION}-${arch}"]
+  labels = {
+    "org.opencontainers.image.source" = "https://github.com/chattocorp/chatto"
+    "org.opencontainers.image.revision" = REVISION
+    "org.opencontainers.image.version" = IMAGE_VERSION
+    "org.opencontainers.image.licenses" = "AGPL-3.0-or-later"
+  }
+  # Only the gated publish step overrides this with the registry exporter.
+  output = ["type=oci,dest=server-${arch}.tar"]
+}

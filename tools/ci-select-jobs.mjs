@@ -63,6 +63,8 @@ export function selectJobs(changed, context) {
     go,
     web,
     chatto: go || web,
+    // Only changes to image packaging need the extra pull request builds.
+    images: !release && Boolean(changed.images),
     desktop: on('desktop') || (context.event === 'push' && on('desktop-shared')),
     'desktop-capture': on('desktop-capture'),
     knip: on('knip'),
