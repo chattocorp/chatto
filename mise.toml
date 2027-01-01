@@ -865,7 +865,7 @@ sources = [
 
 [tasks.test-cli-stability]
 description = "Repeat shuffled CLI service tests with the race detector"
-depends = ["setup-cli"]
+depends = ["setup-cli", "build-frontend"]
 dir = "cli"
 env = { GOMAXPROCS = "4" }
 # Keep four Go scheduler threads per package, with one test at a time inside
