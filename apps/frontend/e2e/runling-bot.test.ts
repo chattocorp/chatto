@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +15,47 @@ import { expect, test } from './setup';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const replyBody = 'Hello from Runling! I received your webhook and replied through the Chatto API.';
 
+/**
+ * Run the CLI as installed. Workspace links select the Vite dev server and
+ * make the config loader transform the Chatto client and generated API sources.
+ * Use the builds from mise build-runling-bot and reuse installed dependencies.
+ */
+async function stageBot(cwd: string) {
+  const example = path.join(root, 'examples/runling-bot');
+  const source = path.join(root, 'packages/runling');
+  const modules = path.join(cwd, 'node_modules');
+  const runling = path.join(modules, 'runling');
+  await mkdir(path.join(modules, '@chatto'), { recursive: true });
+  await symlink(
+    path.join(root, 'packages/chatto-client/dist'),
+    path.join(modules, '@chatto/client'),
+    'junction'
+  );
+  await symlink(
+    path.join(example, 'node_modules/undici'),
+    path.join(modules, 'undici'),
+    'junction'
+  );
+  for (const file of await readdir(example)) {
+    if (file.endsWith('.ts') && !file.endsWith('.test.ts')) {
+      await cp(path.join(example, file), path.join(cwd, file));
+    }
+  }
+
+  // The CLI selects the compiled runtime when src/ is absent. Its console
+  // and the bot must resolve the same runtime through the published exports.
+  const manifest = JSON.parse(await readFile(path.join(source, 'package.json'), 'utf8'));
+  for (const dir of ['bin', 'dist']) {
+    await cp(path.join(source, dir), path.join(runling, dir), { recursive: true });
+  }
+  await writeFile(
+    path.join(runling, 'package.json'),
+    JSON.stringify({ ...manifest, ...manifest.publishConfig })
+  );
+  await symlink(path.join(source, 'node_modules'), path.join(runling, 'node_modules'), 'junction');
+  return path.join(runling, 'bin/runling.js');
+}
+
 test.describe('Runling webhook bot', () => {
   test.use({ serverOptions: { bootstrapTestBot: true } });
 
@@ -27,23 +68,14 @@ test.describe('Runling webhook bot', () => {
     test.setTimeout(90_000);
     const keyFile = server.bootstrapBotCredentialFile;
     if (!keyFile) throw new Error('Missing bootstrap bot credential file');
-    // Reserve an available port; the Runling CLI does not accept port zero.
-    const socket = createServer();
-    socket.listen(0, '127.0.0.1');
-    await once(socket, 'listening');
-    const address = socket.address();
-    if (!address || typeof address === 'string') throw new Error('Missing listener port');
-    await new Promise<void>((resolve, reject) =>
-      socket.close((error) => (error ? reject(error) : resolve()))
-    );
     const cwd = testInfo.outputPath('runling');
-    await mkdir(cwd, { recursive: true });
+    const cli = await stageBot(cwd);
     const testConfig = path.join(cwd, 'runling.config.ts');
     await writeFile(
       testConfig,
       `
-      import { defineWebConfig, startWorkflow } from ${JSON.stringify(path.join(root, 'packages/runling/dist/src/runtime/web-config.js'))};
-      import { createReplyWorkflow } from ${JSON.stringify(path.join(root, 'examples/runling-bot/reply.ts'))};
+      import { defineWebConfig, startWorkflow } from 'runling/web';
+      import { createReplyWorkflow } from './reply.ts';
       export default defineWebConfig({ webhooks: { chatto: startWorkflow(
         createReplyWorkflow(undefined, undefined, async (_r, context) => {
           if (!context.thread?.some(message => message.body === context.message)) {
@@ -54,18 +86,18 @@ test.describe('Runling webhook bot', () => {
       ) } });
     `
     );
+    // Reserve an available port; the Runling CLI does not accept port zero.
+    const socket = createServer();
+    socket.listen(0, '127.0.0.1');
+    await once(socket, 'listening');
+    const address = socket.address();
+    if (!address || typeof address === 'string') throw new Error('Missing listener port');
+    await new Promise<void>((resolve, reject) =>
+      socket.close((error) => (error ? reject(error) : resolve()))
+    );
     const bot = spawn(
       process.execPath,
-      [
-        path.join(root, 'packages/runling/bin/runling.js'),
-        'serve',
-        '--config',
-        testConfig,
-        '--host',
-        '127.0.0.1',
-        '--port',
-        String(address.port)
-      ],
+      [cli, 'serve', '--config', testConfig, '--host', '127.0.0.1', '--port', String(address.port)],
       {
         cwd,
         env: {
@@ -85,7 +117,7 @@ test.describe('Runling webhook bot', () => {
           async () => {
             if (bot.exitCode !== null) throw new Error('Runling exited before it was ready');
             try {
-              return (await fetch(`http://127.0.0.1:${address.port}`)).ok;
+              return (await fetch(`http://127.0.0.1:${address.port}`, { method: 'HEAD' })).ok;
             } catch {
               return false;
             }
