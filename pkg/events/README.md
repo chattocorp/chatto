@@ -185,6 +185,11 @@ message with a sequence that it already handled. When the consumer stops for
 a reason other than the end of `Run`, for example a closed connection, the
 projector fails.
 
+An idle projector keeps one pull request open for up to two minutes.
+JetStream sends matching events as they arrive and sends a heartbeat every
+five seconds while idle. The pull lifetime does not change the 30-second
+source check interval.
+
 On exit, `Run` stops consumption, waits until the current message is handled,
 and attempts to delete its current ephemeral consumer with an independent
 two-second request timeout. Deletion failure does

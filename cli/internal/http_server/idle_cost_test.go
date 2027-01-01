@@ -19,8 +19,9 @@ import (
 )
 
 // BenchmarkIdleCommunity measures both replicas together. One iteration is
-// one minute without clients, followed by two scrapes of each replica.
+// one full projector pull without clients, followed by two scrapes of each replica.
 func BenchmarkIdleCommunity(b *testing.B) {
+	const idleMinutes = 2
 	for _, messages := range []int{0, 1000} {
 		b.Run(fmt.Sprintf("%d_messages", messages), func(b *testing.B) {
 			ns, first := testutil.StartNATS(b)
@@ -80,7 +81,7 @@ func BenchmarkIdleCommunity(b *testing.B) {
 			var elapsed [2]time.Duration
 			for b.Loop() {
 				before := sampleIdleCost(b, ns, conns)
-				time.Sleep(time.Minute)
+				time.Sleep(idleMinutes * time.Minute)
 				after := sampleIdleCost(b, ns, conns)
 				idle.addDelta(before, after)
 				for i := range scrapes {
@@ -97,8 +98,9 @@ func BenchmarkIdleCommunity(b *testing.B) {
 					scrapes[i].addDelta(before, after)
 				}
 			}
-			idle.report(b, b.N, "min")
-			b.ReportMetric(float64(renewals.Load())/float64(b.N), "lease-renewals/min")
+			minutes := b.N * idleMinutes
+			idle.report(b, minutes, "min")
+			b.ReportMetric(float64(renewals.Load())/float64(minutes), "lease-renewals/min")
 			for i, unit := range []string{"first-scrape", "repeat-scrape"} {
 				n := b.N * len(handlers)
 				scrapes[i].report(b, n, unit)

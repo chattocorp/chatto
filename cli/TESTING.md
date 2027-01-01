@@ -196,16 +196,17 @@ server.
 From `cli/`, run:
 
 ```sh
-mise x -- go test -timeout 6m -trimpath -tags test_endpoints -run '^$' -bench '^BenchmarkIdleCommunity$' -benchtime=1x ./internal/http_server
+mise x -- go test -timeout 8m -trimpath -tags test_endpoints -run '^$' -bench '^BenchmarkIdleCommunity$' -benchtime=1x ./internal/http_server
 ```
 
 Compare an empty community with one that has 1,000 messages. Two replicas
 share one embedded NATS server. A 35-second warm-up lets the first periodic
 source check establish the exact target of each projector. Use the same
-warm-up on both revisions. Each iteration measures one steady-state idle minute
-across both replicas, then two metrics scrapes per replica. With `-benchtime=1x`
-the first scrape has a cold estimate cache and the repeat scrape has a warm
-cache. Server API totals exclude direct gets. Outgoing
+warm-up and measurement window on both revisions. Each iteration measures
+two idle minutes across both replicas to cover one full projector pull.
+It reports per-minute averages and separate costs for two metrics scrapes
+per replica. With `-benchtime=1x` the first scrape has a cold estimate cache
+and the repeat scrape has a warm cache. Server API totals exclude direct gets. Outgoing
 messages and payload bytes include background traffic on both connections.
 KV sequence changes count committed writes. A separate observer counts
 lease renewal attempts. The sample does not cover the 15-minute message UI
