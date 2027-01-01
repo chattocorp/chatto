@@ -458,6 +458,41 @@ function ownerRuns(jobName, groups) {
   });
 }
 
+test('development checks run beside Go tests and still block publication on failure', () => {
+  const development = workflow.jobs['test-cli-development'];
+  const chatto = workflow.jobs['test-cli-chatto'];
+  assert.equal(development.needs, 'changes');
+  assert.equal(development.if, chatto.if);
+  assert.ok(ownerRuns('test-cli-development', ['go']));
+  assert.ok(!ownerRuns('test-cli-development', ['authling']));
+  for (const command of ['mise test-chatto-build', 'mise x -- node tools/dev-seed-smoke.mjs']) {
+    assert.ok(development.steps.some((step) => step.run === command && !step.if));
+    assert.ok(!chatto.steps.some((step) => step.run === command));
+  }
+
+  const gate = workflow.jobs['test-cli'];
+  assert.ok(gate.needs.includes('test-cli-development'));
+  assert.ok(workflow.jobs.release.needs.includes('test-cli-development'));
+  assert.ok(workflow.jobs['publish-main-image'].needs.includes('test-cli'));
+  const step = gate.steps.find((step) => step.name === 'Verify CLI test and lint jobs');
+  assert.equal(step.env.DEVELOPMENT_RESULT, '${{ needs.test-cli-development.result }}');
+  const verify = (changed, result) =>
+    execFileSync('bash', ['-eu', '-c', step.run], {
+      env: {
+        CHATTO_CHANGED: String(changed),
+        SHARED_RESULT: 'success',
+        CHATTO_RESULT: changed ? 'success' : 'skipped',
+        DEVELOPMENT_RESULT: result,
+        LINT_RESULT: changed ? 'success' : 'skipped'
+      }
+    });
+  verify(true, 'success');
+  verify(false, 'skipped');
+  for (const result of ['failure', 'cancelled', 'skipped']) {
+    assert.throws(() => verify(true, result));
+  }
+});
+
 test('frontend runners partition the local suite and keep browser setup', () => {
   const job = workflow.jobs['test-workspace-packages'];
   const tasks = job.steps.filter((step) => step.run?.startsWith('pnpm turbo run '));
