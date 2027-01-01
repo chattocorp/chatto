@@ -17,7 +17,7 @@
   ],
   "scripts": {
     "clean": "rm -rf src/chatto",
-    "check": "tsc -p tsconfig.json"
+    "check": "tsrs -p tsconfig.json"
   },
   "dependencies": {
     "@bufbuild/protobuf": "1.10.1"
@@ -25,6 +25,7 @@
   "devDependencies": {
     "@bufbuild/protoc-gen-es": "^1.10.1",
     "@connectrpc/protoc-gen-connect-es": "1.7.0",
+    "tsrs": "^7.1.1",
     "typescript": "^6.0.3"
   }
 }

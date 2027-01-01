@@ -15,7 +15,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "check": "tsc -p tsconfig.json",
+    "check": "tsrs -p tsconfig.json",
     "test": "vitest run --coverage",
     "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\" && tsc -p tsconfig.build.json",
     "prepack": "pnpm run build",
@@ -25,6 +25,7 @@
   "devDependencies": {
     "@types/node": "^22.20.1",
     "@vitest/coverage-v8": "^4.1.10",
+    "tsrs": "^7.1.1",
     "typescript": "^6.0.3",
     "vitest": "^4.1.10"
   },

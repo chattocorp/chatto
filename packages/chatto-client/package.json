@@ -24,7 +24,7 @@
     "prepack": "pnpm run build",
     "test:package": "node scripts/test-package.mjs",
     "check:release": "node scripts/check-release.mjs",
-    "check": "tsc -p tsconfig.json && tsc -p tsconfig.strict.json && node scripts/generate-types.mjs --check && node --test scripts/check-release.test.mjs",
+    "check": "tsrs -p tsconfig.json && tsrs -p tsconfig.strict.json && node scripts/generate-types.mjs --check && node --test scripts/check-release.test.mjs",
     "test": "vitest run --coverage",
     "lint": "eslint ."
   },
@@ -69,6 +69,7 @@
     "globals": "^17.12.0",
     "happy-dom": "^20.14.5",
     "svelte": "^5.57.2",
+    "tsrs": "^7.1.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.70.1",
     "vitest": "^4.1.10"

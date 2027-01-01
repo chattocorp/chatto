@@ -7,7 +7,7 @@
     "start": "runling serve --host 127.0.0.1",
     "runling": "runling",
     "test:chatto": "runling run workflows/tests.ts --input '{}'",
-    "check": "tsc --noEmit",
+    "check": "tsrs --noEmit",
     "test": "node --import tsx --test docker/*.test.ts"
   },
   "dependencies": {
@@ -16,6 +16,7 @@
   "devDependencies": {
     "@types/node": "^22",
     "tsx": "^4.20.0",
+    "tsrs": "^7.1.1",
     "typescript": "^6.0.3"
   }
 }
