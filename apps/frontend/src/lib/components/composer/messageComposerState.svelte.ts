@@ -407,15 +407,11 @@ export class MessageComposerState {
 
   handleEditorKeyDown(event: KeyboardEvent): boolean {
     if (this.submission.loading) {
-      // The editor keeps focus during a send. Swallow plain keys, so they can
-      // neither edit the draft nor start an edit. Let shortcuts, Tab, Escape,
-      // and IME input through.
-      const passThrough =
-        event.isComposing ||
-        event.ctrlKey ||
-        event.metaKey ||
-        ['Tab', 'Escape'].includes(event.key);
-      return !passThrough;
+      // Keep the draft and edit target intact while the send is pending.
+      if (event.isComposing || event.ctrlKey || event.metaKey || event.key === 'Tab') return false;
+      // ProseMirror consumes unhandled Escape before the window can close the thread.
+      if (event.key === 'Escape') return this.#notifyEscape();
+      return true;
     }
     if (this.autocomplete.emoji?.query && this.autocomplete.emojiRef?.handleKeyDown(event)) {
       return true;
@@ -728,17 +724,19 @@ export class MessageComposerState {
       this.cancelEdit();
       return true;
     }
-    const callbacks = this.#dependencies.getCallbacks();
     const replyState = this.#dependencies.context.replyState;
     if (replyState.messageEventId) {
       replyState.cancelReply();
       return true;
     }
-    if (callbacks.onEscape) {
-      callbacks.onEscape();
-      return true;
-    }
-    return false;
+    return this.#notifyEscape();
+  }
+
+  #notifyEscape(): boolean {
+    const { onEscape } = this.#dependencies.getCallbacks();
+    if (!onEscape) return false;
+    onEscape();
+    return true;
   }
 
   #editLastMessage(): boolean {

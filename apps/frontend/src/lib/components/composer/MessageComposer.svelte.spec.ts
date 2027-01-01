@@ -2184,7 +2184,9 @@ describe('MessageComposer', () => {
           userPreferences.composerSendMode = 'enter';
           const pendingSend = deferred<{ event: ReturnType<typeof postedMessageEvent> }>();
           createMessageConnectMock.mockReturnValueOnce(pendingSend.promise);
+          const onEscape = vi.fn();
           const { container } = renderMessageComposer({
+            onEscape: destination === 'thread' ? onEscape : undefined,
             roomId: 'focus-room',
             inThread: destination === 'thread' ? 'focus-thread' : undefined
           });
@@ -2205,6 +2207,7 @@ describe('MessageComposer', () => {
           await expect.element(editor).toHaveFocus();
           await userEvent.keyboard('Ignored{Backspace}{Escape}');
           await expect.element(editor).toHaveTextContent('First reply');
+          if (destination === 'thread') expect(onEscape).toHaveBeenCalledOnce();
           expect(editor.textContent).not.toContain('Ignored');
           pendingSend.resolve({
             event: postedMessageEvent(

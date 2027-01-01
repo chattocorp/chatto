@@ -362,7 +362,8 @@ test.describe('Emoji reactions', () => {
     await message.openThread();
     await roomPage.postThreadReply(`Reply ${Date.now()}`);
 
-    await roomPage.closeThread();
+    await page.keyboard.press('Escape');
+    await expect(roomPage.threadPane).toBeHidden();
     await expect(message.locator.getByRole('link', { name: '1 reply' })).toBeVisible();
     await message.reactViaMetaBarPicker('star', 'star');
 
