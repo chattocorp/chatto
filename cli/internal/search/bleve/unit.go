@@ -96,6 +96,7 @@ func (u Unit) Run(ctx context.Context, env runtimeunit.Env) error {
 	projectionHandle, err := evtstream.NewProjectionHandle(env.JS, evt, projection, events.ProjectorOptions{
 		Logger:              logbridge.Slog(env.Logger),
 		ConsumerName:        "message_search",
+		SourceChecks:        events.NewProjectionSourceChecks(evtstream.IdentityFromInfo),
 		ConsumerDescription: "Message search index",
 		Checkpoint:          &events.CheckpointOptions{Key: "message_search", ResolveStreamIdentity: evtstream.IdentityFromInfo},
 	})

@@ -15,10 +15,10 @@ copy it.
 - `Subjects()` of each projection gives the subjects that it reads.
 - `ChattoCore.Run` starts one process-local ordered consumer for each
   registered projector. Boot waits until all of them are current.
-- On each replica, the registered projectors share one periodic metadata
-  read per stream. Each projector checks its own filters again when the
-  stream changes. Boot, explicit waits and administration queries still
-  read current targets.
+- Registered projectors share stream metadata for periodic checks and
+  [group waits](../../cli/internal/core/core.go). Each wait requires a
+  fresh read per stream. Each projector checks its filters again when the
+  stream changes.
 
 ## Server Content View components
 
@@ -44,7 +44,9 @@ The registered [Moderation projection](../../cli/internal/core/message_reports.g
   runtime ([`asset_processing_runtime.go`](../../cli/internal/core/asset_processing_runtime.go)).
   No snapshots.
 - `message_search`: the Bleve index of the search runtime unit
-  ([`projection.go`](../../cli/internal/search/bleve/projection.go)). Local
+  ([`projection.go`](../../cli/internal/search/bleve/projection.go)). The
+  [unit](../../cli/internal/search/bleve/unit.go) checks stream metadata
+  independently of the registered projectors. Local
   checkpoint, contract `bleve-message-index-v12` plus a fingerprint of the
   analyzer set. The index directory is excluded from backups.
 - Job view: the in-memory projection of `JOBS` in

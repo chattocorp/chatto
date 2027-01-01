@@ -237,10 +237,21 @@ then reports when the shared read started.
 
 On a change, the metadata read costs one extra request per stream. If the
 metadata read fails, each projector tries its exact lookup within the same
-timeout. A failed check leaves the last successful timestamp unchanged.
-Direct reads can return a replica's older result, so projectors with direct
-reads enabled always check their filters. Startup, waits and explicit target
-queries do not use the periodic results.
+timeout. The metadata step, including time in the queue, gets at most one
+second or half the remaining deadline, whichever is shorter. A failed check
+leaves the last successful timestamp unchanged. Direct reads can return a
+replica's older result, so projectors with direct reads enabled always check
+their filters.
+
+Use `WaitForProjectionsCurrent(ctx, projectors...)` to wait for several
+projectors concurrently. It shares the same targets with periodic checks,
+but requires a metadata read that started during the call. A write before
+the call therefore forces a new lookup if the cached target predates it.
+Each projector also waits for events already delivered but still being
+applied, even after deletion. The wait does not update the periodic health
+observations. Without `SourceChecks`, each projector reads its own filters.
+Startup target selection, `Projector.WaitForCurrent` and `CurrentTargetSeq`
+always read their filters directly.
 
 `Stalled` is true when events wait (`ObservedSeq > LastSeq`) and the projector
 commits no progress for `ProjectorOptions.StallAfter` (default five minutes).
