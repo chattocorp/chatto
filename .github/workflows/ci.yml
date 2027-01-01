@@ -648,12 +648,17 @@ jobs:
             exit 1
           fi
 
-  check-workspace:
+  check-workspace-tasks:
+    name: check-workspace (${{ matrix.task }})
     needs: changes
     if: ${{ needs.changes.outputs.web == 'true' || needs.changes.outputs.desktop == 'true' }}
     # runs-on: ubicloud-standard-4
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [code, storybook]
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -664,16 +669,31 @@ jobs:
           install-cli-deps: 'false'
 
       - name: Run workspace typechecks
+        if: matrix.task == 'code'
         run: pnpm run check
 
       - name: Run workspace linters
+        if: matrix.task == 'code'
         run: pnpm run lint
 
       - name: Build the standalone web app
+        if: matrix.task == 'code'
         run: pnpm turbo run build --filter=@chatto/example-web-app
 
       - name: Build Storybook design-system catalog
+        if: matrix.task == 'storybook'
         run: pnpm run build:storybook
+
+  # Preserve the required check name and reject any failed or cancelled task.
+  check-workspace:
+    needs: [changes, check-workspace-tasks]
+    if: ${{ always() && (needs.changes.outputs.web == 'true' || needs.changes.outputs.desktop == 'true') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify workspace checks
+        env:
+          CHECKS_RESULT: ${{ needs.check-workspace-tasks.result }}
+        run: test "$CHECKS_RESULT" = success
 
   check-unused:
     needs: changes
@@ -1471,6 +1491,7 @@ jobs:
       - desktop
       - desktop-macos-capture
       - codegen-proto-drift
+      - check-workspace-tasks
       - check-workspace
       - check-unused
       - check-format
