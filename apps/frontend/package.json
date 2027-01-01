@@ -16,7 +16,7 @@
     "check:design-system": "node scripts/check-design-system.mjs",
     "check:watch": "svelte-kit sync && svelte-check --tsgo --tsconfig ./tsconfig.native.json --watch",
     "format": "prettier --write .",
-    "lint": "eslint . && pnpm run lint:ratchet",
+    "lint": "eslint . --concurrency 2 && pnpm run lint:ratchet",
     "lint:changed": "node scripts/lint-changed.mjs && pnpm run lint:ratchet",
     "lint:ratchet": "node scripts/reactive-escape-hatches.mjs",
     "test:unit": "vitest",
