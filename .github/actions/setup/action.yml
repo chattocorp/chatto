@@ -42,12 +42,14 @@ runs:
         restore-keys: |
           go-mod-${{ runner.os }}-${{ runner.arch }}-
 
+    # Seed each workload once per toolchain and dependency set. Go validates
+    # source changes itself. Keep the old prefix to reuse existing snapshots.
     - name: Restore Go build artifacts
       if: inputs.install-cli-deps == 'true' && inputs.save-go-build-cache != 'true'
       uses: actions/cache/restore@v5
       with:
         path: ~/.cache/go-build
-        key: go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'authling/mise.toml', 'cli/go.sum', 'authling/go.sum', 'pkg/appconfig/go.sum', 'pkg/datacrypto/go.sum', 'pkg/events/go.sum', 'pkg/jetstreamutil/go.sum', 'pkg/jobs/go.sum', 'pkg/natsruntime/go.sum', 'go.work.sum') }}-${{ github.sha }}
+        key: go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'authling/mise.toml', 'cli/go.sum', 'authling/go.sum', 'pkg/appconfig/go.sum', 'pkg/datacrypto/go.sum', 'pkg/events/go.sum', 'pkg/jetstreamutil/go.sum', 'pkg/jobs/go.sum', 'pkg/natsruntime/go.sum', 'go.work.sum') }}-seed
         restore-keys: |
           go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'authling/mise.toml', 'cli/go.sum', 'authling/go.sum', 'pkg/appconfig/go.sum', 'pkg/datacrypto/go.sum', 'pkg/events/go.sum', 'pkg/jetstreamutil/go.sum', 'pkg/jobs/go.sum', 'pkg/natsruntime/go.sum', 'go.work.sum') }}-
           go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-
@@ -57,10 +59,7 @@ runs:
       uses: actions/cache@v5
       with:
         path: ~/.cache/go-build
-        # Keep workloads separate so unrelated build modes do not make every
-        # job restore one large cache. The version also leaves the old shared
-        # cache lineage behind.
-        key: go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'authling/mise.toml', 'cli/go.sum', 'authling/go.sum', 'pkg/appconfig/go.sum', 'pkg/datacrypto/go.sum', 'pkg/events/go.sum', 'pkg/jetstreamutil/go.sum', 'pkg/jobs/go.sum', 'pkg/natsruntime/go.sum', 'go.work.sum') }}-${{ github.sha }}
+        key: go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'authling/mise.toml', 'cli/go.sum', 'authling/go.sum', 'pkg/appconfig/go.sum', 'pkg/datacrypto/go.sum', 'pkg/events/go.sum', 'pkg/jetstreamutil/go.sum', 'pkg/jobs/go.sum', 'pkg/natsruntime/go.sum', 'go.work.sum') }}-seed
         restore-keys: |
           go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'authling/mise.toml', 'cli/go.sum', 'authling/go.sum', 'pkg/appconfig/go.sum', 'pkg/datacrypto/go.sum', 'pkg/events/go.sum', 'pkg/jetstreamutil/go.sum', 'pkg/jobs/go.sum', 'pkg/natsruntime/go.sum', 'go.work.sum') }}-
           go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-
@@ -103,8 +102,18 @@ runs:
       shell: bash
       run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
 
-    - name: Cache pnpm store
-      if: inputs.install-frontend-deps == 'true'
+    # A PR cache is private to that PR. Only main saves the large store.
+    - name: Restore pnpm store
+      if: inputs.install-frontend-deps == 'true' && (github.event_name != 'push' || github.ref != 'refs/heads/main')
+      uses: actions/cache/restore@v5
+      with:
+        path: ${{ steps.pnpm-store.outputs.path }}
+        key: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'authling/pnpm-lock.yaml') }}
+        restore-keys: |
+          pnpm-store-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Restore and save pnpm store
+      if: inputs.install-frontend-deps == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
       uses: actions/cache@v5
       with:
         path: ${{ steps.pnpm-store.outputs.path }}
