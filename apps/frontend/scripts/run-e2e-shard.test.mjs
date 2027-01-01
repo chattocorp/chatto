@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { shardTestList } from './run-e2e-shard.mjs';
+import { shardBuildEnv, shardTestList } from './run-e2e-shard.mjs';
 
 function spec(title, line, file = 'example.test.ts', projects = ['']) {
   return { title, line, file, tests: projects.map((projectName) => ({ projectName })) };
@@ -64,4 +64,23 @@ test('rejects invalid partitions and collection errors instead of silently dropp
   assert.throws(() =>
     shardTestList({ suites: [{ specs: [spec('duplicate', 1), spec('duplicate', 2)] }] }, 1, 1)
   );
+});
+
+test('builds only dependencies of selected files, regardless of title or project', () => {
+  const selected = {
+    suites: [
+      {
+        specs: [
+          spec('login', 1, 'authling-integration.test.ts', ['desktop']),
+          spec('mention', 1, 'runling-bot.test.ts'),
+          spec('runling-bot.test.ts', 1, 'ordinary.test.ts')
+        ]
+      }
+    ]
+  };
+  const builds = (current, total) => shardBuildEnv(shardTestList(selected, current, total));
+  assert.deepEqual(builds(1, 3), { E2E_BUILD_AUTHLING: 'true', E2E_BUILD_RUNLING_BOT: 'false' });
+  assert.deepEqual(builds(2, 3), { E2E_BUILD_AUTHLING: 'false', E2E_BUILD_RUNLING_BOT: 'false' });
+  assert.deepEqual(builds(3, 3), { E2E_BUILD_AUTHLING: 'false', E2E_BUILD_RUNLING_BOT: 'true' });
+  assert.deepEqual(builds(1, 1), { E2E_BUILD_AUTHLING: 'true', E2E_BUILD_RUNLING_BOT: 'true' });
 });

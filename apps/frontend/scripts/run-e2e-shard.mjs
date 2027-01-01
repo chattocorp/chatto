@@ -53,6 +53,15 @@ export function shardTestList(report, current, total) {
   return tests.filter((_, index) => index % total === current - 1).map((test) => test.list);
 }
 
+/** Select builds from the file field of the exact list passed to Playwright. */
+export function shardBuildEnv(list) {
+  const files = new Set(list.map((entry) => entry.split(' › ')[1]));
+  return {
+    E2E_BUILD_AUTHLING: String(files.has('authling-integration.test.ts')),
+    E2E_BUILD_RUNLING_BOT: String(files.has('runling-bot.test.ts'))
+  };
+}
+
 function main() {
   const [shard, ...args] = process.argv.slice(2);
   if (
@@ -89,7 +98,7 @@ function main() {
     const listPath = path.join(directory, 'tests.txt');
     writeFileSync(listPath, `${list.join('\n')}\n`);
     console.log(`Round-robin shard ${shard}: ${list.length} tests`);
-    run([...args, `--test-list=${listPath}`]);
+    run([...args, `--test-list=${listPath}`], { ...process.env, ...shardBuildEnv(list) });
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
