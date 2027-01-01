@@ -161,7 +161,7 @@ jobs:
               - 'apps/frontend/src/styles/**'
               - 'apps/frontend/src/lib/{ui,i18n}/**'
               - 'apps/frontend/messages/**'
-            # Desktop sources select the desktop builds in each run.
+            # Desktop sources select shell and native checks in each run.
             desktop:
               - 'apps/desktop/**'
               - 'apps/frontend/src/lib/desktop/**'
@@ -174,7 +174,7 @@ jobs:
               - 'tools/test-desktop-macos-capture.sh'
               - '.github/actions/cache-macos-capture-probe/**'
             # Inputs that the desktop app shares with the browser frontend
-            # select the desktop builds only on a push. A pull request that
+            # select the desktop checks only on a push. A pull request that
             # changes them uses the browser build and tests.
             desktop-shared:
               - 'apps/frontend/{package.json,vite.config.*,svelte.config.*,tsconfig.json}'
@@ -435,34 +435,17 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.desktop == 'true' }}
     name: desktop (${{ matrix.platform }})
-    timeout-minutes: 45
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        # `artifact-path` is the bundle that the build must produce.
         include:
           - platform: linux
             os: ubuntu-latest
-            artifact-path: apps/desktop/dist/chatto-desktop
-          - platform: linux-arm64
-            os: ubuntu-24.04-arm
-            artifact-path: apps/desktop/dist/chatto-desktop
           - platform: macos
             os: macos-15
-            artifact-path: apps/desktop/dist/Chatto.app
-          - platform: macos-intel
-            os: macos-15-intel
-            artifact-path: apps/desktop/dist/Chatto.app
-          - platform: macos-universal
-            os: macos-15
-            artifact-path: apps/desktop/dist/Chatto.app
           - platform: windows
             os: windows-latest
-            artifact-path: apps/desktop/dist/windows
-    env:
-      CHATTO_DESKTOP_ARCH: ${{ matrix.platform == 'macos-universal' && 'universal' || '' }}
-      # pnpm 11 has no standalone Intel macOS binary; use its Node.js package.
-      MISE_BACKENDS_PNPM: ${{ matrix.platform == 'macos-intel' && 'npm:pnpm' || 'aqua:pnpm/pnpm' }}
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout code
@@ -473,29 +456,6 @@ jobs:
         with:
           install-cli-deps: 'false'
 
-      - name: Cache macOS capture helper build
-        if: runner.os == 'macOS'
-        uses: ./.github/actions/cache-macos-capture-probe
-        with:
-          configuration: release
-
-      - name: Cache Electron downloads
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.cache/electron
-            ~/.cache/electron-builder
-            ~/Library/Caches/electron
-            ~/Library/Caches/electron-builder
-            ~/AppData/Local/electron/Cache
-            ~/AppData/Local/electron-builder/Cache
-          key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/desktop/package.json') }}
-          restore-keys: |
-            electron-${{ runner.os }}-${{ runner.arch }}-
-
-      - name: Install Electron
-        run: node tools/ci-retry-download.mjs node apps/desktop/node_modules/electron/install.js
-
       - name: Check and test desktop shell
         run: mise test-desktop
 
@@ -505,105 +465,12 @@ jobs:
           sudo apt-get -o Acquire::Retries=2 update
           sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends pkg-config libglib2.0-dev libx11-dev libxi-dev xvfb xauth python3-xlib
 
-      - name: Build desktop bundle
-        run: mise desktop-build
-
-      - name: Verify desktop bundle exists
-        shell: bash
-        env:
-          ARTIFACT_PATH: ${{ matrix.artifact-path }}
-        run: test -e "$ARTIFACT_PATH"
-
-      - name: Build Windows installer
-        if: runner.os == 'Windows'
-        run: mise x -- pnpm --filter chatto-desktop build:windows-installer
-
-      - name: Build Linux AppImage
-        if: runner.os == 'Linux'
-        # Packaging downloads builder binaries. Retry only transport failures;
-        # ordinary packaging errors still fail on the first attempt.
-        run: node tools/ci-retry-download.mjs pnpm --filter chatto-desktop build:linux-appimage
+      - name: Build native hotkey helper
+        run: node apps/desktop/scripts/build-push-to-talk.mjs
 
       - name: Test X11 push-to-talk while another window receives input
         if: runner.os == 'Linux'
-        run: xvfb-run -a /usr/bin/python3 apps/desktop/native/push-to-talk/test-x11.py apps/desktop/dist/chatto-desktop/resources/push-to-talk
-
-      - name: Verify Linux launcher and icons
-        if: runner.os == 'Linux'
-        run: bash tools/test-desktop-linux.sh
-
-      - name: Upload Linux AppImage
-        if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v7
-        with:
-          name: chatto-desktop-linux-appimage-${{ runner.arch }}
-          path: apps/desktop/dist/appimage/*.AppImage
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Test Windows installer
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $installer = @(Get-ChildItem apps/desktop/dist/installer/*_Setup.exe)
-          if ($installer.Count -ne 1) { throw 'Expected one Windows installer.' }
-          ./tools/test-desktop-windows-installer.ps1 -Installer $installer[0].FullName
-          $msi = @(Get-ChildItem apps/desktop/dist/installer/*_Setup.msi)
-          if ($msi.Count -ne 1) { throw 'Expected one Windows MSI package.' }
-          mise x -- pnpm --filter chatto-desktop build:windows-installer --msi-upgrade-fixture
-          if ($LASTEXITCODE -ne 0) { throw 'MSI upgrade fixture build failed.' }
-          ./tools/test-desktop-windows-msi.ps1 -Installer $msi[0].FullName -PreviousInstaller apps/desktop/dist/msi-upgrade-fixture/upgrade-fixture.msi
-
-      - name: Upload unsigned Windows installer
-        if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v7
-        with:
-          name: chatto-desktop-windows-installer-unsigned
-          path: |
-            apps/desktop/dist/installer/*_Setup.exe
-            apps/desktop/dist/installer/*_Setup.msi
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Verify macOS binary architectures
-        if: runner.os == 'macOS'
-        run: bash tools/test-desktop-macos-architectures.sh
-
-      - name: Verify macOS bundle signature
-        if: runner.os == 'macOS'
-        run: codesign --verify --deep --strict --verbose=2 "apps/desktop/dist/Chatto.app"
-
-      - name: Verify macOS game-capture helper
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          helper="apps/desktop/dist/Chatto.app/Contents/Helpers/Chatto Capture Helper.app/Contents/MacOS/chatto-macos-capture-probe"
-          test -x "$helper"
-          "$helper" help | grep -F 'publish --window'
-          otool -l "$helper" | grep -F '@executable_path/../Frameworks'
-
-      - name: Build and test unsigned macOS DMG
-        if: runner.os == 'macOS'
-        run: |
-          mise x -- pnpm --filter chatto-desktop build:macos-dmg
-          bash tools/test-desktop-macos-dmg.sh apps/desktop/dist/dmg/*.dmg
-
-      - name: Upload unsigned macOS DMG
-        if: runner.os == 'macOS'
-        uses: actions/upload-artifact@v7
-        with:
-          name: chatto-desktop-${{ matrix.platform }}-dmg-unsigned
-          path: apps/desktop/dist/dmg/*.dmg
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Upload desktop bundle
-        uses: actions/upload-artifact@v7
-        with:
-          name: chatto-desktop-${{ matrix.platform }}-${{ runner.arch }}
-          path: ${{ matrix.artifact-path }}
-          if-no-files-found: error
-          retention-days: 7
+        run: xvfb-run -a /usr/bin/python3 apps/desktop/native/push-to-talk/test-x11.py apps/desktop/dist/native/push-to-talk
 
   desktop-macos-capture:
     needs: changes

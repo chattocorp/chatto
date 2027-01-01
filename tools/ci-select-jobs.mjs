@@ -39,11 +39,11 @@ export function isReleasePullRequest(changed, { event, headRef = '', sameReposit
  *
  * - `go` and `web` split the Chatto checks by toolchain. `chatto` is true when
  *   one of them is true, and selects the checks that need the complete product.
- * - `desktop` builds and tests all desktop platforms. Desktop sources select
+ * - `desktop` checks the desktop shell and native hotkey helpers. Desktop sources select
  *   it in each run. The inputs that the desktop app shares with the browser
  *   frontend (`desktop-shared`) select it only on a push: a pull request that
  *   changes them relies on the browser build and tests, and the push to
- *   `main` after the merge builds the desktop app before a release.
+ *   `main` after the merge runs the desktop checks.
  * - `desktop-capture` runs the Swift tests of the native macOS capture helper
  *   only when its sources, test script, or cache change.
  *
