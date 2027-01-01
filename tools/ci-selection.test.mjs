@@ -396,13 +396,13 @@ const suiteOwners = [
 ];
 
 /** Resolve the real Turbo graph, including dependency tasks, without running suites. */
-function testGraph(filters) {
+function testGraph(filters, taskName = 'test') {
   const output = execFileSync(
     process.execPath,
     [
       'tools/turbo.mjs',
       'run',
-      'test',
+      taskName,
       '--concurrency=1',
       ...filters.map((filter) => `--filter=${filter}`),
       '--dry=json'
@@ -410,7 +410,7 @@ function testGraph(filters) {
     { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
   );
   const tasks = JSON.parse(output).tasks.filter(
-    (task) => task.task === 'test' && task.command !== '<NONEXISTENT>'
+    (task) => task.task === taskName && task.command !== '<NONEXISTENT>'
   );
   for (const task of tasks) assert.equal(task.resolvedTaskDefinition.cache, false, task.taskId);
   return tasks.map((task) => task.package);
@@ -428,6 +428,39 @@ function ownerRuns(jobName, groups) {
   });
 }
 
+test('frontend runners partition the local suite and keep browser setup', () => {
+  const job = workflow.jobs['test-workspace-packages'];
+  const tasks = job.steps.filter((step) => step.run?.startsWith('pnpm turbo run '));
+  const runs = job.strategy.matrix.include.map((matrix) => {
+    const selected = tasks.filter((step) =>
+      runInNewContext(step.if.replace(/^\${{ | }}$/g, ''), { matrix })
+    );
+    assert.equal(selected.length, 1, matrix.name);
+    const [step] = selected;
+    if (!matrix.playwright) {
+      assert.equal(step.name, 'Run workspace unit tests');
+      return 'packages';
+    }
+    assert.match(step.run, /--filter=chatto-frontend/);
+    if (!matrix.shard) {
+      assert.match(step.run, /turbo run test:non-client /);
+      return 'non-client';
+    }
+    assert.equal(step.env.SHARD, '${{ matrix.shard }}');
+    assert.match(step.run, /turbo run test:focused .* -- --project=client "--shard=\$SHARD"/);
+    return matrix.shard;
+  });
+  assert.deepEqual(runs.sort(), ['1/2', '2/2', 'non-client', 'packages']);
+  assert.deepEqual(testGraph(['chatto-frontend'], 'test:focused'), ['chatto-frontend']);
+  const { scripts } = JSON.parse(
+    readFileSync(path.join(root, 'apps/frontend/package.json'), 'utf8')
+  );
+  assert.equal(
+    scripts['test:unit:run'],
+    `${scripts['test:focused']} --project=client && pnpm run test:non-client`
+  );
+});
+
 test('expanded unit task graph preserves previous coverage with exactly one owner', () => {
   const before = testGraph(['!./experimental/*']);
   for (const name of [
@@ -440,11 +473,9 @@ test('expanded unit task graph preserves previous coverage with exactly one owne
   }
   const job = workflow.jobs['test-workspace-packages'];
   const step = job.steps.find((step) => step.name === 'Run workspace unit tests');
-  const graph = job.strategy.matrix.include.flatMap((entry) => {
-    const command = step.run.replace('$TURBO_FILTER', entry.filter);
-    const filters = [...command.matchAll(/--filter=([^\s'"\n]+)/g)].map((match) => match[1]);
-    return testGraph(filters);
-  });
+  const filters = [...step.run.matchAll(/--filter=([^\s'"\n]+)/g)].map((match) => match[1]);
+  // The split frontend suite has one logical owner across the matrix.
+  const graph = [...testGraph(filters), ...testGraph(['chatto-frontend'], 'test:non-client')];
   assert.deepEqual(
     [...graph].sort(),
     before.filter((name) => !suiteOwners.some(([suite]) => suite === name)).sort()

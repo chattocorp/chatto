@@ -663,9 +663,9 @@ jobs:
   test-workspace-packages:
     needs: changes
     if: ${{ needs.changes.outputs.web == 'true' }}
-    # The frontend suite is the longest, so it runs on its own runner. The other
-    # entry excludes the frontend. Product jobs own the five excluded suites
-    # and also run on web changes. New unowned workspace suites stay here.
+    # Run browser components in two shards alongside the server and Storybook
+    # suites. Separate runners keep each Vite project in its own checkout.
+    # The packages entry picks up new suites without duplicating product jobs.
     name: test-workspace (${{ matrix.name }})
     # runs-on: ubicloud-standard-4
     runs-on: ubuntu-latest
@@ -681,11 +681,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: frontend
-            filter: chatto-frontend
+          - name: frontend client 1/2
+            shard: '1/2'
+            playwright: true
+          - name: frontend client 2/2
+            shard: '2/2'
+            playwright: true
+          - name: frontend server and Storybook
             playwright: true
           - name: packages
-            filter: '!chatto-frontend'
             playwright: false
     steps:
       - name: Checkout code
@@ -706,11 +710,20 @@ jobs:
         with:
           use-image: 'true'
 
-      - name: Run workspace unit tests
+      - name: Run frontend component tests
+        if: matrix.shard
         env:
-          TURBO_FILTER: ${{ matrix.filter }}
+          SHARD: ${{ matrix.shard }}
+        run: pnpm turbo run test:focused --concurrency=1 --filter=chatto-frontend -- --project=client "--shard=$SHARD"
+
+      - name: Run frontend server, Storybook and tooling tests
+        if: matrix.playwright && !matrix.shard
+        run: pnpm turbo run test:non-client --concurrency=1 --filter=chatto-frontend
+
+      - name: Run workspace unit tests
+        if: ${{ !matrix.playwright }}
         run: >-
-          pnpm turbo run test --concurrency=1 "--filter=$TURBO_FILTER" '--filter=!./experimental/*'
+          pnpm turbo run test --concurrency=1 '--filter=!chatto-frontend' '--filter=!./experimental/*'
           '--filter=!@chatto/translatto' '--filter=!runling' '--filter=!@chatto/runling-bot'
           '--filter=!@chatto/example-botto' '--filter=!whatto-chatto'
 
