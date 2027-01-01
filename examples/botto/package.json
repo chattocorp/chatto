@@ -11,7 +11,7 @@
   "scripts": {
     "start": "runling serve --host 127.0.0.1",
     "dev": "tsx watch --include './src/**/*.ts' --include './runling.config.ts' --include './botto.toml' --include './.env' node_modules/runling/bin/runling.js serve --host 127.0.0.1",
-    "check": "tsc --noEmit",
+    "check": "tsrs --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
@@ -28,6 +28,7 @@
   },
   "devDependencies": {
     "@types/node": "^22",
+    "tsrs": "^7.1.1",
     "typescript": "^6.0.3",
     "vitest": "^3.2.0"
   }

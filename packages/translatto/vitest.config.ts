@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    pool: 'threads',
     coverage: {
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.spec.ts'],

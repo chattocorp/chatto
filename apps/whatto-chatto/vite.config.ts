@@ -36,5 +36,5 @@ function chattoFrontendLib(): Plugin {
 export default defineConfig({
   plugins: [chattoFrontendLib(), tailwindcss(), sveltekit()],
   server: { fs: { allow: ['../../docs', '../frontend', '../../packages'] } },
-  test: { include: ['src/**/*.test.ts'] }
+  test: { pool: 'threads', include: ['src/**/*.test.ts'] }
 });

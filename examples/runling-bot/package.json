@@ -4,7 +4,7 @@
   "type": "module",
   "license": "Apache-2.0",
   "scripts": {
-    "check": "tsc --noEmit",
+    "check": "tsrs --noEmit",
     "test": "node --import tsx --test *.test.ts"
   },
   "dependencies": {
@@ -15,6 +15,7 @@
   "devDependencies": {
     "@types/node": "^22",
     "tsx": "^4.20.0",
+    "tsrs": "^7.1.1",
     "typescript": "^6.0.3"
   }
 }

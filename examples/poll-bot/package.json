@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env --import tsx src/index.ts",
-    "check": "tsc --noEmit",
+    "check": "tsrs --noEmit",
     "test": "node --import tsx --test src/*.test.ts"
   },
   "dependencies": {
@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@types/node": "^22",
+    "tsrs": "^7.1.1",
     "typescript": "^6.0.3"
   }
 }

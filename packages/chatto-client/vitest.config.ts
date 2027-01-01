@@ -10,6 +10,7 @@ export default defineConfig({
   resolve: { conditions },
   ssr: { resolve: { conditions, externalConditions: conditions } },
   test: {
+    pool: 'threads',
     include: ['src/**/*.{test,spec}.ts'],
     // Most store tests cover browser behavior, such as the origin server,
     // storage, and page lifecycle. Tests of Node hosts opt into the `node`
