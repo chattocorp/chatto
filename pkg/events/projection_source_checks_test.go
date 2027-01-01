@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -29,14 +30,13 @@ func TestSharedSourceChecksOnlyShareMetadata(t *testing.T) {
 		return p
 	}
 	a, b := projector("evt.a"), projector("evt.b")
-	var first, second sourceCheck
 	check := func(wantReads, wantA, wantB uint64) {
 		t.Helper()
 		before := nc.Stats().OutMsgs
 		round := time.Now()
 		done := make(chan error, 1)
-		go func() { done <- a.checkSource(ctx, round, &first) }()
-		secondErr := b.checkSource(ctx, round, &second)
+		go func() { done <- a.checkSource(ctx, round) }()
+		secondErr := b.checkSource(ctx, round)
 		if err := <-done; err != nil {
 			t.Fatal(err)
 		}
@@ -123,11 +123,10 @@ func TestSourceChecksInvalidateUncertainTargets(t *testing.T) {
 	identity := "first"
 	p.js, p.stream, p.subjects = js, stream, []string{"evt.a"}
 	p.sourceChecks = NewProjectionSourceChecks(func(*jetstream.StreamInfo) (string, error) { return identity, nil })
-	var previous sourceCheck
 	check := func(wantReads int) {
 		t.Helper()
 		before := stream.reads
-		if err := p.checkSource(t.Context(), time.Now(), &previous); err != nil {
+		if err := p.checkSource(t.Context(), time.Now()); err != nil {
 			t.Fatal(err)
 		}
 		if got := stream.reads - before; got != wantReads || p.Status().ObservedSeq != stream.seq {
@@ -155,19 +154,33 @@ func TestSourceChecksInvalidateUncertainTargets(t *testing.T) {
 	js.err = errors.New("metadata unavailable")
 	check(1) // exact fallback
 	js.err = nil
-	check(1) // establish a new pair
-	check(0)
+	check(0) // the last version is still valid
 	last := p.Status().LastSourceCheckAt
 	js.err = errors.New("metadata unavailable")
 	stream.err = errors.New("lookup failed")
-	if err := p.checkSource(t.Context(), time.Now(), &previous); !errors.Is(err, stream.err) || !last.Equal(p.Status().LastSourceCheckAt) {
+	if err := p.checkSource(t.Context(), time.Now()); !errors.Is(err, stream.err) || !last.Equal(p.Status().LastSourceCheckAt) {
 		t.Fatalf("failed check: err %v, last success %v", err, p.Status().LastSourceCheckAt)
 	}
 	js.err, stream.err = nil, nil
-	check(1)
+	check(0)
 	info.Config.AllowDirect = true
 	check(1)
 	check(1)
+
+	// A grouped wait must also bypass the pair for direct reads or
+	// when the caller has opted out of source checks.
+	p.advance(stream.seq)
+	for _, group := range []*ProjectionSourceChecks{p.sourceChecks, nil} {
+		p.sourceChecks = group
+		info.Config.AllowDirect = group != nil
+		before := stream.reads
+		if err := WaitForProjectionsCurrent(t.Context(), p); err != nil {
+			t.Fatal(err)
+		}
+		if stream.reads != before+1 {
+			t.Fatal("grouped wait skipped the exact lookup")
+		}
+	}
 }
 
 type blockedMetadata struct {
@@ -194,7 +207,7 @@ func TestSharedSourceChecksSurviveReaderCancellation(t *testing.T) {
 	reader, stop := context.WithCancel(ctx)
 	defer stop()
 	done := make(chan error, 1)
-	go func() { done <- a.checkSource(reader, round, &sourceCheck{}) }()
+	go func() { done <- a.checkSource(reader, round) }()
 	select {
 	case <-blocked.started:
 	case <-ctx.Done():
@@ -202,15 +215,168 @@ func TestSharedSourceChecksSurviveReaderCancellation(t *testing.T) {
 	}
 	waiter, abandon := context.WithCancel(ctx)
 	abandon()
-	if err := b.checkSource(waiter, round, &sourceCheck{}); !errors.Is(err, context.Canceled) {
+	if err := b.checkSource(waiter, round); !errors.Is(err, context.Canceled) {
 		t.Fatalf("cancelled waiter: %v", err)
 	}
 	stop()
-	var previous sourceCheck
-	if err := b.checkSource(ctx, round, &previous); err != nil || previous.version.conn == nil {
+	if err := b.checkSource(ctx, round); err != nil || b.checkedSource.version.conn == nil {
 		t.Fatalf("second reader did not obtain its own sample: %v", err)
 	}
 	if err := <-done; !errors.Is(err, context.Canceled) || !a.Status().LastSourceCheckAt.IsZero() {
 		t.Fatalf("cancelled reader: %v", err)
+	}
+}
+
+func TestWaitForProjectionsCurrentChecksFreshTargets(t *testing.T) {
+	ctx := waitTestContext(t)
+	nc := startTestNATS(t)
+	js := must(jetstream.New(nc))
+	stream := must(js.CreateStream(ctx, jetstream.StreamConfig{Name: "CHECKS", Subjects: []string{"evt.>"}}))
+	group := testSourceChecks()
+	projector := func(name string) *Projector {
+		p := statusProjector(time.Minute)
+		p.js, p.stream, p.sourceChecks = js, stream, group
+		p.consumerName, p.subjects = name, []string{"evt." + name}
+		return p
+	}
+	a, b := projector("a"), projector("b")
+	wait := func(want uint64) {
+		t.Helper()
+		before := nc.Stats().OutMsgs
+		if err := WaitForProjectionsCurrent(ctx, a, b); err != nil {
+			t.Fatal(err)
+		}
+		if got := nc.Stats().OutMsgs - before; got != want {
+			t.Fatalf("sent %d requests, want %d", got, want)
+		}
+	}
+	wait(3)
+	wait(1)
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	if err := WaitForProjectionsCurrent(cancelled, a); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled wait: %v", err)
+	}
+	wait(1)
+
+	// A periodic sample taken before this append cannot satisfy the wait.
+	if err := a.checkSource(ctx, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	last := a.Status().LastSourceCheckAt
+	must(js.Publish(ctx, "evt.a", nil))
+	done := make(chan error, 1)
+	go func() { done <- WaitForProjectionsCurrent(ctx, a, b) }()
+	waitForWaiters(t, a, 1)
+	requireNotDone(t, done, "group wait")
+	if got := a.Status().ObservedSeq; got != 0 {
+		t.Fatalf("group wait changed periodic observation to %d", got)
+	}
+	a.advance(1)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if !a.Status().LastSourceCheckAt.Equal(last) || !b.Status().LastSourceCheckAt.IsZero() {
+		t.Fatal("explicit wait updated periodic health")
+	}
+	wait(1)
+	must(js.Publish(ctx, "evt.other", nil))
+	wait(3)
+
+	// The delivered event remains part of the wait after deletion, even
+	// when another check has cached an empty target.
+	must(js.Publish(ctx, "evt.b", nil))
+	b.observeDelivered(3)
+	if err := stream.DeleteMsg(ctx, 3); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.checkSource(ctx, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	go func() { done <- WaitForProjectionsCurrent(ctx, a, b) }()
+	waitForWaiters(t, b, 1)
+	b.fail(3, errors.New("apply failed"))
+	if err := <-done; !errors.Is(err, ErrProjectionFailed) {
+		t.Fatalf("failed projection: %v", err)
+	}
+}
+
+func TestWaitForProjectionsCurrentBoundsMetadata(t *testing.T) {
+	js := must(jetstream.New(startTestNATS(t)))
+	for _, timeout := range []time.Duration{0, 400 * time.Millisecond} {
+		synctest.Test(t, func(t *testing.T) {
+			ctx := t.Context()
+			want := time.Second
+			if timeout > 0 {
+				var cancel context.CancelFunc
+				ctx, cancel = context.WithTimeout(ctx, timeout)
+				defer cancel()
+				want = timeout / 2
+			}
+			group := testSourceChecks()
+			blocked := blockedMetadata{JetStream: js, started: make(chan struct{})}
+			projector := func(name string) (*Projector, *checkStream) {
+				stream := &checkStream{info: &jetstream.StreamInfo{Config: jetstream.StreamConfig{Name: "CHECKS"}}}
+				p := statusProjector(time.Minute)
+				p.js, p.stream, p.sourceChecks = blocked, stream, group
+				p.consumerName, p.subjects = name, []string{"evt." + name}
+				return p, stream
+			}
+			a, first := projector("a")
+			b, second := projector("b")
+			start := time.Now()
+			if err := WaitForProjectionsCurrent(ctx, a, b); err != nil {
+				t.Fatal(err)
+			}
+			if elapsed := time.Since(start); elapsed != want || first.reads != 1 || second.reads != 1 {
+				t.Fatalf("fallback after %s with %d and %d reads, want %s and one each", elapsed, first.reads, second.reads, want)
+			}
+		})
+	}
+}
+
+func TestWaitForProjectionsCurrentDuringPeriodicCheck(t *testing.T) {
+	ctx := waitTestContext(t)
+	nc := startTestNATS(t)
+	js := must(jetstream.New(nc))
+	stream := must(js.CreateStream(ctx, jetstream.StreamConfig{Name: "CHECKS", Subjects: []string{"evt.>"}}))
+	p := statusProjector(time.Minute)
+	p.js, p.stream, p.consumerName, p.subjects = js, stream, "a", []string{"evt.a"}
+	// Prime the empty target. Hold the next metadata response while
+	// a write commits. The old sample must not satisfy the later wait.
+	p.sourceChecks = testSourceChecks()
+	if err := WaitForProjectionsCurrent(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	read, release := make(chan struct{}), make(chan struct{})
+	p.sourceChecks.resolve = func(info *jetstream.StreamInfo) (string, error) {
+		if info.State.LastSeq == 0 {
+			close(read)
+			select {
+			case <-release:
+			case <-ctx.Done():
+				return "", ctx.Err()
+			}
+		}
+		return info.Config.Name, nil
+	}
+	periodic := make(chan error, 1)
+	go func() { periodic <- p.checkSource(ctx, time.Now()) }()
+	select {
+	case <-read:
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	must(js.Publish(ctx, "evt.a", nil))
+	done := make(chan error, 1)
+	go func() { done <- WaitForProjectionsCurrent(ctx, p) }()
+	close(release)
+	if err := <-periodic; err != nil {
+		t.Fatal(err)
+	}
+	waitForWaiters(t, p, 1)
+	p.advance(1)
+	if err := <-done; err != nil {
+		t.Fatal(err)
 	}
 }

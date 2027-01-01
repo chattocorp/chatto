@@ -7,7 +7,7 @@ import (
 	"github.com/nats-io/nats.go"
 )
 
-// ProjectionSourceChecks shares one stream metadata read per periodic check.
+// ProjectionSourceChecks shares stream metadata reads across projectors.
 // Create one group per stream per application instance. Only the metadata
 // is shared. Each projector keeps its own last matching sequence.
 type ProjectionSourceChecks struct {
@@ -58,6 +58,10 @@ func (s *ProjectionSourceChecks) sample(ctx context.Context, p *Projector, round
 	case <-ctx.Done():
 		return sourceSample{}
 	}
+	// The gate can become available at the same time as the deadline.
+	if ctx.Err() != nil {
+		return sourceSample{}
+	}
 	conn := p.js.Conn()
 	v := s.latest.version
 	if !s.latest.at.Before(round) && v.conn == conn && v.name == config.Name && v.connected() {
@@ -88,38 +92,58 @@ func (s *ProjectionSourceChecks) sample(ctx context.Context, p *Projector, round
 	return s.latest
 }
 
-// Only the periodic check goroutine owns this pair. Startup, waits and
-// administrator queries always read their exact targets independently.
+// The version and matching target travel together. Concurrent lookups can
+// finish in either order. An older version only causes another exact lookup.
 type sourceCheck struct {
 	version sourceVersion
 	target  projectionTarget
 }
 
-func (p *Projector) checkSource(ctx context.Context, round time.Time, previous *sourceCheck) error {
+// Bound the gate wait and metadata read together. Leave at least half of
+// a short caller deadline for the exact lookup and the wait for application.
+func sourceSampleContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	budget := time.Second
+	if deadline, ok := ctx.Deadline(); ok {
+		budget = min(budget, time.Until(deadline)/2)
+	}
+	return context.WithTimeout(ctx, budget)
+}
+
+func (p *Projector) checkSource(ctx context.Context, round time.Time) error {
+	sampleCtx, cancel := sourceSampleContext(ctx)
+	defer cancel()
+	target, checkedAt, err := p.resolveTarget(ctx, sampleCtx, round)
+	if err == nil {
+		p.observeSource(target.seq, checkedAt)
+	}
+	return err
+}
+
+func (p *Projector) resolveTarget(ctx, sampleCtx context.Context, since time.Time) (projectionTarget, time.Time, error) {
 	var sample sourceSample
 	if p.sourceChecks != nil {
-		sample = p.sourceChecks.sample(ctx, p, round)
+		sample = p.sourceChecks.sample(sampleCtx, p, since)
 	}
 	if err := ctx.Err(); err != nil {
-		*previous = sourceCheck{}
-		return err
+		return projectionTarget{}, time.Time{}, err
 	}
-	if !sample.at.IsZero() && sample.version == previous.version {
-		p.observeSource(previous.target.seq, sample.at)
-		return nil
+	if !sample.at.IsZero() {
+		p.mu.Lock()
+		previous := p.checkedSource
+		p.mu.Unlock()
+		if sample.version == previous.version {
+			return previous.target, sample.at, nil
+		}
 	}
 
 	// Read metadata BEFORE the exact target. An append between the two
 	// reads must force a new lookup next time. An inconclusive sample
-	// falls back to the exact lookup within the same timeout.
-	*previous = sourceCheck{}
+	// or a cancelled caller must not evict another caller's valid pair.
 	target, err := p.currentTarget(ctx)
-	if err != nil {
-		return err
+	if err == nil && !sample.at.IsZero() && sample.version.connected() {
+		p.mu.Lock()
+		p.checkedSource = sourceCheck{version: sample.version, target: target}
+		p.mu.Unlock()
 	}
-	if !sample.at.IsZero() && sample.version.connected() {
-		*previous = sourceCheck{version: sample.version, target: target}
-	}
-	p.observeSource(target.seq, time.Now())
-	return nil
+	return target, time.Now(), err
 }

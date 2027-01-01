@@ -263,6 +263,7 @@ type Projector struct {
 	// uses projectionSourceCheckInterval.
 	sourceCheckInterval time.Duration
 	sourceChecks        *ProjectionSourceChecks
+	checkedSource       sourceCheck // protected by mu
 }
 
 // ProjectorStatus is a concurrency-safe snapshot of a projector's
@@ -354,8 +355,8 @@ type ProjectorOptions struct {
 	// Checkpoint enables local checkpoint restore. It cannot be combined
 	// with Snapshots.
 	Checkpoint *CheckpointOptions
-	// SourceChecks optionally shares periodic metadata reads with other
-	// projectors on this stream. Nil checks each subject on every tick.
+	// SourceChecks shares stream metadata for periodic checks and
+	// WaitForProjectionsCurrent. Nil always checks each subject.
 	SourceChecks *ProjectionSourceChecks
 	// StallAfter is how long pending work can wait without committed
 	// progress before Status reports the projector as stalled. Zero uses
@@ -841,6 +842,30 @@ func (p *Projector) validateSeqSubject(ctx context.Context, pos StreamPosition) 
 	return nil
 }
 
+// WaitForProjectionsCurrent waits for all projectors concurrently, including
+// events already delivered but not yet applied. Projectors with the same
+// SourceChecks can share a stream read started during this call. Each still
+// waits for its own matching target. A failure cancels the other waits.
+func WaitForProjectionsCurrent(ctx context.Context, projectors ...*Projector) error {
+	start := time.Now()
+	waits, waitCtx := errgroup.WithContext(ctx)
+	sampleCtx, cancel := sourceSampleContext(waitCtx)
+	defer cancel()
+	for _, p := range projectors {
+		waits.Go(func() error {
+			target, _, err := p.resolveTarget(waitCtx, sampleCtx, start)
+			if err == nil {
+				err = p.waitForTarget(waitCtx, target)
+			}
+			if err != nil {
+				return fmt.Errorf("%s projection: %w", p.diagnosticKey(), err)
+			}
+			return nil
+		})
+	}
+	return waits.Wait()
+}
+
 // WaitForCurrent blocks until the projection has applied the latest
 // stream message currently matching its subject filters. It is intended
 // for diagnostics and sequencing: call it after the projector is
@@ -853,6 +878,10 @@ func (p *Projector) WaitForCurrent(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	return p.waitForTarget(ctx, target)
+}
+
+func (p *Projector) waitForTarget(ctx context.Context, target projectionTarget) error {
 	p.mu.Lock()
 	seq := max(target.seq, p.deliveredSeq)
 	p.mu.Unlock()
@@ -1713,7 +1742,6 @@ func (p *Projector) runSourceChecks(ctx context.Context) {
 	if p.sourceChecks != nil {
 		epoch = p.sourceChecks.epoch
 	}
-	var previous sourceCheck
 	stalled := false
 	for {
 		// All projectors in a group use the same deadline, even after a
@@ -1725,7 +1753,7 @@ func (p *Projector) runSourceChecks(ctx context.Context) {
 		case <-time.After(time.Until(round)):
 		}
 		checkCtx, cancel := context.WithTimeout(ctx, projectionSourceCheckTimeout)
-		err := p.checkSource(checkCtx, round, &previous)
+		err := p.checkSource(checkCtx, round)
 		cancel()
 		if err != nil && ctx.Err() == nil {
 			p.logger.Debug("Projection source check failed", "projection", p.diagnosticKey(), "error", err)
