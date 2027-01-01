@@ -1,5 +1,8 @@
 import type { KnipConfig } from 'knip';
 
+// svelte-check --tsgo resolves tsrs and the configured mapper at runtime.
+const nativeSvelteCheck = ['@sveltejs/ts-content-mapper', 'tsrs'];
+
 export default {
   // GPUix bundles its Svelte fork instead of declaring the standard package.
   // Trace script imports even when Knip cannot auto-enable its Svelte compiler.
@@ -58,7 +61,7 @@ export default {
         'scripts/**/*.mjs',
         'src/**/*.{css,js,ts,svelte}'
       ],
-      ignoreDependencies: ['@iconify/json', 'svelte2tsx'],
+      ignoreDependencies: ['@iconify/json', 'svelte2tsx', ...nativeSvelteCheck],
       ignoreIssues: {
         'src/lib/i18n/messages.ts': ['exports', 'types'],
         // The default settings destination intentionally aliases the profile destination.
@@ -113,7 +116,7 @@ export default {
       // The CLI loads configs and examples by path; subprocess tests load fixtures and scripts.
       entry: ['runling.config.ts', 'examples/*.ts', 'test/fixtures/*.ts', 'scripts/*.mjs'],
       // Iconify loads this collection from icon-[lucide--...] CSS classes.
-      ignoreDependencies: ['@iconify-json/lucide'],
+      ignoreDependencies: ['@iconify-json/lucide', ...nativeSvelteCheck],
       ignoreIssues: {
         // Tasks have a named export for composition and a default export for CLI execution.
         'examples/{ask,implement,joke,plan,research,review}.ts': ['duplicates']

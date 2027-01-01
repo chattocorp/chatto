@@ -150,8 +150,8 @@ handling because its dismissal contract varies between tooltips and menus.
 
   function zoomFade(
     element: Element,
-    _: unknown,
-    { direction }: { direction: 'in' | 'out' | 'both' }
+    _?: unknown,
+    { direction }: { direction: 'in' | 'out' | 'both' } = { direction: 'both' }
   ) {
     return scale(element, {
       start: 0.95,

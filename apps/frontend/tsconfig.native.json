@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "contentMappers": [
+    {
+      "package": "@sveltejs/ts-content-mapper",
+      // pnpm resolves Virtua's Svelte sources to its virtual store.
+      "include": [
+        "src/**/*",
+        "../../node_modules/.pnpm/virtua*/node_modules/virtua/lib/svelte/**/*"
+      ]
+    }
+  ]
+}
