@@ -9,4 +9,6 @@ id: hc1dg
 title: Type SvelteKit route loads explicitly for tsrs
 ---
 
-The native Svelte checker can infer `any` for a destructured route parameter when the load function has no explicit type. This hides errors such as access to a missing property on `url`. Import `PageLoad` from `./$types` as in the [reset-password route](../apps/frontend/src/routes/reset-password/+page.ts). Run `mise x -- pnpm run check:frontend` and verify that an invalid URL property gives a diagnostic.
+With tsrs, strict mode reports an implicit `any` for `url` in an untyped route load. Import `PageLoad` from `./$types` as in the [reset-password route](../apps/frontend/src/routes/reset-password/+page.ts). Then `mise x -- pnpm run check:frontend` can report invalid URL properties.
+
+The native checker can miss invalid route options such as `export const ssr = 'nope'`. To check the implicit SvelteKit types with TypeScript 6, run `mise x -- pnpm --dir apps/frontend exec svelte-check --tsconfig ./tsconfig.json` after SvelteKit sync.
