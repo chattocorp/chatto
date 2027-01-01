@@ -53,6 +53,7 @@ jobs:
     # tools/ci-select-jobs.mjs combines the path filters into these outputs.
     outputs:
       chatto: ${{ steps.select.outputs.chatto }}
+      images: ${{ steps.select.outputs.images }}
       go: ${{ steps.select.outputs.go }}
       web: ${{ steps.select.outputs.web }}
       desktop: ${{ steps.select.outputs.desktop }}
@@ -89,6 +90,10 @@ jobs:
           # request that changes only release files.
           # tools/ci-selection.test.mjs tests these filters.
           filters: |
+            images:
+              - '.github/workflows/ci.yml'
+              - 'docker/**'
+              - 'apps/frontend/nginx.conf'
             # Go checks: Chatto server tests and lint.
             go:
               # Authling changes must also verify login and profile transfer into Chatto.
@@ -302,7 +307,9 @@ jobs:
 
   build-main-image-contexts:
     needs: changes
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.chatto == 'true'
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.chatto == 'true')
+      || (github.event_name == 'pull_request' && needs.changes.outputs.images == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
@@ -314,7 +321,7 @@ jobs:
       - name: Setup environment
         uses: ./.github/actions/setup
         with:
-          save-go-build-cache: 'true'
+          save-go-build-cache: ${{ github.event_name == 'push' }}
           turbo-remote-cache: 'false'
 
       - name: Derive main image version
@@ -353,6 +360,8 @@ jobs:
         run: |
           set -euo pipefail
 
+          mkdir -p .context/ci/docker
+          cp docker/main.hcl .context/ci/docker/
           for arch in amd64 arm64; do
             context=".context/ci/docker/linux-${arch}"
             mkdir -p "$context/docker" "$context/LICENSES"
@@ -385,7 +394,45 @@ jobs:
           cp LICENSES/Apache-2.0.txt LICENSES/MIT.txt "$context/LICENSES/"
           cp NOTICE "$context/NOTICE"
 
+      - name: Set up Docker Buildx
+        if: github.event_name == 'pull_request'
+        uses: docker/setup-buildx-action@v3
+        with:
+          &image-builder # Start BuildKit from the mirror before its registry configuration applies.
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          # Try the public mirror first to reduce Docker Hub rate limits.
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
+
+      - name: Build server images locally for verification
+        if: github.event_name == 'pull_request'
+        uses: docker/bake-action@v7
+        env:
+          REVISION: ${{ github.sha }}
+          IMAGE_VERSION: ${{ steps.image-version.outputs.version }}
+        with:
+          source: .context/ci/docker
+          files: main.hcl
+          targets: runtime,server
+
+      - name: Verify server archives and read-only frontend
+        if: github.event_name == 'pull_request'
+        working-directory: .context/ci/docker
+        run: |
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            # Each OCI archive names a nested index for the image and its provenance.
+            digest=$(tar -xOf "server-$arch.tar" index.json | jq -er '.manifests[0].digest')
+            tar -xOf "server-$arch.tar" "blobs/sha256/${digest#sha256:}" | jq -e --arg arch "$arch" '
+              any(.manifests[]; .platform.os == "linux" and .platform.architecture == $arch)
+              and any(.manifests[]; .annotations["vnd.docker.reference.type"] == "attestation-manifest")'
+          done
+          docker buildx build --platform linux/amd64 --load -t chatto-client:check frontend
+          sh frontend/docker/frontend-image_test.sh chatto-client:check
+
       - name: Upload production image contexts
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@v7
         with:
           name: production-image-contexts
@@ -1251,13 +1298,7 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
-        with:
-          # Start BuildKit from the mirror before its registry configuration applies.
-          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
-          # Try the public mirror first to reduce Docker Hub rate limits.
-          buildkitd-config-inline: |
-            [registry."docker.io"]
-              mirrors = ["mirror.gcr.io"]
+        with: *image-builder
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
@@ -1271,37 +1312,17 @@ jobs:
         shell: bash
         run: echo "tag=main-$(date -u +%Y%m%dT%H%M%SZ)-${GITHUB_SHA:0:12}" >> "$GITHUB_OUTPUT"
 
-      - name: Build and push amd64 image
-        uses: docker/build-push-action@v6
+      - name: Build and push both server architectures
+        uses: docker/bake-action@v7
+        env:
+          REVISION: ${{ github.sha }}
+          IMAGE_VERSION: ${{ needs.build-main-image-contexts.outputs.image-version }}
+          SAVE_RUNTIME_CACHE: 'true'
         with:
-          context: docker-contexts/linux-amd64
-          file: docker-contexts/linux-amd64/Dockerfile
-          push: true
-          platforms: linux/amd64
-          tags: ghcr.io/chattocorp/chatto:${{ github.sha }}-amd64
-          cache-from: type=gha,scope=chatto-main-amd64
-          cache-to: type=gha,scope=chatto-main-amd64,mode=max
-          labels: |
-            org.opencontainers.image.source=https://github.com/chattocorp/chatto
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=${{ needs.build-main-image-contexts.outputs.image-version }}
-            org.opencontainers.image.licenses=AGPL-3.0-or-later
-
-      - name: Build and push arm64 image
-        uses: docker/build-push-action@v6
-        with:
-          context: docker-contexts/linux-arm64
-          file: docker-contexts/linux-arm64/Dockerfile
-          push: true
-          platforms: linux/arm64
-          tags: ghcr.io/chattocorp/chatto:${{ github.sha }}-arm64
-          cache-from: type=gha,scope=chatto-main-arm64
-          cache-to: type=gha,scope=chatto-main-arm64,mode=max
-          labels: |
-            org.opencontainers.image.source=https://github.com/chattocorp/chatto
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=${{ needs.build-main-image-contexts.outputs.image-version }}
-            org.opencontainers.image.licenses=AGPL-3.0-or-later
+          source: docker-contexts
+          files: main.hcl
+          targets: runtime,server
+          set: server-*.output=type=registry
 
       - name: Build standalone frontend image for checks
         uses: docker/build-push-action@v6
@@ -1311,7 +1332,6 @@ jobs:
           load: true
           platforms: linux/amd64
           tags: chatto-client:check
-          cache-from: type=gha,scope=chatto-client-main
 
       - name: Check standalone frontend image on a read-only file system
         run: sh docker-contexts/frontend/docker/frontend-image_test.sh chatto-client:check
@@ -1328,8 +1348,6 @@ jobs:
           tags: |
             ghcr.io/chattocorp/chatto-client:${{ github.sha }}
             ghcr.io/chattocorp/chatto-client:${{ steps.main-image.outputs.tag }}
-          cache-from: type=gha,scope=chatto-client-main
-          cache-to: type=gha,scope=chatto-client-main,mode=max
           labels: |
             org.opencontainers.image.source=https://github.com/chattocorp/chatto
             org.opencontainers.image.revision=${{ github.sha }}

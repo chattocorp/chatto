@@ -259,6 +259,37 @@ test('Authling image inputs select the Authling jobs, which build the image', ()
   );
 });
 
+test('only packaging changes exercise the production images on pull requests', () => {
+  const job = workflow.jobs['build-main-image-contexts'];
+  function builds(file, context = pullRequest, ref = 'refs/heads/main') {
+    const groups = selected([file], context);
+    return runInNewContext(job.if, {
+      github: { event_name: context.event, ref },
+      needs: {
+        changes: {
+          outputs: {
+            chatto: String(groups.includes('chatto')),
+            images: String(groups.includes('images'))
+          }
+        }
+      }
+    });
+  }
+  assert.deepEqual(selected(['.github/workflows/ci.yml']), [...everything, 'images'].sort());
+  for (const file of [
+    '.github/workflows/ci.yml',
+    'docker/main.hcl',
+    'docker/Dockerfile.goreleaser',
+    'apps/frontend/nginx.conf'
+  ]) {
+    assert.equal(builds(file), true, file);
+    assert.equal(builds(file, push, 'refs/heads/release-0.5'), false);
+  }
+  assert.equal(builds('cli/main.go'), false);
+  assert.equal(builds('cli/main.go', push), true);
+  assert.equal(builds('README.md', push), false);
+});
+
 test('shared build and dependency configuration selects all jobs', () => {
   for (const file of [
     'mise.toml',
@@ -266,7 +297,6 @@ test('shared build and dependency configuration selects all jobs', () => {
     'pnpm-workspace.yaml',
     'package.json',
     'turbo.json',
-    '.github/workflows/ci.yml',
     '.github/actions/setup/action.yml',
     'tools/ci-select-jobs.mjs',
     '.github/workflows/a-new-workflow.yml'

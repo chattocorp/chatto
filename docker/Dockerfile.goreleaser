@@ -1,4 +1,4 @@
-FROM alpine:3.22
+FROM alpine:3.22 AS runtime
 
 ARG NATS_CLI_VERSION=0.4.0
 ARG TARGETARCH
@@ -50,14 +50,18 @@ RUN set -eux; \
  mkdir -p /config /data; \
  chown chatto:chatto /config /data "$HOME"
 
+# Only the runtime stage goes into the shared build cache.
+FROM runtime
+
 # GoReleaser places the compiled Linux binary in the Docker build context as
 # `chatto`; the release image only packages that binary and the entrypoint.
-COPY chatto /chatto
-COPY docker/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-COPY docker/nats-wrapper.sh /usr/local/bin/nats
+COPY --chmod=755 docker/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+COPY --chmod=755 docker/nats-wrapper.sh /usr/local/bin/nats
 COPY LICENSES/AGPL-3.0-or-later.txt /usr/share/doc/chatto/LICENSE
 COPY NOTICE /usr/share/doc/chatto/NOTICE
-RUN chmod +x /chatto /usr/local/bin/docker-entrypoint.sh /usr/local/bin/nats
+# Artifact downloads lose executable bits. Set the mode in the same layer
+# so the image contains only one copy of the binary.
+COPY --chmod=755 chatto /chatto
 
 # Check the real binary in the runtime image before publishing it. A missing
 # dynamic loader can prevent startup even when the binary is executable.
