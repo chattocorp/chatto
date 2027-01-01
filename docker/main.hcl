@@ -1,5 +1,6 @@
 # The workflow runs Bake in the directory of prebuilt image contexts.
 variable "REVISION" {}
+variable "BUILDER_ID" {}
 variable "IMAGE_VERSION" {}
 variable "SAVE_RUNTIME_CACHE" {
   default = false
@@ -31,6 +32,8 @@ target "server" {
     "org.opencontainers.image.version" = IMAGE_VERSION
     "org.opencontainers.image.licenses" = "AGPL-3.0-or-later"
   }
+  # The frontend Docker exporter disables automatic provenance in bake-action.
+  attest = ["type=provenance,mode=max,builder-id=${BUILDER_ID}"]
   # Only the gated publish step overrides this with the registry exporter.
   output = ["type=oci,dest=server-${arch}.tar"]
 }

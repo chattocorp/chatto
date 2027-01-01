@@ -409,6 +409,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: docker/bake-action@v7
         env:
+          BUILDER_ID: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
           REVISION: ${{ github.sha }}
           IMAGE_VERSION: ${{ steps.image-version.outputs.version }}
         with:
@@ -1340,6 +1341,7 @@ jobs:
       - name: Prepare frontend images and push both server architectures
         uses: docker/bake-action@v7
         env:
+          BUILDER_ID: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
           REVISION: ${{ github.sha }}
           IMAGE_VERSION: ${{ needs.build-main-image-contexts.outputs.image-version }}
           SAVE_RUNTIME_CACHE: 'true'
