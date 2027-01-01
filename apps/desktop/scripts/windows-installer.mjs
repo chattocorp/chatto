@@ -42,6 +42,8 @@ const sign =
 const config = windowsInstallerConfig(packageJson.version, sign);
 config.electronVersion = packageJson.devDependencies.electron;
 if (upgradeFixture) {
+  // Skip compression because the runner installs this local fixture only once.
+  config.compression = 'store';
   config.directories.output = output;
   config.extraMetadata = { version: '0.0.0' };
   config.msi.artifactName = 'upgrade-fixture.msi';
