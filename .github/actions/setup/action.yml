@@ -42,14 +42,20 @@ runs:
         restore-keys: |
           go-mod-${{ runner.os }}-${{ runner.arch }}-
 
-    # Seed each workload once per toolchain and dependency set. Go validates
-    # source changes itself. Keep the old prefix to reuse existing snapshots.
+    # Rotate daily so Go can refresh file timestamps before it trims old
+    # entries. Keep the workload prefixes to reuse the previous snapshot.
+    - name: Select UTC day for Go build caches
+      if: inputs.install-cli-deps == 'true'
+      id: go-cache
+      shell: bash
+      run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
     - name: Restore Go build artifacts
       if: inputs.install-cli-deps == 'true' && inputs.save-go-build-cache != 'true'
       uses: actions/cache/restore@v5
       with:
         path: ~/.cache/go-build
-        key: go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'authling/mise.toml', 'cli/go.sum', 'authling/go.sum', 'pkg/appconfig/go.sum', 'pkg/datacrypto/go.sum', 'pkg/events/go.sum', 'pkg/jetstreamutil/go.sum', 'pkg/jobs/go.sum', 'pkg/natsruntime/go.sum', 'go.work.sum') }}-seed
+        key: go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'authling/mise.toml', 'cli/go.sum', 'authling/go.sum', 'pkg/appconfig/go.sum', 'pkg/datacrypto/go.sum', 'pkg/events/go.sum', 'pkg/jetstreamutil/go.sum', 'pkg/jobs/go.sum', 'pkg/natsruntime/go.sum', 'go.work.sum') }}-${{ steps.go-cache.outputs.day }}
         restore-keys: |
           go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'authling/mise.toml', 'cli/go.sum', 'authling/go.sum', 'pkg/appconfig/go.sum', 'pkg/datacrypto/go.sum', 'pkg/events/go.sum', 'pkg/jetstreamutil/go.sum', 'pkg/jobs/go.sum', 'pkg/natsruntime/go.sum', 'go.work.sum') }}-
           go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-
@@ -59,7 +65,7 @@ runs:
       uses: actions/cache@v5
       with:
         path: ~/.cache/go-build
-        key: go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'authling/mise.toml', 'cli/go.sum', 'authling/go.sum', 'pkg/appconfig/go.sum', 'pkg/datacrypto/go.sum', 'pkg/events/go.sum', 'pkg/jetstreamutil/go.sum', 'pkg/jobs/go.sum', 'pkg/natsruntime/go.sum', 'go.work.sum') }}-seed
+        key: go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'authling/mise.toml', 'cli/go.sum', 'authling/go.sum', 'pkg/appconfig/go.sum', 'pkg/datacrypto/go.sum', 'pkg/events/go.sum', 'pkg/jetstreamutil/go.sum', 'pkg/jobs/go.sum', 'pkg/natsruntime/go.sum', 'go.work.sum') }}-${{ steps.go-cache.outputs.day }}
         restore-keys: |
           go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'authling/mise.toml', 'cli/go.sum', 'authling/go.sum', 'pkg/appconfig/go.sum', 'pkg/datacrypto/go.sum', 'pkg/events/go.sum', 'pkg/jetstreamutil/go.sum', 'pkg/jobs/go.sum', 'pkg/natsruntime/go.sum', 'go.work.sum') }}-
           go-build-v2-${{ inputs.go-build-cache-scope || github.job }}-${{ runner.os }}-${{ runner.arch }}-
