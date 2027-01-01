@@ -2682,10 +2682,16 @@ describe('MessageComposer', () => {
       );
       const editor = await findEditor(container);
 
-      await vi.waitFor(() =>
-        expect(editor.querySelector('pre code')?.textContent).toBe('<b>x</b>')
-      );
-      await placeCaretAtEditorEnd(editor);
+      await vi.waitFor(() => {
+        expect(editor.querySelector('pre code')?.textContent).toBe('<b>x</b>');
+        expect(editor.querySelector('pre + p')).toBeTruthy();
+      });
+
+      // The editor boundary can resolve inside the code block. Type in the
+      // trailing paragraph that TipTap adds after it.
+      editor.focus();
+      const paragraph = editor.querySelector('pre + p')!;
+      window.getSelection()!.collapse(paragraph, 0);
       document.execCommand('insertText', false, '!');
 
       await vi.waitFor(() => {
