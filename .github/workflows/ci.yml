@@ -1014,7 +1014,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -1036,10 +1036,14 @@ jobs:
         with:
           use-image: 'true'
 
-      - name: Build E2E dependencies
-        run: |
-          mise build-e2e-server
-          mise build-runling-bot
+      - name: Build E2E server
+        run: mise build-e2e-server
+
+      # Keep Authling in the shared Go cache even when its tests move off shard 1.
+      - name: Warm Authling build cache
+        if: matrix.shard == 1 && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: authling
+        run: mise build
 
       - name: Run E2E tests
         env:
@@ -1126,6 +1130,8 @@ jobs:
         run: mise build-e2e-server
 
       - name: Run media E2E tests
+        env:
+          E2E_BUILD_AUTHLING: 'false'
         run: cd apps/frontend && pnpm exec playwright test --grep @ffmpeg
 
       - name: Report disk use after media E2E
@@ -1176,6 +1182,8 @@ jobs:
       # and does not compare them with other runs. Compare a baseline and a
       # candidate on the same machine with mise compare-e2e-performance.
       - name: Run large-server E2E performance test
+        env:
+          E2E_BUILD_AUTHLING: 'false'
         run: mise test-e2e-performance
 
       - name: Report disk use after performance E2E
