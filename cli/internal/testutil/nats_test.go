@@ -60,3 +60,24 @@ func TestResetChattoJetStreamRemovesDataWhenServerDeletionLeavesIt(t *testing.T)
 		t.Fatalf("recreated stream has %d old messages, want 0", info.State.Msgs)
 	}
 }
+
+func TestEphemeralStoreRespectsTempDir(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("TMPDIR", root)
+	if got := ephemeralStoreRoot(); got != "" {
+		t.Fatalf("expected the default temporary directory, got %q", got)
+	}
+}
+
+func TestStoreDirFallsBackAndCleansUp(t *testing.T) {
+	var dir string
+	t.Run("missing mount", func(t *testing.T) {
+		dir = newStoreDir(t, filepath.Join(t.TempDir(), "missing"))
+		if _, err := os.Stat(dir); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatalf("expected store directory to be removed, got %v", err)
+	}
+}

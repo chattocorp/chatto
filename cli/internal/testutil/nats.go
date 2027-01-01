@@ -31,7 +31,7 @@ func StartNATS(t testing.TB) (*server.Server, *nats.Conn) {
 	ns, err := server.NewServer(&server.Options{
 		JetStream:  true,
 		DontListen: true,
-		StoreDir:   StoreDir(t),
+		StoreDir:   newStoreDir(t, ephemeralStoreRoot()),
 		NoSigs:     true,
 	})
 	if err != nil {
@@ -94,7 +94,17 @@ func deleteAllStreams(ns *server.Server, nc *nats.Conn) {
 func StoreDir(t testing.TB) string {
 	t.Helper()
 
-	dir, err := os.MkdirTemp("", "chatto-nats-*")
+	return newStoreDir(t, "")
+}
+
+func newStoreDir(t testing.TB, root string) string {
+	t.Helper()
+
+	dir, err := os.MkdirTemp(root, "chatto-nats-*")
+	if err != nil && root != "" {
+		// The preferred mount can be missing or not writable.
+		dir, err = os.MkdirTemp("", "chatto-nats-*")
+	}
 	if err != nil {
 		t.Fatalf("create JetStream store directory: %v", err)
 	}
