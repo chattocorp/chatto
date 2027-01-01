@@ -14,6 +14,9 @@ import reactiveEscapeHatchesBaseline from './eslint/reactive-escape-hatches.json
 
 const gitignorePath = fileURLToPath(new URL('./.gitignore', import.meta.url));
 
+// Changing extraFileExtensions between files makes TypeScript reload the project.
+const projectOptions = { projectService: true, extraFileExtensions: ['.svelte'] };
+
 export default ts.config(
   includeIgnoreFile(gitignorePath),
   js.configs.recommended,
@@ -44,8 +47,7 @@ export default ts.config(
     files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
     languageOptions: {
       parserOptions: {
-        projectService: true,
-        extraFileExtensions: ['.svelte'],
+        ...projectOptions,
         parser: ts.parser,
         svelteConfig
       }
@@ -56,7 +58,7 @@ export default ts.config(
     // TypeScript information to check these paths without resolving them twice.
     files: ['src/lib/navigation/*.ts', 'src/lib/dm/*.ts', 'src/lib/notifications/*.ts'],
     languageOptions: {
-      parserOptions: { projectService: true }
+      parserOptions: projectOptions
     }
   },
   {
