@@ -405,7 +405,7 @@ jobs:
             [registry."docker.io"]
               mirrors = ["mirror.gcr.io"]
 
-      - name: Build server images locally for verification
+      - name: Build server and frontend images locally for verification
         if: github.event_name == 'pull_request'
         uses: docker/bake-action@v7
         env:
@@ -414,7 +414,7 @@ jobs:
         with:
           source: .context/ci/docker
           files: main.hcl
-          targets: runtime,server
+          targets: runtime,server,frontend
 
       - name: Verify server archives and read-only frontend
         if: github.event_name == 'pull_request'
@@ -428,7 +428,6 @@ jobs:
               any(.manifests[]; .platform.os == "linux" and .platform.architecture == $arch)
               and any(.manifests[]; .annotations["vnd.docker.reference.type"] == "attestation-manifest")'
           done
-          docker buildx build --platform linux/amd64 --load -t chatto-client:check frontend
           sh frontend/docker/frontend-image_test.sh chatto-client:check
 
       - name: Upload production image contexts
@@ -1338,7 +1337,7 @@ jobs:
         shell: bash
         run: echo "tag=main-$(date -u +%Y%m%dT%H%M%SZ)-${GITHUB_SHA:0:12}" >> "$GITHUB_OUTPUT"
 
-      - name: Build and push both server architectures
+      - name: Prepare frontend images and push both server architectures
         uses: docker/bake-action@v7
         env:
           REVISION: ${{ github.sha }}
@@ -1347,17 +1346,8 @@ jobs:
         with:
           source: docker-contexts
           files: main.hcl
-          targets: runtime,server
+          targets: runtime,server,frontend
           set: server-*.output=type=registry
-
-      - name: Build standalone frontend image for checks
-        uses: docker/build-push-action@v6
-        with:
-          context: docker-contexts/frontend
-          file: docker-contexts/frontend/Dockerfile
-          load: true
-          platforms: linux/amd64
-          tags: chatto-client:check
 
       - name: Check standalone frontend image on a read-only file system
         run: sh docker-contexts/frontend/docker/frontend-image_test.sh chatto-client:check
