@@ -877,14 +877,30 @@ jobs:
       - name: Build frontend
         run: mise build-frontend
 
+      - name: Run Go tests
+        run: cd cli && go test -trimpath -shuffle="${CHATTO_GO_TEST_SHUFFLE:-on}" -tags test_endpoints ./...
+
+  # The freshness check removes and rebuilds assets embedded by go test.
+  # Keep it and the seed smoke test on their own runner.
+  test-cli-development:
+    needs: changes
+    if: ${{ needs.changes.outputs.go == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup environment
+        uses: ./.github/actions/setup
+        with:
+          save-go-build-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
       - name: Verify development build freshness
         run: mise test-chatto-build
 
       - name: Verify development data seeding
         run: mise x -- node tools/dev-seed-smoke.mjs
-
-      - name: Run Go tests
-        run: cd cli && go test -trimpath -shuffle="${CHATTO_GO_TEST_SHUFFLE:-on}" -tags test_endpoints ./...
 
   lint-cli:
     needs: changes
@@ -967,7 +983,7 @@ jobs:
           retention-days: 14
 
   test-cli:
-    needs: [changes, test-cli-shared, test-cli-chatto, lint-cli]
+    needs: [changes, test-cli-shared, test-cli-chatto, test-cli-development, lint-cli]
     if: ${{ always() && (needs.changes.outputs.go == 'true' || needs.changes.outputs.authling == 'true') }}
     # Keep this job name stable because it can be a required branch check.
     runs-on: ubuntu-latest
@@ -977,11 +993,13 @@ jobs:
           CHATTO_CHANGED: ${{ needs.changes.outputs.go }}
           SHARED_RESULT: ${{ needs.test-cli-shared.result }}
           CHATTO_RESULT: ${{ needs.test-cli-chatto.result }}
+          DEVELOPMENT_RESULT: ${{ needs.test-cli-development.result }}
           LINT_RESULT: ${{ needs.lint-cli.result }}
         run: |
           test "$SHARED_RESULT" = success
           if [[ "$CHATTO_CHANGED" == true ]]; then
             test "$CHATTO_RESULT" = success
+            test "$DEVELOPMENT_RESULT" = success
             test "$LINT_RESULT" = success
           fi
 
@@ -1460,6 +1478,7 @@ jobs:
       - test-workspace
       - test-cli-shared
       - test-cli-chatto
+      - test-cli-development
       - lint-cli
       - test-oidc-conformance
       - test-cli
