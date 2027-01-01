@@ -285,6 +285,7 @@ test('files that have unconditional checks select no product jobs', () => {
     '.sweet/notes/fix-something.md',
     'cli/CHANGELOG.md',
     'tools/ci-selection.test.mjs',
+    '.github/workflows/desktop-nightly.yml',
     '.github/workflows/release.yml',
     '.github/workflows/npm.yml',
     '.github/workflows/publish-releases.yml',

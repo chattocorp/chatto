@@ -480,11 +480,15 @@ matches the paths against the filters in `.github/workflows/ci.yml`.
 - Ordinary frontend source, translations, and tests do not select the Go
   jobs or native desktop packaging.
 - Desktop shell files, the frontend desktop bridge, and desktop test scripts
-  select the full desktop platform matrix.
+  select shell tests and native hotkey checks on Linux, macOS, and Windows.
+  Changes to the macOS capture helper also select its Swift tests.
 - Frontend build settings, scripts and static assets, shared client packages,
-  and protobufs select one desktop build for each operating system in a pull
-  request: Linux, Linux arm64, macOS, and Windows. The macOS Intel and
-  universal builds and the native capture helper test run after the merge.
+  and protobufs select desktop checks on a push. Pull requests for these
+  shared inputs use browser checks.
+- The [nightly workflow](.github/workflows/desktop-nightly.yml) packages all
+  six variants from `main`. To verify packaging changes before a merge, run
+  **Nightly desktop packaging** manually on the branch. Release builds
+  package the tagged version before publication.
 - Shared build and dependency configuration selects all products. Release
   version files and package manifests still select their product checks.
 - A release pull request that changes only release files selects no product

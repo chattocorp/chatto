@@ -211,7 +211,7 @@ jobs:
               # configuration and the workflows that do not run product jobs.
               - '!.sweet.yml'
               - '!.sweet.config.yml'
-              - '!.github/workflows/{release,release-gate,npm,bump-releases,mobile-testflight,mobile-play,experimental-go}.yml'
+              - '!.github/workflows/{release,release-gate,desktop-nightly,npm,bump-releases,mobile-testflight,mobile-play,experimental-go}.yml'
               - '!.github/workflows/{publish-*,build-*-image}.yml'
               - '!tools/release/**'
             # A change that has no file here is a release-only change. Keep
@@ -466,7 +466,7 @@ jobs:
           sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends pkg-config libglib2.0-dev libx11-dev libxi-dev xvfb xauth python3-xlib
 
       - name: Build native hotkey helper
-        run: node apps/desktop/scripts/build-push-to-talk.mjs
+        run: mise x -- node apps/desktop/scripts/build-push-to-talk.mjs
 
       - name: Test X11 push-to-talk while another window receives input
         if: runner.os == 'Linux'
