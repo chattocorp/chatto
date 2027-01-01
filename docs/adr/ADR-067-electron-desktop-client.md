@@ -73,6 +73,10 @@ work.
 
 ## Consequences
 
+The [nightly workflow](../../.github/workflows/desktop-nightly.yml) and
+release builds package all desktop variants. Routine CI checks the shell
+and native helpers on relevant changes.
+
 Registrations, delegated credentials, and other browser state now have a stable
 origin and an application-owned profile across launches. The desktop host is
 smaller conceptually because it no longer owns a private HTTP server or OAuth

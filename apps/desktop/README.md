@@ -229,7 +229,7 @@ mise x -- pnpm --filter chatto-desktop build:macos-dmg
 bash tools/test-desktop-macos-dmg.sh apps/desktop/dist/dmg/*.dmg
 ```
 
-The output is in `apps/desktop/dist/dmg/`. Local and PR disk images are unsigned.
+The output is in `apps/desktop/dist/dmg/`. Local and nightly disk images are unsigned.
 The release workflow adds `--release`. With the macOS release credentials, it
 signs the disk image and sends it to Apple's notary service. This is the only
 submission for the build: Apple also notarises the app inside the disk image.
@@ -381,10 +381,16 @@ puts the report on the clipboard; the app does not send it to a service.
 
 The build task first produces the frontend, then packages the host-platform
 bundle beneath `apps/desktop/dist/`. macOS builds include the native
-ScreenCaptureKit game-capture helper and its pinned LiveKit frameworks. CI
-checks and packages macOS, Windows, and Linux bundles, verifies the nested macOS
-helper, and validates platform signatures. Ordinary local and pull-request macOS
-builds use ad-hoc signing; ordinary Windows and Linux builds remain unsigned.
+ScreenCaptureKit game-capture helper and its pinned LiveKit frameworks.
+
+For relevant pull requests and pushes, CI tests the desktop shell and builds the
+native hotkey helper on Linux, macOS, and Windows. Linux also runs the X11
+push-to-talk test. Changes to the macOS capture helper run its Swift tests.
+
+The [nightly workflow](../../.github/workflows/desktop-nightly.yml) packages
+all six desktop variants at 03:23 UTC. You can also run it manually. It verifies
+the bundles and installers and keeps the artifacts for seven days. Local and
+nightly macOS builds use ad-hoc signing. Windows and Linux builds are unsigned.
 Release builds use Developer ID signing and Apple notarisation on macOS and
 Microsoft Artifact Signing on Windows. CI verifies every shipped Windows
 executable and library has a valid RFC 3161-timestamped signature, and verifies
@@ -403,7 +409,7 @@ Both release installers use the Windows signing hook. The application ID
 `run.chatto.desktop` is the persistent upgrade identity; do not change it between
 releases. CI tests silent installation, reinstall, shortcut and uninstall
 registration, removal, and profile preservation on a disposable Windows runner.
-PR installer artifacts are explicitly labelled unsigned.
+Nightly installer artifacts are explicitly labelled unsigned.
 The MSI `upgradeCode` in `scripts/windows-installer-config.mjs` is also a
 persistent identity; do not change it. CI tests MSI installation, machine-wide
 registration, shortcuts, upgrade from a synthetic older package, repair,

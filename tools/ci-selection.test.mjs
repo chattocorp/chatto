@@ -184,13 +184,43 @@ test('changes that affect both toolchains select both', () => {
   }
 });
 
-test('shared desktop inputs build the desktop app only on a push', () => {
+test('shared desktop inputs select desktop checks only on a push', () => {
   const file = 'packages/chatto-client/src/client.ts';
   assert.deepEqual(selected([file]), ['botto', 'chatto', 'runling', 'web']);
   assert.ok(selected([file], push).includes('desktop'));
 });
 
-test('desktop changes build the desktop app', () => {
+test('desktop validation stays in CI and full packaging runs nightly and at release', () => {
+  const desktop = workflow.jobs.desktop;
+  assert.equal(desktop.if, "${{ needs.changes.outputs.desktop == 'true' }}");
+  assert.deepEqual(
+    desktop.strategy.matrix.include.map(({ platform }) => platform),
+    ['linux', 'macos', 'windows']
+  );
+  const commands = desktop.steps.map((step) => step.run).join('\n');
+  assert.match(commands, /mise test-desktop/);
+  assert.match(commands, /build-push-to-talk\.mjs/);
+  assert.match(commands, /test-x11\.py/);
+  assert.doesNotMatch(
+    commands,
+    /desktop-build|build:windows-installer|build:macos-dmg|build:linux-appimage/
+  );
+  assert.ok(workflow.jobs.release.needs.includes('desktop'));
+
+  const nightly = parse(
+    readFileSync(path.join(root, '.github/workflows/desktop-nightly.yml'), 'utf8')
+  );
+  const release = parse(readFileSync(path.join(root, '.github/workflows/release.yml'), 'utf8'));
+  assert.ok(nightly.on.schedule.length);
+  assert.deepEqual(Object.keys(nightly.on).sort(), ['schedule', 'workflow_dispatch']);
+  const platforms = ['linux', 'linux-arm64', 'macos', 'macos-intel', 'macos-universal', 'windows'];
+  for (const job of [nightly.jobs.desktop, release.jobs['build-desktop-release']]) {
+    assert.deepEqual(job.strategy.matrix.include.map(({ platform }) => platform).sort(), platforms);
+    assert.ok(job.steps.some((step) => step.run?.includes('mise desktop-build')));
+  }
+});
+
+test('desktop changes select desktop checks', () => {
   assert.deepEqual(selected(['apps/desktop/main.mjs']), ['desktop']);
   assert.deepEqual(selected(['apps/frontend/src/lib/desktop/bridge.ts']), [
     'chatto',
@@ -255,6 +285,7 @@ test('files that have unconditional checks select no product jobs', () => {
     '.sweet/notes/fix-something.md',
     'cli/CHANGELOG.md',
     'tools/ci-selection.test.mjs',
+    '.github/workflows/desktop-nightly.yml',
     '.github/workflows/release.yml',
     '.github/workflows/npm.yml',
     '.github/workflows/publish-releases.yml',
