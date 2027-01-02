@@ -93,7 +93,7 @@ func (c *ChattoCore) NotificationOccurrences() *NotificationOccurrenceModel {
 // It does not wait for the notification worker, which can be behind EVT:
 // VisibleOccurrences rejects targets whose cleanup is still queued.
 func (m *NotificationOccurrenceModel) WaitCurrent(ctx context.Context) error {
-	return m.projection.Projector().WaitForCurrent(ctx)
+	return events.WaitForProjectionsCurrent(ctx, m.projection.Projector())
 }
 
 func (m *NotificationOccurrenceModel) WaitReady(ctx context.Context) error {
@@ -403,7 +403,7 @@ func (m *NotificationOccurrenceModel) createMany(ctx context.Context, inputs []C
 	if !active {
 		return results, nil
 	}
-	if err := m.projection.Projector().WaitForCurrent(ctx); err != nil {
+	if err := m.WaitCurrent(ctx); err != nil {
 		return nil, err
 	}
 
@@ -1148,7 +1148,7 @@ func matchingOccurrences(occurrences []*notificationv1.NotificationOccurrence, m
 // alertDeliveryCurrent reports whether expected is still stored with a pending
 // alert, after this replica has applied all stored notifications.
 func (m *NotificationOccurrenceModel) alertDeliveryCurrent(ctx context.Context, expected *notificationv1.NotificationOccurrence) (bool, error) {
-	if err := m.projection.Projector().WaitForCurrent(ctx); err != nil {
+	if err := m.WaitCurrent(ctx); err != nil {
 		return false, err
 	}
 	current, err := m.Get(ctx, expected.GetRecipientId(), expected.GetId())
