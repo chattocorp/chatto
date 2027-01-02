@@ -4,9 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"testing"
+	"testing/synctest"
 	"time"
 
+	"github.com/charmbracelet/log"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
 	pubsubv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/pubsub/v1"
 	runtimestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
@@ -378,4 +381,88 @@ func TestPresencePreferenceReportsReplicatedStreamConflicts(t *testing.T) {
 
 	_, err = c.SetPresencePreference(ctx, "user", apiv1.PresenceStatus_PRESENCE_STATUS_AWAY, initial.Revision)
 	require.ErrorIs(t, err, events.ErrConflict)
+}
+
+type presenceWatchQueue struct {
+	jetstream.KeyValue
+	watches []chan jetstream.KeyValueEntry
+}
+
+func (q *presenceWatchQueue) Watch(context.Context, string, ...jetstream.WatchOpt) (jetstream.KeyWatcher, error) {
+	updates := q.watches[0]
+	q.watches = q.watches[1:]
+	return &staticKeyWatcher{updates: updates}, nil
+}
+
+func TestPresenceReadWaitsForRebuiltSnapshot(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		complete := func() chan jetstream.KeyValueEntry {
+			ch := make(chan jetstream.KeyValueEntry, 1)
+			ch <- nil
+			return ch
+		}
+		live := make(chan jetstream.KeyValueEntry, 2)
+		hub := NewPresenceHub(
+			&presenceWatchQueue{watches: []chan jetstream.KeyValueEntry{complete(), live}},
+			&presenceWatchQueue{watches: []chan jetstream.KeyValueEntry{complete(), complete()}},
+			log.New(io.Discard),
+		)
+		testutil.StartService(t, "presence", hub.Run, func(ctx context.Context) error {
+			_, err := hub.LivePresenceCount(ctx)
+			return err
+		})
+		ctx := t.Context()
+		resynced := make(chan error, 1)
+		go func() { resynced <- hub.Resync(ctx) }()
+		synctest.Wait()
+		var values map[string]string
+		read := make(chan error, 1)
+		go func() {
+			var err error
+			values, err = hub.GetUserPresences(ctx, []string{"viewer"})
+			read <- err
+		}()
+		synctest.Wait()
+		require.Empty(t, read, "read returned before the live watch caught up")
+		live <- benchmarkKVEntry{key: presenceKey("viewer"), revision: 1}
+		live <- nil
+		require.NoError(t, <-resynced)
+		require.NoError(t, <-read)
+		require.Equal(t, PresenceStatusOnline, values["viewer"])
+	})
+}
+
+func TestHereUsesOnePresenceCheckForTheWholeRoom(t *testing.T) {
+	ns, nc := testutil.StartNATS(t)
+	writer := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	room := mustCreateRoom(t, ctx, writer, SystemActorID, KindChannel, "", "presence", "")
+	ids := make([]string, 4)
+	for i := range ids {
+		user := mustCreateUser(t, ctx, writer, SystemActorID, fmt.Sprintf("member%d", i), "Member", "")
+		ids[i] = user.Id
+		_, err := writer.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
+		require.NoError(t, err)
+	}
+	for _, id := range ids[:3] {
+		require.NoError(t, writer.SetPresence(ctx, id, PresenceStatusOnline))
+	}
+	_, err := writer.SetPresencePreference(ctx, ids[0], apiv1.PresenceStatus_PRESENCE_STATUS_DO_NOT_DISTURB, "")
+	require.NoError(t, err)
+	reader, err := NewChattoCore(ctx, nc, testCoreConfig())
+	require.NoError(t, err)
+	projector := reader.contentView.projector
+	testutil.StartService(t, "content view", projector.Run, projector.WaitForStartup)
+	testutil.StartService(t, "presence", reader.presenceModel.Run, func(ctx context.Context) error {
+		_, err := reader.PresenceHub.LivePresenceCount(ctx)
+		return err
+	})
+	// A choice committed on the other replica must apply before @here.
+	_, err = writer.SetPresencePreference(ctx, ids[1], apiv1.PresenceStatus_PRESENCE_STATUS_OFFLINE, "")
+	require.NoError(t, err)
+	before := nc.Stats().OutMsgs
+	result, err := reader.ResolveRoomMentionKinds(ctx, KindChannel, room.Id, []string{MentionHandleHere})
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), nc.Stats().OutMsgs-before)
+	require.ElementsMatch(t, []string{ids[0], ids[2]}, result.RecipientIDs)
 }

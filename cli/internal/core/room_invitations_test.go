@@ -78,6 +78,73 @@ func TestRoomInvitationLifecycle(t *testing.T) {
 	require.Equal(t, recipient.Id, facts[0].ActorId)
 }
 
+func TestRoomInvitationViewsUseOneContentPosition(t *testing.T) {
+	ns, nc := testutil.StartNATS(t)
+	writer := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	sender := mustCreateUser(t, ctx, writer, SystemActorID, "sender", "Sender", "").Id
+	recipient := mustCreateUser(t, ctx, writer, SystemActorID, "viewer", "Viewer", "").Id
+	other := mustCreateUser(t, ctx, writer, SystemActorID, "other", "Other", "").Id
+	invite := func(name, target string) RoomInvitationState {
+		t.Helper()
+		room := mustCreateRoom(t, ctx, writer, sender, KindChannel, "", name, "")
+		_, err := writer.JoinRoom(ctx, sender, KindChannel, sender, room.Id)
+		require.NoError(t, err)
+		require.NoError(t, writer.GrantUserRoomPermission(ctx, SystemActorID, room.Id, sender, PermRoomInvite))
+		v, err := writer.RoomInvitations().Create(ctx, sender, room.Id, target, false)
+		require.NoError(t, err)
+		return v
+	}
+	first, second := invite("first", recipient), invite("second", recipient)
+	hidden := invite("third", other)
+	reader, err := NewChattoCore(ctx, nc, testCoreConfig())
+	require.NoError(t, err)
+	projector := reader.contentView.projector
+	testutil.StartService(t, "content view", projector.Run, projector.WaitForStartup)
+	model := reader.RoomInvitations()
+	before := nc.Stats().OutMsgs
+	rows, err := model.BatchGet(ctx, recipient, []string{second.ID, hidden.ID, "missing", first.ID, second.ID})
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), nc.Stats().OutMsgs-before)
+	require.Len(t, rows, 3)
+	require.Equal(t, []string{second.ID, first.ID, second.ID}, []string{rows[0].ID, rows[1].ID, rows[2].ID})
+	require.True(t, rows[0].CanAccept && rows[1].CanAccept)
+	before = nc.Stats().OutMsgs
+	page, total, err := model.ListPage(ctx, recipient, false, true, 1, 1)
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), nc.Stats().OutMsgs-before)
+	require.Equal(t, 2, total)
+	require.Len(t, page, 1)
+	require.Equal(t, first.ID, page[0].ID)
+	require.True(t, page[0].CanAccept)
+
+	require.NoError(t, reader.ReadServerContentView(ctx, func(readCtx context.Context, _ uint64) error {
+		require.NoError(t, writer.DenyUserRoomPermission(ctx, SystemActorID, first.RoomID, sender, PermRoomInvite))
+		bounded, cancel := context.WithTimeout(readCtx, time.Second)
+		defer cancel()
+		batch, err := model.BatchGet(bounded, recipient, []string{first.ID})
+		require.NoError(t, err)
+		require.Len(t, batch, 1)
+		require.True(t, batch[0].CanAccept)
+		return nil
+	}))
+	rows, err = model.BatchGet(ctx, recipient, []string{first.ID})
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	require.False(t, rows[0].CanAccept)
+
+	require.NoError(t, writer.GrantUserPermission(ctx, SystemActorID, sender, PermUserManageAccounts))
+	require.NoError(t, writer.SetUserDeactivated(ctx, sender, recipient, true))
+	rows, err = model.BatchGet(ctx, recipient, []string{second.ID})
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	require.False(t, rows[0].CanAccept)
+	require.NoError(t, writer.DeleteUser(ctx, SystemActorID, recipient))
+	rows, err = model.BatchGet(ctx, sender, []string{second.ID})
+	require.NoError(t, err)
+	require.Empty(t, rows)
+}
+
 func TestRoomInvitationConcurrentResponse(t *testing.T) {
 	c, _ := setupTestCore(t)
 	ctx := testContext(t)
@@ -607,7 +674,7 @@ func TestConversationPendingInvitationIsInert(t *testing.T) {
 		require.ErrorIs(t, err, ErrNotFound)
 	}
 	for _, user := range []string{actor, target} {
-		list, err := c.RoomInvitations().List(ctx, user, user == actor, false)
+		list, _, err := c.RoomInvitations().ListPage(ctx, user, user == actor, false, 50, 0)
 		require.NoError(t, err)
 		require.Empty(t, list)
 	}

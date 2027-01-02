@@ -2,7 +2,6 @@ package connectapi
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"connectrpc.com/connect"
@@ -34,16 +33,12 @@ func apiRoomInvitation(v core.RoomInvitationState, canAccept bool) *apiv1.RoomIn
 	}
 }
 
-func (s *roomInvitationService) assemble(ctx context.Context, actor string, v core.RoomInvitationState) (*apiv1.RoomInvitation, error) {
-	can, err := s.api.core.RoomInvitations().CanAccept(ctx, actor, v)
-	if err != nil {
-		return nil, err
-	}
-	invitation := apiRoomInvitation(v, can)
+func invitationForActor(actor string, v core.RoomInvitationView) *apiv1.RoomInvitation {
+	invitation := apiRoomInvitation(v.RoomInvitationState, v.CanAccept)
 	if actor == v.SenderID {
 		invitation.IncludeHistory = new(v.IncludeHistory)
 	}
-	return invitation, nil
+	return invitation
 }
 
 func (s *roomInvitationService) CreateRoomInvitation(ctx context.Context, req *connect.Request[apiv1.CreateRoomInvitationRequest]) (*connect.Response[apiv1.CreateRoomInvitationResponse], error) {
@@ -55,10 +50,7 @@ func (s *roomInvitationService) CreateRoomInvitation(ctx context.Context, req *c
 	if err != nil {
 		return nil, err
 	}
-	result, err := s.assemble(ctx, caller.UserID, v)
-	if err != nil {
-		return nil, err
-	}
+	result := invitationForActor(caller.UserID, core.RoomInvitationView{RoomInvitationState: v})
 	return connect.NewResponse(&apiv1.CreateRoomInvitationResponse{Invitation: result}), nil
 }
 func (s *roomInvitationService) GetRoomInvitation(ctx context.Context, req *connect.Request[apiv1.GetRoomInvitationRequest]) (*connect.Response[apiv1.GetRoomInvitationResponse], error) {
@@ -66,14 +58,14 @@ func (s *roomInvitationService) GetRoomInvitation(ctx context.Context, req *conn
 	if err != nil {
 		return nil, err
 	}
-	v, err := s.api.core.RoomInvitations().Get(ctx, caller.UserID, req.Msg.InvitationId)
+	rows, err := s.api.core.RoomInvitations().BatchGet(ctx, caller.UserID, []string{req.Msg.InvitationId})
 	if err != nil {
 		return nil, err
 	}
-	result, err := s.assemble(ctx, caller.UserID, v)
-	if err != nil {
-		return nil, err
+	if len(rows) == 0 {
+		return nil, core.ErrNotFound
 	}
+	result := invitationForActor(caller.UserID, rows[0])
 	return connect.NewResponse(&apiv1.GetRoomInvitationResponse{Invitation: result}), nil
 }
 func (s *roomInvitationService) BatchGetRoomInvitations(ctx context.Context, req *connect.Request[apiv1.BatchGetRoomInvitationsRequest]) (*connect.Response[apiv1.BatchGetRoomInvitationsResponse], error) {
@@ -81,20 +73,13 @@ func (s *roomInvitationService) BatchGetRoomInvitations(ctx context.Context, req
 	if err != nil {
 		return nil, err
 	}
+	rows, err := s.api.core.RoomInvitations().BatchGet(ctx, caller.UserID, req.Msg.InvitationIds)
+	if err != nil {
+		return nil, err
+	}
 	result := &apiv1.BatchGetRoomInvitationsResponse{}
-	for _, id := range req.Msg.InvitationIds {
-		v, err := s.api.core.RoomInvitations().Get(ctx, caller.UserID, id)
-		if errors.Is(err, core.ErrNotFound) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		item, err := s.assemble(ctx, caller.UserID, v)
-		if err != nil {
-			return nil, err
-		}
-		result.Invitations = append(result.Invitations, item)
+	for _, row := range rows {
+		result.Invitations = append(result.Invitations, invitationForActor(caller.UserID, row))
 	}
 	return connect.NewResponse(result), nil
 }
@@ -103,21 +88,14 @@ func (s *roomInvitationService) ListRoomInvitations(ctx context.Context, req *co
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.api.core.RoomInvitations().List(ctx, caller.UserID, req.Msg.Sent, req.Msg.PendingOnly)
+	limit, offset := apiPagination(req.Msg.Page, 50, 100)
+	rows, total, err := s.api.core.RoomInvitations().ListPage(ctx, caller.UserID, req.Msg.Sent, req.Msg.PendingOnly, limit, offset)
 	if err != nil {
 		return nil, err
 	}
-	limit, offset := apiPagination(req.Msg.Page, 50, 100)
-	total := len(rows)
-	start := min(offset, total)
-	end := min(start+limit, total)
-	result := &apiv1.ListRoomInvitationsResponse{Page: apiPageInfo(total, end < total)}
-	for _, v := range rows[start:end] {
-		item, err := s.assemble(ctx, caller.UserID, v)
-		if err != nil {
-			return nil, err
-		}
-		result.Invitations = append(result.Invitations, item)
+	result := &apiv1.ListRoomInvitationsResponse{Page: apiPageInfo(total, offset+len(rows) < total)}
+	for _, row := range rows {
+		result.Invitations = append(result.Invitations, invitationForActor(caller.UserID, row))
 	}
 	return connect.NewResponse(result), nil
 }

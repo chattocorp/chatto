@@ -127,7 +127,7 @@ func (m *pushSubscriptionCleanupModel) reconcileDeletedAccountPushState(ctx cont
 	// Retain only the hashed keys and owner metadata, never push credentials.
 	kv := m.core.storage.runtimeStateKV
 	unmatched := make(map[string]pushEndpointOwner)
-	err := visitRuntimeStateSnapshot(ctx, kv, []string{pushEndpointOwnerKeyPrefix + ">"}, func(entry jetstream.KeyValueEntry) error {
+	err := VisitKVSnapshot(ctx, kv, pushEndpointOwnerKeyPrefix+">", func(entry jetstream.KeyValueEntry) error {
 		ownersScanned++
 		var owner pushEndpointOwner
 		if err := json.Unmarshal(entry.Value(), &owner); err != nil {
@@ -141,7 +141,7 @@ func (m *pushSubscriptionCleanupModel) reconcileDeletedAccountPushState(ctx cont
 	}
 
 	users := make(map[string]struct{})
-	err = visitRuntimeStateSnapshot(ctx, kv, []string{"push_subscription.>"}, func(entry jetstream.KeyValueEntry) error {
+	err = VisitKVSnapshot(ctx, kv, "push_subscription.>", func(entry jetstream.KeyValueEntry) error {
 		subscriptionsScanned++
 		userID := extractUserIDFromPushKey(entry.Key())
 		if userID == "" {
