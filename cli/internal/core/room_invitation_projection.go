@@ -1,7 +1,6 @@
 package core
 
 import (
-	"slices"
 	"sort"
 	"time"
 
@@ -108,9 +107,19 @@ func (p *RoomInvitationProjection) get(id string) (RoomInvitationState, bool) {
 	return p.invitations.Get(id)
 }
 func (p *RoomInvitationProjection) all() []RoomInvitationState {
+	return p.matching(nil)
+}
+
+// Filter before copying and sorting to bound the work under the read barrier.
+func (p *RoomInvitationProjection) matching(include func(RoomInvitationState) bool) []RoomInvitationState {
 	p.RLock()
 	defer p.RUnlock()
-	result := slices.Collect(p.invitations.All())
+	var result []RoomInvitationState
+	for v := range p.invitations.All() {
+		if include == nil || include(v) {
+			result = append(result, v)
+		}
+	}
 	sort.Slice(result, func(i, j int) bool {
 		if result[i].CreatedAt.Equal(result[j].CreatedAt) {
 			return result[i].ID < result[j].ID

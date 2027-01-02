@@ -49,32 +49,82 @@ func (m *RoomInvitationModel) Get(ctx context.Context, actorID, id string) (Room
 	return v, nil
 }
 
-// List returns the actor's sent or received invitations.
-func (m *RoomInvitationModel) List(ctx context.Context, actorID string, sent, pendingOnly bool) ([]RoomInvitationState, error) {
+// RoomInvitationView pairs an invitation with the recipient's ability to
+// accept it at the same applied event position.
+type RoomInvitationView struct {
+	RoomInvitationState
+	CanAccept bool
+}
+
+// BatchGet preserves request order and skips missing or inaccessible IDs.
+func (m *RoomInvitationModel) BatchGet(ctx context.Context, actorID string, ids []string) ([]RoomInvitationView, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	return m.readViews(ctx, actorID, func(readCtx context.Context) []RoomInvitationState {
+		rows := make([]RoomInvitationState, 0, len(ids))
+		for _, id := range ids {
+			v, ok := m.projection.Projection().get(id)
+			if ok && (v.SenderID == actorID || v.RecipientID == actorID) && m.visible(readCtx, v) {
+				rows = append(rows, v)
+			}
+		}
+		return rows
+	})
+}
+
+// ListPage returns one page of sent or received invitations and the total
+// after filtering. Only the requested page needs eligibility checks.
+func (m *RoomInvitationModel) ListPage(ctx context.Context, actorID string, sent, pendingOnly bool, limit, offset int) ([]RoomInvitationView, int, error) {
+	total := 0
+	views, err := m.readViews(ctx, actorID, func(readCtx context.Context) []RoomInvitationState {
+		now := time.Now()
+		rows := m.projection.Projection().matching(func(v RoomInvitationState) bool {
+			matches := (sent && v.SenderID == actorID) || (!sent && v.RecipientID == actorID)
+			return matches && (!pendingOnly || v.pending(now))
+		})
+		rows = slices.DeleteFunc(rows, func(v RoomInvitationState) bool { return !m.visible(readCtx, v) })
+		total = len(rows)
+		start := min(max(offset, 0), total)
+		return rows[start : start+min(max(limit, 0), total-start)]
+	})
+	return views, total, err
+}
+
+// Use account flags only. Loading a profile can require a key provider
+// while the content view is locked. Deactivation prevents acceptance but
+// does not remove the invitation.
+func (m *RoomInvitationModel) visible(ctx context.Context, v RoomInvitationState) bool {
+	_, _, exists := m.core.userModel.isBotAndOwner(v.RecipientID)
+	return exists && (v.Status != "pending" || m.invitationsEnabled(ctx, v.RoomID))
+}
+
+func (m *RoomInvitationModel) readViews(ctx context.Context, actorID string, selectRows func(context.Context) []RoomInvitationState) ([]RoomInvitationView, error) {
 	if err := requireAuthenticatedActor(actorID); err != nil {
 		return nil, err
 	}
-	if err := m.projection.Projector().WaitForCurrent(ctx); err != nil {
+	// Wait before taking the barrier. Invitation, room, account and
+	// permission reads then share the same content view.
+	if err := m.core.roomModel.waitForContentCurrent(ctx); err != nil {
 		return nil, err
 	}
-	result := []RoomInvitationState{}
-	for _, v := range m.projection.Projection().all() {
-		matches := v.RecipientID == actorID
-		if sent {
-			matches = v.SenderID == actorID
-		}
-		if matches && (!pendingOnly || v.pending(time.Now())) {
-			if v.Status == "pending" && !m.invitationsEnabled(ctx, v.RoomID) {
-				continue
+	var views []RoomInvitationView
+	err := m.core.ReadServerContentView(ctx, func(readCtx context.Context, _ uint64) error {
+		rows := selectRows(readCtx)
+		views = make([]RoomInvitationView, 0, len(rows))
+		for _, row := range rows {
+			can, err := m.CanAccept(readCtx, actorID, row)
+			if err != nil {
+				return err
 			}
-			if _, err := m.core.userModel.GetUser(ctx, v.RecipientID); err == nil {
-				result = append(result, v)
-			} else if !errors.Is(err, ErrNotFound) {
-				return nil, err
-			}
+			views = append(views, RoomInvitationView{RoomInvitationState: row, CanAccept: can})
 		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
-	return result, nil
+	return views, nil
 }
 
 // PendingInvitee is the complete member-visible part of a pending invitation.

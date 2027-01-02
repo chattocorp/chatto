@@ -18,4 +18,6 @@ Notification reads and standalone asset workers also make fewer requests when th
 
 The hourly Web Push cleanup reads subscriptions and endpoint owners in bulk. It makes extra JetStream requests only for possible account deletions and mismatched records.
 
+The server batches JetStream reads for `@here` mentions, Web Push subscriptions, and room invitations. The optional Prometheus exporter reads live presence in one pass and no longer reports a scrape error when the listing has already stopped.
+
 Prometheus now reports the highest event sequence each projection has seen. Check `chatto_projection_last_source_check_timestamp_seconds` and `chatto_ready` for stream health. The projection scrape error now reports a timeout shared with the readiness check. Entry counts and memory estimates can be up to five minutes old. The administration view still requests current values.
