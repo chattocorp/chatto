@@ -785,6 +785,13 @@ jobs:
 
       - name: Run frontend server, Storybook and tooling tests
         if: matrix.playwright && !matrix.shard
+        # Chromium disconnected mid-suite on different Storybook files. Ask
+        # Vitest to collect garbage between isolated files on this runner.
+        env:
+          # Vitest collects only below this much free temp space. Infinity makes it
+          # collect after every isolated file.
+          VITEST_CHROMIUM_GC_DISK_THRESHOLD_GB: 'Infinity'
+          DEBUG: 'vitest:browser:gc'
         run: pnpm turbo run test:non-client --concurrency=1 --filter=chatto-frontend
 
       - name: Run workspace unit tests
