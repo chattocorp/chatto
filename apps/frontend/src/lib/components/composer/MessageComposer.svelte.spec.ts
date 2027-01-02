@@ -1192,8 +1192,8 @@ describe('MessageComposer', () => {
           const selection = window.getSelection();
           const anchorNode = selection?.anchorNode;
           const anchorOffset = selection?.anchorOffset;
-          // Width changes use CSS container queries. Check the mounted editor
-          // directly instead of waiting for initial autofocus at every width.
+          // Check the mounted editor at every width. Initial autofocus has
+          // already finished, so there is no need to wait for it again.
           function expectEditorPreserved() {
             expect(q(container, '[data-testid="message-input"]')).toBe(editor);
             expect(editor.contains(document.activeElement)).toBe(true);
@@ -1269,8 +1269,11 @@ describe('MessageComposer', () => {
             expect(surface.scrollWidth).toBeLessThanOrEqual(surface.clientWidth);
             expectEditorPreserved();
           }
-          // Check again after pending resize and focus callbacks have run.
+          // At a wide width the container query no longer forces a stacked
+          // layout. Check the result after the height observer and its frame.
+          container.style.width = '816px';
           await settleEditorFocus();
+          expect(getComputedStyle(row.parentElement!).display).toBe(draft ? 'grid' : 'flex');
           expectEditorPreserved();
         }
       }
