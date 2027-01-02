@@ -9,9 +9,9 @@ import (
 
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
-	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
-	"github.com/chattocorp/chatto/pkg/events"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
+	"github.com/stretchr/testify/require"
 )
 
 func TestNotificationDeliveryModesPatchSetClearAndValidation(t *testing.T) {
@@ -109,66 +109,58 @@ func TestConcurrentNotificationPolicyPatchesDoNotLoseUnrelatedFields(t *testing.
 	}
 }
 
-func TestGetNotificationPolicyWaitsForCurrentConfigProjection(t *testing.T) {
-	chattoCore, _ := setupTestCore(t)
+func TestNotificationPolicyReadsWaitForSharedContent(t *testing.T) {
+	ns, nc := testutil.StartNATS(t)
+	writer := startReplica(t, ns, testCoreConfig())
 	ctx := testContext(t)
-	user, err := chattoCore.CreateUser(ctx, SystemActorID, "policy-read-fence-user", "Policy Read Fence User", "password")
-	if err != nil {
-		t.Fatalf("CreateUser: %v", err)
+	user := mustCreateUser(t, ctx, writer, SystemActorID, "reader", "Reader", "")
+	group := mustCreateRoomGroup(t, ctx, writer, SystemActorID, "Group", "")
+	scopes := []NotificationPolicyScope{
+		{Kind: NotificationPolicyScopeServer},
+		{Kind: NotificationPolicyScopeRoomGroup, ID: group.Id},
 	}
-	if _, err := chattoCore.NotificationPolicy().SetServerNotificationMode(ctx, user.Id,
-		notificationTestSignalReaction,
-		evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_PUSH_NOTIFICATION,
-	); err != nil {
-		t.Fatalf("SetServerNotificationMode: %v", err)
+	for _, name := range []string{"first", "second"} {
+		room := mustCreateRoom(t, ctx, writer, SystemActorID, KindChannel, group.Id, name, "")
+		_, err := writer.JoinRoom(ctx, user.Id, KindChannel, user.Id, room.Id)
+		require.NoError(t, err)
+		scopes = append(scopes, NotificationPolicyScope{Kind: NotificationPolicyScopeRoom, ID: room.Id})
 	}
+	reader, err := NewChattoCore(ctx, nc, testCoreConfig())
+	require.NoError(t, err)
+	projector := reader.contentView.projector
+	testutil.StartService(t, "content view", projector.Run, projector.WaitForStartup)
+	model := reader.NotificationPolicy()
+	before := nc.Stats().OutMsgs
+	_, err = model.GetNotificationPolicy(ctx, user.Id, "")
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), nc.Stats().OutMsgs-before, "server policy")
+	before = nc.Stats().OutMsgs
+	policies, err := model.BatchGetNotificationPolicies(ctx, user.Id, scopes)
+	require.NoError(t, err)
+	require.Len(t, policies, len(scopes))
+	require.Equal(t, uint64(1), nc.Stats().OutMsgs-before, "mixed batch")
 
-	delayedConfig := mustProjector(evtstream.NewProjectionHandle(
-		chattoCore.js,
-		chattoCore.storage.serverEvtStream,
-		NewConfigProjection(),
-		events.ProjectorOptions{},
-	))
-	chattoCore.configModel = NewConfigModel(chattoCore.EventPublisher, delayedConfig)
-	type policyResult struct {
-		policy *NotificationPolicy
-		err    error
-	}
-	result := make(chan policyResult, 1)
-	go func() {
-		policy, err := chattoCore.NotificationPolicy().GetNotificationPolicy(ctx, user.Id, "")
-		result <- policyResult{policy: policy, err: err}
-	}()
-	select {
-	case early := <-result:
-		t.Fatalf("GetNotificationPolicy returned before delayed config projection started: (%+v, %v)", early.policy, early.err)
-	case <-time.After(50 * time.Millisecond):
-	}
+	// A read must not return the old policy while this replica is behind.
+	release := holdProjector(t, projector)
+	push := evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_PUSH_NOTIFICATION
+	_, err = writer.NotificationPolicy().SetServerNotificationMode(ctx, user.Id, notificationTestSignalReaction, push)
+	require.NoError(t, err)
+	bounded, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+	defer cancel()
+	_, err = model.GetNotificationPolicy(bounded, user.Id, "")
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	release()
+	policy, err := model.GetNotificationPolicy(ctx, user.Id, "")
+	require.NoError(t, err)
+	assertNotificationPolicyIntensity(t, policy, notificationTestSignalReaction, push,
+		evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNSPECIFIED, push)
 
-	runCtx, cancel := context.WithCancel(context.Background())
-	done := make(chan error, 1)
-	go func() { done <- delayedConfig.Projector().Run(runCtx) }()
-	t.Cleanup(func() {
-		cancel()
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-			t.Fatal("delayed config projector did not stop")
-		}
-	})
-	select {
-	case got := <-result:
-		if got.err != nil {
-			t.Fatalf("GetNotificationPolicy after catch-up: %v", got.err)
-		}
-		assertNotificationPolicyIntensity(t, got.policy, notificationTestSignalReaction,
-			evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_PUSH_NOTIFICATION,
-			evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNSPECIFIED,
-			evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_PUSH_NOTIFICATION,
-		)
-	case <-time.After(5 * time.Second):
-		t.Fatal("GetNotificationPolicy did not finish after config projection caught up")
-	}
+	// The batch must also see a membership change on the other replica.
+	require.NoError(t, writer.LeaveRoom(ctx, user.Id, KindChannel, user.Id, scopes[2].ID))
+	policies, err = model.BatchGetNotificationPolicies(ctx, user.Id, scopes)
+	require.NoError(t, err)
+	require.Len(t, policies, 3)
+	require.Equal(t, scopes[3], policies[2].Scope)
 }
 
 func TestScopedNotificationPolicyUpdateRequiresCurrentScopeAccess(t *testing.T) {

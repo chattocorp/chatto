@@ -2,76 +2,43 @@ package core
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"sync/atomic"
 	"testing"
 	"time"
 
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	notificationv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/notification/v1"
-	"github.com/nats-io/nats.go"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/stretchr/testify/require"
 )
 
-// streamSequenceReadSentinelSubject shares the counting subscription with the
-// stream reads, but no stream has this name.
-const streamSequenceReadSentinelSubject = "$JS.API.STREAM.MSG.GET.CHATTO_TEST_SENTINEL"
-
-// TestNotificationVisibleOccurrencesReadsStreamOncePerBatch proves that the
-// visibility filter does not load one event-stream message per occurrence.
-// Long notification lists made ListNotificationOccurrences latency grow with
-// one stream round trip per retained occurrence.
+// Use a separate connection for the reader so the writer's background
+// workers cannot add requests to the measured operation.
 func TestNotificationVisibleOccurrencesReadsStreamOncePerBatch(t *testing.T) {
-	chattoCore, nc := setupTestCore(t)
-	reader, _, occurrences := setupNotificationVisibilityFixture(t, chattoCore, 20)
-
-	// Let background notification work settle before the reads are counted.
-	require.NoError(t, chattoCore.NotificationOccurrences().WaitCurrent(testContext(t)))
-
-	var sequenceReads atomic.Int64
-	marks := make(chan struct{}, 1)
-	// One subscription runs its handler in delivery order, so the sentinel is
-	// handled after every earlier request. Other workers read other streams in
-	// the background. Only EVT reads can come from the visibility filter.
-	sub, err := nc.Subscribe("$JS.API.>", func(msg *nats.Msg) {
-		switch msg.Subject {
-		case streamSequenceReadSentinelSubject:
-			marks <- struct{}{}
-		case "$JS.API.STREAM.MSG.GET.EVT", "$JS.API.DIRECT.GET.EVT":
-			var request struct {
-				Seq uint64 `json:"seq"`
-			}
-			if json.Unmarshal(msg.Data, &request) == nil && request.Seq != 0 {
-				sequenceReads.Add(1)
-			}
-		}
-	})
+	ns, nc := testutil.StartNATS(t)
+	writer := startReplica(t, ns, testCoreConfig())
+	userID, _, occurrences := setupNotificationVisibilityFixture(t, writer, 20)
+	ctx := testContext(t)
+	reader, err := NewChattoCore(ctx, nc, testCoreConfig())
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = sub.Unsubscribe() })
-	require.NoError(t, nc.Flush())
-	readsSoFar := func() int64 {
-		t.Helper()
-		require.NoError(t, nc.Publish(streamSequenceReadSentinelSubject, nil))
-		select {
-		case <-marks:
-		case <-time.After(2 * time.Second):
-			t.Fatal("stream read sentinel was not delivered")
-		}
-		return sequenceReads.Load()
-	}
-	readsFor := func(batch []*notificationv1.NotificationOccurrence) int64 {
-		t.Helper()
-		before := readsSoFar()
-		visible, err := chattoCore.NotificationOccurrences().VisibleOccurrences(testContext(t), reader, batch)
+	projector := reader.contentView.projector
+	testutil.StartService(t, "content view", projector.Run, projector.WaitForStartup)
+	// Warm the key cache before measuring the visibility check.
+	_, err = reader.GetUser(ctx, userID)
+	require.NoError(t, err)
+	for _, size := range []int{0, 1, len(occurrences)} {
+		before := nc.Stats().OutMsgs
+		visible, err := reader.NotificationOccurrences().VisibleOccurrences(ctx, userID, occurrences[:size])
 		require.NoError(t, err)
-		require.Len(t, visible, len(batch))
-		return readsSoFar() - before
+		require.Len(t, visible, size)
+		require.Equal(t, uint64(min(size, 1)), nc.Stats().OutMsgs-before, "batch size %d", size)
 	}
 
-	single := readsFor(occurrences[:1])
-	all := readsFor(occurrences)
-	require.LessOrEqual(t, all, single+1, "visibility filter read the event stream once per occurrence")
+	roomID := NotificationOccurrenceRoomID(occurrences[0])
+	require.NoError(t, writer.LeaveRoom(ctx, userID, KindChannel, userID, roomID))
+	visible, err := reader.NotificationOccurrences().VisibleOccurrences(ctx, userID, occurrences[:1])
+	require.NoError(t, err)
+	require.Empty(t, visible)
 }
 
 // TestNotificationVisibleOccurrencesFiltersMixedBatchInOrder checks a batch

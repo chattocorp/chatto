@@ -19,7 +19,6 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/notificationstream"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
@@ -904,50 +903,10 @@ func (m *NotificationOccurrenceModel) VisibleOccurrences(ctx context.Context, re
 	if len(occurrences) == 0 {
 		return nil, nil
 	}
-	userFilter := evtstream.UserAggregate(recipientID).AllEventsFilter()
-	if slices.ContainsFunc(occurrences, func(occurrence *notificationv1.NotificationOccurrence) bool {
-		return occurrence.GetSignal().GetRoomInvitationReceived() != nil
-	}) {
-		// Invitation authority depends on both the recipient and the sender.
-		userFilter = evtstream.UserSubjectFilter()
-	}
-	userPosition, err := m.core.EventPublisher.LastSubjectPosition(ctx, userFilter)
-	if err != nil {
-		return nil, fmt.Errorf("capture notification recipient boundary: %w", err)
-	}
-	roomPosition, err := m.core.EventPublisher.LastSubjectPosition(ctx, evtstream.RoomSubjectFilter())
-	if err != nil {
-		return nil, fmt.Errorf("capture notification rooms boundary: %w", err)
-	}
-	groupPosition, err := m.core.EventPublisher.LastSubjectPosition(ctx, evtstream.GroupSubjectFilter())
-	if err != nil {
-		return nil, fmt.Errorf("capture notification room-group boundary: %w", err)
-	}
-	rbacPosition, err := m.core.EventPublisher.LastSubjectPosition(ctx, evtstream.RBACSubjectFilter())
-	if err != nil {
-		return nil, fmt.Errorf("capture notification RBAC boundary: %w", err)
-	}
-	if !userPosition.IsZero() {
-		if err := m.core.userModel.waitForUsers(ctx, userPosition); err != nil {
-			return nil, fmt.Errorf("wait for notification recipient boundary: %w", err)
-		}
-	}
-	if !roomPosition.IsZero() {
-		if err := waitForPositionAll(ctx, roomPosition,
-			waitForProjection("notification room directory", m.core.roomModel.directory.Projector()),
-			waitForProjection("notification calls", m.core.callModel.callState.Projector()),
-			waitForProjection("notification invitations", m.core.roomInvitations.projection.Projector()),
-			waitForProjection("notification room timeline", m.core.roomModel.timeline.Projector()),
-			waitForProjection("notification reactions", m.core.roomModel.reactions.Projector()),
-		); err != nil {
-			return nil, fmt.Errorf("wait for notification rooms visibility boundary: %w", err)
-		}
-	}
-	if err := m.core.roomModel.waitForGroupLayout(ctx, groupPosition); err != nil {
-		return nil, fmt.Errorf("wait for notification room-group visibility boundary: %w", err)
-	}
-	if err := m.core.rbacModel.waitFor(ctx, rbacPosition); err != nil {
-		return nil, fmt.Errorf("wait for notification RBAC visibility boundary: %w", err)
+	// One EVT position covers both parties to an invitation as well as
+	// room, group, call and RBAC state. Wait before taking any read barrier.
+	if err := m.core.roomModel.waitForContentCurrent(ctx); err != nil {
+		return nil, fmt.Errorf("wait for notification visibility: %w", err)
 	}
 	if _, err := m.core.GetUser(ctx, recipientID); errors.Is(err, ErrNotFound) {
 		return nil, nil

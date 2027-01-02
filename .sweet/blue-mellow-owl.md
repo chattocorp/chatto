@@ -16,6 +16,8 @@ Servers with LiveKit enabled send fewer requests and make fewer replicated write
 
 Notification reads and standalone asset workers also make fewer requests when their streams are quiet. When a stream changes, they make one extra metadata request before checking the event filters.
 
+The server checks one event stream position for a batch of notification policies and one for notification visibility. It still checks access and delivery settings again before sending a push notification.
+
 The hourly Web Push cleanup reads subscriptions and endpoint owners in bulk. It makes extra JetStream requests only for possible account deletions and mismatched records.
 
 The server batches JetStream reads for `@here` mentions, Web Push subscriptions, and room invitations. The optional Prometheus exporter reads live presence in one pass and no longer reports a scrape error when the listing has already stopped.
