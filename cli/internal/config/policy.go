@@ -1,7 +1,6 @@
 package config
 
 import (
-	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -73,7 +72,7 @@ var ownerDIDPattern = regexp.MustCompile(`^did:(plc:[a-z2-7]{24}|web:[a-zA-Z0-9.
 func (c *OwnersConfig) Validate() error {
 	for _, did := range c.DIDs {
 		if !ownerDIDPattern.MatchString(did) {
-			return fmt.Errorf("owners.dids contains an invalid AT Protocol DID")
+			return problem("owners.dids contains an invalid AT Protocol DID")
 		}
 	}
 	return nil

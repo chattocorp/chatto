@@ -107,31 +107,56 @@ func embeddedNATSClientURL(cfg EmbeddedNATSConfig) string {
 	return fmt.Sprintf("nats://%s", net.JoinHostPort(host, fmt.Sprint(cfg.Port)))
 }
 
+// A problem is safe for offline diagnostics. Use only schema names, indexes
+// and fixed rules. Never include a setting value or a decoder error.
+type problem string
+
+func (p problem) Error() string { return string(p) }
+
+func problemf(format string, args ...any) problem {
+	return problem(fmt.Sprintf(format, args...))
+}
+
+// An unclassified error may contain credentials, even when wrapped.
+func safeProblem(err error) problem {
+	if p, ok := err.(problem); ok {
+		return p
+	}
+	return "invalid configuration setting (values omitted)"
+}
+
 // Validate checks the configuration for errors and returns a descriptive error if any are found.
 func (c *ChattoConfig) Validate() error {
-	var errs []string
+	return c.validate(false)
+}
+
+func (c *ChattoConfig) validate(requireServerURL bool) error {
+	var errs []problem
+	if requireServerURL && strings.TrimSpace(c.Webserver.URL) == "" {
+		errs = append(errs, "webserver.url is required for chatto run")
+	}
 	if err := c.Owners.Validate(); err != nil {
-		errs = append(errs, err.Error())
+		errs = append(errs, safeProblem(err))
 	}
 	if err := c.Core.Log.Validate(); err != nil {
-		errs = append(errs, err.Error())
+		errs = append(errs, safeProblem(err))
 	}
 	if err := c.Core.BotWebhooks.Validate(); err != nil {
-		errs = append(errs, err.Error())
+		errs = append(errs, safeProblem(err))
 	}
 
 	// Required fields
 	if err := validateHexSecret("webserver.cookie_signing_secret", c.Webserver.CookieSigningSecret, true); err != nil {
-		errs = append(errs, err.Error())
+		errs = append(errs, safeProblem(err))
 	}
 	if err := validateHexSecret("core.assets.signing_secret", c.Core.Assets.SigningSecret, true); err != nil {
-		errs = append(errs, err.Error())
+		errs = append(errs, safeProblem(err))
 	}
 	if err := validateHexSecret("core.secret_key", c.Core.SecretKey, true); err != nil {
-		errs = append(errs, err.Error())
+		errs = append(errs, safeProblem(err))
 	}
 	if _, err := c.Webserver.CookieEncryptionKey(); err != nil {
-		errs = append(errs, err.Error())
+		errs = append(errs, safeProblem(err))
 	}
 	if c.OperatorAPI.Enabled {
 		if strings.TrimSpace(c.OperatorAPI.SocketPathOrDefault()) == "" {
@@ -212,12 +237,12 @@ func (c *ChattoConfig) Validate() error {
 				continue
 			}
 			if _, duplicate := seenLanguages[language]; duplicate {
-				errs = append(errs, fmt.Sprintf("search_provider.languages contains duplicate language %q", language))
+				errs = append(errs, "search_provider.languages contains duplicate language codes")
 				continue
 			}
 			seenLanguages[language] = struct{}{}
 			if _, ok := supportedLanguages[language]; !ok {
-				errs = append(errs, fmt.Sprintf("search_provider.languages contains unsupported language %q", language))
+				errs = append(errs, "search_provider.languages contains an unsupported language code")
 			}
 		}
 	}
@@ -229,7 +254,7 @@ func (c *ChattoConfig) Validate() error {
 			errs = append(errs, "nats.embedded.http_port must be between 0 and 65535")
 		}
 		if _, _, err := c.NATS.Embedded.ParsedSyncInterval(); err != nil {
-			errs = append(errs, fmt.Sprintf("nats.embedded.sync_interval %v", err))
+			errs = append(errs, "nats.embedded.sync_interval "+safeProblem(err))
 		}
 		// Require auth token when TCP port is enabled
 		if c.NATS.Embedded.Port > 0 && c.NATS.Embedded.AuthToken == "" {
@@ -250,14 +275,14 @@ func (c *ChattoConfig) Validate() error {
 			return
 		}
 		if previous, exists := configuredOriginByRequestHost[requestHost]; exists && previous != origin {
-			errs = append(errs, fmt.Sprintf("%s must not use both HTTP and HTTPS for request host %q", name, requestHost))
+			errs = append(errs, problemf("%s must not use both HTTP and HTTPS for the same request host", name))
 			return
 		}
 		configuredOriginByRequestHost[requestHost] = origin
 	}
 	if strings.TrimSpace(c.Webserver.URL) != "" {
 		if err := validateAbsoluteHTTPURL("webserver.url", c.Webserver.URL); err != nil {
-			errs = append(errs, err.Error())
+			errs = append(errs, safeProblem(err))
 		} else {
 			registerOrigin("webserver.url", c.Webserver.URL)
 		}
@@ -267,20 +292,20 @@ func (c *ChattoConfig) Validate() error {
 			continue
 		}
 		if err := validateHTTPOrigin("webserver.allowed_origins", origin); err != nil {
-			errs = append(errs, err.Error())
+			errs = append(errs, safeProblem(err))
 		} else {
 			registerOrigin("webserver.allowed_origins", origin)
 		}
 	}
 	if c.NATS.Client.URL != "" {
 		if _, err := url.Parse(c.NATS.Client.URL); err != nil {
-			errs = append(errs, fmt.Sprintf("nats.client.url is invalid: %v", err))
+			errs = append(errs, "nats.client.url must be a valid URL")
 		}
 	}
-	for _, proxy := range c.Webserver.TrustedProxies {
+	for i, proxy := range c.Webserver.TrustedProxies {
 		if net.ParseIP(proxy) == nil {
 			if _, _, err := net.ParseCIDR(proxy); err != nil {
-				errs = append(errs, fmt.Sprintf("webserver.trusted_proxies contains invalid IP address or CIDR %q", proxy))
+				errs = append(errs, problemf("webserver.trusted_proxies[%d] must be an IP address or CIDR", i))
 			}
 		}
 	}
@@ -310,15 +335,15 @@ func (c *ChattoConfig) Validate() error {
 	seenProviderIDs := make(map[string]struct{}, len(c.Auth.Providers))
 	// A role can be mapped by one provider only, so one provider owns its
 	// automatic assignments.
-	mappedRoleProviders := make(map[string]string)
+	mappedRoleProviders := make(map[string]int)
 	for i, provider := range c.Auth.Providers {
-		prefix := fmt.Sprintf("auth.providers[%d]", i)
+		prefix := problemf("auth.providers[%d]", i)
 		if provider.ID == "" {
 			errs = append(errs, prefix+".id is required")
 		} else if strings.ContainsAny(provider.ID, "/?#") || strings.TrimSpace(provider.ID) != provider.ID {
 			errs = append(errs, prefix+".id must be a stable URL-safe identifier without spaces or path separators")
 		} else if _, exists := seenProviderIDs[provider.ID]; exists {
-			errs = append(errs, fmt.Sprintf("auth provider id %q is configured more than once", provider.ID))
+			errs = append(errs, prefix+".id is configured more than once")
 		} else {
 			seenProviderIDs[provider.ID] = struct{}{}
 		}
@@ -368,7 +393,7 @@ func (c *ChattoConfig) Validate() error {
 			case provider.Type == AuthProviderTypeATProto || provider.Type == AuthProviderTypeGitLab:
 				errs = append(errs, prefix+".match_by_verified_email requires a provider that verifies email addresses")
 			case !provider.requestsEmail():
-				scope := "email"
+				scope := problem("email")
 				if provider.Type == AuthProviderTypeGitHub {
 					scope = "user:email"
 				}
@@ -399,16 +424,16 @@ func (c *ChattoConfig) Validate() error {
 			errs = append(errs, prefix+".username_claim requires OIDC and must not contain surrounding spaces")
 		}
 		if err != nil {
-			errs = append(errs, prefix+"."+err.Error())
+			errs = append(errs, prefix+"."+safeProblem(err))
 		}
 		for _, mapping := range groupRoles {
 			if IsReservedGroupRole(mapping.Role) {
-				errs = append(errs, fmt.Sprintf("%s.group_roles must not map to the %s role", prefix, mapping.Role))
+				errs = append(errs, prefix+".group_roles must not map to the owner role or the everyone role")
 			}
-			if otherProvider, mapped := mappedRoleProviders[mapping.Role]; mapped && otherProvider != provider.ID {
-				errs = append(errs, fmt.Sprintf("%s.group_roles maps role %q, which provider %q also maps", prefix, mapping.Role, otherProvider))
+			if otherProvider, mapped := mappedRoleProviders[mapping.Role]; mapped && c.Auth.Providers[otherProvider].ID != provider.ID {
+				errs = append(errs, problemf("%s.group_roles maps a role already mapped by auth.providers[%d].group_roles", prefix, otherProvider))
 			}
-			mappedRoleProviders[mapping.Role] = provider.ID
+			mappedRoleProviders[mapping.Role] = i
 		}
 		if slices.Contains(provider.AllowedGroups, "") {
 			errs = append(errs, prefix+".allowed_groups entries must not be empty")
@@ -424,8 +449,8 @@ func (c *ChattoConfig) Validate() error {
 			errs = append(errs, prefix+".issuer_url is required when type = 'oidc'")
 		}
 		if provider.IssuerURL != "" {
-			if err := validateAbsoluteHTTPURL(prefix+".issuer_url", provider.IssuerURL); err != nil {
-				errs = append(errs, err.Error())
+			if err := validateAbsoluteHTTPURL(string(prefix)+".issuer_url", provider.IssuerURL); err != nil {
+				errs = append(errs, safeProblem(err))
 			}
 		}
 	}
@@ -472,7 +497,7 @@ func (c *ChattoConfig) Validate() error {
 		if c.Email.JMAP.SessionURL == "" {
 			errs = append(errs, "email.jmap.session_url is required when email.transport is jmap")
 		} else if err := validateAbsoluteHTTPSURL("email.jmap.session_url", c.Email.JMAP.SessionURL); err != nil {
-			errs = append(errs, err.Error())
+			errs = append(errs, safeProblem(err))
 		}
 		if c.Email.JMAP.AccessToken == "" {
 			errs = append(errs, "email.jmap.access_token is required when email.transport is jmap")
@@ -501,7 +526,7 @@ func (c *ChattoConfig) Validate() error {
 
 	// LiveKit configuration
 	if c.LiveKit.MaxGlobalParticipantsOrDefault() < -1 {
-		return fmt.Errorf("livekit.max_global_participants must be -1 or greater")
+		errs = append(errs, "livekit.max_global_participants must be -1 or greater")
 	}
 	if c.LiveKit.Enabled {
 		if c.LiveKit.URL == "" {
@@ -517,7 +542,7 @@ func (c *ChattoConfig) Validate() error {
 
 	// Account policy bounds.
 	if max := c.Core.Accounts.MaxLoginLengthOrDefault(); max < 2 || max > LoginLengthCeiling {
-		errs = append(errs, fmt.Sprintf("core.accounts.max_login_length must be between 2 and %d", LoginLengthCeiling))
+		errs = append(errs, problemf("core.accounts.max_login_length must be between 2 and %d", LoginLengthCeiling))
 	}
 	if c.Core.Accounts.MaxUsers != nil && *c.Core.Accounts.MaxUsers < -1 {
 		errs = append(errs, "core.accounts.max_users must be -1 (unlimited) or a non-negative integer")
@@ -528,7 +553,7 @@ func (c *ChattoConfig) Validate() error {
 		errs = append(errs, "core.projection_snapshot_retention must be positive")
 	}
 	if c.Core.DeletionGraceDays < 0 || c.Core.DeletionGraceDays > 30 {
-		return fmt.Errorf("core.deletion_grace_days must be between 0 and 30")
+		errs = append(errs, "core.deletion_grace_days must be between 0 and 30")
 	}
 	if c.Core.EVTReadCacheIdleTTL.Duration() < 0 {
 		errs = append(errs, "core.evt_read_cache_idle_ttl must be positive")
@@ -559,7 +584,7 @@ func (c *ChattoConfig) Validate() error {
 			errs = append(errs, "core.assets.s3.secret_access_key is required when storage_backend = 's3'")
 		}
 		if err := validateS3PathPrefix(c.Core.Assets.S3.NormalizedPathPrefix()); err != nil {
-			errs = append(errs, err.Error())
+			errs = append(errs, safeProblem(err))
 		}
 	}
 
@@ -573,7 +598,13 @@ func (c *ChattoConfig) Validate() error {
 	}
 
 	if len(errs) > 0 {
-		return fmt.Errorf("config validation failed:\n  - %s", strings.Join(errs, "\n  - "))
+		var message strings.Builder
+		message.WriteString("config validation failed:")
+		for _, issue := range errs {
+			message.WriteString("\n  - ")
+			message.WriteString(string(issue))
+		}
+		return problem(message.String())
 	}
 	return nil
 }
@@ -581,16 +612,16 @@ func (c *ChattoConfig) Validate() error {
 // ReadServerConfig loads the configuration for chatto run and its offline check.
 // Only the server needs a public URL for links and OAuth callbacks.
 func ReadServerConfig(configPath string) (ChattoConfig, error) {
-	cfg, err := ReadConfig(configPath)
-	if err == nil && strings.TrimSpace(cfg.Webserver.URL) == "" {
-		return cfg, fmt.Errorf("webserver.url is required for chatto run")
-	}
-	return cfg, err
+	return readConfig(configPath, true)
 }
 
 // ReadConfig reads configuration from the specified file path (or "chatto.toml" if empty),
 // then overrides with environment variables, and validates the result.
 func ReadConfig(configPath string) (ChattoConfig, error) {
+	return readConfig(configPath, false)
+}
+
+func readConfig(configPath string, requireServerURL bool) (ChattoConfig, error) {
 	cfg, err := appconfig.Load[ChattoConfig](appconfig.Options{
 		Path:        configPath,
 		DefaultPath: "chatto.toml",
@@ -623,9 +654,5 @@ func ReadConfig(configPath string) (ChattoConfig, error) {
 	cfg.Normalize()
 
 	// Validate the product-owned schema.
-	if err := cfg.Validate(); err != nil {
-		return cfg, err
-	}
-
-	return cfg, nil
+	return cfg, cfg.validate(requireServerURL)
 }

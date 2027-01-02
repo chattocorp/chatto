@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/caarlos0/env/v11"
 	"github.com/pelletier/go-toml/v2"
 )
 
@@ -26,7 +27,11 @@ func CheckConfig(path string) error {
 	}
 	var document map[string]any
 	if err := toml.Unmarshal(data, &document); err != nil {
-		// Parser errors can contain source snippets and secret values.
+		// Only report the position. Parser errors may quote source text.
+		if syntax, ok := errors.AsType[*toml.DecodeError](err); ok {
+			line, column := syntax.Position()
+			return fmt.Errorf("invalid TOML syntax at line %d, column %d (values omitted)", line, column)
+		}
 		return errors.New("invalid TOML syntax; check the configuration file (values omitted)")
 	}
 	var diagnostics []string
@@ -36,11 +41,106 @@ func CheckConfig(path string) error {
 	if len(diagnostics) > 0 {
 		return errors.New(strings.Join(diagnostics, "\n"))
 	}
-	if _, err := ReadServerConfig(path); err != nil {
-		// Both decoder and validation errors can contain credentials, URLs, or PII.
-		return errors.New("configuration values failed decoding or validation; check required settings, types, ranges, and provider indexes against the configuration reference (values omitted)")
+	_, err = ReadServerConfig(path)
+	if err == nil {
+		return nil
 	}
-	return nil
+	if p, ok := err.(problem); ok {
+		return fmt.Errorf("%s (values omitted)", p)
+	}
+	// Ask the same decoders about isolated settings only on failure. Their
+	// messages may contain values, and ENV field names like Port are ambiguous.
+	if decode, ok := errors.AsType[*toml.DecodeError](err); ok {
+		checkTOMLTypes(document, reflect.TypeFor[ChattoConfig](), "", &diagnostics)
+		if len(diagnostics) == 0 {
+			line, column := decode.Position()
+			return fmt.Errorf("invalid TOML type or format at line %d, column %d (values omitted)", line, column)
+		}
+	} else if _, ok := errors.AsType[env.AggregateError](err); ok {
+		for _, entry := range os.Environ() {
+			name, value, _ := strings.Cut(entry, "=")
+			if !strings.HasPrefix(name, "CHATTO_") {
+				continue
+			}
+			var cfg ChattoConfig
+			isolated := env.ParseWithOptions(&cfg, env.Options{Environment: map[string]string{name: value}})
+			if parse, ok := errors.AsType[env.ParseError](isolated); ok {
+				diagnostics = append(diagnostics, name+" "+typeRequirement(parse.Type))
+			}
+		}
+	}
+	if len(diagnostics) > 0 {
+		sort.Strings(diagnostics)
+		return errors.New(strings.Join(diagnostics, "\n") + " (values omitted)")
+	}
+	return errors.New("configuration decoding failed; check the configuration reference (values omitted)")
+}
+
+// Decode a single setting in its original parent type, preserving custom
+// UnmarshalText rules. Use schema keys and array positions for diagnostics.
+func checkTOMLTypes(document map[string]any, t reflect.Type, prefix string, diagnostics *[]string) {
+	fields := configFields(t)
+	for name, value := range document {
+		field, ok := fields[name]
+		if !ok {
+			continue
+		}
+		path := prefix + name
+		typ := field.Type
+		if typ.Kind() == reflect.Pointer {
+			typ = typ.Elem()
+		}
+		if table, ok := value.(map[string]any); ok && typ.Kind() == reflect.Struct {
+			checkTOMLTypes(table, typ, path+".", diagnostics)
+			continue
+		}
+		if list, ok := value.([]any); ok && typ.Kind() == reflect.Slice && typ.Elem().Kind() == reflect.Struct {
+			for i, item := range list {
+				indexed := fmt.Sprintf("%s[%d]", path, i)
+				if table, ok := item.(map[string]any); ok {
+					checkTOMLTypes(table, typ.Elem(), indexed+".", diagnostics)
+				} else {
+					*diagnostics = append(*diagnostics, indexed+" must be a table")
+				}
+			}
+			continue
+		}
+		data, err := toml.Marshal(map[string]any{name: value})
+		if err == nil && toml.Unmarshal(data, reflect.New(t).Interface()) != nil {
+			*diagnostics = append(*diagnostics, path+" "+typeRequirement(typ))
+		}
+	}
+}
+
+func typeRequirement(t reflect.Type) string {
+	if t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	switch t {
+	case reflect.TypeFor[Duration]():
+		return "must be a duration such as 30m or 7d"
+	case reflect.TypeFor[ByteSize]():
+		return "must be a byte size such as 25MiB"
+	case reflect.TypeFor[ByteSizeLimit]():
+		return "must be a positive byte size or -1"
+	}
+	switch t.Kind() {
+	case reflect.Bool:
+		return "must be a boolean (true or false)"
+	case reflect.Int, reflect.Int64, reflect.Uint, reflect.Uint64:
+		return "must be an integer"
+	case reflect.String:
+		return "must be a string"
+	case reflect.Slice:
+		if t.Elem().Kind() == reflect.Struct {
+			return "must be an array of tables"
+		}
+		return "must be an array of strings"
+	case reflect.Struct:
+		return "must be a table"
+	default:
+		return "has an invalid type or format"
+	}
 }
 
 // Retired settings are listed even when absent from the schema so operators get
@@ -94,9 +194,13 @@ func checkTOMLNames(document map[string]any, t reflect.Type, schemaPath, display
 		}
 		switch v := value.(type) {
 		case map[string]any:
+			if fieldType.Kind() != reflect.Struct {
+				*diagnostics = append(*diagnostics, displayKey+" "+typeRequirement(fieldType)+" (values omitted)")
+				continue
+			}
 			checkTOMLNames(v, fieldType, schemaKey+".", displayKey+".", diagnostics)
 		case []any:
-			if fieldType.Kind() != reflect.Slice {
+			if fieldType.Kind() != reflect.Slice || fieldType.Elem().Kind() != reflect.Struct {
 				continue
 			}
 			for i, item := range v {

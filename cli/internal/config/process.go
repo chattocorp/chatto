@@ -2,7 +2,6 @@ package config
 
 import (
 	"encoding/hex"
-	"fmt"
 	"net"
 	"net/netip"
 	"net/url"
@@ -366,16 +365,16 @@ func (c *ExporterConfig) S3TimeoutOrDefault() time.Duration {
 func validateHexSecret(name, value string, required bool) error {
 	if value == "" {
 		if required {
-			return fmt.Errorf("%s is required", name)
+			return problemf("%s is required", name)
 		}
 		return nil
 	}
 	decoded, err := hex.DecodeString(value)
 	if err != nil {
-		return fmt.Errorf("%s must be hex-encoded: %w", name, err)
+		return problemf("%s must be hex-encoded", name)
 	}
 	if len(decoded) != 32 {
-		return fmt.Errorf("%s must decode to 32 bytes (got %d)", name, len(decoded))
+		return problemf("%s must decode to 32 bytes", name)
 	}
 	return nil
 }
@@ -383,24 +382,24 @@ func validateHexSecret(name, value string, required bool) error {
 func validateAbsoluteHTTPURL(name, raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil {
-		return fmt.Errorf("%s is invalid: %w", name, err)
+		return problemf("%s must be a valid absolute HTTP or HTTPS URL", name)
 	}
 	if u.Scheme != "http" && u.Scheme != "https" {
-		return fmt.Errorf("%s must use http or https", name)
+		return problemf("%s must use http or https", name)
 	}
 	if u.Host == "" || u.User != nil {
-		return fmt.Errorf("%s must include a host and must not include user info", name)
+		return problemf("%s must include a host and must not include user info", name)
 	}
 	hostname, err := idna.Lookup.ToASCII(strings.ToLower(u.Hostname()))
 	if err != nil {
-		return fmt.Errorf("%s host must be a valid IDNA hostname: %w", name, err)
+		return problemf("%s host must be a valid IDNA hostname", name)
 	}
 	if _, err := netip.ParseAddr(hostname); err != nil && hostnameEndsInNumber(hostname) {
-		return fmt.Errorf("%s must use canonical dotted IPv4 syntax", name)
+		return problemf("%s must use canonical dotted IPv4 syntax", name)
 	}
 	if port := u.Port(); port != "" {
 		if _, err := strconv.ParseUint(port, 10, 16); err != nil {
-			return fmt.Errorf("%s port must be between 0 and 65535", name)
+			return problemf("%s port must be between 0 and 65535", name)
 		}
 	}
 	return nil
@@ -412,7 +411,7 @@ func validateHTTPOrigin(name, raw string) error {
 	}
 	u, _ := url.Parse(raw)
 	if u.Path != "" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
-		return fmt.Errorf("%s must not include a path, query, or fragment", name)
+		return problemf("%s must not include a path, query, or fragment", name)
 	}
 	return nil
 }
@@ -451,7 +450,7 @@ func validateAbsoluteHTTPSURL(name, raw string) error {
 	}
 	u, _ := url.Parse(raw)
 	if u.Scheme != "https" {
-		return fmt.Errorf("%s must use https", name)
+		return problemf("%s must use https", name)
 	}
 	return nil
 }
@@ -494,14 +493,14 @@ func (c *WebserverConfig) CookieEncryptionKey() ([]byte, error) {
 
 	key, err := hex.DecodeString(c.CookieEncryptionSecret)
 	if err != nil {
-		return nil, fmt.Errorf("webserver.cookie_encryption_secret must be hex-encoded: %w", err)
+		return nil, problem("webserver.cookie_encryption_secret must be hex-encoded")
 	}
 
 	switch len(key) {
 	case 16, 24, 32:
 		return key, nil
 	default:
-		return nil, fmt.Errorf("webserver.cookie_encryption_secret must decode to 16, 24, or 32 bytes (got %d)", len(key))
+		return nil, problem("webserver.cookie_encryption_secret must decode to 16, 24, or 32 bytes")
 	}
 }
 

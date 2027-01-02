@@ -1,9 +1,6 @@
 package config
 
-import (
-	"fmt"
-	"time"
-)
+import "time"
 
 // BotWebhooksConfig is operator policy for outbound bot delivery. Requests
 // capture attempt limits, delay, and source-time expiry when work is created.
@@ -40,13 +37,13 @@ func (c BotWebhooksConfig) ExpiryOrDefault() time.Duration {
 // Validate rejects policies that cannot bound delivery work safely.
 func (c BotWebhooksConfig) Validate() error {
 	if c.MaxAttemptsOrDefault() < 1 || c.MaxAttemptsOrDefault() > 100 {
-		return fmt.Errorf("core.bot_webhooks.max_attempts must be between 1 and 100")
+		return problem("core.bot_webhooks.max_attempts must be between 1 and 100")
 	}
 	if c.RetryDelayOrDefault() < time.Second || c.RetryDelayOrDefault() > 30*time.Minute {
-		return fmt.Errorf("core.bot_webhooks.retry_delay must be between 1s and 30m")
+		return problem("core.bot_webhooks.retry_delay must be between 1s and 30m")
 	}
 	if c.ExpiryOrDefault() < time.Second || c.ExpiryOrDefault() > 30*24*time.Hour {
-		return fmt.Errorf("core.bot_webhooks.expiry must be between 1s and 30d")
+		return problem("core.bot_webhooks.expiry must be between 1s and 30d")
 	}
 	return nil
 }

@@ -1,7 +1,6 @@
 package config
 
 import (
-	"fmt"
 	"net"
 	"net/url"
 	"strings"
@@ -118,11 +117,11 @@ func (c *S3Config) ValidatePathPrefix() error {
 
 func validateS3PathPrefix(prefix string) error {
 	if strings.Contains(prefix, "//") {
-		return fmt.Errorf("core.assets.s3.path_prefix must not contain empty path segments")
+		return problem("core.assets.s3.path_prefix must not contain empty path segments")
 	}
 	for _, r := range prefix {
 		if r < 0x20 || r == 0x7f {
-			return fmt.Errorf("core.assets.s3.path_prefix must not contain control characters")
+			return problem("core.assets.s3.path_prefix must not contain control characters")
 		}
 	}
 	return nil
