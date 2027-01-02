@@ -179,6 +179,15 @@ and after cursor expiry. The protobuf tests also exercise `SNAPSHOT` clients.
   these users. Use `mise dev-full` for features that need email, LiveKit,
   Authling, or replies from TestBot.
 
+## Client test shards
+
+CI runs the Chromium client project on two runners. The sequencer in
+`scripts/client-test-sequencer.ts` assigns the slowest files first, then fills
+the lighter shard with other files. Every file gets a weight even if it is new.
+To refresh the estimates, compare per-file times in both client job logs across
+several runs. Use rounded seconds for consistently slow files. Do not use a
+runner's local cache to assign files because the runners must agree on ownership.
+
 ## Selecting tests
 
 - Unit and component specs live next to source. Route specs should not start

@@ -571,7 +571,7 @@ test('frontend runners partition the local suite and keep browser setup', () => 
   );
   assert.equal(
     scripts['test:server-and-tooling'],
-    'vitest --run --project=server && pnpm run test:performance-comparison && pnpm run test:e2e-sharding && pnpm run test:lint-rules'
+    'vitest --run --project=server && pnpm run test:performance-comparison && pnpm run test:sharding && pnpm run test:lint-rules'
   );
 });
 
