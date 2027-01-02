@@ -20,11 +20,17 @@ for (const kind of ['room', 'room-group'] as const) {
     );
     const dialog = page.getByRole('dialog', { name: 'Discard changes' });
 
+    // History changes the URL before SvelteKit unmounts the draft editor.
+    async function expectPermissionsPage() {
+      await expect(page).toHaveURL(permissions);
+      await expect(name).toHaveCount(0);
+    }
+
     // Direct entry and pristine navigation establish real SvelteKit history entries.
     await page.goto(settings);
     const originalName = await name.inputValue();
     await page.locator(`a[href="${permissions}"]`).click();
-    await expect(page).toHaveURL(permissions);
+    await expectPermissionsPage();
     await page.locator(`a[href="${settings}"]`).click();
     await name.fill('Unsaved draft');
 
@@ -36,7 +42,7 @@ for (const kind of ['room', 'room-group'] as const) {
 
     await page.evaluate(() => history.back());
     await dialog.getByRole('button', { name: 'Discard changes', exact: true }).click();
-    await expect(page).toHaveURL(permissions);
+    await expectPermissionsPage();
     await page.goForward();
     await expect(page).toHaveURL(settings);
     await expect(name).toHaveValue(originalName);
@@ -44,14 +50,14 @@ for (const kind of ['room', 'room-group'] as const) {
     await name.fill('Another draft');
     await page.locator(`a[href="${permissions}"]`).click();
     await dialog.getByRole('button', { name: 'Discard changes', exact: true }).click();
-    await expect(page).toHaveURL(permissions);
+    await expectPermissionsPage();
     await page.goBack();
     await expect(name).toHaveValue(originalName);
 
     await name.fill('Forward draft');
     await page.evaluate(() => history.forward());
     await dialog.getByRole('button', { name: 'Discard changes', exact: true }).click();
-    await expect(page).toHaveURL(permissions);
+    await expectPermissionsPage();
     await page.goBack();
     await expect(name).toHaveValue(originalName);
 

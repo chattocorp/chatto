@@ -205,7 +205,8 @@ test.describe('Voice calls', () => {
       const dmPage = new DMPage(page);
       await dmPage.startConversation(userB.login);
 
-      // Call tab should be visible in the DM room sidebar toggle
+      // The default DM profile narrows the header and can move Call behind Actions.
+      await expect(page.getByTestId('room-sidebar-profile')).toBeVisible();
       const callTab = await roomHeaderAction(page, 'Call');
       await expect(callTab).toBeVisible({ timeout: TIMEOUTS.UI_STANDARD });
     });
