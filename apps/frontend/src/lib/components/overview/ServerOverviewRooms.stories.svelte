@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import { previewDirectory, previewRoom } from '$lib/test-utils/roomDirectory';
   import ServerOverviewRooms from './ServerOverviewRooms.svelte';
 

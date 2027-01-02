@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import TypingIndicator from './TypingIndicator.svelte';
   import ComposerStatusRow from '$lib/components/composer/ComposerStatusRow.svelte';
   import type { RoomMember } from '$lib/state/room';

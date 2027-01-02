@@ -3,10 +3,11 @@ import { fileURLToPath } from 'node:url';
 
 const config: StorybookConfig = {
   // Help .mdx files use MDsveX, not Storybook's React-based documentation format.
-  stories: ['../src/**/*.stories.mdx', '../src/**/*.stories.@(js|ts|svelte)'],
+  stories: ['../src/**/*.stories.@(js|ts|svelte)'],
   addons: [
-    '@storybook/addon-svelte-csf',
-    '@storybook/addon-docs',
+    // Vitest renders stories only. Keep the docs renderer and its React dependencies
+    // out of Vite's test optimizer.
+    ...(process.env.VITEST ? [] : ['@storybook/addon-docs']),
     '@storybook/addon-a11y',
     '@storybook/addon-vitest'
   ],

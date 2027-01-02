@@ -1,7 +1,7 @@
 <script module lang="ts">
   import AccountName from '$lib/components/users/AccountName.svelte';
   import { resolve } from '$app/paths';
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import Panel from './Panel.svelte';
   import PaneContent from './PaneContent.svelte';
   import { Button, Checkbox, TextInput } from '$lib/ui/form';

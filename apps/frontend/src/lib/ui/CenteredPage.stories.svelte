@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import CenteredPage from './CenteredPage.svelte';
   import PaneHeader from './PaneHeader.svelte';
   import Panel from './Panel.svelte';

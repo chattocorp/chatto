@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import { ui, type GenUIComponent } from '@chatto/client';
   import { people } from '../../../stories/screens/fixtures';
   import MessageView from './MessageView.svelte';

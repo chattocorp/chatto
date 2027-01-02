@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import { userEvent, within } from 'storybook/test';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import Harness from './RoomDirectoryTestHarness.svelte';

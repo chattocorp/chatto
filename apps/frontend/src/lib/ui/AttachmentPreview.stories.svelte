@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import AttachmentPreview from './AttachmentPreview.svelte';
   import pdfUrl from '$lib/test-utils/fixtures/attachment.pdf?url';
 

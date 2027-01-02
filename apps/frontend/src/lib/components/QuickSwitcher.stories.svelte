@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import { spyOn, expect } from 'storybook/test';
   import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
   import { serverRegistry } from '$lib/client';

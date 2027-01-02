@@ -1,10 +1,12 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
-  import { expect, waitFor } from 'storybook/test';
+  import { defineMeta } from '@storybook/sveltekit';
+  import { pushState } from '$app/navigation';
+  import { expect, mocked, waitFor } from 'storybook/test';
   import RenderedImage from './RenderedImage.svelte';
   const { Story } = defineMeta({
     title: 'UI/Media/RenderedImage',
     tags: ['autodocs'],
+    parameters: { docs: { story: { inline: false } } },
     component: RenderedImage
   });
 </script>
@@ -18,24 +20,16 @@
 
   // Storybook has no app layout or router; mirror the modal owner for this preview.
   let modal = $state<ImageViewerModalState>();
-  /** Route the navigation mock's event to this mounted prototype story. */
-  function animationNavigation() {
-    const open = (event: Event) => {
-      const [, state] = (event as CustomEvent<[string, App.PageState]>).detail;
+  /** Send image navigation to this preview while it is mounted. */
+  function imageNavigation() {
+    const navigation = mocked(pushState);
+    navigation.mockImplementation(async (_url, state) => {
       if (state.modal?.type === 'imageViewer') modal = state.modal;
+    });
+    return () => {
+      navigation.mockReset();
     };
-    window.addEventListener('storybook:pushState', open);
-    return () => window.removeEventListener('storybook:pushState', open);
   }
-  const parameters = {
-    sveltekit_experimental: {
-      navigation: {
-        pushState: (_url: string, state: App.PageState) => {
-          if (state.modal?.type === 'imageViewer') modal = state.modal;
-        }
-      }
-    }
-  };
   const source = 'flowchart LR\nA[Launch checks] --> B{Ready?}\nB -->|Yes| C[Depart]\nB -->|No| A';
   const html = renderMarkdown(
     `Code example:\n\n\u0060\u0060\u0060mermaid\n${source}\n\u0060\u0060\u0060\n\nVisual message:\n\n\u0060\u0060\u0060mermaid rendered\n${source}\n\u0060\u0060\u0060`
@@ -77,7 +71,6 @@
 
 <Story
   name="SVG animation playback"
-  {parameters}
   asChild
   play={async ({ canvasElement }) => {
     await waitFor(() =>
@@ -87,7 +80,7 @@
     );
   }}
 >
-  <div class="prose w-full max-w-2xl" {@attach animationNavigation}>
+  <div class="prose w-full max-w-2xl" {@attach imageNavigation}>
     {#await animationHtml then value}<MarkdownHtml html={value} />{/await}
   </div>
   {#if modal}
@@ -95,8 +88,8 @@
   {/if}
 </Story>
 
-<Story name="Code and visual intent" {parameters} asChild>
-  <div class="prose w-full max-w-2xl">
+<Story name="Code and visual intent" asChild>
+  <div class="prose w-full max-w-2xl" {@attach imageNavigation}>
     {#await html then value}<MarkdownHtml html={value} />{/await}
   </div>
   {#if modal}
@@ -118,8 +111,8 @@
   {#await timelineHtml then html}<DiagramTimelineTestHarness {html} />{/await}
 </Story>
 
-<Story name="Aspect ratios" {parameters} asChild>
-  <div class="prose w-full max-w-5xl">
+<Story name="Aspect ratios" asChild>
+  <div class="prose w-full max-w-5xl" {@attach imageNavigation}>
     {#each aspectRatios as example (example.name)}
       <p>{example.name}</p>
       {#await example.html then value}<MarkdownHtml html={value} />{/await}

@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import DataTable from './DataTable.svelte';
   import Panel from './Panel.svelte';
   import CopyId from './CopyId.svelte';

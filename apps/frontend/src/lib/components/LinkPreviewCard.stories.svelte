@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import type { LinkPreviewView } from '@chatto/client/timeline/linkPreviews';
   import LinkPreviewCard from './LinkPreviewCard.svelte';
 

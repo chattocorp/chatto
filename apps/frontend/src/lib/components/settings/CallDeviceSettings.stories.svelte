@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import { spyOn, within } from 'storybook/test';
   import CallDeviceSettings from './CallDeviceSettings.svelte';
   import CallDeviceSettingsStoryHarness from './CallDeviceSettingsStoryHarness.svelte';

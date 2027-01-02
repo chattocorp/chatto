@@ -1,6 +1,6 @@
 <script module lang="ts">
   import AccountName from '$lib/components/users/AccountName.svelte';
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import PaneHeader from './PaneHeader.svelte';
   import IconButton from './IconButton.svelte';
 

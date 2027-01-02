@@ -1,7 +1,7 @@
 <script module lang="ts">
   import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
   import { expect } from 'storybook/test';
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import { providerIcon } from '$lib/auth/providerIcon';
   import VerifiedIdentitiesSection from '$lib/components/users/VerifiedIdentitiesSection.svelte';
   import UserCard from './UserCard.svelte';

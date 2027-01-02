@@ -1,6 +1,6 @@
 <script module lang="ts">
   import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import VideoThumbnail from './VideoThumbnail.svelte';
 
   import type { Track } from 'livekit-client';
