@@ -16,4 +16,6 @@ Servers with LiveKit enabled send fewer requests and make fewer replicated write
 
 Notification reads and standalone asset workers also make fewer requests when their streams are quiet. When a stream changes, they make one extra metadata request before checking the event filters.
 
+The hourly Web Push cleanup reads subscriptions and endpoint owners in bulk. It makes extra JetStream requests only for possible account deletions and mismatched records.
+
 Prometheus now reports the highest event sequence each projection has seen. Check `chatto_projection_last_source_check_timestamp_seconds` and `chatto_ready` for stream health. The projection scrape error now reports a timeout shared with the readiness check. Entry counts and memory estimates can be up to five minutes old. The administration view still requests current values.

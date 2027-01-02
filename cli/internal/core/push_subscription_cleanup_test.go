@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -16,6 +18,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/logbridge"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	runtimestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/runtime_state/v1"
+	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/chattocorp/chatto/pkg/events"
 	"github.com/chattocorp/chatto/pkg/jetstreamutil"
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
@@ -240,7 +243,9 @@ func TestPushSubscriptionCleanupReconcilesLateWriteAfterCompletedDeletionDeliver
 	// Drive both cleanup passes here. A running worker could consume the same
 	// deletion fact and remove the late write before the reconciliation pass.
 	chatto, _ := newTestCore(t)
-	ctx := context.Background()
+	projector := chatto.contentView.projector
+	testutil.StartService(t, "content view", projector.Run, projector.WaitForStartup)
+	ctx := testContext(t)
 	userID := "push-cleanup-late-write-user"
 	endpoint := "https://push.example.com/late-write"
 	appendPushAccountDeletionFact(t, chatto, userID)
@@ -292,6 +297,115 @@ func TestSavePushSubscriptionRejectsCommittedAccountDeletion(t *testing.T) {
 	if _, err := chatto.SavePushSubscription(ctx, userID, "https://push.example.com/deleted", "key", "auth", "browser"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("SavePushSubscription error = %v, want ErrNotFound", err)
 	}
+}
+
+func TestPushReconciliationHealthyRequestCost(t *testing.T) {
+	// No services run on this connection. The pass reads two snapshots and,
+	// only when there are subscriptions, the latest account deletion.
+	c, nc := newTestCore(t)
+	ctx := testContext(t)
+	check := func(want uint64) {
+		t.Helper()
+		before := nc.Stats().OutMsgs
+		require.NoError(t, c.pushSubscriptionCleanup.reconcileDeletedAccountPushState(ctx))
+		require.Equal(t, want, nc.Stats().OutMsgs-before)
+	}
+	check(4)
+	for i := range 50 {
+		user := fmt.Sprintf("subscriber%d", i)
+		_, err := c.SavePushSubscription(ctx, user, "https://push.example.com/"+user, "key", "auth", "browser")
+		require.NoError(t, err)
+		if i == 0 {
+			check(5)
+		}
+	}
+	check(5)
+}
+
+func TestPushReconciliationRequiresDeletionFact(t *testing.T) {
+	c, _ := newTestCore(t)
+	ctx := testContext(t)
+	const user, endpoint = "shredded", "https://push.example.com/shredded"
+	_, err := c.SavePushSubscription(ctx, user, endpoint, "key", "auth", "browser")
+	require.NoError(t, err)
+	event := newEvent(user, accountRemovalEvents()["key shredded"](user))
+	_, err = c.EventPublisher.AppendEventually(ctx, evtstream.UserAggregate(user).SubjectFor(event), event)
+	require.NoError(t, err)
+	projector := c.contentView.projector
+	testutil.StartService(t, "content view", projector.Run, projector.WaitForStartup)
+	require.True(t, c.userModel.users.Projection().erased(user))
+	require.NoError(t, c.pushSubscriptionCleanup.reconcileDeletedAccountPushState(ctx))
+	owned, err := c.PushSubscriptionOwnedByUser(ctx, user, endpoint)
+	require.NoError(t, err)
+	require.True(t, owned)
+
+	// A deletion committed while the projection lags must be included in
+	// this pass, even when the owner and subscription match exactly.
+	const other, otherEndpoint = "deleted", "https://push.example.com/deleted"
+	_, err = c.SavePushSubscription(ctx, other, otherEndpoint, "key", "auth", "browser")
+	require.NoError(t, err)
+	err = checkWhileHeld(t, projector, func() {
+		appendPushAccountDeletionFact(t, c, other)
+	}, func() error {
+		return c.pushSubscriptionCleanup.reconcileDeletedAccountPushState(ctx)
+	})
+	require.NoError(t, err)
+	for _, key := range []string{pushSubscriptionKey(other, otherEndpoint), pushEndpointOwnerKey(otherEndpoint)} {
+		_, err = c.storage.runtimeStateKV.Get(ctx, key)
+		require.ErrorIs(t, err, jetstream.ErrKeyNotFound)
+	}
+}
+
+func TestPushReconciliationRequiresCompleteSnapshots(t *testing.T) {
+	c, _ := newTestCore(t)
+	ctx := testContext(t)
+	kv := c.storage.runtimeStateKV
+	key := pushEndpointOwnerKey("https://push.example.com/orphan")
+	_, err := kv.Put(ctx, key, []byte("malformed"))
+	require.NoError(t, err)
+	entry, err := kv.Get(ctx, key)
+	require.NoError(t, err)
+	for _, filter := range []string{pushEndpointOwnerKeyPrefix + ">", "push_subscription.>"} {
+		partial := &partialKeyListingKV{KeyValue: kv, filter: filter}
+		if filter == pushEndpointOwnerKeyPrefix+">" {
+			partial.entries = []jetstream.KeyValueEntry{entry}
+		}
+		c.storage.runtimeStateKV = bindTestKeyValue(t, c.js, partial)
+		require.ErrorContains(t, c.pushSubscriptionCleanup.reconcileDeletedAccountPushState(ctx), "ended before completion")
+		_, err = kv.Get(ctx, key)
+		require.NoError(t, err)
+	}
+	c.storage.runtimeStateKV = kv
+	require.NoError(t, c.pushSubscriptionCleanup.reconcileDeletedAccountPushState(ctx))
+	_, err = kv.Get(ctx, key)
+	require.ErrorIs(t, err, jetstream.ErrKeyNotFound)
+}
+
+func TestPushReconciliationPreservesReplacementClaim(t *testing.T) {
+	c, _ := newTestCore(t)
+	ctx := testContext(t)
+	kv := c.storage.runtimeStateKV
+	const endpoint = "https://push.example.com/replaced"
+	_, err := c.SavePushSubscription(ctx, "first", endpoint, "key", "auth", "browser")
+	require.NoError(t, err)
+	// A newer subscription revision makes the old claim stale even though
+	// the account and endpoint still match.
+	key := pushSubscriptionKey("first", endpoint)
+	entry, err := kv.Get(ctx, key)
+	require.NoError(t, err)
+	_, err = kv.Put(ctx, key, entry.Value())
+	require.NoError(t, err)
+	gate := &pushCleanupDeleteGate{KeyValue: kv, key: pushEndpointOwnerKey(endpoint)}
+	gate.beforeDelete = func() {
+		_, err := c.SavePushSubscription(ctx, "second", endpoint, "key", "auth", "browser")
+		require.NoError(t, err)
+	}
+	c.storage.runtimeStateKV = bindTestKeyValue(t, c.js, gate)
+	require.NoError(t, c.pushSubscriptionCleanup.reconcileDeletedAccountPushState(ctx))
+	require.Nil(t, gate.beforeDelete, "stale claim was not detected")
+	owned, err := c.PushSubscriptionOwnedByUser(ctx, "second", endpoint)
+	require.NoError(t, err)
+	require.True(t, owned)
 }
 
 func TestPushSubscriptionCleanupPreservesHostAwareEndpointOwner(t *testing.T) {
