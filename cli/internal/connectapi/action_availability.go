@@ -6,29 +6,22 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/core"
 	apiv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/api/v1"
-	"github.com/chattocorp/chatto/cli/internal/readmodel"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// providerManagement holds the profile fields that a linked provider manages.
-type providerManagement struct {
-	username    bool
-	displayName bool
-}
-
-// accountActions assembles input-independent UI guidance from the same domain
-// queries used by account commands. It never replaces their guarded checks.
-func accountActions(ctx context.Context, api *API, user *readmodel.User, managed providerManagement, canDelete bool, lastChange time.Time) (*apiv1.AccountActions, error) {
+// accountActions describes the actions available to the viewer. Account
+// commands recheck the relevant rules before they make a change.
+func accountActions(ctx context.Context, api *API, account core.ViewerAccount, canDelete bool, lastChange time.Time) (*apiv1.AccountActions, error) {
 	username := &apiv1.UsernameChangeAvailability{State: apiv1.UsernameChangeAvailability_STATE_ALLOWED}
-	if managed.username {
+	if account.UsernameManaged {
 		username.State = apiv1.UsernameChangeAvailability_STATE_PROVIDER_MANAGED
 	}
 	displayName := apiv1.DisplayNameChangeAvailability_DISPLAY_NAME_CHANGE_AVAILABILITY_ALLOWED
-	if managed.displayName {
+	if account.DisplayNameManaged {
 		displayName = apiv1.DisplayNameChangeAvailability_DISPLAY_NAME_CHANGE_AVAILABILITY_PROVIDER_MANAGED
 	}
 	if !lastChange.IsZero() && time.Now().Before(lastChange.Add(core.LoginChangeCooldown)) {
-		bypass, err := api.core.CanManageUserAccounts(ctx, user.Id)
+		bypass, err := api.core.CanManageUserAccounts(ctx, account.User.Id)
 		if err != nil {
 			return nil, err
 		}
@@ -44,7 +37,7 @@ func accountActions(ctx context.Context, api *API, user *readmodel.User, managed
 	if !canDelete {
 		deletion = apiv1.AccountDeletionAvailability_ACCOUNT_DELETION_AVAILABILITY_PERMISSION_DENIED
 	}
-	if user.IsBot {
+	if account.User.IsBot {
 		password = apiv1.PasswordChangeAvailability_PASSWORD_CHANGE_AVAILABILITY_UNSUPPORTED_ACCOUNT
 		deletion = apiv1.AccountDeletionAvailability_ACCOUNT_DELETION_AVAILABILITY_UNSUPPORTED_ACCOUNT
 	}
