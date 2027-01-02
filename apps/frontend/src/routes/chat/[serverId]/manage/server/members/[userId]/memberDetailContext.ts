@@ -1,7 +1,7 @@
 import { createContext } from 'svelte';
 import type { AdminMember, AdminMemberDetails, AdminUserManagementAPI } from '$lib/api/adminUsers';
 import type { adminQueryKeys } from '$lib/query/admin';
-import type { SessionSnapshot } from '$lib/state/server/sessionGuard.svelte';
+import type { SessionSnapshot } from '$lib/state/servers/sessionGuard.svelte';
 
 /** The session, member, and API that one member mutation targets. */
 export type MemberMutationScope = SessionSnapshot & {

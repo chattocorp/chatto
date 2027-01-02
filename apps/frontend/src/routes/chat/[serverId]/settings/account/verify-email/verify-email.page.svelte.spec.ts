@@ -37,7 +37,7 @@ vi.mock('$app/navigation', async (importOriginal) => ({
   goto: mocks.goto
 }));
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   useServerScope: () => ({
     serverId: 'origin',
     store: {

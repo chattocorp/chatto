@@ -4,7 +4,7 @@
 
 - Per-server UI state, such as navigation, notification attention, search
   sessions, and the voice call, lives in `serverUi(store)`
-  (`$lib/state/server/serverUi`).
+  (`$lib/state/servers/serverUi`).
   Derive it from the store where you can. A copy of server data is the
   frontend's to clear: subscribe it to the store's boundary events
   (`onReset`, `onRoomAccessLost`, `onUserDeleted`, and the others in

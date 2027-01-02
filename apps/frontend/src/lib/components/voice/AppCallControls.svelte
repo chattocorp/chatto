@@ -11,7 +11,7 @@ It opens the call room.
   import { toastError } from '$lib/utils/errorMessage';
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { goto } from '$app/navigation';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import type { ServerStateStore } from '@chatto/client/server/store';
   import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
   import { buildDirectMessagePresentation } from '@chatto/client/timeline/users';
@@ -20,7 +20,7 @@ It opens the call room.
   import { m } from '$lib/i18n/messages';
   import VoiceCallMediaControls from './VoiceCallMediaControls.svelte';
   import { PillButtonGroup, VoiceActivity } from '$lib/ui';
-  import { voiceActivityLevel } from '$lib/state/server/voiceCall.svelte';
+  import { voiceActivityLevel } from '$lib/state/servers/voiceCall.svelte';
   import { serverRegistry } from '$lib/client';
   import { serverDisplayName } from '@chatto/client/server/state';
   import { roomIcon } from '$lib/render/roomIcon';

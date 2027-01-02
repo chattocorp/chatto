@@ -10,8 +10,8 @@ import type { NotificationAttentionLevel } from '@chatto/client/api/notification
 import { notificationTarget } from '@chatto/client/server/notifications';
 import { notificationPath } from '$lib/notificationPath';
 import type { AppUiState } from '$lib/state/appUi.svelte';
-import type { ServerScope } from '$lib/state/server/scope.svelte';
-import { serverUi } from '$lib/state/server/serverUi';
+import type { ServerScope } from '$lib/state/servers/scope.svelte';
+import { serverUi } from '$lib/state/servers/serverUi';
 import {
   navigateNotification,
   prepareUiForNotificationTarget

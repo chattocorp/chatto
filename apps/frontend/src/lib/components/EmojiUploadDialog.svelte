@@ -9,7 +9,7 @@
     isReservedEmojiName
   } from '@chatto/client/messaging/emojiShortcodes';
   import type { CustomEmoji } from '@chatto/api-types/api/v1/custom_emojis_pb';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { FormDialog } from '$lib/ui';
   import { Checkbox, RangeField, TextInput } from '$lib/ui/form';

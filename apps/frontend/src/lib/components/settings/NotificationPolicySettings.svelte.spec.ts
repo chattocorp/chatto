@@ -1,6 +1,6 @@
 import '../../../app.css';
 import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
-import { serverUi } from '$lib/state/server/serverUi';
+import { serverUi } from '$lib/state/servers/serverUi';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -23,7 +23,7 @@ import {
 import { createTestServerScope, type TestServerScope } from '$lib/test-utils/serverScope.svelte';
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 

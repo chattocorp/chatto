@@ -5,7 +5,7 @@
   import type { SelectedPerson } from '$lib/components/chat/submitRoomMembers';
   import { m } from '$lib/i18n/messages';
   import type { RoomMemberCandidate } from '$lib/query/roomMembers';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { Hint } from '$lib/ui';
   import { toast } from '$lib/ui/toast';
 

@@ -1,7 +1,7 @@
 import '../app.css';
 import { expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { RoomDirectoryStore } from '$lib/state/server/roomDirectory';
+import { RoomDirectoryStore } from '$lib/state/servers/roomDirectory';
 import { previewDirectory, previewRoom } from '$lib/test-utils/roomDirectory';
 import RoomDirectoryRow from './RoomDirectoryRow.svelte';
 

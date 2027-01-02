@@ -11,7 +11,7 @@
   import { m } from '$lib/i18n/messages';
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { directMessageLabels } from '$lib/render/directMessageLabels';
-  import { isNavigationVisibleRoom } from '$lib/state/server/navigation';
+  import { isNavigationVisibleRoom } from '$lib/state/servers/navigation';
   import {
     discardOtherShares,
     pendingShare,

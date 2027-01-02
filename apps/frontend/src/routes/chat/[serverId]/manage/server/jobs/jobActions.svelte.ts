@@ -9,8 +9,8 @@ import {
 import { m } from '$lib/i18n/messages';
 import { adminQueryKeys } from '$lib/query/admin';
 import { createMutation, queryClient } from '$lib/query/client';
-import type { ServerScope } from '$lib/state/server/scope.svelte';
-import { createSessionGuard, type SessionSnapshot } from '$lib/state/server/sessionGuard.svelte';
+import type { ServerScope } from '$lib/state/servers/scope.svelte';
+import { createSessionGuard, type SessionSnapshot } from '$lib/state/servers/sessionGuard.svelte';
 import { Code, ConnectError } from '@chatto/client/api/connect';
 import { toast } from '$lib/ui/toast';
 import { toastError } from '$lib/utils/errorMessage';

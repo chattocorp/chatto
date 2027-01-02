@@ -18,7 +18,7 @@ change the settings goes to the Members section instead.
   import { adminQueryKeys } from '$lib/query/admin';
   import { invalidateAdminRoomLayoutQueries } from '$lib/query/adminInvalidation';
   import { createMutation, queryClient } from '$lib/query/client';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { toast } from '$lib/ui/toast';
   import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
   import { applyRoomSettingsResponse, type RoomSettingsPatch } from './roomSettings';

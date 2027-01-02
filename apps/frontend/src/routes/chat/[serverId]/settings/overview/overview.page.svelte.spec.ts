@@ -13,7 +13,7 @@ vi.mock('$lib/featureMaturity.json', () => ({
   }
 }));
 
-vi.mock('$lib/state/server/shieldMode', () => ({ useShieldMode: () => ({ open: vi.fn() }) }));
+vi.mock('$lib/state/servers/shieldMode', () => ({ useShieldMode: () => ({ open: vi.fn() }) }));
 
 vi.mock('$lib/navigation', () => ({
   serverIdToSegment: (serverId: string) => serverId,
@@ -21,7 +21,7 @@ vi.mock('$lib/navigation', () => ({
 }));
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 import Overview from './+page.svelte';

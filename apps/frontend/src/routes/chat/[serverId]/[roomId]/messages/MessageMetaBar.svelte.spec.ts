@@ -40,7 +40,7 @@ vi.mock('$app/paths', () => ({
       .replace('[messageId]', params?.messageId ?? '')
 }));
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   hasServerScope: () => true,
   useServerScope: () => ({
     serverId: 'server-1',

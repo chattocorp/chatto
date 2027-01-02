@@ -1,15 +1,15 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { m } from '$lib/i18n/messages';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { Button } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
   import { PageTitle, LoadingDots, AccessDenied } from '$lib/ui';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import MessageContent from '$lib/components/MessageContent.svelte';
-  import type { RoomsListItem } from '$lib/state/server/navigation';
+  import type { RoomsListItem } from '$lib/state/servers/navigation';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { joinCallAfterRoomMembership } from '$lib/navigation/joinRoomCall';
   import { captureMutationCompletion } from '$lib/navigation/mutationCompletion';

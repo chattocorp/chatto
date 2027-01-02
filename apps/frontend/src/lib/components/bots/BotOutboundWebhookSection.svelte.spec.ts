@@ -26,7 +26,7 @@ vi.mock('$app/navigation', async (original) => ({
   ...(await original<typeof import('$app/navigation')>()),
   beforeNavigate: mocks.beforeNavigate
 }));
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   useServerScope: () => ({
     serverId: 'webhook-test',
     store: {

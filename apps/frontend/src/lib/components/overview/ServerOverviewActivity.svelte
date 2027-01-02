@@ -8,7 +8,7 @@ Renders nothing when there is no activity. The owner supplies the call
 action, so this component does not depend on app-shell state.
 -->
 <script lang="ts" module>
-  import type { CallRoomParticipant } from '$lib/state/server/activeCallRooms';
+  import type { CallRoomParticipant } from '$lib/state/servers/activeCallRooms';
 
   /** One active call that the Overview shows. */
   export type OverviewCall = {

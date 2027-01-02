@@ -1,6 +1,6 @@
 import { createContext } from 'svelte';
 import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
-import type { SessionSnapshot } from '$lib/state/server/sessionGuard.svelte';
+import type { SessionSnapshot } from '$lib/state/servers/sessionGuard.svelte';
 
 /** The session, room, and room snapshot that one room mutation targets. */
 export type RoomMutationScope = SessionSnapshot & {

@@ -5,7 +5,7 @@
   import { adminQueryKeys } from '$lib/query/admin';
   import { queryClient } from '$lib/query/client';
   import { m } from '$lib/i18n/messages';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   const scope = useServerScope();
   const canReview = $derived(scope.store.currentUser.user?.canReviewReports);
   let tab = $state('reports');

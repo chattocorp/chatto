@@ -3,7 +3,7 @@ import { goto } from '$app/navigation';
 import type { ResolvedPathname } from '$app/types';
 import type { RoomTimelineAPI } from '@chatto/client/api/roomTimeline';
 import { TimelineEventKind } from '@chatto/client/timeline/timelineEvents';
-import type { PendingHighlightStore } from '$lib/state/server/pendingHighlight';
+import type { PendingHighlightStore } from '$lib/state/servers/pendingHighlight';
 
 /**
  * Open the message's thread when present, and deliver its highlight intent.

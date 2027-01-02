@@ -3,7 +3,7 @@
   import type { MessagesStore } from '$lib/state/room';
   import { getComposerContext } from '$lib/state/room';
   import type { TimelineReadPosition } from './readThroughTracker';
-  import type { PendingHighlight } from '$lib/state/server/pendingHighlight';
+  import type { PendingHighlight } from '$lib/state/servers/pendingHighlight';
 
   let {
     messageStore,

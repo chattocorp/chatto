@@ -41,8 +41,8 @@
   import { createQuery, queryClient } from '$lib/query/client';
   import { settingsQueryKeys } from '$lib/query/settings';
   import { serverRegistry } from '$lib/client';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { createSessionGuard, type SessionSnapshot } from '$lib/state/server/sessionGuard.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { createSessionGuard, type SessionSnapshot } from '$lib/state/servers/sessionGuard.svelte';
   import { Button, TextInput } from '$lib/ui/form';
 
   let { currentUser }: { currentUser: CurrentUserState } = $props();

@@ -3,7 +3,7 @@
   import { useSettingsManagementNav } from '$lib/navigation/settingsManagementNav';
   import { serverIdToSegment } from '$lib/navigation';
   import { getSettingsNavGroups, type SettingsNavItem } from '$lib/navigation/settingsNav';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
 
   const scope = useServerScope();
   const managementItems = useSettingsManagementNav();

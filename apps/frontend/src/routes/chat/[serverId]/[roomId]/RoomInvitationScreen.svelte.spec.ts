@@ -7,7 +7,7 @@ import { UserService } from '@chatto/api-types/api/v1/user_service_connect';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { mockService, receivedRequest } from '$lib/test-utils';
 import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
-import type { RoomsListItem } from '$lib/state/server/navigation';
+import type { RoomsListItem } from '$lib/state/servers/navigation';
 import RoomInvitationScreen from './RoomInvitationScreen.svelte';
 
 const { goto, startDMWith } = vi.hoisted(() => ({ goto: vi.fn(), startDMWith: vi.fn() }));
@@ -20,7 +20,7 @@ vi.mock('$app/navigation', () => ({
   afterNavigate: vi.fn()
 }));
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 // The route normally supplies live-profile context; these menu tests use the fetched sender snapshot.

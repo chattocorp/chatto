@@ -7,7 +7,7 @@ import { userProfileFixture } from '@chatto/client/testing/userProfile';
 import { createTestServerScope, type TestServerScope } from '$lib/test-utils/serverScope.svelte';
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 vi.mock('$lib/state/userProfiles.svelte', () => ({

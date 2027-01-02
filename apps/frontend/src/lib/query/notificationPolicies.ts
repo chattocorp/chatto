@@ -6,7 +6,7 @@ import {
   type NotificationPolicyPatch,
   type ScopedNotificationPolicy
 } from '@chatto/client/api/notifications';
-import type { ServerScope } from '$lib/state/server/scope.svelte';
+import type { ServerScope } from '$lib/state/servers/scope.svelte';
 import { createQuery, queryClient } from '$lib/query/client';
 import { settingsQueryKeys } from '$lib/query/settings';
 

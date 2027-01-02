@@ -27,7 +27,7 @@ blocks notifications. Desktop hosts show their native notification controls.
     retryPushRegistration,
     sendTestNotification
   } from '$lib/notifications/pushNotifications';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { Hint, Panel } from '$lib/ui';
   import { Button, Checkbox } from '$lib/ui/form';
   import DesktopNotificationSettings from './DesktopNotificationSettings.svelte';

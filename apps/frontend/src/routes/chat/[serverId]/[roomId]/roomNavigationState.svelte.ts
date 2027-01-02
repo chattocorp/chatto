@@ -1,8 +1,8 @@
 import type { QuoteInsertionContent } from '$lib/state/room';
 import type { PendingThreadReply, ThreadOpenOptions } from './thread/threadOpenOptions';
-import { PendingHighlightStore, type PendingHighlight } from '$lib/state/server/pendingHighlight';
+import { PendingHighlightStore, type PendingHighlight } from '$lib/state/servers/pendingHighlight';
 
-export type { PendingHighlight } from '$lib/state/server/pendingHighlight';
+export type { PendingHighlight } from '$lib/state/servers/pendingHighlight';
 
 /** Composer input that waits until the target thread pane has a composer. */
 export type PendingComposerInput = {

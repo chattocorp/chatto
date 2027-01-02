@@ -1,7 +1,7 @@
 <script lang="ts">
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { page } from '$app/state';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { serverIdToSegment } from '$lib/navigation';
@@ -23,7 +23,7 @@
   } from '$lib/ui';
   import { notificationPath } from '$lib/notificationPath';
   import { serverGutterOrder } from '$lib/state/serverGutterOrder.svelte';
-  import { serverStatus } from '$lib/state/server/serverStatus.svelte';
+  import { serverStatus } from '$lib/state/servers/serverStatus.svelte';
   import type { Attachment } from 'svelte/attachments';
   import { tick } from 'svelte';
 

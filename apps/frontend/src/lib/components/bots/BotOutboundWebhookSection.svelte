@@ -6,7 +6,7 @@
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { createQuery } from '$lib/query/client';
   import { settingsQueryKeys } from '$lib/query/settings';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { ConfirmDialog, DetailItem, Dialog, FormDialog, Hint } from '$lib/ui';
   import { toast } from '$lib/ui/toast';
   import { Button, TextInput } from '$lib/ui/form';

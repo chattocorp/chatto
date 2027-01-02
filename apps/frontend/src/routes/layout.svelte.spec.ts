@@ -149,11 +149,11 @@ vi.mock('$lib/state/appUi.svelte', async (importOriginal) => {
   };
 });
 
-vi.mock('$lib/state/server/useServerRegistry.svelte', () => ({
+vi.mock('$lib/state/servers/useServerRegistry.svelte', () => ({
   useServerRegistry: vi.fn()
 }));
 
-vi.mock('$lib/state/server/ServerRuntimeCoordinator.svelte', async () => ({
+vi.mock('$lib/state/servers/ServerRuntimeCoordinator.svelte', async () => ({
   default: (await import('./chat/ChatRootTestStub.svelte')).default
 }));
 

@@ -3,7 +3,7 @@ import { serverConnectionManager, serverRegistry } from '$lib/client';
 import { segmentToServerId } from '$lib/navigation';
 import { userPath } from '$lib/navigation/conversationPath';
 import { resolveAndRedirect } from '$lib/navigation/resolveMessageDestination';
-import { serverUi } from '$lib/state/server/serverUi';
+import { serverUi } from '$lib/state/servers/serverUi';
 import { createRoomTimelineAPI } from '@chatto/client/api/roomTimeline';
 import type { PageLoad } from './$types';
 

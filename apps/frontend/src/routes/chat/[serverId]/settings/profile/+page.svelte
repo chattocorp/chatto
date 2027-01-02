@@ -1,7 +1,7 @@
 <script lang="ts">
   import { createUserAPI } from '@chatto/client/api/users';
   import { m } from '$lib/i18n/messages';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { PageTitle, PaneContent, PaneHeader } from '$lib/ui';
   import AvatarSettings from '../AvatarSettings.svelte';
   import ProfileDetailsSettings from '../ProfileDetailsSettings.svelte';

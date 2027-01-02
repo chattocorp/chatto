@@ -8,7 +8,7 @@
   type RawAttachment = MessageAttachmentView;
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import { pushState } from '$app/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { m } from '$lib/i18n/messages';
   import {
     assetUrlNeedsRefresh,

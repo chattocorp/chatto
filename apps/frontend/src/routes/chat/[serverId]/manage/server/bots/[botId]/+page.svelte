@@ -38,7 +38,7 @@ owner reassignment, deactivation, and deletion actions.
   import { createQuery, queryClient } from '$lib/query/client';
   import { adminQueryKeys } from '$lib/query/admin';
   import { settingsQueryKeys } from '$lib/query/settings';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { Button } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
   import { startsLoginCooldown } from '$lib/validation';

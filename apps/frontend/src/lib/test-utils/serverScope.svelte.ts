@@ -3,12 +3,12 @@ import { fakeServer, type FakeServerRoutes } from '@chatto/client/testing/fakeSe
 import type { CurrentUser } from '@chatto/client/api/viewer';
 import { CurrentUserState } from '@chatto/client/auth/currentUser';
 import { NO_SERVER_PERMISSIONS, type ServerPermissions } from '@chatto/client/server/permissions';
-import type { ServerScope } from '$lib/state/server/scope.svelte';
+import type { ServerScope } from '$lib/state/servers/scope.svelte';
 import type { ServerConnection } from '@chatto/client/server/serverConnection';
 import type { ServerStateStore } from '@chatto/client/server/store';
 import { UserStore } from '@chatto/client/server/users';
-import { setServerUiForTests } from '$lib/state/server/serverUi';
-import { DraftReplies } from '$lib/state/server/draftReplies';
+import { setServerUiForTests } from '$lib/state/servers/serverUi';
+import { DraftReplies } from '$lib/state/servers/draftReplies';
 
 /** Options for {@link createTestServerScope}. Every option has a working default. */
 export type TestServerScopeOptions = {
@@ -234,10 +234,10 @@ export function createTestServerScope(options?: TestServerScopeOptions): TestSer
 }
 
 /**
- * A replacement for `$lib/state/server/scope.svelte` in `vi.mock`:
+ * A replacement for `$lib/state/servers/scope.svelte` in `vi.mock`:
  *
  * ```ts
- * vi.mock('$lib/state/server/scope.svelte', async () =>
+ * vi.mock('$lib/state/servers/scope.svelte', async () =>
  *   (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
  * );
  * ```

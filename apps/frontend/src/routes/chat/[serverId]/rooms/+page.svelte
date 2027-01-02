@@ -6,8 +6,8 @@
   import RoomDirectory from '$lib/RoomDirectory.svelte';
   import { m } from '$lib/i18n/messages';
   import { serverIdToSegment } from '$lib/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { PaneContent, PaneHeader, PageTitle } from '$lib/ui';
 
   const scope = useServerScope();

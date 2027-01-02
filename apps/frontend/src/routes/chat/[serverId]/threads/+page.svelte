@@ -3,7 +3,7 @@
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { errorMessage } from '$lib/utils/errorMessage';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { listedRoom, roomNameById } from '$lib/render/roomName';
   import DirectMessageName from '$lib/components/users/DirectMessageName.svelte';
   import ChatSearchInput from '$lib/components/chat/ChatSearchInput.svelte';
@@ -14,7 +14,7 @@
   import { useDebounce } from '$lib/hooks/useDebounce.svelte';
   import { goto, replaceState } from '$app/navigation';
   import { page } from '$app/state';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { m } from '$lib/i18n/messages';
   import { messagePreviewText } from '$lib/render/messagePreviewText';
   import {

@@ -1,7 +1,7 @@
 <!-- @component Status uses a permanent ID. Reactions resolve against the current name. -->
 <script lang="ts">
   import { emojiImageUrl } from '@chatto/client/util/assetUrls';
-  import { hasServerScope, useServerScope } from '$lib/state/server/scope.svelte';
+  import { hasServerScope, useServerScope } from '$lib/state/servers/scope.svelte';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { choice } from '$lib/emojiChoices';
   import { getReactionDisplay } from '$lib/emoji';

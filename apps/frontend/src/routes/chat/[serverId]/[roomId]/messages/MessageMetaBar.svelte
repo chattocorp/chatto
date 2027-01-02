@@ -9,7 +9,7 @@ context-menu, and touch surfaces. Thread navigation and tooltip state remain
 local to the footer.
 -->
 <script lang="ts">
-  import { hasServerScope, useServerScope } from '$lib/state/server/scope.svelte';
+  import { hasServerScope, useServerScope } from '$lib/state/servers/scope.svelte';
   const emojiScope = hasServerScope() ? useServerScope() : undefined;
   import ServerEmoji from '$lib/components/ServerEmoji.svelte';
   import { isPlainClick } from '$lib/navigation/isPlainClick';

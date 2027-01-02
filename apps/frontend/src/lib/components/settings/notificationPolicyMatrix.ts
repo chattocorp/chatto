@@ -5,7 +5,7 @@ import {
   type NotificationPolicyField,
   type NotificationPolicyScope
 } from '@chatto/client/api/notifications';
-import type { RoomsListGroup, RoomsListItem } from '$lib/state/server/navigation';
+import type { RoomsListGroup, RoomsListItem } from '$lib/state/servers/navigation';
 
 export type NotificationPolicyColumn = {
   key: string;

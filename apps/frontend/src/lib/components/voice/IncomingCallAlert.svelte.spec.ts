@@ -13,7 +13,7 @@ vi.mock('$app/navigation', async (original) => ({
   goto: mocks.goto
 }));
 
-vi.mock('$lib/state/server/serverUi', () => ({ serverUi: (store: unknown) => store }));
+vi.mock('$lib/state/servers/serverUi', () => ({ serverUi: (store: unknown) => store }));
 
 function fixture(isConversation = false) {
   const state = $state({ phase: 'ready', callId: 'original', joined: false });

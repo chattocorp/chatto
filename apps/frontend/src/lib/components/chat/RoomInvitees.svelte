@@ -2,7 +2,7 @@
 <script lang="ts">
   import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
   import { isBotAccount } from '@chatto/client/timeline/accountName';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { createQuery } from '$lib/query/client';
   import { directoryQueryKeys } from '$lib/query/directory';
   import {

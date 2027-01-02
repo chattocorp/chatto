@@ -5,7 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
 import { NotificationAttentionLevel } from '@chatto/client/api/notifications';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
-import type { RoomsListItem } from '$lib/state/server/navigation';
+import type { RoomsListItem } from '$lib/state/servers/navigation';
 import ServerOverviewDirectMessages from './ServerOverviewDirectMessages.svelte';
 
 const member = (id: string, displayName: string) => ({

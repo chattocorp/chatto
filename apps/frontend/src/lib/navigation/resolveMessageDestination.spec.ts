@@ -6,7 +6,7 @@ import {
   type MessagePostedPayload,
   type TimelineEventView
 } from '@chatto/client/timeline/timelineEvents';
-import { PendingHighlightStore } from '$lib/state/server/pendingHighlight';
+import { PendingHighlightStore } from '$lib/state/servers/pendingHighlight';
 import { resolveAndRedirect } from './resolveMessageDestination';
 
 const { goto } = vi.hoisted(() => ({ goto: vi.fn() }));

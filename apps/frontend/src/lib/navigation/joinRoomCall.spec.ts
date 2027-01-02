@@ -11,11 +11,11 @@ vi.mock('$lib/navigation/conversationPath', () => ({
   conversationPath: (serverId: string, roomId: string) => `/chat/${serverId}/${roomId}`
 }));
 vi.mock('$lib/state/appUi.svelte', () => ({ getRoomSidebarPresentation: () => 'desktop' }));
-vi.mock('$lib/state/server/voiceCall.svelte', () => ({
+vi.mock('$lib/state/servers/voiceCall.svelte', () => ({
   getVoiceCallJoinErrorMessage: () => 'join failed'
 }));
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 vi.mock('$lib/ui/toast', () => ({ toast: { error: mocks.toastError } }));

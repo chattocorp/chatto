@@ -4,7 +4,7 @@
 Visibility of a room. Each checkbox edits a local draft until the form submits.
 -->
 <script lang="ts">
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
   import { Hint, Panel } from '$lib/ui';
   import { Checkbox } from '$lib/ui/form';

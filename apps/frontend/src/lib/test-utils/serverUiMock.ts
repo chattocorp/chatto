@@ -1,9 +1,9 @@
 /**
- * A replacement for `$lib/state/server/serverUi` in `vi.mock` for specs whose
+ * A replacement for `$lib/state/servers/serverUi` in `vi.mock` for specs whose
  * store mocks also carry the UI state, such as `voiceCall` or `navigation`:
  *
  * ```ts
- * vi.mock('$lib/state/server/serverUi', async () =>
+ * vi.mock('$lib/state/servers/serverUi', async () =>
  *   (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
  * );
  * ```

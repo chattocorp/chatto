@@ -3,8 +3,8 @@ import { resolve } from '$app/paths';
 import { captureMutationCompletion } from './mutationCompletion';
 import { getAdminNavItems } from '$lib/components/chat/adminNav';
 import { serverIdToSegment } from '$lib/navigation';
-import { useServerScope } from '$lib/state/server/scope.svelte';
-import { useShieldMode } from '$lib/state/server/shieldMode';
+import { useServerScope } from '$lib/state/servers/scope.svelte';
+import { useShieldMode } from '$lib/state/servers/shieldMode';
 import { toast } from '$lib/ui/toast';
 import { m } from '$lib/i18n/messages';
 

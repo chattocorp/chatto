@@ -13,8 +13,8 @@
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';
   import { registerServerQueryCacheRemovalListener } from '$lib/query/cacheRegistry';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { createSessionGuard } from '$lib/state/server/sessionGuard.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { createSessionGuard } from '$lib/state/servers/sessionGuard.svelte';
   import { FormDialog } from '$lib/ui';
   import { Button, Checkbox } from '$lib/ui/form';
   import { errorMessage } from '$lib/utils/errorMessage';

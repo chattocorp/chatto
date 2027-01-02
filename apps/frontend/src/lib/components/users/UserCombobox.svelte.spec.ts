@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   listUsers: vi.fn()
 }));
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   hasServerScope: () => true,
   useServerScope: () => ({
     serverId: 'origin',

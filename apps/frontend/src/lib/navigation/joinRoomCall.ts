@@ -8,12 +8,12 @@ import { goto } from '$app/navigation';
 import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { conversationPath } from '$lib/navigation/conversationPath';
 import { getRoomSidebarPresentation, type AppUiState } from '$lib/state/appUi.svelte';
-import type { ServerScope } from '$lib/state/server/scope.svelte';
-import { serverUi } from '$lib/state/server/serverUi';
+import type { ServerScope } from '$lib/state/servers/scope.svelte';
+import { serverUi } from '$lib/state/servers/serverUi';
 import {
   getVoiceCallJoinErrorMessage,
   type CallJoinIntent
-} from '$lib/state/server/voiceCall.svelte';
+} from '$lib/state/servers/voiceCall.svelte';
 import { toast } from '$lib/ui/toast';
 
 type JoinScope = Pick<ServerScope, 'serverId' | 'store' | 'isCurrent'>;

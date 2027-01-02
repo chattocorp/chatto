@@ -147,15 +147,15 @@
     "effect": 2,
     "untrack": 1
   },
-  "src/lib/state/server/ServerRuntimeCoordinator.svelte": {
+  "src/lib/state/servers/ServerRuntimeCoordinator.svelte": {
     "effect": 2,
     "untrack": 2
   },
-  "src/lib/state/server/ServerScopeProvider.svelte": {
+  "src/lib/state/servers/ServerScopeProvider.svelte": {
     "effect": 0,
     "untrack": 1
   },
-  "src/lib/state/server/sessionGuard.svelte.ts": {
+  "src/lib/state/servers/sessionGuard.svelte.ts": {
     "effect": 1,
     "untrack": 0
   },

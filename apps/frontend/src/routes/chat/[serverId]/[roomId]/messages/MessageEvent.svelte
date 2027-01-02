@@ -7,7 +7,7 @@
   import { provideLinkPreview } from '$lib/components/messages/linkPreviewContext';
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { untrack } from 'svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { Server } from '@chatto/client/server/server';
   import MessageUI from '$lib/components/messages/MessageUI.svelte';
   import MessageView from '$lib/components/messages/MessageView.svelte';
@@ -21,7 +21,7 @@
     type MessagesStore,
     type QuoteInsertionContent
   } from '$lib/state/room';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
 
   const serverScope = useServerScope();
   const stores = serverScope.store;

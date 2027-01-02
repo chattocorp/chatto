@@ -61,7 +61,7 @@
   `useServerScope` mock by hand. The fixture's store also serves as its
   `serverUi` state; add fake UI members, such as `voiceCall`, with the `ui`
   option. A spec with a hand-written store mock replaces
-  `$lib/state/server/serverUi` with `serverUiIsStore` from
+  `$lib/state/servers/serverUi` with `serverUiIsStore` from
   `$lib/test-utils/serverUiMock`.
 - `vitest-setup-server.ts` replaces `fetch` in the Node specs. A request that
   a spec does not stub fails immediately, so no spec reaches the network.

@@ -11,7 +11,7 @@ reads and selects the origin server's first room before the bar mounts.
   import { provideAppUiState, type AppUiState } from '$lib/state/appUi.svelte';
   import CurrentUserBar from './CurrentUserBar.svelte';
   import AppCallControls from './voice/AppCallControls.svelte';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
 
   let {
     onReady,

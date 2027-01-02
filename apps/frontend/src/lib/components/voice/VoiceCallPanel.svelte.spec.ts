@@ -4,7 +4,7 @@ import { flushSync } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
 import { serverRegistry } from '$lib/client';
 import { idleState } from '$lib/state/idle.svelte';
-import { serverUi } from '$lib/state/server/serverUi';
+import { serverUi } from '$lib/state/servers/serverUi';
 import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
 import type { Track } from 'livekit-client';
 import { renderCallPanelHarness } from './renderCallPanelHarness';

@@ -5,7 +5,7 @@ import {
   normalizeSearch,
   roomQuery
 } from '$lib/roomSearch';
-import type { DirectoryRoom } from '$lib/state/server/roomDirectory';
+import type { DirectoryRoom } from '$lib/state/servers/roomDirectory';
 import { fuzzyMatch, fuzzyMatchAny } from '$lib/fuzzyMatch';
 
 export type Searchable = {

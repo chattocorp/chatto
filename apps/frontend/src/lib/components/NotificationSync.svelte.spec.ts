@@ -115,7 +115,7 @@ const { mocks } = vi.hoisted(() => {
 
 // The store mock also carries the frontend UI state of its server.
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 
@@ -145,7 +145,7 @@ vi.mock('$lib/audio/notificationSounds', async (original) => ({
 // Push cleanup has separate coverage; these tests exercise in-app sound and badges.
 vi.mock('./PushNotificationSync.svelte', () => ({ default: () => {} }));
 
-vi.mock('$lib/state/server/presencePreference', () => ({
+vi.mock('$lib/state/servers/presencePreference', () => ({
   presencePreferences: {
     get: ({ serverId }: { serverId: string }) =>
       serverId === 'remote' ? mocks.remotePresencePreference : mocks.presencePreference

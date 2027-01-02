@@ -11,8 +11,8 @@ rendering to `SubjectPermissionsMatrix` (shared with the user variant).
   import { errorMessage } from '$lib/utils/errorMessage';
   import { Button } from '$lib/ui/form';
   import { Hint } from '$lib/ui';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { createSessionGuard } from '$lib/state/server/sessionGuard.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { createSessionGuard } from '$lib/state/servers/sessionGuard.svelte';
   import { createPermissionAPI } from '@chatto/client/api/permissions';
   import { toast } from '$lib/ui/toast';
   import { m } from '$lib/i18n/messages';

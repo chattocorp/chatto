@@ -8,7 +8,7 @@
   import { page } from '$app/state';
   import { gutterEnabled as configuredGutterEnabled } from '$lib/frontendConfig';
   import { pushState } from '$app/navigation';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { resolve } from '$app/paths';
   import { serverRegistry, serverConnectionManager } from '$lib/client';
   import { firstAuthenticatedServerId } from '$lib/serverCatalogue';

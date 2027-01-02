@@ -3,8 +3,8 @@
     createRegistrationSettingsAPI,
     type RegistrationAdmission
   } from '$lib/api/registrationSettings';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { createSessionGuard } from '$lib/state/server/sessionGuard.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { createSessionGuard } from '$lib/state/servers/sessionGuard.svelte';
   import { adminQueryKeys } from '$lib/query/admin';
   import { createMutation, queryClient } from '$lib/query/client';
   import { errorMessage, toastError } from '$lib/utils/errorMessage';

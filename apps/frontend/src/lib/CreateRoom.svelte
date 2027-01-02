@@ -9,7 +9,7 @@
   import IsolatedText from '$lib/i18n/IsolatedText.svelte';
   import RoomCreationForm from '$lib/components/chat/RoomCreationForm.svelte';
   import { m } from '$lib/i18n/messages';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { ChoiceGroup, Hint, SegmentedControl } from '$lib/ui';
   import { shouldAutoFocus } from '$lib/utils/shouldAutoFocus';
   import { TextInput } from '$lib/ui/form';

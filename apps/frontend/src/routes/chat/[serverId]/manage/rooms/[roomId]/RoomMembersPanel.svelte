@@ -34,8 +34,8 @@
     ROOM_MEMBER_MANAGEMENT_PAGE_SIZE,
     roomMembersQueryPage
   } from '$lib/query/roomMembers';
-  import { createSessionGuard, type SessionSnapshot } from '$lib/state/server/sessionGuard.svelte';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { createSessionGuard, type SessionSnapshot } from '$lib/state/servers/sessionGuard.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { m } from '$lib/i18n/messages';
 
   let {

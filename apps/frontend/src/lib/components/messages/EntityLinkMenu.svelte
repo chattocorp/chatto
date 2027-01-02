@@ -15,8 +15,8 @@
   import type { RoomListItem } from '@chatto/client/server/rooms';
   import type { UserAvatarUserView } from '@chatto/client/timeline/users';
   import { RoomKind } from '@chatto/client/api/roomDirectory';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { serverRegistry } from '$lib/client';
   import { serverIdToSegment } from '$lib/navigation';
   import { userPath } from '$lib/navigation/conversationPath';

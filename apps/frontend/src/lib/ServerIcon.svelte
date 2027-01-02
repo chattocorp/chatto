@@ -3,9 +3,9 @@
   import { resolve } from '$app/paths';
   import ServerLogo from './components/ServerLogo.svelte';
   import { NotificationBadge, UnreadDot } from '$lib/ui';
-  import type { ServerIndicator } from '$lib/state/server/serverUi';
+  import type { ServerIndicator } from '$lib/state/servers/serverUi';
   import type { Attachment } from 'svelte/attachments';
-  import type { ServerIconAppearance } from '$lib/state/server/serverStatus.svelte';
+  import type { ServerIconAppearance } from '$lib/state/servers/serverStatus.svelte';
   import { m } from '$lib/i18n/messages';
 
   let {

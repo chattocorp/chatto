@@ -4,7 +4,7 @@
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { notificationActivitySummary } from '$lib/notifications/activitySummary';
   import { accountNameToken } from '@chatto/client/timeline/accountName';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { goto } from '$app/navigation';
   import { base, resolve } from '$app/paths';
   import { page } from '$app/state';

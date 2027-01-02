@@ -2,7 +2,7 @@
   import { choice } from '$lib/emojiChoices';
   import { createCustomEmojiAPI } from '@chatto/client/api/customEmojis';
   import type { CustomEmoji } from '@chatto/api-types/api/v1/custom_emojis_pb';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { captureMutationCompletion } from '$lib/navigation/mutationCompletion';
   import { errorMessage } from '$lib/utils/errorMessage';
   import { m } from '$lib/i18n/messages';

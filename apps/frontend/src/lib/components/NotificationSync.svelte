@@ -13,7 +13,7 @@ Include this component once in the application root so signed-out pages also cle
 -->
 <script lang="ts">
   import { serverRegistry, eventBusManager } from '$lib/client';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import {
     eligibleNotificationAlerts,
     notificationAlertsMuted,

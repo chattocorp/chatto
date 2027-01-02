@@ -17,7 +17,7 @@ preview on screen.
 <script lang="ts">
   import { listedRoom, roomNameById } from '$lib/render/roomName';
   import { formatAccountName } from '@chatto/client/timeline/accountName';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import { ImageFitMode } from '@chatto/api-types/api/v1/common_pb';
   import { skipToken } from '@tanstack/svelte-query';

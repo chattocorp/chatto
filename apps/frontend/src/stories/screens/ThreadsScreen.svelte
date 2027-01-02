@@ -3,8 +3,8 @@
   import { MessageSearchState, type MessageSearchAPI } from '@chatto/client/api/messageSearch';
   import type { createThreadAPI, FollowedThread } from '@chatto/client/api/threads';
   import type { TimelineEventView } from '@chatto/client/timeline/timelineEvents';
-  import { MessageSearchStore } from '$lib/state/server/messageSearch';
-  import { ReadViewRegistry } from '$lib/state/server/readViews';
+  import { MessageSearchStore } from '$lib/state/servers/messageSearch';
+  import { ReadViewRegistry } from '$lib/state/servers/readViews';
   import ThreadsPage from '../../routes/chat/[serverId]/threads/+page.svelte';
   import { navigation, people } from './fixtures';
   import ServerScreen from './ServerScreen.svelte';

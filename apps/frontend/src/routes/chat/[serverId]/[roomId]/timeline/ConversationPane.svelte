@@ -15,7 +15,7 @@ thread IDs can change while the pane stays mounted.
 -->
 <script lang="ts" module>
   import type { MessageComposerProps } from '$lib/components/composer/messageComposerState.svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { draftKey } from '$lib/components/composer/draft.svelte';
 
   /** Composer options that the owner decides. The pane supplies the rest. */
@@ -52,7 +52,7 @@ thread IDs can change while the pane stays mounted.
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import { appState } from '$lib/state/globals.svelte';
   import { createComposerContext, getRoomMembers, type MessagesStore } from '$lib/state/room';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { EmptyState, Hint } from '$lib/ui';
   import { toast } from '$lib/ui/toast';
   import EventList from './EventList.svelte';

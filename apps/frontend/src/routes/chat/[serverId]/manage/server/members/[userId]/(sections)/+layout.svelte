@@ -23,8 +23,8 @@ Roles, and Permissions pages through `memberDetailContext`.
   import { registerAdminUserRemovalListener } from '$lib/query/cacheRegistry';
   import { createQuery, queryClient, removeAdminUserQueries } from '$lib/query/client';
   import { toast } from '$lib/ui/toast';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { createSessionGuard } from '$lib/state/server/sessionGuard.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { createSessionGuard } from '$lib/state/servers/sessionGuard.svelte';
   import {
     Hint,
     PaneContent,

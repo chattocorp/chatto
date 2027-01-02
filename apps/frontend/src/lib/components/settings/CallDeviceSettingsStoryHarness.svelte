@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { MicrophoneMode } from '$lib/audio/microphoneCapture';
   import CallDeviceSettings from './CallDeviceSettings.svelte';
-  import { CallPreferencesState } from '$lib/state/server/callPreferences.svelte';
+  import { CallPreferencesState } from '$lib/state/servers/callPreferences.svelte';
   function createPreferences(unavailable: boolean, threshold: number, mode: MicrophoneMode) {
     const preferences = new CallPreferencesState('storybook-call-devices');
     preferences.setDevice('audioinput', unavailable ? 'unavailable-microphone' : '');

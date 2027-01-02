@@ -9,7 +9,7 @@
   import DeleteJobDialog from './DeleteJobDialog.svelte';
   import { getLocale } from '$lib/i18n/runtime';
   import { serverIdToSegment } from '$lib/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { adminQueryKeys } from '$lib/query/admin';
   import { createInfiniteQuery } from '$lib/query/client';
   import { flattenUniquePages } from '$lib/query/pagination';

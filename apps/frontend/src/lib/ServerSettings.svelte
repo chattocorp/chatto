@@ -3,8 +3,8 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { serverIdToSegment } from '$lib/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { createSessionGuard, type SessionSnapshot } from '$lib/state/server/sessionGuard.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { createSessionGuard, type SessionSnapshot } from '$lib/state/servers/sessionGuard.svelte';
   import {
     deleteServerBanner,
     deleteServerLogo,

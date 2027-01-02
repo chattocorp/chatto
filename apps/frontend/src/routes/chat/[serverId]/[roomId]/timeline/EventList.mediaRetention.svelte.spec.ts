@@ -14,7 +14,7 @@ vi.mock('./RoomEvent.svelte', async () => {
 
 vi.mock('$lib/state/activeServer.svelte', () => ({ getActiveServer: () => 'server-1' }));
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 vi.mock('$lib/state/userProfiles.svelte', () => ({

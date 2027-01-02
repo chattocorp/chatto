@@ -7,7 +7,7 @@
     allowedReportActions,
     MessageReportAction as Action
   } from '@chatto/client/api/messageReports';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { m } from '$lib/i18n/messages';
   import { ContextMenu, MenuItem, MenuSection, Pill, Panel } from '$lib/ui';
   import { Button } from '$lib/ui/form';

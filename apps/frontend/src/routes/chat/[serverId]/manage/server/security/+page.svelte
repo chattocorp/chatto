@@ -20,8 +20,8 @@
   } from '$lib/ui';
   import { Select } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { createSessionGuard, type SessionSnapshot } from '$lib/state/server/sessionGuard.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { createSessionGuard, type SessionSnapshot } from '$lib/state/servers/sessionGuard.svelte';
   import { adminQueryKeys } from '$lib/query/admin';
   import { createInfiniteQuery, createMutation, createQuery, queryClient } from '$lib/query/client';
   import { m } from '$lib/i18n/messages';

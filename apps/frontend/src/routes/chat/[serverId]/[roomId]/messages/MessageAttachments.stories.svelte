@@ -70,7 +70,7 @@
 </script>
 
 <script lang="ts">
-  import { provideServerScope } from '$lib/state/server/scope.svelte';
+  import { provideServerScope } from '$lib/state/servers/scope.svelte';
   import type { ServerConnection } from '@chatto/client/server/serverConnection';
   import type { ServerStateStore } from '@chatto/client/server/store';
   import type { ConnectAPIConfig } from '@chatto/client/api/connect';

@@ -8,20 +8,20 @@ or touch long-press opens the profile menu; avatar clicks open presence settings
 <script lang="ts">
   import ServerEmoji from '$lib/components/ServerEmoji.svelte';
   import { UserCard, ContextMenu, Dialog, MenuItem, MenuSection } from '$lib/ui';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import ConnectionQualityHint from './voice/ConnectionQualityHint.svelte';
   import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
   import { m } from '$lib/i18n/messages';
   import { presenceStatusLabel } from '$lib/components/users/presence';
   import { deleteCustomStatus } from '@chatto/client/api/userStatus';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { getLiveCustomStatus, getLiveDisplayName } from '$lib/state/userProfiles.svelte';
   import type { CustomUserStatus } from '@chatto/client/api/userSummary';
-  import { setPresenceStatus } from '$lib/state/server/presenceTracking';
-  import { presencePreferences } from '$lib/state/server/presencePreference';
+  import { setPresenceStatus } from '$lib/state/servers/presenceTracking';
+  import { presencePreferences } from '$lib/state/servers/presencePreference';
 
   import { Button } from '$lib/ui/form';
-  import { useShieldMode } from '$lib/state/server/shieldMode';
+  import { useShieldMode } from '$lib/state/servers/shieldMode';
   import { toast } from '$lib/ui/toast';
   import UserAvatar from './UserAvatar.svelte';
   import UserCustomStatusBadge from './UserCustomStatusBadge.svelte';

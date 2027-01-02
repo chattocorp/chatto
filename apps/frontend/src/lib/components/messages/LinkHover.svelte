@@ -8,7 +8,7 @@
   import { on } from 'svelte/events';
   import { m } from '$lib/i18n/messages';
   import LinkPreviewActions from './LinkPreviewActions.svelte';
-  import { hasServerScope, useServerScope } from '$lib/state/server/scope.svelte';
+  import { hasServerScope, useServerScope } from '$lib/state/servers/scope.svelte';
   import LinkHoverContent, { type HoverIdentity } from './LinkHoverContent.svelte';
   import { handleRenderedLinkClick, renderedLinkTarget } from '$lib/navigation/renderedLink';
 

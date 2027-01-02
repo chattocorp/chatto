@@ -16,7 +16,7 @@ polls the cache briefly after a change. See FDR-042.
   import { createMutation, createQuery, queryClient } from '$lib/query/client';
   import { serverOriginFromInput } from '$lib/serverDirectory';
   import { canonicalServerOrigin } from '$lib/serverUrl';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import type { ServerConnection } from '@chatto/client/server/serverConnection';
   import { m } from '$lib/i18n/messages';
   import {

@@ -10,7 +10,7 @@
     recoveryViewport,
     setTimelineViewport
   } from '$lib/state/room/timelineViewport';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { SvelteSet } from 'svelte/reactivity';
   import { Virtualizer, type VirtualizerHandle } from 'virtua/svelte';
   import { m } from '$lib/i18n/messages';
@@ -45,7 +45,7 @@
   import { LoadingDots, LoadRetry, ScrollFader } from '$lib/ui';
   import { loadErrorMessage } from '$lib/utils/errorMessage';
   import { isDeniedOrMissing, isNetworkError } from '@chatto/client/api/connect';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { formatDayLabel, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { useTabResumeCallback } from '$lib/hooks/useTabResumeCallback.svelte';
   import type { OpenThreadHandler, ThreadOpenOptions } from '../thread/threadOpenOptions';
@@ -57,7 +57,7 @@
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import { appState } from '$lib/state/globals.svelte';
   import type { TimelineReadPosition } from './readThroughTracker';
-  import type { PendingHighlight } from '$lib/state/server/pendingHighlight';
+  import type { PendingHighlight } from '$lib/state/servers/pendingHighlight';
 
   let {
     roomId,

@@ -11,7 +11,7 @@ import {
   type MessagesStore,
   type QuoteInsertionContent
 } from '$lib/state/room';
-import { useServerScope } from '$lib/state/server/scope.svelte';
+import { useServerScope } from '$lib/state/servers/scope.svelte';
 import { toast } from '$lib/ui/toast';
 import { buildMessageActionModel } from './messageActionModel';
 import {

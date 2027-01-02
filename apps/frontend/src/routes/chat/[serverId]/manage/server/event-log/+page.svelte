@@ -6,7 +6,7 @@
   import { page } from '$app/state';
   import { SvelteSet, SvelteURLSearchParams } from 'svelte/reactivity';
   import { serverIdToSegment } from '$lib/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import {
     createAdminEventLogAPI,
     type AdminEventLogPage,

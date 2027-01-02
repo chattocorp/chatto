@@ -12,7 +12,7 @@
   import { tick } from 'svelte';
   import { focusIfLost, rememberActionFocus } from '$lib/utils/focusIfLost';
 
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
   import { useRoomGroupManagement } from './roomGroupManagementContext';
   import RoomGroupGeneralSettingsPanel from './RoomGroupGeneralSettingsPanel.svelte';

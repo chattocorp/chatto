@@ -1,7 +1,7 @@
 import { onDestroy } from 'svelte';
 import { createAdminRoomLayoutAPI } from '$lib/api/adminRoomLayout';
-import type { ServerScope } from '$lib/state/server/scope.svelte';
-import { createSessionGuard } from '$lib/state/server/sessionGuard.svelte';
+import type { ServerScope } from '$lib/state/servers/scope.svelte';
+import { createSessionGuard } from '$lib/state/servers/sessionGuard.svelte';
 import { adminQueryKeys } from './admin';
 import { createQuery, queryClient } from './client';
 

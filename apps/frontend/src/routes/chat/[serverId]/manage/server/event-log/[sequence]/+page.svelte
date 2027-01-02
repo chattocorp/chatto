@@ -3,7 +3,7 @@
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import { serverIdToSegment } from '$lib/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { createAdminEventLogAPI } from '$lib/api/adminEventLog';
   import {
     DetailItem,

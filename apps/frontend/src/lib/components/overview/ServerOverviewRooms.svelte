@@ -6,8 +6,8 @@
   import { getLocale } from '$lib/i18n/runtime';
   import RoomDirectoryRow from '$lib/RoomDirectoryRow.svelte';
   import { ROOMS_TO_JOIN_LIMIT, roomsToJoin } from '$lib/serverOverview';
-  import type { ActiveCallRoomsState } from '$lib/state/server/activeCallRooms';
-  import type { RoomDirectoryStore } from '$lib/state/server/roomDirectory';
+  import type { ActiveCallRoomsState } from '$lib/state/servers/activeCallRooms';
+  import type { RoomDirectoryStore } from '$lib/state/servers/roomDirectory';
   import { LoadingDots, Panel } from '$lib/ui';
   import { Button } from '$lib/ui/form';
 

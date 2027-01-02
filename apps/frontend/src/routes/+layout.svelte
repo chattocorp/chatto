@@ -39,7 +39,7 @@
   import { getActiveServer } from '$lib/state/activeServer.svelte';
   import { sidebarNav } from '$lib/state/globals.svelte';
   import { AppUiState, provideAppUiState } from '$lib/state/appUi.svelte';
-  import ServerRuntimeCoordinator from '$lib/state/server/ServerRuntimeCoordinator.svelte';
+  import ServerRuntimeCoordinator from '$lib/state/servers/ServerRuntimeCoordinator.svelte';
   import { ToastContainer } from '$lib/ui/toast';
   import { AppHeader, dismissFloatingMenus, Frame } from '$lib/ui';
   import AppCallControls from '$lib/components/voice/AppCallControls.svelte';

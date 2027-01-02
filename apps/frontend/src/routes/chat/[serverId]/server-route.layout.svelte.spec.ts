@@ -113,7 +113,7 @@ vi.mock('$lib/state/activeServer.svelte', () => ({
   getActiveServer: () => mocks.activeServerId
 }));
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   provideServerScope: vi.fn(),
   useServerScope: () => ({ serverId: 'origin', store: mocks.store })
 }));

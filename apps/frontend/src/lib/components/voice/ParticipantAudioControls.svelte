@@ -4,7 +4,7 @@
   import type {
     ParticipantAudioPreferences,
     ParticipantVolumeControl
-  } from '$lib/state/server/callPreferences.svelte';
+  } from '$lib/state/servers/callPreferences.svelte';
   import { MenuSection } from '$lib/ui';
   import { RangeField } from '$lib/ui/form';
 

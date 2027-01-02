@@ -6,7 +6,7 @@
   import { VideoProcessingStatus } from '@chatto/client/timeline/messageAttachments';
   import MessageView from '$lib/components/messages/MessageView.svelte';
   import { ServerConnection } from '@chatto/client/server/serverConnection';
-  import { provideServerScope } from '$lib/state/server/scope.svelte';
+  import { provideServerScope } from '$lib/state/servers/scope.svelte';
   import type { ServerStateStore } from '@chatto/client/server/store';
   import { provideUserProfiles } from '$lib/state/userProfiles.svelte';
   import type { ReactionSummaryView } from '@chatto/client/timeline/reactions';

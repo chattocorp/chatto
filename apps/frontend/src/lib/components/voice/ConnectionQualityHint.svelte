@@ -2,7 +2,7 @@
 <script lang="ts">
   import { CompactActionButton, FloatingPopover } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
-  import type { CallParticipantInfo } from '$lib/state/server/voiceCall.svelte';
+  import type { CallParticipantInfo } from '$lib/state/servers/voiceCall.svelte';
 
   let { quality }: { quality?: CallParticipantInfo['connectionQuality'] } = $props();
   let anchor = $state<HTMLElement | null>(null);

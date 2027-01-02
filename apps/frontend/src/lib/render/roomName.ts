@@ -1,7 +1,7 @@
 import { m } from '$lib/i18n/messages';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
 import { roomDisplayName, type RoomLabels, type RoomListItem } from '@chatto/client/server/rooms';
-import type { NavigationStore, RoomsListItem } from '$lib/state/server/navigation';
+import type { NavigationStore, RoomsListItem } from '$lib/state/servers/navigation';
 import { directMessageLabels } from './directMessageLabels';
 
 /** Returns the localized labels for rooms without a name of their own. */

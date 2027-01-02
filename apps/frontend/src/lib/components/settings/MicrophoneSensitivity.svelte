@@ -3,7 +3,7 @@
   import { m } from '$lib/i18n/messages';
   import { RangeField } from '$lib/ui/form';
   import { Hint } from '$lib/ui';
-  import type { CallPreferencesState } from '$lib/state/server/callPreferences.svelte';
+  import type { CallPreferencesState } from '$lib/state/servers/callPreferences.svelte';
   let {
     preferences,
     level = 0,

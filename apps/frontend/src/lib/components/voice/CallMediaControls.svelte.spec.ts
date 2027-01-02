@@ -7,7 +7,7 @@ import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import { endCallVideo, registerCallVideo, releaseCallVideo } from '$lib/state/callPictureInPicture';
 import { toast } from '$lib/ui/toast';
 import { serverRegistry } from '$lib/client';
-import { serverUi } from '$lib/state/server/serverUi';
+import { serverUi } from '$lib/state/servers/serverUi';
 import { renderCallPanelHarness } from './renderCallPanelHarness';
 import VideoThumbnail from './VideoThumbnail.svelte';
 

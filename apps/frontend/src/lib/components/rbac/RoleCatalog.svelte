@@ -3,7 +3,7 @@
   import { resolve } from '$app/paths';
   import { createRoleAPI } from '@chatto/client/api/roles';
   import { serverIdToSegment } from '$lib/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { adminQueryKeys } from '$lib/query/admin';
   import { createQuery } from '$lib/query/client';
   import { DataTable, Hint, IconButton, LoadingDots, Panel, Pill } from '$lib/ui';

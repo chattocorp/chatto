@@ -3,7 +3,7 @@
   import { m } from '$lib/i18n/messages';
   import type { MicrophoneMode } from '$lib/audio/microphoneCapture';
   import { ChoiceGroup } from '$lib/ui';
-  import type { CallPreferencesState } from '$lib/state/server/callPreferences.svelte';
+  import type { CallPreferencesState } from '$lib/state/servers/callPreferences.svelte';
   import MicrophoneSensitivity from './MicrophoneSensitivity.svelte';
 
   let {

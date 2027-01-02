@@ -1,6 +1,6 @@
 import { beforeNavigate } from '$app/navigation';
 import { onDestroy } from 'svelte';
-import type { ServerScope } from '$lib/state/server/scope.svelte';
+import type { ServerScope } from '$lib/state/servers/scope.svelte';
 import type { ServerConnection } from '@chatto/client/server/serverConnection';
 
 /** The server and viewer captured when an email operation begins. */

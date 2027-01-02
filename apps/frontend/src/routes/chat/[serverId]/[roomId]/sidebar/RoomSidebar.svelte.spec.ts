@@ -20,7 +20,7 @@ import {
   MessageSearchOrder,
   MessageSearchState,
   MessageSearchStore
-} from '$lib/state/server/messageSearch';
+} from '$lib/state/servers/messageSearch';
 
 import { RoomService } from '@chatto/api-types/api/v1/rooms_connect';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
@@ -168,7 +168,7 @@ class MockIntersectionObserver {
 }
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 

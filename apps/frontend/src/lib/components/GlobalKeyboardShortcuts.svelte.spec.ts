@@ -54,7 +54,7 @@ vi.mock('$app/paths', () => ({
 }));
 vi.mock('$lib/utils/errorMessage', () => ({ toastError: mocks.error }));
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 vi.mock('$lib/client', async () => ({

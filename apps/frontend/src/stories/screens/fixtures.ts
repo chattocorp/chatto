@@ -3,7 +3,7 @@ import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
 import { expect, waitFor, within } from 'storybook/test';
 import { NO_SERVER_PERMISSIONS, type ServerPermissions } from '@chatto/client/server/permissions';
-import type { RoomsListGroup, RoomsListItem } from '$lib/state/server/navigation';
+import type { RoomsListGroup, RoomsListItem } from '$lib/state/servers/navigation';
 import type { UserAvatarUserView } from '@chatto/client/timeline/users';
 
 /** Deterministic people and rooms that all screen stories share. */

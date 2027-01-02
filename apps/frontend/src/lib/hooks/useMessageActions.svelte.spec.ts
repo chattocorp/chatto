@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn()
 }));
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   useServerScope: () => ({
     connection: { getAPI: () => ({ addReaction: mocks.addReaction }) },
     isCurrent: () => true

@@ -10,7 +10,7 @@
   import { queryClient } from '$lib/query/client';
   import { adminQueryKeys } from '$lib/query/admin';
   import { settingsQueryKeys } from '$lib/query/settings';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { createEmailActionGuard } from '../emailActionGuard';
   import { Panel, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
   import { Button, FormError, VerificationCodeInput } from '$lib/ui/form';

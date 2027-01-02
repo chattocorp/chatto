@@ -18,11 +18,11 @@ import { RealtimeEvent as PublicRealtimeEvent } from '@chatto/api-types/realtime
 import type { RoomTimelineAPI } from '@chatto/client/api/roomTimeline';
 import { TimelineEventKind } from '@chatto/client/timeline/timelineEvents';
 import { MessagesStore, RoomMembersStore } from '$lib/state/room';
-import { MessageSearchState } from '$lib/state/server/messageSearch';
+import { MessageSearchState } from '$lib/state/servers/messageSearch';
 import { userPreferences } from '$lib/state/userPreferences.svelte';
 import { getToasts, toast } from '$lib/ui/toast';
 import { createTestServerScope, type TestServerScope } from '$lib/test-utils/serverScope.svelte';
-import { PendingHighlightStore } from '$lib/state/server/pendingHighlight';
+import { PendingHighlightStore } from '$lib/state/servers/pendingHighlight';
 import { signal } from '@chatto/client/reactivity';
 import { Timestamp } from '@bufbuild/protobuf';
 import { ReadThroughTracker } from './timeline/readThroughTracker';
@@ -78,7 +78,7 @@ const mocks = vi.hoisted(() => ({
 
 // The store mock also carries the frontend UI state of its server.
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 
@@ -198,7 +198,7 @@ vi.mock('$lib/hooks', () => ({
 }));
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 

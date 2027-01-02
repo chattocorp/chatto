@@ -70,7 +70,7 @@ vi.mock('$lib/client', async () => ({
   }
 }));
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   useServerScope: () => ({
     serverId: mocks.serverId,
     connection,

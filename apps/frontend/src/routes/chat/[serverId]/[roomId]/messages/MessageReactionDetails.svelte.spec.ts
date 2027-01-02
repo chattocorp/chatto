@@ -21,7 +21,7 @@ vi.mock('@chatto/client/api/users', () => ({
   createUserAPI: () => ({ batchGetUsers: mocks.batchGetUsers })
 }));
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   hasServerScope: () => true,
   useServerScope: () => ({
     serverId: 'server-1',

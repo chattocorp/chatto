@@ -6,7 +6,7 @@ When `clickable` is set, each row links to the member's Server Admin page.
 -->
 <script lang="ts">
   import AccountName from '$lib/components/users/AccountName.svelte';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { resolve } from '$app/paths';
   import { serverIdToSegment } from '$lib/navigation';
   import { CopyId, LoadingDots, DataTable } from '$lib/ui';

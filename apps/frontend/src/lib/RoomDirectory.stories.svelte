@@ -3,7 +3,7 @@
   import { userEvent, within } from 'storybook/test';
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import Harness from './RoomDirectoryTestHarness.svelte';
-  import type { DirectoryRoom } from './state/server/roomDirectory';
+  import type { DirectoryRoom } from './state/servers/roomDirectory';
   import { RoomKind } from '@chatto/client/api/roomDirectory';
 
   const { Story } = defineMeta({ title: 'Features/Rooms/RoomDirectory', tags: ['autodocs'] });

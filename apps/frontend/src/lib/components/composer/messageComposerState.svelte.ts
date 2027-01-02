@@ -8,7 +8,7 @@ import type {
   RoomMembersStore
 } from '$lib/state/room';
 import type { MentionRolesStore } from '@chatto/client/server/mentionRoles';
-import type { RoomUnreadStore } from '$lib/state/server/roomUnread';
+import type { RoomUnreadStore } from '$lib/state/servers/roomUnread';
 import type { EmojiSource } from '$lib/markdownCustomEmojis';
 import type { ServerInfoState } from '@chatto/client/server/state';
 import type { createMessageAPI, UpdateMessageInput } from '@chatto/client/api/messages';
@@ -32,7 +32,7 @@ import {
 } from './editorTypes';
 import { LinkPreviewState } from './linkPreviews.svelte';
 import { ComposerSubmissionState, type PreparedPost } from './submission.svelte';
-import type { DraftReplies } from '$lib/state/server/draftReplies';
+import type { DraftReplies } from '$lib/state/servers/draftReplies';
 
 const emptyFormattingState: ComposerFormattingState = {
   bold: false,

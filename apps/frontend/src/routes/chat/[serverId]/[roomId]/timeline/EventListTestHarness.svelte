@@ -18,7 +18,7 @@
   } from '$lib/state/room';
   import EventList from './EventList.svelte';
   import type { TimelineReadPosition } from './readThroughTracker';
-  import type { PendingHighlight } from '$lib/state/server/pendingHighlight';
+  import type { PendingHighlight } from '$lib/state/servers/pendingHighlight';
 
   let {
     eventIds,

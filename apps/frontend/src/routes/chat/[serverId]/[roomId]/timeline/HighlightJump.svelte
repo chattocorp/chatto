@@ -7,7 +7,7 @@ Unmounting cancels completion reporting without removing the owner's request.
 -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import type { PendingHighlight } from '$lib/state/server/pendingHighlight';
+  import type { PendingHighlight } from '$lib/state/servers/pendingHighlight';
 
   let {
     request,

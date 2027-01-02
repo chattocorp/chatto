@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { Panel, ChoiceGroup, FormSection, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { Button, RangeField } from '$lib/ui/form';
   import NotificationPolicySettings from '$lib/components/settings/NotificationPolicySettings.svelte';
   import PushDeviceSettings from '$lib/components/settings/PushDeviceSettings.svelte';

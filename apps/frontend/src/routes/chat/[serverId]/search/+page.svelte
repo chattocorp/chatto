@@ -8,8 +8,8 @@ in the active server store so browser Back can restore the current search.
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { conversationPath } from '$lib/navigation/conversationPath';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { listedRoom, roomNameById } from '$lib/render/roomName';
   import { goto } from '$app/navigation';
   import {
@@ -25,7 +25,7 @@ in the active server store so browser Back can restore the current search.
   import SearchAvailability from '$lib/components/search/SearchAvailability.svelte';
   import type { MessageSearchResult } from '@chatto/client/api/messageSearch';
   import { RoomKind } from '@chatto/client/api/roomDirectory';
-  import { MessageSearchOrder, MessageSearchState } from '$lib/state/server/messageSearch';
+  import { MessageSearchOrder, MessageSearchState } from '$lib/state/servers/messageSearch';
   import { getLocale } from '$lib/i18n/runtime';
   import { useDebouncedMessageSearch } from '$lib/hooks/useDebouncedMessageSearch.svelte';
   import SearchResults from '$lib/components/search/SearchResults.svelte';

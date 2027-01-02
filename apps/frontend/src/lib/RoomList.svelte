@@ -14,7 +14,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
   } from '$lib/utils/formatTime';
   import Interval from '$lib/lifecycle/Interval.svelte';
   import { conversationPath, userConversationRoomId } from '$lib/navigation/conversationPath';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import DirectMessageName from '$lib/components/users/DirectMessageName.svelte';
   import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
   import { goto } from '$app/navigation';
@@ -31,7 +31,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     sidebarLinkTarget
   } from '$lib/navigation/sidebarLinkTarget';
   import { serverRegistry } from '$lib/client';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import PaneSection from '$lib/components/chat/PaneSection.svelte';
   import {
     EmptyState,
@@ -68,7 +68,7 @@ rooms are organized into collapsible sections. Otherwise, rooms display alphabet
     type RoomsListItem,
     type RoomsListGroup,
     type RoomsListGroupItem
-  } from '$lib/state/server/navigation';
+  } from '$lib/state/servers/navigation';
   import CallParticipantAvatars from '$lib/components/voice/CallParticipantAvatars.svelte';
   import RoomMenuActions from '$lib/components/menus/RoomMenuActions.svelte';
   import RoomContextMenu from '$lib/components/menus/RoomContextMenu.svelte';

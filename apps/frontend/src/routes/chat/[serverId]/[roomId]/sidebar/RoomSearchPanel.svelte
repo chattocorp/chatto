@@ -13,10 +13,10 @@ so switching rooms cannot leak a query or plaintext results into another room.
     MessageSearchOrder,
     MessageSearchState,
     type MessageSearchStore
-  } from '$lib/state/server/messageSearch';
+  } from '$lib/state/servers/messageSearch';
   import { useDebouncedMessageSearch } from '$lib/hooks/useDebouncedMessageSearch.svelte';
   import SearchResults from '$lib/components/search/SearchResults.svelte';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { Hint, ScrollFader } from '$lib/ui';
   import ChatSearchInput from '$lib/components/chat/ChatSearchInput.svelte';
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';

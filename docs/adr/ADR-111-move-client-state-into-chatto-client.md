@@ -72,7 +72,7 @@ The frontend keeps these parts:
   The frontend makes the message with `errorMessage()`.
 - Its one client (`$lib/client`), with device storage, the origin server,
   and one live server.
-- The UI state of each server (`$lib/state/server/serverUi`): read views and
+- The UI state of each server (`$lib/state/servers/serverUi`): read views and
   notification attention, sidebar navigation with notification counts,
   optimistic unread and membership state, pending highlights, message search
   sessions, the admin room-layout editor, and the LiveKit voice call with its

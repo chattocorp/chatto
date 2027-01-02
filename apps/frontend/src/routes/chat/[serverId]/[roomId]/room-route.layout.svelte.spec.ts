@@ -3,7 +3,7 @@ import { RoomKind, RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 // Title composition has separate coverage; these fixtures model route access only.
 // The store mock also carries the frontend UI state of its server.
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 
@@ -81,7 +81,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { q, testSnippet } from '$lib/test-utils';
 
-import type { RoomsListItem } from '$lib/state/server/navigation';
+import type { RoomsListItem } from '$lib/state/servers/navigation';
 import { RealtimeProjectionSyncState } from '@chatto/client/server/realtimeSync';
 import { navigationVisits } from '$lib/navigation/mutationCompletion';
 
@@ -148,7 +148,7 @@ vi.mock('$lib/state/userProfiles.svelte', () => ({
   getLiveCustomStatus: (_userId: string, fallback: unknown) => fallback
 }));
 
-vi.mock('$lib/state/server/scope.svelte', async () => {
+vi.mock('$lib/state/servers/scope.svelte', async () => {
   const { serverRegistry } = await import('$lib/client');
   return {
     hasServerScope: () => true,

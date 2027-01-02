@@ -11,7 +11,7 @@ import { UserMenuState } from './UserMenuState.svelte';
 
 // The store mock also carries the frontend UI state of its server.
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 
@@ -20,7 +20,7 @@ vi.mock('$lib/navigation', () => ({
   serverIdToSegment: (serverId: string) => serverId
 }));
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   hasServerScope: () => true,
   useServerScope: () => ({
     serverId: 'server-1',

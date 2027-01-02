@@ -18,7 +18,7 @@ gutter-only actions, such as reordering, in `ordering`.
   import { beginOriginReauthentication } from '$lib/auth/reauth';
   import { isRemoteSignInPending, startRemoteSignIn } from '$lib/auth/remoteSignIn.svelte';
   import { isSigningOut, confirmServerSignOut } from '$lib/auth/serverSignOut.svelte';
-  import type { ServerStatus } from '$lib/state/server/serverStatus.svelte';
+  import type { ServerStatus } from '$lib/state/servers/serverStatus.svelte';
   import { ContextMenu, MenuItem, MenuSection } from '$lib/ui';
   import { toast } from '$lib/ui/toast';
   import { copyToClipboard } from '$lib/utils/copyToClipboard';

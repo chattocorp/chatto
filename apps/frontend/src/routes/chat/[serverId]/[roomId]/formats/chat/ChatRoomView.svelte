@@ -9,7 +9,7 @@
   import type { RoomPermissions } from '$lib/state/room';
   import type { RoomData } from '$lib/hooks/useRoomData.svelte';
   import type { ThreadPanePresentation } from '$lib/state/userPreferences.svelte';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { RoomThreadingMode } from '@chatto/client/util/roomThreading';
   import ConversationPane from '../../timeline/ConversationPane.svelte';
   import ThreadPane from '../../thread/ThreadPane.svelte';
