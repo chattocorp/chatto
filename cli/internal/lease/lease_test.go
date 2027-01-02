@@ -86,27 +86,26 @@ func TestLeaseTryAcquireExcludesOtherOwnersAndReleaseHandsOff(t *testing.T) {
 	first := newTestLease(t, kv, "job", "owner-a")
 	second := newTestLease(t, kv, "job", "owner-b")
 
-	acquired, err := first.TryAcquire(ctx)
+	held, err := first.tryAcquire(ctx, true)
 	require.NoError(t, err)
-	require.True(t, acquired)
+	require.NotNil(t, held)
 
 	before := nc.Stats().OutMsgs
-	acquired, err = second.TryAcquire(ctx)
+	successor, err := second.tryAcquire(ctx, true)
 	require.NoError(t, err)
-	require.False(t, acquired)
+	require.Nil(t, successor)
 	require.Equal(t, uint64(1), nc.Stats().OutMsgs-before, "followers need only one read")
 
-	require.NoError(t, second.Release(ctx))
 	entry, err := kv.Get(ctx, first.Key())
 	require.NoError(t, err)
 	record, err := DecodeRecord(entry.Value())
 	require.NoError(t, err)
 	require.Equal(t, first.OwnerID(), record.OwnerID)
 
-	require.NoError(t, first.Release(ctx))
-	acquired, err = second.TryAcquire(ctx)
+	require.NoError(t, first.release(ctx, held))
+	successor, err = second.tryAcquire(ctx, true)
 	require.NoError(t, err)
-	require.True(t, acquired)
+	require.NotNil(t, successor)
 }
 
 func TestLeaseTryRunSkipsHeldLeaseWithoutRunningWork(t *testing.T) {
@@ -114,9 +113,9 @@ func TestLeaseTryRunSkipsHeldLeaseWithoutRunningWork(t *testing.T) {
 	first := newTestLease(t, kv, "job", "owner-a")
 	second := newTestLease(t, kv, "job", "owner-b")
 
-	acquired, err := first.TryAcquire(ctx)
+	held, err := first.tryAcquire(ctx, true)
 	require.NoError(t, err)
-	require.True(t, acquired)
+	require.NotNil(t, held)
 
 	var ran atomic.Bool
 	run, err := second.TryRun(ctx, func(context.Context) error {
@@ -126,7 +125,7 @@ func TestLeaseTryRunSkipsHeldLeaseWithoutRunningWork(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, run)
 	require.False(t, ran.Load())
-	require.NoError(t, first.Release(ctx))
+	require.NoError(t, first.release(ctx, held))
 }
 
 func TestLeaseTryRunReleasesAfterWork(t *testing.T) {
@@ -140,10 +139,9 @@ func TestLeaseTryRunReleasesAfterWork(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, run)
 
-	acquired, err := second.TryAcquire(ctx)
+	successor, err := second.tryAcquire(ctx, true)
 	require.NoError(t, err)
-	require.True(t, acquired)
-	require.NoError(t, second.Release(ctx))
+	require.NotNil(t, successor)
 }
 
 func TestLeaseTryRunWithCooldownRetainsSuccessfulClaim(t *testing.T) {
@@ -172,7 +170,6 @@ func TestLeaseTryRunWithCooldownRetainsSuccessfulClaim(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, run)
 	require.Equal(t, int32(1), runs.Load())
-	require.NoError(t, first.Release(ctx))
 }
 
 func TestLeaseTryRunWithCooldownReleasesFailedClaim(t *testing.T) {
@@ -188,7 +185,6 @@ func TestLeaseTryRunWithCooldownReleasesFailedClaim(t *testing.T) {
 	run, err = second.TryRunWithCooldown(ctx, func(context.Context) error { return nil })
 	require.NoError(t, err)
 	require.True(t, run)
-	require.NoError(t, second.Release(ctx))
 }
 
 func TestLeaseTryRunWithCooldownAllowsWorkAfterTTL(t *testing.T) {
@@ -211,23 +207,69 @@ func TestLeaseTryRunWithCooldownAllowsWorkAfterTTL(t *testing.T) {
 		run, err = second.TryRunWithCooldown(ctx, func(context.Context) error { return nil })
 		return err == nil && run
 	}, 3*time.Second, 50*time.Millisecond)
-	require.NoError(t, second.Release(ctx))
+}
+
+func TestLeaseClaimRenewsWithoutReadingAndRecoversAfterLostReply(t *testing.T) {
+	ctx, kv, nc := setupLeaseConnection(t)
+	l := newTestLease(t, kv, "job", "owner")
+	held, err := l.tryAcquire(ctx, true)
+	require.NoError(t, err)
+	require.NotNil(t, held)
+	before := nc.Stats().OutMsgs
+	for range 2 {
+		prev := held.revision
+		require.NoError(t, l.renew(ctx, held))
+		require.Greater(t, held.revision, prev)
+	}
+	require.Equal(t, uint64(2), nc.Stats().OutMsgs-before)
+
+	// Simulate a renewal that committed but whose reply never reached
+	// this run. It must abandon its old revision, even for the same owner.
+	committed := *held
+	require.NoError(t, l.renew(ctx, &committed))
+	require.ErrorIs(t, l.renew(ctx, held), ErrLost)
+	require.NoError(t, l.release(ctx, held))
+	next, err := l.tryAcquire(ctx, true)
+	require.NoError(t, err)
+	require.NotNil(t, next)
+	require.True(t, next.acquiredAt.Equal(held.acquiredAt))
+	require.Greater(t, next.revision, committed.revision)
+}
+
+func TestLeaseLostRenewalStopsWorkAndPreservesSuccessor(t *testing.T) {
+	ctx, kv := setupLeaseTest(t)
+	first := newTestLease(t, kv, "job", "first")
+	second := newTestLease(t, kv, "job", "second")
+	ran, err := first.TryRun(ctx, func(workCtx context.Context) error {
+		if err := kv.Delete(ctx, first.Key()); err != nil {
+			return err
+		}
+		successor, err := second.tryAcquire(ctx, true)
+		if err != nil || successor == nil {
+			return errors.New("handoff failed")
+		}
+		<-workCtx.Done()
+		return workCtx.Err()
+	})
+	require.True(t, ran)
+	require.ErrorIs(t, err, ErrLost)
+	require.NoError(t, second.CheckOwnership(ctx))
 }
 
 func TestLeaseRenewRefreshesOwnedRecord(t *testing.T) {
 	ctx, kv := setupLeaseTest(t)
 	l := newTestLease(t, kv, "job", "owner-a")
 
-	acquired, err := l.TryAcquire(ctx)
+	held, err := l.tryAcquire(ctx, true)
 	require.NoError(t, err)
-	require.True(t, acquired)
+	require.NotNil(t, held)
 	beforeEntry, err := kv.Get(ctx, l.Key())
 	require.NoError(t, err)
 	before, err := DecodeRecord(beforeEntry.Value())
 	require.NoError(t, err)
 
 	time.Sleep(20 * time.Millisecond)
-	require.NoError(t, l.Renew(ctx))
+	require.NoError(t, l.renew(ctx, held))
 
 	afterEntry, err := kv.Get(ctx, l.Key())
 	require.NoError(t, err)
@@ -248,13 +290,13 @@ func TestLeaseRenewDoesNotLogRoutineSuccess(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	acquired, err := l.TryAcquire(ctx)
+	held, err := l.tryAcquire(ctx, true)
 	require.NoError(t, err)
-	require.True(t, acquired)
-	require.NoError(t, l.Renew(ctx))
+	require.NotNil(t, held)
+	require.NoError(t, l.renew(ctx, held))
 	require.False(t, logger.contains("lease renewed"))
 	require.True(t, logger.contains("lease acquired"))
-	require.NoError(t, l.Release(ctx))
+	require.NoError(t, l.release(ctx, held))
 }
 
 func TestLeaseRenewFailsAfterAnotherOwnerTakesOver(t *testing.T) {
@@ -262,15 +304,15 @@ func TestLeaseRenewFailsAfterAnotherOwnerTakesOver(t *testing.T) {
 	first := newTestLease(t, kv, "job", "owner-a")
 	second := newTestLease(t, kv, "job", "owner-b")
 
-	acquired, err := first.TryAcquire(ctx)
+	held, err := first.tryAcquire(ctx, true)
 	require.NoError(t, err)
-	require.True(t, acquired)
-	require.NoError(t, first.Release(ctx))
-	acquired, err = second.TryAcquire(ctx)
+	require.NotNil(t, held)
+	require.NoError(t, first.release(ctx, held))
+	successor, err := second.tryAcquire(ctx, true)
 	require.NoError(t, err)
-	require.True(t, acquired)
+	require.NotNil(t, successor)
 
-	require.ErrorIs(t, first.Renew(ctx), ErrLost)
+	require.ErrorIs(t, first.renew(ctx, held), ErrLost)
 	require.ErrorIs(t, first.CheckOwnership(ctx), ErrLost)
 	require.NoError(t, second.CheckOwnership(ctx))
 }
@@ -429,11 +471,11 @@ func TestLeasePeriodicFailureAndLoss(t *testing.T) {
 	require.True(t, ran)
 	require.ErrorIs(t, err, context.Canceled)
 	ran, err = first.TryRunPeriodic(ctx, time.Hour, func(ctx context.Context) error {
-		if err := first.Release(ctx); err != nil {
+		if err := kv.Delete(ctx, first.Key()); err != nil {
 			return err
 		}
-		ok, err := second.TryAcquire(ctx)
-		if !ok || err != nil {
+		successor, err := second.tryAcquire(ctx, true)
+		if successor == nil || err != nil {
 			return errors.New("handoff failed")
 		}
 		return nil

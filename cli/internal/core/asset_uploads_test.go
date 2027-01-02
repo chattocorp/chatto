@@ -608,14 +608,13 @@ func TestAssetUploadCleanupHasOneLeaseAcrossReplicas(t *testing.T) {
 		return err == nil
 	}, 3*time.Second, 10*time.Millisecond, "empty store needs no migration")
 	lease := second.AssetUploads().cleanupLease
-	acquired, err := lease.TryAcquire(ctx)
+	acquired, err := lease.TryRun(ctx, lease.CheckOwnership)
 	require.NoError(t, err)
 	require.False(t, acquired)
 	stop()
-	acquired, err = lease.TryAcquire(ctx)
+	acquired, err = lease.TryRun(ctx, lease.CheckOwnership)
 	require.NoError(t, err)
 	require.True(t, acquired)
-	require.NoError(t, lease.Release(ctx))
 }
 
 func TestAssetUploadSessionAndOrphanChunkExpireWithoutWorker(t *testing.T) {
