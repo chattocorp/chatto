@@ -227,7 +227,7 @@
     }
   });
 
-  const highlightParam = $derived(page.url.searchParams.get('highlight'));
+  const highlightParam = $derived((page.shallow?.url ?? page.url).searchParams.get('highlight'));
   const formatView = $derived(roomFormatView(room.roomData?.room.format));
   const callRoom = $derived(
     callRoomRoute({
@@ -263,7 +263,7 @@
     if (
       roomId !== targetRoomId ||
       threadId !== targetThreadId ||
-      page.url.searchParams.get('highlight') !== eventId
+      (page.shallow?.url ?? page.url).searchParams.get('highlight') !== eventId
     ) {
       return;
     }
@@ -275,8 +275,8 @@
     });
     try {
       await replaceState(path, page.state);
-    } catch (error) {
-      console.warn('Failed to remove the highlight parameter:', error);
+    } catch {
+      console.warn('Failed to remove the highlight parameter');
     }
   }
 

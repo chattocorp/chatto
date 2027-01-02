@@ -17,7 +17,9 @@
   // waiting client, so this page never exchanges a code itself.
   onMount(() => {
     const popupResponse =
-      page.url.searchParams.get('mode') === 'popup' ? oauthPopupResponseFromURL(new URL(page.url.href)) : null;
+      page.url.searchParams.get('mode') === 'popup'
+        ? oauthPopupResponseFromURL(new URL(page.url.href))
+        : null;
     if (!popupResponse) {
       status = 'error';
       errorMessage = m('auth.callback.no_code');

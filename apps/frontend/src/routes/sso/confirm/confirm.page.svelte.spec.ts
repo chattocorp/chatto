@@ -10,7 +10,10 @@ const mocks = vi.hoisted(() => ({
   goto: vi.fn()
 }));
 vi.mock('$lib/render/pageTitle', () => ({ formatPageTitle: () => 'Chatto' }));
-vi.mock('$app/paths', () => ({ resolve: (path: string) => path, base: '', assets: '' }));
+vi.mock('$app/paths', () => ({
+  resolve: (path: string) => path,
+  match: async () => ({ id: '/chat/[serverId]' })
+}));
 vi.mock('$app/navigation', () => ({ goto: mocks.goto, pushState: vi.fn() }));
 vi.mock('$lib/client', async () => (await import('$lib/test-utils/clientMock')).clientMockDefaults);
 vi.mock('$lib/auth/originAuthentication', () => ({ completeOriginAuthentication: vi.fn() }));

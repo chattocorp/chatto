@@ -15,12 +15,17 @@ import {
 import { TimeFormat } from '@chatto/api-types/api/v1/viewer_pb';
 import { getToasts, toast } from '$lib/ui/toast';
 import { NotificationStore } from '@chatto/client/server/notifications';
-const { routeUrl } = await vi.hoisted(async () => {
+import { page as routePage } from '$app/state';
+import { SvelteURL } from 'svelte/reactivity';
+
+vi.mock('$app/state', async () => {
   const { SvelteURL } = await import('svelte/reactivity');
-  return { routeUrl: new SvelteURL('https://chat.example.test/chat/notifications') };
+  return { page: { url: new SvelteURL('https://chat.example.test/chat/notifications') } };
 });
 
-vi.mock('$app/state', () => ({ page: { url: routeUrl } }));
+// Mutate only the reactive URL owned by this mock.
+const routeUrl = routePage.url;
+if (!(routeUrl instanceof SvelteURL)) throw new Error('Expected the mock route URL');
 
 const { mocks } = vi.hoisted(() => ({
   mocks: {

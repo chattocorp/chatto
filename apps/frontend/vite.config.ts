@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
-import svelteOptions from './svelte-options.js';
+import svelteOptions from './svelte.config.options.js';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin, type UserConfig } from 'vite';
 
@@ -274,7 +274,7 @@ export default defineConfig(async ({ command }) => {
       rolldownOptions: {
         output: {
           codeSplitting: {
-            groups: [{ name: localeCatalogChunkName }]
+            groups: [{ name: localeCatalogChunkName, debugName: 'locale catalogs' }]
           }
         }
       }

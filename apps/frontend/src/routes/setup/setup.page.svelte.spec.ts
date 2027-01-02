@@ -89,9 +89,7 @@ describe('first-run wizard', () => {
     mocks.signIn.mockRejectedValue(new Error('Sign-in failed'));
     const view = renderSetup();
     await submitValidForm(view);
-    await vi.waitFor(() =>
-      expect(mocks.goto).toHaveBeenCalledWith('/login', { refreshAll: true })
-    );
+    await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledWith('/login', { refreshAll: true }));
     expect(mocks.completeAuthentication).not.toHaveBeenCalled();
     // The installer's manual sign-in in this tab still receives the welcome.
     expect(takeOwnerOnboarding()).toBe(true);

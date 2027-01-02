@@ -103,10 +103,13 @@
     const url = new URL(page.url.href);
     if (value === 'all') url.searchParams.delete(parameter);
     else url.searchParams.set(parameter, value);
-    return goto(resolve((url.pathname.slice(resolve('/').length - 1) + url.search + url.hash) as '/'), {
-      replace: true,
-      reset: false
-    });
+    return goto(
+      resolve((url.pathname.slice(resolve('/').length - 1) + url.search + url.hash) as '/'),
+      {
+        replace: true,
+        reset: false
+      }
+    );
   }
   const filterOptions = $derived([
     { value: 'all' as const, label: m('chat.notifications.all_notifications') },

@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { gotoMock } = vi.hoisted(() => ({
+const { gotoMock, matchMock } = vi.hoisted(() => ({
+  matchMock: vi.fn(),
   gotoMock: vi.fn()
 }));
 
+vi.mock('$app/paths', () => ({ match: matchMock }));
 vi.mock('$app/navigation', () => ({
   goto: gotoMock
 }));
@@ -36,10 +38,12 @@ async function loadModule() {
 describe('return navigation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    matchMock.mockResolvedValue({ id: '/chat' });
     gotoMock.mockReset().mockResolvedValue(undefined);
     vi.stubGlobal('sessionStorage', memoryStorage());
     vi.stubGlobal('window', {
       location: {
+        replace: vi.fn(),
         pathname: '/login',
         search: '',
         hash: ''
@@ -132,10 +136,7 @@ describe('return navigation', () => {
     await expect(resumeReturnNavigation()).resolves.toBe(true);
 
     expect(sessionStorage.getItem('returnUrl:navigating')).toBeNull();
-    expect(warning).toHaveBeenCalledWith(
-      'Return URL navigation failed:',
-      expect.objectContaining({ message: 'navigation failed' })
-    );
+    expect(warning).toHaveBeenCalledWith('Return URL navigation failed');
   });
 
   it('hands backend OAuth return paths back to the browser', async () => {
@@ -148,12 +149,23 @@ describe('return navigation', () => {
     expect(gotoMock).not.toHaveBeenCalled();
   });
 
+  it.each(['/oauth/consent', '/oauth/authorize', '/backend'])(
+    'replaces the confirmation page with a document request for %s',
+    async (path) => {
+      if (path === '/backend') matchMock.mockResolvedValue(null);
+      const { navigateAfterAuthentication } = await loadModule();
+      await navigateAfterAuthentication(path, { replace: true });
+      expect(window.location.replace).toHaveBeenCalledWith(path);
+      expect(gotoMock).not.toHaveBeenCalled();
+    }
+  );
+
   it('falls back to the app root for unsafe post-authentication paths', async () => {
     const { navigateAfterAuthentication } = await loadModule();
 
     await navigateAfterAuthentication('//attacker.example/path');
 
-    expect(gotoMock).toHaveBeenCalledWith('/');
+    expect(gotoMock).toHaveBeenCalledWith('/', undefined);
   });
 
   it('preserves literal route-pattern characters in a concrete return URL', async () => {
@@ -161,7 +173,7 @@ describe('return navigation', () => {
 
     await navigateAfterAuthentication('/chat/-/settings?tab=[profile]');
 
-    expect(gotoMock).toHaveBeenCalledWith('/chat/-/settings?tab=[profile]');
+    expect(gotoMock).toHaveBeenCalledWith('/chat/-/settings?tab=[profile]', undefined);
   });
 
   it('reports no work when no return navigation exists', async () => {

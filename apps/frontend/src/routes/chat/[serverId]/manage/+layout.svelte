@@ -17,9 +17,9 @@
   // perform their own checks after loading the target resource.
   function getRoutePermissionCheck(pathname: string): () => boolean {
     const params = { serverId: serverSegment };
-    const generalBase = resolve('/chat/[serverId]/manage/server/general', params);
-    const serverBase = generalBase.slice(0, -'/general'.length);
-    const manageBase = serverBase.slice(0, -'/server'.length);
+    const manageBase = `${resolve('/chat/[serverId]', params)}/manage`;
+    const serverBase = manageBase + '/server';
+    const generalBase = serverBase + '/general';
     const neighborsBase = serverBase + '/neighbors';
     const botsBase = serverBase + '/bots';
     const membersBase = serverBase + '/members';

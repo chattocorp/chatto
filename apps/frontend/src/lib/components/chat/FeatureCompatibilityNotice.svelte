@@ -19,7 +19,8 @@
         class="link"
         {onclick}
         href={resolve(
-          `/chat/[serverId]/info#${features.length === 1 ? features[0] : 'compatibility'}`, { serverId: serverSegment }
+          `/chat/[serverId]/info#${features.length === 1 ? features[0] : 'compatibility'}`,
+          { serverId: serverSegment }
         )}
       >
         {m('chat.compatibility.view')}

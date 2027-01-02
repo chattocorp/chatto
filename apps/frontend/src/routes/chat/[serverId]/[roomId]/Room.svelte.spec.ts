@@ -1193,9 +1193,7 @@ describe('Room local message echo', () => {
     it('highlights the target when the router rejects the early URL update', async () => {
       // A cold load runs this before SvelteKit's router starts.
       mocks.pageUrl = new URL('https://chat.example.test/chat/-/room-1?highlight=msg-linked');
-      mocks.replaceState.mockImplementation(() => {
-        throw new Error('Cannot call replaceState(...) before router is initialized');
-      });
+      mocks.replaceState.mockRejectedValueOnce(new Error('Router is not initialized'));
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       try {
@@ -1205,10 +1203,7 @@ describe('Room local message echo', () => {
           .element(q(container, '[data-testid="pending-highlight-id"]'))
           .toHaveTextContent('msg-linked');
         await vi.waitFor(() => {
-          expect(warn).toHaveBeenCalledWith(
-            'Failed to remove the highlight parameter:',
-            expect.any(Error)
-          );
+          expect(warn).toHaveBeenCalledWith('Failed to remove the highlight parameter');
         });
       } finally {
         warn.mockRestore();

@@ -1,3 +1,4 @@
+import { match } from '$app/paths';
 import { goto } from '$app/navigation';
 import { isSafeInternalPath } from '$lib/navigation/safeInternalPath';
 
@@ -48,14 +49,20 @@ export function takeReturnNavigationTarget(): string | null {
 }
 
 /** Navigate to a safe frontend or backend path after authentication. */
-export async function navigateAfterAuthentication(path: string): Promise<void> {
+export async function navigateAfterAuthentication(
+  path: string,
+  options?: { replace: boolean }
+): Promise<void> {
   const target = isSafeInternalPath(path) ? path : '/';
-  if (target.startsWith('/oauth/')) {
-    window.location.href = target;
+  // Kit 3 rejects goto for backend paths. OAuth also needs a document load
+  // for the consent route, even though it has a matching page.
+  if (target.startsWith('/oauth/') || !(await match(target))) {
+    if (options?.replace) window.location.replace(target);
+    else window.location.href = target;
     return;
   }
   // eslint-disable-next-line svelte/no-navigation-without-resolve -- validated concrete URL, not a route pattern
-  await goto(target);
+  await goto(target, options);
 }
 
 /**
@@ -79,8 +86,8 @@ export async function resumeReturnNavigation(): Promise<boolean> {
   sessionStorage.setItem(RETURN_NAVIGATION_KEY, returnUrl);
   try {
     await navigateAfterAuthentication(returnUrl);
-  } catch (error) {
-    console.warn('Return URL navigation failed:', error);
+  } catch {
+    console.warn('Return URL navigation failed');
   } finally {
     if (sessionStorage.getItem(RETURN_NAVIGATION_KEY) === returnUrl) {
       sessionStorage.removeItem(RETURN_NAVIGATION_KEY);

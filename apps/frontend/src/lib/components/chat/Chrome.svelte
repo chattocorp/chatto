@@ -31,10 +31,9 @@
   const activeStore = serverScope.store;
 
   // All server- and resource-scoped management screens share one shell.
-  const serverManagementPrefix = $derived(
-    resolve('/chat/[serverId]/manage/server/general', { serverId: serverSegment }).slice(0, -'/general'.length)
+  const managementPrefix = $derived(
+    `${resolve('/chat/[serverId]', { serverId: serverSegment })}/manage`
   );
-  const managementPrefix = $derived(serverManagementPrefix.slice(0, -'/server'.length));
   const isManageMode = $derived(
     page.url.pathname === managementPrefix || page.url.pathname.startsWith(`${managementPrefix}/`)
   );
