@@ -5,8 +5,7 @@ import { BaseSequencer, type TestSpecification } from 'vitest/node';
 // (run 53304557684). These are scheduling hints, never a list of tests to run.
 // Use the same weights on every runner, regardless of local Vitest cache state.
 const seconds = new Map([
-  // Adjusted for shorter layout, sheet and preview waits.
-  ['MessageComposer.svelte.spec.ts', 48],
+  ['MessageComposer.svelte.spec.ts', 66],
   ['RoomSidebar.svelte.spec.ts', 17],
   ['external-identity-settings.svelte.spec.ts', 17],
   ['MarkdownHtml.svelte.spec.ts', 15],
