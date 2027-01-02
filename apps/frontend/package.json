@@ -29,7 +29,7 @@
     "test:storybook": "vitest --project=storybook",
     "test": "pnpm run test:unit:run",
     "test:e2e": "playwright test",
-    "storybook": "storybook dev -p 6006 --no-open",
+    "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },
   "devDependencies": {

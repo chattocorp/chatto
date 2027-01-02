@@ -13,6 +13,7 @@
 !LICENSES/MIT.txt
 !NOTICE
 !CHANGELOG.md
+!schema/genui/v1/examples/*.json
 !tools/
 !tools/changelog.mjs
 !apps/

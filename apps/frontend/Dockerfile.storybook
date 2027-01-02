@@ -1,4 +1,4 @@
-FROM node:22-alpine AS build
+FROM node:24-alpine AS build
 
 RUN corepack enable
 WORKDIR /src
@@ -16,6 +16,7 @@ COPY apps/frontend apps/frontend
 COPY packages/api-types packages/api-types
 COPY packages/translatto packages/translatto
 COPY packages/chatto-client packages/chatto-client
+COPY schema/genui/v1/examples schema/genui/v1/examples
 COPY CHANGELOG.md CHANGELOG.md
 COPY tools/changelog.mjs tools/changelog.mjs
 RUN pnpm --filter chatto-frontend build-storybook
