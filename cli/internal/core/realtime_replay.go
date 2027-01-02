@@ -100,11 +100,26 @@ func (c *ChattoCore) WaitForRealtimeCursor(ctx context.Context, userID, cursor s
 	if err != nil {
 		return fmt.Errorf("read EVT stream identity: %w", err)
 	}
+	claims, err := c.parseRealtimeCursorAt(userID, strings.TrimSpace(cursor), time.Now())
+	if errors.Is(err, ErrRealtimeCursorExpired) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if claims.StreamIdentity != realtimeStreamIdentity(identity) {
+		return ErrRealtimeCursorInvalid
+	}
+	// A minimum boundary needs no live metadata once this view has
+	// applied it. Replay still checks retention and the current tail.
+	if c.contentView.projector.LastSeq() >= claims.Sequence {
+		return nil
+	}
 	info, err := c.currentEventStreamInfo(ctx)
 	if err != nil {
 		return fmt.Errorf("read EVT stream info: %w", err)
 	}
-	sequence, err := c.resolveRealtimeCursorAt(userID, strings.TrimSpace(cursor), identity, info.State.FirstSeq, info.State.LastSeq, time.Now())
+	sequence, err := claims.resolveBounds(info.State.FirstSeq, info.State.LastSeq)
 	if errors.Is(err, ErrRealtimeCursorExpired) {
 		return nil
 	}
@@ -461,7 +476,14 @@ func (c *ChattoCore) resolveRealtimeCursorAt(
 	if err != nil {
 		return 0, err
 	}
-	if claims.StreamIdentity != realtimeStreamIdentity(streamIdentity) || claims.Sequence > lastSequence {
+	if claims.StreamIdentity != realtimeStreamIdentity(streamIdentity) {
+		return 0, ErrRealtimeCursorInvalid
+	}
+	return claims.resolveBounds(firstSequence, lastSequence)
+}
+
+func (claims realtimeCursorClaims) resolveBounds(firstSequence, lastSequence uint64) (uint64, error) {
+	if claims.Sequence > lastSequence {
 		return 0, ErrRealtimeCursorInvalid
 	}
 	if firstSequence > 0 && claims.Sequence < firstSequence-1 {
