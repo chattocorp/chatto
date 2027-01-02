@@ -49,7 +49,10 @@ func initializeCoreInfrastructure(
 		return nil, fmt.Errorf("failed to initialize storage: %w", err)
 	}
 
-	keys := kms.NewProviders(storage.encryptionKV, logger.WithPrefix("core.kms"))
+	keys, err := kms.NewProviders(ctx, storage.encryptionKV, logger.WithPrefix("core.kms"), cfg.RootKeyFile)
+	if err != nil {
+		return nil, fmt.Errorf("initialize key providers: %w", err)
+	}
 	encryption := &encryptionManager{
 		keyWrapper:  keys.Wrapper,
 		legacyKeys:  keys.Legacy,

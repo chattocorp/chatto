@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"os"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -76,6 +77,48 @@ func userDEKEventByPurpose(t *testing.T, eventList []*evtv1.Event, purpose evtv1
 	}
 	require.FailNowf(t, "missing DEK event", "purpose %s not found", purpose.String())
 	return nil
+}
+
+func TestColdRootDirectory(t *testing.T) {
+	for _, mode := range []string{"default", "file"} {
+		t.Run(mode, func(t *testing.T) {
+			ns, _ := testutil.StartNATS(t)
+			cfg := testCoreConfig()
+			ctx := testContext(t)
+			var original []byte
+			if mode == "file" {
+				cfg.RootKeyFile = t.TempDir() + "/root"
+				var err error
+				original, err = encryption.GenerateKey()
+				require.NoError(t, err)
+				require.NoError(t, os.WriteFile(cfg.RootKeyFile, original, 0600))
+			}
+			t.Run("seed", func(t *testing.T) {
+				writer := startReplica(t, ns, cfg)
+				for i := range 10 {
+					_, err := writer.CreateUser(ctx, "system", fmt.Sprintf("member%d", i), "Member", "password123")
+					require.NoError(t, err)
+				}
+			})
+			if mode == "file" {
+				wrong, err := encryption.GenerateKey()
+				require.NoError(t, err)
+				require.NoError(t, os.WriteFile(cfg.RootKeyFile, wrong, 0600))
+				_, err = NewChattoCore(ctx, newReplicaConn(t, ns), cfg)
+				require.Error(t, err)
+				require.NotErrorIs(t, err, encryption.ErrKeyNotFound)
+				require.NoError(t, os.WriteFile(cfg.RootKeyFile, original, 0600))
+			}
+			started := time.Now()
+			reader := startReplica(t, ns, cfg)
+			ready := time.Now()
+			users, err := reader.ListUsers(ctx)
+			elapsed := time.Since(ready)
+			require.NoError(t, err)
+			require.GreaterOrEqual(t, len(users), 10)
+			t.Logf("cold startup %v, directory read %v", ready.Sub(started), elapsed)
+		})
+	}
 }
 
 func TestCoreReadsLegacyDirectKeyBody(t *testing.T) {

@@ -4,10 +4,32 @@ package chatto.core.key_material.v1;
 
 option go_package = "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/key_material/v1;keymaterialv1";
 
-// UserKeyEncryptionKey is the built-in KMS storage record for opaque kek.*
-// refs in ENCRYPTION_KEYS. It is a local implementation detail; external KMS
-// backends may not store key-encryption-key material in Chatto at all.
+// UserKeyEncryptionKey stores a built-in KEK or call key in ENCRYPTION_KEYS.
+// Exactly one of key and protected_key must be populated. Keep the original
+// key field for compatibility with existing records and generated callers.
 message UserKeyEncryptionKey {
   bytes key = 1;
+  // Identifies the inner key's purpose and algorithm in either representation.
   string algorithm = 2;
+  ProtectedKey protected_key = 3;
+}
+
+// ProtectedKey binds one 32-byte key to its bucket reference, inner algorithm
+// and storage key ID. Version 1 uses XChaCha20-Poly1305.
+message ProtectedKey {
+  uint32 version = 1;
+  bytes storage_key_id = 2; // 16 random bytes, shared with StorageKey.
+  bytes nonce = 3; // 24 bytes for version 1.
+  bytes ciphertext = 4; // 48 bytes including the authentication tag.
+}
+
+// StorageKey is the singleton root.storage record. All fields are required.
+// The configured provider authenticates the envelope metadata and returns
+// exactly 32 bytes. Neither the file path nor the root secret is stored here.
+message StorageKey {
+  uint32 version = 1;
+  bytes storage_key_id = 2;
+  string provider = 3; // Stable provider and wrapping scheme identifier.
+  string root_key_version = 4; // Non-secret version within the provider.
+  bytes wrapped_key = 5; // Provider-specific authenticated ciphertext.
 }

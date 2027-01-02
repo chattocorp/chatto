@@ -279,6 +279,10 @@ See [Enabling Search](/guides/operations/search/) for a complete setup guide, an
   Delete marked S3 projection snapshot generations older than `core.projection_snapshot_retention`. Disable this when the bucket has an external lifecycle policy for `internal/projection-snapshots/`. When enabled, S3 credentials need permission to list that prefix, inspect object metadata, and delete matching objects. Chatto validates the exact internal generation path, content type, and object-purpose marker before deletion; asset paths are never eligible.
 </EnvVar>
 
+<EnvVar name="CHATTO_CORE_ROOT_KEY_FILE" toml="core.root_key_file">
+  Path to a separate file with 32 random binary bytes. Core and search read it at startup to protect new KEKs and call keys. Follow the [activation and recovery steps](/guides/operations/backup-restore/#root-key-file) before you set this option.
+</EnvVar>
+
 <EnvVar name="CHATTO_CORE_SECRET_KEY" toml="core.secret_key" required>
   256-bit hex secret for HMAC-derived bearer-token, cookie-session, OAuth-code, account-flow, and invitation-code verifiers. Generate with `openssl rand -hex 32`. Keep this stable across restores if you want sessions, pending credentials, and existing invitation codes to remain valid. Changing it invalidates distributed codes without deleting their durable invitation records; authorised administrators can copy newly derived codes. It also makes projection snapshots unreadable, which Chatto safely rebuilds from `EVT`.
 </EnvVar>

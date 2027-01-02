@@ -77,7 +77,10 @@ func (u Unit) Run(ctx context.Context, env runtimeunit.Env) error {
 	if err != nil {
 		return err
 	}
-	keys := kms.NewProviders(encryptionKeys, env.Logger)
+	keys, err := kms.NewProviders(ctx, encryptionKeys, env.Logger, env.Config.Core.RootKeyFile)
+	if err != nil {
+		return fmt.Errorf("initialize key providers: %w", err)
+	}
 	projection, err := NewProjection(
 		env.Config.SearchProvider.DirectoryOrDefault(),
 		languages,

@@ -63,6 +63,7 @@ func TestReadConfig_WithoutConfigFile(t *testing.T) {
 	t.Setenv("CHATTO_WEBSERVER_API_COMPRESSION_MIN_BYTES", "8192")
 	t.Setenv("CHATTO_CORE_SECRET_KEY", "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789")
 	t.Setenv("CHATTO_CORE_ASSETS_SIGNING_SECRET", "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff")
+	t.Setenv("CHATTO_CORE_ROOT_KEY_FILE", "/run/secrets/chatto-root")
 	t.Setenv("CHATTO_SEARCH_ENABLED", "true")
 	t.Setenv("CHATTO_SEARCH_PROVIDER_ENABLED", "true")
 	t.Setenv("CHATTO_SEARCH_PROVIDER_DIRECTORY", "./custom-search")
@@ -79,6 +80,9 @@ func TestReadConfig_WithoutConfigFile(t *testing.T) {
 	}
 
 	// Verify env vars were applied
+	if cfg.Core.RootKeyFile != "/run/secrets/chatto-root" {
+		t.Fatal("expected core root key file from environment")
+	}
 	if cfg.Webserver.Port != 4000 {
 		t.Errorf("expected port 4000, got %d", cfg.Webserver.Port)
 	}

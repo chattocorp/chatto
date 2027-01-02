@@ -35,7 +35,7 @@ in code. The underlying bucket permissions still determine storage access.
   These `call.e2ee.*` records have a separate lifecycle. A change to
   the wrapper alone does not protect them.
 
-Keep two future deployment choices separate.
+Keep two deployment choices separate.
 
 1. **Root key protection** ([#4354](https://github.com/chattocorp/chatto/issues/4354)).
    An operator's key protects stored KEKs. The built-in KMS still
@@ -52,7 +52,8 @@ Keep two future deployment choices separate.
 ## Consequences
 
 The default configuration, persisted records and backup rules stay
-unchanged. Neither future mode is available yet. Keep provider selection
+unchanged. [ADR-142](ADR-142-file-root-protection.md) adds opt-in file
+protection. External custody remains future work. Keep provider selection
 in Chatto as specified by [ADR-060](ADR-060-application-neutral-data-cryptography.md).
 
 Every wrapper must reject a different authenticated context, distinguish

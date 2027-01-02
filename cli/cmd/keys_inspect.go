@@ -67,17 +67,31 @@ func inspectKeys(ctx context.Context, js jetstream.JetStream, out io.Writer, nam
 	}
 
 	if name == "status" {
+		protection := "not configured"
+		if counts.storage {
+			protection = "file (new keys only)"
+		}
+		if counts.badStorage || counts.protected > 0 && !counts.storage {
+			protection = "invalid or missing storage key"
+		}
+
 		_, err = fmt.Fprintf(out, `Backend: built-in
-Root key protection: not configured
+Root key protection: %s
 Key encryption keys: %d
 Legacy user keys: %d
 Call keys: %d
 Unknown: %d
-`, counts.keks, counts.legacy, counts.calls, counts.unknown)
+`, protection, counts.keks, counts.legacy, counts.calls, counts.unknown)
+		if err == nil && (counts.storage || counts.protected > 0) {
+			_, err = fmt.Fprintf(out, "Protected records: %d\nUnprotected records: %d\n", counts.protected, counts.unprotected)
+		}
 		return err
 	}
 	if _, err := fmt.Fprintf(out, "Valid: %d\nMalformed or unsupported: %d\nUnknown: %d\n", counts.valid, counts.malformed, counts.unknown); err != nil {
 		return err
+	}
+	if counts.protected > 0 && !counts.storage {
+		return errors.New("missing or invalid storage key")
 	}
 	if counts.malformed+counts.unknown > 0 {
 		return errors.New("encryption key record verification failed")
@@ -86,6 +100,8 @@ Unknown: %d
 }
 
 type keyCounts struct {
+	storage, badStorage          bool
+	protected, unprotected       int
 	keks, legacy, calls, unknown int
 	valid, malformed             int
 }
@@ -95,8 +111,9 @@ type keyCounts struct {
 // key bytes, in case a write or purge arrives during the scan.
 func scanKeyRecords(ctx context.Context, updates <-chan jetstream.KeyValueEntry) (keyCounts, error) {
 	type record struct {
-		kind  kms.RecordKind
-		valid bool
+		kind      kms.RecordKind
+		protected bool
+		valid     bool
 	}
 	records := make(map[string]record)
 scan:
@@ -115,13 +132,21 @@ scan:
 				delete(records, entry.Key())
 				continue
 			}
-			kind, err := kms.ValidateRecord(entry.Key(), entry.Value())
-			records[entry.Key()] = record{kind, err == nil}
+			kind, protected, err := kms.ValidateRecord(entry.Key(), entry.Value())
+			records[entry.Key()] = record{kind, protected, err == nil}
 		}
 	}
 	var counts keyCounts
 	for _, r := range records {
+		if r.protected {
+			counts.protected++
+		} else if r.valid && r.kind != kms.RecordStorage {
+			counts.unprotected++
+		}
 		switch r.kind {
+		case kms.RecordStorage:
+			counts.storage = r.valid
+			counts.badStorage = !r.valid
 		case kms.RecordKEK:
 			counts.keks++
 		case kms.RecordLegacyUser:

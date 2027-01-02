@@ -154,3 +154,4 @@ rollout decision whose implementation and cleanup are finished.
 | [ADR-139](ADR-139-message-genui-latest-views.md)                         | Persist Latest Message GenUI Views in RUNTIME_STATE              | Accepted             | 2026-12-25 |
 | [ADR-140](ADR-140-hsts-at-the-reverse-proxy.md)                          | Configure HSTS at the Reverse Proxy                              | Accepted             | 2026-12-26 |
 | [ADR-141](ADR-141-key-management-providers.md)                           | Select Key Providers for Core and Search                         | Accepted             | 2026-12-26 |
+| [ADR-142](ADR-142-file-root-protection.md)                               | Protect New Built-in Keys with a File Root Key                   | Accepted             | 2026-12-26 |
