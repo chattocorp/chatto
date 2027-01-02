@@ -184,6 +184,8 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
   // Vitest writes the project name into the instance, so each project needs its own.
   const browserOptions = () => ({
     enabled: true,
+    // Keep partial label matching unless a test requests an exact match.
+    locators: { exact: false },
     headless: !process.env.SHOW_BROWSER,
     instances: [{ browser: 'chromium' as const }]
   });

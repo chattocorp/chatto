@@ -759,7 +759,7 @@ describe('RoomList', () => {
         projection.apply(
           new RealtimeProjectionUpdate({
             event: new RealtimeEvent({
-              createdAt: Timestamp.fromDate(new Date(Date.now() - 3600000)),
+              createdAt: Timestamp.fromDate(new Date(Date.now() - 65 * 60_000)),
               event: {
                 case: 'messagePosted',
                 value: new MessagePostedEvent({ roomId: 'dm-revived', threadRootEventId: 'root' })

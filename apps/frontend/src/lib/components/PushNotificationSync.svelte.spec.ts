@@ -22,7 +22,7 @@ const emptyPage: NotificationOccurrencePage = {
   roomUnreadCounts: {},
   roomImportantUnreadCounts: {}
 };
-async function setup() {
+async function setup(firstRead?: Promise<NotificationOccurrencePage>) {
   const close = vi.fn();
   const item = {
     data: {
@@ -37,6 +37,7 @@ async function setup() {
     { getNotifications } as unknown as ServiceWorkerRegistration
   ]);
   const list = vi.fn(async (): Promise<NotificationOccurrencePage> => emptyPage);
+  if (firstRead) list.mockReturnValueOnce(firstRead);
   const notifications = new NotificationStore({
     listNotificationOccurrences: list
   } as unknown as NotificationAPI);
@@ -63,14 +64,8 @@ describe('PushNotificationSync', () => {
   });
 
   it('cancels an in-flight read when the account component unmounts', async () => {
-    const { close, list, view } = await setup();
-    let resolve!: (page: NotificationOccurrencePage) => void;
-    list.mockImplementation(
-      () =>
-        new Promise((done) => {
-          resolve = done;
-        })
-    );
+    const { promise, resolve } = Promise.withResolvers<NotificationOccurrencePage>();
+    const { close, list, view } = await setup(promise);
     await expect.poll(() => list.mock.calls.length).toBe(1);
     await view.unmount();
     resolve(emptyPage);
@@ -80,14 +75,8 @@ describe('PushNotificationSync', () => {
   });
 
   it('serializes refreshes and retries after state changes during a read', async () => {
-    const { close, list, notifications } = await setup();
-    let resolve!: (page: NotificationOccurrencePage) => void;
-    list.mockImplementationOnce(
-      () =>
-        new Promise((done) => {
-          resolve = done;
-        })
-    );
+    const { promise, resolve } = Promise.withResolvers<NotificationOccurrencePage>();
+    const { close, list, notifications } = await setup(promise);
     await expect.poll(() => list.mock.calls.length).toBe(1);
     flushSync(() => notifications.replaceOccurrenceProjection(emptyPage));
     window.dispatchEvent(new Event('focus'));

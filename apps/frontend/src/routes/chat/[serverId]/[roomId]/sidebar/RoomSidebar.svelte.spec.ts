@@ -2030,8 +2030,8 @@ describe('RoomSidebar', () => {
     });
 
     await expect.element(q(container, 'h1')).toMatchTextContent('Members (1)');
-    expect(presenceBadge(container, 'Online')).toBeTruthy();
     await vi.waitFor(() => {
+      expect(presenceBadge(container, 'Online')).toBeTruthy();
       expect(buttonByText(container, 'Online (1)')).toBeTruthy();
     });
 

@@ -1,17 +1,22 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { createTestServerScope, type TestServerScope } from '$lib/test-utils/serverScope.svelte';
+import maturity from '$lib/featureMaturity.json';
 import { SvelteMap } from 'svelte/reactivity';
 
 // Keep this test independent of product promotions in the real catalog.
-vi.mock('$lib/featureMaturity.json', () => ({
-  default: {
+const original = { ...maturity };
+beforeAll(() => {
+  Object.assign(maturity, {
     botAccounts: 'experimental',
     backgroundJobs: 'deprecated',
     customEmoji: 'beta',
     neighbors: 'stable'
-  }
-}));
+  });
+});
+afterAll(() => {
+  Object.assign(maturity, original);
+});
 
 vi.mock('$lib/state/servers/shieldMode', () => ({ useShieldMode: () => ({ open: vi.fn() }) }));
 
