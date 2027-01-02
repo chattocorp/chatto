@@ -1,7 +1,7 @@
 # FDR-047: First-Run Setup
 
 **Status:** Active
-**Last reviewed:** 2026-12-22
+**Last reviewed:** 2027-01-02
 
 ## Summary
 
@@ -61,8 +61,11 @@ preserve their comments and settings outside the wizard's scope.
 configuration decoding and validation. It includes indexed provider and bootstrap
 fields. It rejects unknown names and deprecated aliases, with replacement
 instructions. The command makes no network connections and reports no setting
-values. Value errors omit details because parser and validation messages can
-contain secrets or personal data.
+values. A syntax error gives the line and column when available. Decoding
+errors identify the TOML path or environment variable and the expected format.
+Validation errors use the same setting names and rules as server startup.
+They can identify a list item or provider by index. The checker omits raw
+parser text and gives a generic error if it cannot identify a safe reason.
 
 At startup, Chatto accepts supported aliases and ignores unknown
 fields in indexed provider and bootstrap environment variables. A newer

@@ -897,8 +897,8 @@ func TestChattoConfigValidateSearchProviderLanguages(t *testing.T) {
 		{name: "supported", languages: []string{"cjk", "de", "en"}},
 		{name: "explicit empty", languages: []string{}},
 		{name: "environment none", languages: []string{"none"}},
-		{name: "unsupported", languages: []string{"uk"}, wantError: `unsupported language "uk"`},
-		{name: "duplicate", languages: []string{"en", "EN"}, wantError: `duplicate language "en"`},
+		{name: "unsupported", languages: []string{"uk"}, wantError: `unsupported language code`},
+		{name: "duplicate", languages: []string{"en", "EN"}, wantError: `duplicate language codes`},
 		{name: "empty code", languages: []string{" "}, wantError: "must not contain empty language codes"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -977,7 +977,7 @@ func TestChattoConfig_Validate_CookieEncryptionSecret(t *testing.T) {
 		{
 			name:      "wrong decoded length",
 			secret:    "000102030405060708090a0b0c0d0e",
-			wantError: "webserver.cookie_encryption_secret must decode to 16, 24, or 32 bytes (got 15)",
+			wantError: "webserver.cookie_encryption_secret must decode to 16, 24, or 32 bytes",
 		},
 	}
 
@@ -1038,7 +1038,7 @@ func TestChattoConfig_Validate_URLsAndOrigins(t *testing.T) {
 			modify: func(c *ChattoConfig) {
 				c.Webserver.TrustedProxies = []string{"proxy.internal"}
 			},
-			wantError: "webserver.trusted_proxies contains invalid IP address or CIDR",
+			wantError: "must be an IP address or CIDR",
 		},
 		{
 			name: "webserver URL requires http or https",
@@ -1073,21 +1073,21 @@ func TestChattoConfig_Validate_URLsAndOrigins(t *testing.T) {
 			modify: func(c *ChattoConfig) {
 				c.Webserver.AllowedOrigins = []string{"https://alias.example/chatto"}
 			},
-			wantError: "webserver.allowed_origins must not include a path, query, or fragment",
+			wantError: "webserver.allowed_origins[0] must not include a path, query, or fragment",
 		},
 		{
 			name: "allowed origin rejects a query",
 			modify: func(c *ChattoConfig) {
 				c.Webserver.AllowedOrigins = []string{"https://alias.example?mode=frontend"}
 			},
-			wantError: "webserver.allowed_origins must not include a path, query, or fragment",
+			wantError: "webserver.allowed_origins[0] must not include a path, query, or fragment",
 		},
 		{
 			name: "allowed origin rejects a fragment",
 			modify: func(c *ChattoConfig) {
 				c.Webserver.AllowedOrigins = []string{"https://alias.example#frontend"}
 			},
-			wantError: "webserver.allowed_origins must not include a path, query, or fragment",
+			wantError: "webserver.allowed_origins[0] must not include a path, query, or fragment",
 		},
 		{
 			name: "allowed origin rejects an ambiguous request scheme",
@@ -1095,7 +1095,7 @@ func TestChattoConfig_Validate_URLsAndOrigins(t *testing.T) {
 				c.Webserver.URL = "https://shared.example"
 				c.Webserver.AllowedOrigins = []string{"http://shared.example"}
 			},
-			wantError: "webserver.allowed_origins must not use both HTTP and HTTPS for request host \"shared.example\"",
+			wantError: "webserver.allowed_origins[0] must not use both HTTP and HTTPS for the same request host",
 		},
 	}
 

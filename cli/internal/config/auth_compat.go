@@ -1,7 +1,6 @@
 package config
 
 import (
-	"fmt"
 	"os"
 	"strconv"
 	"strings"
@@ -20,7 +19,7 @@ func applyAuthProviderEnv(cfg *ChattoConfig) error {
 
 	if providers != nil {
 		if legacyOIDCEnabled != "" {
-			return fmt.Errorf("CHATTO_AUTH_PROVIDERS_* cannot be combined with legacy CHATTO_AUTH_OIDC_ENABLED")
+			return problem("CHATTO_AUTH_PROVIDERS_* cannot be combined with legacy CHATTO_AUTH_OIDC_ENABLED")
 		}
 		cfg.Auth.Providers = providers
 		return nil
@@ -31,7 +30,7 @@ func applyAuthProviderEnv(cfg *ChattoConfig) error {
 	}
 	enabled, err := strconv.ParseBool(legacyOIDCEnabled)
 	if err != nil {
-		return fmt.Errorf("CHATTO_AUTH_OIDC_ENABLED must be a boolean")
+		return problem("CHATTO_AUTH_OIDC_ENABLED must be a boolean")
 	}
 	if !enabled {
 		cfg.Auth.Providers = nil
@@ -73,7 +72,7 @@ func applyAuthProviderEnvField(provider *AuthProviderConfig, name, field, value 
 	case "REQUEST_EMAIL":
 		requestEmail, err := strconv.ParseBool(value)
 		if err != nil {
-			return true, fmt.Errorf("%s must be a boolean", name)
+			return true, problemf("%s must be a boolean", name)
 		}
 		provider.RequestEmail = &requestEmail
 	case "ALLOWED_GROUPS", "MATCH_EMAIL_DOMAINS":
@@ -81,7 +80,7 @@ func applyAuthProviderEnvField(provider *AuthProviderConfig, name, field, value 
 		// would remove the restriction and allow every provider user.
 		values := splitCommaSeparatedEnv(value)
 		if len(values) == 0 {
-			return true, fmt.Errorf("%s must list at least one value", name)
+			return true, problemf("%s must list at least one value", name)
 		}
 		if field == "MATCH_EMAIL_DOMAINS" {
 			provider.MatchEmailDomains = values
@@ -95,7 +94,7 @@ func applyAuthProviderEnvField(provider *AuthProviderConfig, name, field, value 
 	case "MATCH_BY_VERIFIED_EMAIL", "MANAGE_USERNAMES", "UPDATE_USERNAMES", "MANAGE_DISPLAY_NAMES", "UPDATE_DISPLAY_NAMES", "ALLOW_UNLINKING":
 		flag, err := strconv.ParseBool(value)
 		if err != nil {
-			return true, fmt.Errorf("%s must be a boolean", name)
+			return true, problemf("%s must be a boolean", name)
 		}
 		switch field {
 		case "MATCH_BY_VERIFIED_EMAIL":
@@ -116,7 +115,7 @@ func applyAuthProviderEnvField(provider *AuthProviderConfig, name, field, value 
 	case "AUTO_PROVISION":
 		autoProvision, err := strconv.ParseBool(value)
 		if err != nil {
-			return true, fmt.Errorf("%s must be a boolean", name)
+			return true, problemf("%s must be a boolean", name)
 		}
 		provider.AutoProvision = &autoProvision
 	default:

@@ -11,7 +11,8 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/config"
 )
 
-func TestConfigCheckGeneratedDefaults(t *testing.T) {
+func clearConfigCheckEnvironment(t *testing.T) {
+	t.Helper()
 	// Serial: loading observes the process environment.
 	for _, entry := range os.Environ() {
 		name, _, _ := strings.Cut(entry, "=")
@@ -22,6 +23,10 @@ func TestConfigCheckGeneratedDefaults(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestConfigCheckGeneratedDefaults(t *testing.T) {
+	clearConfigCheckEnvironment(t)
 	opts := defaultInitOptions()
 	opts.ConfigPath = filepath.Join(t.TempDir(), "chatto.toml")
 	if err := writeInitialConfig(initCmd, opts); err != nil {
@@ -95,5 +100,40 @@ func TestConfigCheckCommandFailure(t *testing.T) {
 	err := command.Execute()
 	if err == nil || !strings.Contains(err.Error(), "auth.misspelled") || strings.Contains(err.Error(), "private-sentinel") {
 		t.Fatalf("unexpected diagnostic: %v", err)
+	}
+}
+
+func TestConfigCheckReportsSafeValidationErrors(t *testing.T) {
+	clearConfigCheckEnvironment(t)
+	path := filepath.Join(t.TempDir(), "chatto.toml")
+	const data = `[webserver]
+cookie_encryption_secret = "Xprivate-sentinel"
+[[auth.providers]]
+id = "private-sentinel"
+type = "oidc"
+client_id = "private-sentinel"
+client_secret = "private-sentinel"
+issuer_url = "https://private-sentinel/%zz"
+match_by_verified_email = true
+`
+	if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var output bytes.Buffer
+	command := newConfigCommand()
+	command.SetOut(&output)
+	command.SetErr(&output)
+	command.SetArgs([]string{"check", "-c", path})
+	if err := command.Execute(); err == nil {
+		t.Fatal("invalid configuration accepted")
+	}
+	got := output.String()
+	if strings.Contains(got, "private-sentinel") || strings.Contains(got, "U+0058") || strings.Contains(got, "'X'") {
+		t.Fatal("command exposed configuration data")
+	}
+	for _, want := range []string{"webserver.cookie_encryption_secret must be hex-encoded\n", "auth.providers[0].issuer_url must be a valid absolute HTTP or HTTPS URL", "auth.providers[0].match_by_verified_email requires email access", "request_email = true"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in command output", want)
+		}
 	}
 }

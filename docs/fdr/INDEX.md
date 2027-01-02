@@ -72,7 +72,7 @@ Run `mise sync-server-messages` after updating those texts.
 | [FDR-044](FDR-044-my-threads.md)                            | Threads                               | Active       | 2026-12-22    |
 | [FDR-045](FDR-045-realtime-event-stream.md)                 | Realtime Event Stream                 | Experimental | 2027-01-02    |
 | [FDR-046](FDR-046-privileged-mode.md)                       | Privileged Mode                       | Active       | 2026-12-23    |
-| [FDR-047](FDR-047-first-run-setup.md)                       | First-Run Setup                       | Active       | 2026-10-10    |
+| [FDR-047](FDR-047-first-run-setup.md)                       | First-Run Setup                       | Active       | 2027-01-02    |
 | [FDR-048](FDR-048-chatto-mobile.md)                         | Chatto Mobile                         | Experimental | 2026-12-22    |
 | [FDR-049](FDR-049-server-gutter.md)                         | Server Gutter                         | Active       | 2026-10-09    |
 | [FDR-050](FDR-050-provider-group-roles.md)                  | Provider Group Roles                  | Active       | 2026-10-14    |

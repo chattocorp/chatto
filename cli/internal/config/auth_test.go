@@ -580,7 +580,7 @@ func TestChattoConfig_Validate_AuthProviders(t *testing.T) {
 		{"group roles without colon", AuthProviderConfig{Type: AuthProviderTypeOpenIDConnect, GroupRoles: "chat-mods"}, "must use group:role"},
 		{"repeated group role", AuthProviderConfig{Type: AuthProviderTypeOpenIDConnect, GroupRoles: "a:moderator a:moderator"}, "repeats"},
 		{"group role owner", AuthProviderConfig{Type: AuthProviderTypeOpenIDConnect, GroupRoles: "admins:owner"}, "must not map to the owner role"},
-		{"group role everyone", AuthProviderConfig{Type: AuthProviderTypeOpenIDConnect, GroupRoles: "all:everyone"}, "must not map to the everyone role"},
+		{"group role everyone", AuthProviderConfig{Type: AuthProviderTypeOpenIDConnect, GroupRoles: "all:everyone"}, "must not map to the owner role or the everyone role"},
 		{"unsupported email", AuthProviderConfig{Type: AuthProviderTypeGitLab, MatchByVerifiedEmail: true}, "requires a provider"},
 		{"empty domains", AuthProviderConfig{Type: AuthProviderTypeOpenIDConnect, MatchByVerifiedEmail: true, RequestEmail: new(true), MatchEmailDomains: []string{}}, "must list exact domains"},
 		{"wildcard", AuthProviderConfig{Type: AuthProviderTypeOpenIDConnect, MatchByVerifiedEmail: true, RequestEmail: new(true), MatchEmailDomains: []string{"*.example.org"}}, "must list exact domains"},
@@ -680,7 +680,7 @@ func TestChattoConfig_Validate_GroupRolesAcrossProviders(t *testing.T) {
 		{ID: "b", Type: AuthProviderTypeOpenIDConnect, ClientID: "id", IssuerURL: "https://b.example", GroupRoles: "staff:moderator"},
 	}
 	err := cfg.Validate()
-	if err == nil || !strings.Contains(err.Error(), `maps role "moderator", which provider "a" also maps`) {
+	if err == nil || !strings.Contains(err.Error(), `auth.providers[1].group_roles maps a role already mapped by auth.providers[0].group_roles`) {
 		t.Fatalf("Validate() error = %v, want cross-provider role error", err)
 	}
 }

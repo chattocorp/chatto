@@ -1,7 +1,6 @@
 package config
 
 import (
-	"fmt"
 	"strings"
 	"time"
 
@@ -39,10 +38,10 @@ func (c *EmbeddedNATSConfig) ParsedSyncInterval() (interval time.Duration, alway
 
 	interval, err = time.ParseDuration(value)
 	if err != nil {
-		return 0, false, fmt.Errorf("must be 'always' or a valid duration: %w", err)
+		return 0, false, problem("must be 'always' or a valid duration")
 	}
 	if interval <= 0 {
-		return 0, false, fmt.Errorf("must be 'always' or a positive duration")
+		return 0, false, problem("must be 'always' or a positive duration")
 	}
 	return interval, false, nil
 }

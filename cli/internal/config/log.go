@@ -1,9 +1,6 @@
 package config
 
-import (
-	"fmt"
-	"time"
-)
+import "time"
 
 // LogConfig sets the retention policy for operational records in LOG.
 type LogConfig struct {
@@ -21,7 +18,7 @@ func (c LogConfig) RetentionOrDefault() time.Duration {
 // Validate rejects lifetimes below one second; zero selects the default.
 func (c LogConfig) Validate() error {
 	if c.RetentionOrDefault() < time.Second {
-		return fmt.Errorf("core.log.retention must be at least 1s")
+		return problem("core.log.retention must be at least 1s")
 	}
 	return nil
 }

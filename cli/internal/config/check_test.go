@@ -187,3 +187,93 @@ func TestCheckEnvNamesOnlyCountsKnownFields(t *testing.T) {
 		t.Fatal("unknown field masked an index gap")
 	}
 }
+
+func TestCheckConfigSafeReasons(t *testing.T) {
+	const private = "private-sentinel"
+	for _, tc := range []struct {
+		name, document string
+		env            map[string]string
+		want           []string
+	}{
+		{"validation", `
+[auth]
+token_ttl = "-1s"
+[[auth.providers]]
+id = "private-sentinel"
+type = "oidc"
+issuer_url = "https://private-sentinel/%zz"
+client_id = "private-sentinel"
+match_by_verified_email = true
+group_roles = "private-sentinel"
+[webserver]
+trusted_proxies = ["private-sentinel"]
+[nats.client]
+url = "nats://name:private-sentinel@example.org/%zz"
+`, nil, []string{"auth.token_ttl", "auth.providers[0].issuer_url", "auth.providers[0].match_by_verified_email requires email access", "request_email", "auth.providers[0].group_roles", "group:role", "webserver.trusted_proxies", "IP address or CIDR", "nats.client.url"}},
+		{"decode TOML", `
+[auth]
+token_ttl = "private-sentinel"
+[[auth.providers]]
+request_email = "private-sentinel"
+[core.assets]
+max_upload_size = "private-sentinel"
+`, nil, []string{"auth.token_ttl", "duration", "auth.providers[0].request_email", "boolean", "core.assets.max_upload_size", "size"}},
+		{"decimal duration", "auth.token_ttl = 3.5", nil, []string{"auth.token_ttl must be a duration"}},
+		{"boolean duration", "auth.token_ttl = true", nil, []string{"auth.token_ttl must be a duration"}},
+		{"mixed types", `auth.token_ttl = 3.5
+webserver.port = "private-sentinel"
+core.assets.max_upload_size = true`, nil, []string{"auth.token_ttl must be a duration", "webserver.port must be an integer", "core.assets.max_upload_size", "byte size"}},
+		{"list positions", `webserver.allowed_origins = ["private-sentinel", "https://private-sentinel/path"]
+owners.dids = ["did:web:example.org", "private-sentinel"]`, nil, []string{"webserver.allowed_origins[0]", "webserver.allowed_origins[1]", "owners.dids[1]"}},
+		{"decode ENV", "", map[string]string{"CHATTO_WEBSERVER_PORT": private, "CHATTO_AUTH_TOKEN_TTL": private}, []string{"CHATTO_WEBSERVER_PORT", "integer", "CHATTO_AUTH_TOKEN_TTL", "duration"}},
+		{"indexed ENV", "", map[string]string{"CHATTO_AUTH_PROVIDERS_0_AUTO_PROVISION": private}, []string{"CHATTO_AUTH_PROVIDERS_0_AUTO_PROVISION", "boolean"}},
+		{"secrets", "", map[string]string{"CHATTO_CORE_SECRET_KEY": private, "CHATTO_WEBSERVER_COOKIE_ENCRYPTION_SECRET": private}, []string{"core.secret_key", "webserver.cookie_encryption_secret", "hex-encoded"}},
+		{"syntax", "[auth]\ntoken_ttl = 'private-sentinel", nil, []string{"invalid TOML syntax", "line 2"}},
+		{"server and bounds", "", map[string]string{"CHATTO_WEBSERVER_URL": "", "CHATTO_LIVEKIT_MAX_GLOBAL_PARTICIPANTS": "-2", "CHATTO_CORE_DELETION_GRACE_DAYS": "31"}, []string{"webserver.url is required", "livekit.max_global_participants", "core.deletion_grace_days"}},
+		{"inline table", `auth = { token_ttl = "private-sentinel" }`, nil, []string{"auth.token_ttl", "duration"}},
+		{"second provider", `[[auth.providers]]
+id="private-sentinel"
+[[auth.providers]]
+auto_provision="private-sentinel"`, nil, []string{"auth.providers[1].auto_provision", "boolean"}},
+		{"table instead of array", `[auth.providers]
+id="private-sentinel"`, nil, []string{"auth.providers must be an array of tables"}},
+		{"ambiguous ENV", "", map[string]string{"CHATTO_SMTP_PORT": private, "CHATTO_WEBSERVER_PORT": private}, []string{"CHATTO_SMTP_PORT must be an integer", "CHATTO_WEBSERVER_PORT must be an integer"}},
+		{"sensitive rules", `[search_provider]
+languages=["Private-Sentinel"]
+[nats.embedded]
+enabled=true
+sync_interval="private-sentinel"
+[[auth.providers]]
+id="private-sentinel"
+group_roles="private-sentinel:private-sentinel"
+[[auth.providers]]
+id="other"
+group_roles="private-sentinel:private-sentinel"
+[[auth.providers]]
+id="private-sentinel"
+`, nil, []string{"unsupported language", "nats.embedded.sync_interval", "auth.providers[1].group_roles", "auth.providers[2].id is configured more than once"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			validCheckEnvironment(t)
+			for key, value := range tc.env {
+				t.Setenv(key, value)
+			}
+			path := filepath.Join(t.TempDir(), "chatto.toml")
+			if err := os.WriteFile(path, []byte(tc.document), 0600); err != nil {
+				t.Fatal(err)
+			}
+			err := CheckConfig(path)
+			if err == nil {
+				t.Fatal("invalid configuration accepted")
+			}
+			if strings.Contains(strings.ToLower(err.Error()), private) {
+				t.Fatal("diagnostic exposed a setting value")
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("want %q in %q", want, err)
+				}
+			}
+		})
+	}
+}

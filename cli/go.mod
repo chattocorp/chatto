@@ -36,6 +36,7 @@ require (
 	github.com/bluesky-social/indigo v0.0.0-20261105080030-0ba4ea4f2210
 	github.com/brianvoe/gofakeit/v7 v7.17.1
 	github.com/c2h5oh/datasize v0.0.0-20231215233829-aa82cc1e6500
+	github.com/caarlos0/env/v11 v11.4.1
 	github.com/charmbracelet/log v1.0.0
 	github.com/chattocorp/chatto/pkg/appconfig v0.0.0
 	github.com/chattocorp/chatto/pkg/datacrypto v0.0.0
@@ -149,7 +150,6 @@ require (
 	github.com/bytedance/gopkg v0.1.4 // indirect
 	github.com/bytedance/sonic v1.15.4 // indirect
 	github.com/bytedance/sonic/loader v0.5.2 // indirect
-	github.com/caarlos0/env/v11 v11.4.1 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/charmbracelet/colorprofile v0.4.3 // indirect
 	github.com/charmbracelet/lipgloss v1.1.0 // indirect

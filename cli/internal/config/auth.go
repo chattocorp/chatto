@@ -1,7 +1,6 @@
 package config
 
 import (
-	"fmt"
 	"net/mail"
 	"slices"
 	"strings"
@@ -157,11 +156,11 @@ func ParseGroupRoles(value string) ([]GroupRole, error) {
 	for pair := range strings.FieldsSeq(value) {
 		at := strings.LastIndex(pair, ":")
 		if at <= 0 || at == len(pair)-1 {
-			return nil, fmt.Errorf("group_roles entry %q must use group:role", pair)
+			return nil, problemf("group_roles entry %d must use group:role", len(mappings)+1)
 		}
 		mapping := GroupRole{Group: pair[:at], Role: pair[at+1:]}
 		if slices.Contains(mappings, mapping) {
-			return nil, fmt.Errorf("group_roles repeats %q", pair)
+			return nil, problemf("group_roles entry %d repeats a group:role pair", len(mappings)+1)
 		}
 		mappings = append(mappings, mapping)
 	}
