@@ -175,7 +175,7 @@ describe('server admin moderation bans', () => {
         viewer: { canReviewReports: true, deletionGraceDays: days },
         api: { list: async () => ({ total: 0, entries: [] }) }
       });
-      const { container } = render(ModerationPage);
+      const { container } = await render(ModerationPage);
       await vi.waitFor(() => expect(container.textContent).toContain('No open reports'));
       expect(container.textContent?.includes('No retention period is set.')).toBe(days === 0);
     }
@@ -197,7 +197,7 @@ describe('server admin moderation bans', () => {
       viewer: { canReviewReports: true },
       api: { list }
     });
-    const { container } = render(ModerationPage);
+    const { container } = await render(ModerationPage);
     const button = (label: string) =>
       Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.trim() === label);
     await vi.waitFor(() => expect(button('21–21')).toBeDefined());
@@ -258,7 +258,7 @@ describe('server admin moderation bans', () => {
       viewer: { canReviewReports: true },
       api: { list, resolve, listSuspensions: async () => result([]) }
     });
-    const { container } = render(ModerationPage);
+    const { container } = await render(ModerationPage);
     await vi.waitFor(() =>
       expect(container.querySelector('[role=article] p strong')?.textContent).toBe('Reported text')
     );
@@ -292,7 +292,7 @@ describe('server admin moderation bans', () => {
       )
       .mockResolvedValueOnce(result([ban('20')]));
 
-    const { container } = render(ModerationPage);
+    const { container } = await render(ModerationPage);
     await settle();
 
     expect(mocks.listSuspensions).toHaveBeenNthCalledWith(
@@ -320,7 +320,7 @@ describe('server admin moderation bans', () => {
       const suspension = ban('1');
       suspension.room = { ...suspension.room!, name, isConversation: true };
       mocks.listSuspensions.mockResolvedValueOnce(result([suspension]));
-      const { container } = render(ModerationPage);
+      const { container } = await render(ModerationPage);
       await settle();
       const label = name || 'Group conversation';
       expect(container.textContent).toContain(label);
@@ -337,7 +337,7 @@ describe('server admin moderation bans', () => {
 
   it('refreshes the suspensions from the page header', async () => {
     mocks.listSuspensions.mockResolvedValueOnce(result([ban('1')])).mockResolvedValue(result([]));
-    const { container } = render(ModerationPage);
+    const { container } = await render(ModerationPage);
     await vi.waitFor(() => expect(container.textContent).toContain('policy'));
     container.querySelector<HTMLButtonElement>('button[aria-label="Refresh"]')!.click();
     await vi.waitFor(() => expect(container.textContent).toContain('No active room suspensions'));
@@ -347,7 +347,7 @@ describe('server admin moderation bans', () => {
   it('invalidates and refreshes the scoped bans query after an unban', async () => {
     mocks.listSuspensions.mockResolvedValueOnce(result([ban('1')])).mockResolvedValue(result([]));
 
-    const { container } = render(ModerationPage);
+    const { container } = await render(ModerationPage);
     await settle();
 
     const rowUnban = [...container.querySelectorAll('button')].find(
@@ -380,7 +380,7 @@ describe('server admin moderation bans', () => {
       result([ban('subject', removed, retained), ban('moderator', retained, removed)])
     );
 
-    const { container } = render(ModerationPage);
+    const { container } = await render(ModerationPage);
     await settle();
     expect(container.textContent).toContain('Removed Person');
 

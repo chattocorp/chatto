@@ -61,7 +61,7 @@ let routeId = $state('/chat/[serverId]/manage/server/members/[userId]/(sections)
 
 type Section = 'profile' | 'account' | 'roles' | 'permissions';
 
-function renderSection(section: Section) {
+async function renderSection(section: Section) {
   routeId =
     section === 'profile'
       ? '/chat/[serverId]/manage/server/members/[userId]/(sections)'
@@ -213,7 +213,7 @@ describe('server member detail queries', () => {
     'offers copying only for visible email addresses: %j',
     async ({ canViewMemberEmails, verifiedEmails }) => {
       const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
-      const { container } = render(MemberOverviewPanel, {
+      const { container } = await render(MemberOverviewPanel, {
         member: member('alice', { verifiedEmails }),
         roles: [],
         canViewMemberEmails
@@ -236,7 +236,7 @@ describe('server member detail queries', () => {
   it('marks a bot account in the member overview', async () => {
     api.getMember.mockResolvedValueOnce(details(member('helper_bot', { isBot: true })));
 
-    const rendered = renderSection('profile');
+    const rendered = await renderSection('profile');
     await settle();
 
     expect(rendered.container.querySelector('[data-testid="bot-badge"]')).toBeTruthy();
@@ -248,7 +248,7 @@ describe('server member detail queries', () => {
   });
 
   it('reuses cached member details when revisiting a user in the same session', async () => {
-    const rendered = renderSection('profile');
+    const rendered = await renderSection('profile');
     await settle();
     expect(rendered.container.textContent).toContain('ALICE');
 
@@ -268,7 +268,7 @@ describe('server member detail queries', () => {
   it('ignores an older member response after the route changes', async () => {
     const alice = deferred<AdminMemberDetails>();
     api.getMember.mockReturnValueOnce(alice.promise).mockResolvedValueOnce(details(member('bob')));
-    const rendered = renderSection('profile');
+    const rendered = await renderSection('profile');
     await vi.waitFor(() => expect(api.getMember).toHaveBeenCalledOnce());
 
     routeUserId = 'bob';
@@ -282,7 +282,7 @@ describe('server member detail queries', () => {
   });
 
   it('keeps a realtime-removed member cleared without refetching', async () => {
-    const rendered = renderSection('profile');
+    const rendered = await renderSection('profile');
     await settle();
     expect(rendered.container.textContent).toContain('ALICE');
 
@@ -299,7 +299,7 @@ describe('server member detail queries', () => {
     // user.delete-any is independent from user.manage-accounts. The backend
     // expresses the former through viewerCanDeleteAccount.
     server.permissions.canAdminManageAccounts = false;
-    const rendered = renderSection('account');
+    const rendered = await renderSection('account');
     await settle();
     expect(rendered.container.textContent).toContain('Danger zone');
     expect(rendered.container.textContent).toContain('Delete account');
@@ -313,7 +313,7 @@ describe('server member detail queries', () => {
   });
 
   it('updates identity and related cached member details', async () => {
-    const rendered = renderSection('account');
+    const rendered = await renderSection('account');
     await settle();
     setInput(rendered.container.querySelector('#member-login') as HTMLInputElement, 'renamed');
     buttonByText(rendered.container, 'Save changes').click();
@@ -327,7 +327,7 @@ describe('server member detail queries', () => {
   });
 
   it('does not send back an untouched identity field that changed during the edit', async () => {
-    const rendered = renderSection('account');
+    const rendered = await renderSection('account');
     await settle();
     setInput(rendered.container.querySelector('#member-login') as HTMLInputElement, 'renamed');
     // A realtime admin refresh delivers the member's own display-name change.
@@ -344,7 +344,7 @@ describe('server member detail queries', () => {
   });
 
   it('discards identity edits and warns before leaving only while there are edits', async () => {
-    const { container } = renderSection('account');
+    const { container } = await renderSection('account');
     await settle();
     const input = container.querySelector('#member-login') as HTMLInputElement;
     const discard = buttonByText(container, 'Discard changes');
@@ -366,7 +366,7 @@ describe('server member detail queries', () => {
 
   it('keeps identity edits and shows the error after a failed save', async () => {
     api.updateUserProfile.mockRejectedValueOnce(new Error('Username taken'));
-    const { container } = renderSection('account');
+    const { container } = await renderSection('account');
     await settle();
     const input = container.querySelector('#member-login') as HTMLInputElement;
     setInput(input, 'renamed');
@@ -379,7 +379,7 @@ describe('server member detail queries', () => {
   it('does not let unsaved edits stop the navigation after an account deletion', async () => {
     api.deleteUser.mockResolvedValue(undefined);
     const cancel = vi.fn();
-    const { container } = renderSection('account');
+    const { container } = await renderSection('account');
     await settle();
     setInput(container.querySelector('#member-login') as HTMLInputElement, 'renamed');
     const navigate = mocks.beforeNavigate.mock.calls.at(-1)![0];
@@ -394,7 +394,7 @@ describe('server member detail queries', () => {
   });
 
   it('uploads the selected member avatar and updates the detail cache', async () => {
-    const rendered = renderSection('profile');
+    const rendered = await renderSection('profile');
     await settle();
     const file = new File([new Uint8Array([137, 80, 78, 71])], 'member.png', {
       type: 'image/png'
@@ -415,7 +415,7 @@ describe('server member detail queries', () => {
     api.getMember.mockResolvedValueOnce(
       details(member('alice', { lastLoginChange: new Date().toISOString() }))
     );
-    const rendered = renderSection('account');
+    const rendered = await renderSection('account');
     await settle();
 
     buttonByText(rendered.container, 'Reset cooldown').click();
@@ -439,7 +439,7 @@ describe('server member detail queries', () => {
   it('updates roles and invalidates the related permission snapshots', async () => {
     const userPermissionsKey = adminQueryKeys.userPermissions(server.scope, 'alice');
     queryClient.setQueryData(userPermissionsKey, { marker: true });
-    const rendered = renderSection('roles');
+    const rendered = await renderSection('roles');
     await settle();
 
     (rendered.container.querySelector('#role-assignment-admin') as HTMLInputElement).click();
@@ -456,7 +456,7 @@ describe('server member detail queries', () => {
       changed: true,
       member: member('bob', { roles: ['everyone', 'admin'] })
     });
-    const rendered = renderSection('roles');
+    const rendered = await renderSection('roles');
     await settle();
 
     (rendered.container.querySelector('#role-assignment-admin') as HTMLInputElement).click();
@@ -487,7 +487,7 @@ describe('server member detail queries', () => {
   it('does not apply a mutation result after navigating to another member', async () => {
     const update = deferred<UserSummary>();
     api.updateUserProfile.mockReturnValueOnce(update.promise);
-    const rendered = renderSection('account');
+    const rendered = await renderSection('account');
     await settle();
     setInput(rendered.container.querySelector('#member-login') as HTMLInputElement, 'renamed');
     buttonByText(rendered.container, 'Save changes').click();
@@ -532,12 +532,12 @@ describe('server member detail queries', () => {
         deactivated: true
       })
     );
-    const rendered = renderSection('account');
+    const rendered = await renderSection('account');
     await settle();
     await rendered.getByRole('button', { name: 'Deactivate account', exact: true }).click();
     expect(api.setUserDeactivated).not.toHaveBeenCalled();
     const dialog = rendered.getByRole('dialog');
-    await expect.element(dialog).toHaveTextContent('Their data will remain intact.');
+    await expect.element(dialog).toMatchTextContent('Their data will remain intact.');
     await dialog.getByRole('button', { name: 'Deactivate account', exact: true }).click();
     await settle();
     expect(api.setUserDeactivated).toHaveBeenCalledWith('alice', true);
@@ -547,13 +547,13 @@ describe('server member detail queries', () => {
   });
 
   it('hides deactivation when the server does not authorize it', async () => {
-    const rendered = renderSection('account');
+    const rendered = await renderSection('account');
     await settle();
     expect(rendered.container.textContent).not.toContain('Deactivate account');
   });
 
   it('offers every section to an account manager and marks the current one', async () => {
-    const rendered = renderSection('roles');
+    const rendered = await renderSection('roles');
     await settle();
 
     expect(sectionLinks(rendered.container)).toEqual([
@@ -572,7 +572,7 @@ describe('server member detail queries', () => {
         viewerCanManageUserPermissions: false
       })
     );
-    const rendered = renderSection('profile');
+    const rendered = await renderSection('profile');
     await settle();
 
     expect(sectionLinks(rendered.container)).toEqual([
@@ -583,14 +583,14 @@ describe('server member detail queries', () => {
 
   it('hides the section tabs for a bot account', async () => {
     api.getMember.mockResolvedValueOnce(details(member('helper_bot', { isBot: true })));
-    const rendered = renderSection('profile');
+    const rendered = await renderSection('profile');
     await settle();
 
     expect(rendered.container.querySelector('nav[aria-label="Member sections"]')).toBeNull();
   });
 
   it('shows the permissions matrix in the permissions section', async () => {
-    const rendered = renderSection('permissions');
+    const rendered = await renderSection('permissions');
     await settle();
 
     expect(rendered.container.querySelector('[data-testid="user-permissions"]')).not.toBeNull();
@@ -598,7 +598,7 @@ describe('server member detail queries', () => {
 
   it('denies a section that the viewer cannot use', async () => {
     api.getMember.mockResolvedValueOnce(details(member('helper_bot', { isBot: true })));
-    const rendered = renderSection('roles');
+    const rendered = await renderSection('roles');
     await settle();
 
     expect(rendered.container.textContent).toContain(

@@ -57,7 +57,7 @@ it.each(['svg', 'mermaid'])(
     const event = messageEvent({ body });
     messageStore.events = [event];
     const jobs = vi.spyOn(Worker.prototype, 'postMessage');
-    const view = render(MessageEventTestHarness, { event, messageStore });
+    const view = await render(MessageEventTestHarness, { event, messageStore });
     const image = () => view.container.querySelector<HTMLImageElement>('[data-canvas-image]');
     try {
       await expect.poll(() => image()?.naturalWidth).toBeGreaterThan(0);

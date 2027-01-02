@@ -785,10 +785,6 @@ jobs:
 
       - name: Run frontend server, Storybook and tooling tests
         if: matrix.playwright && !matrix.shard
-        # Vitest 4 collects Chromium garbage only below a free-space threshold.
-        # Collect after every isolated story file to limit browser memory growth.
-        env:
-          VITEST_CHROMIUM_GC_DISK_THRESHOLD_GB: 'Infinity'
         run: pnpm turbo run test:non-client --concurrency=1 --filter=chatto-frontend
 
       - name: Run workspace unit tests

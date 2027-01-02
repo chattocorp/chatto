@@ -12,7 +12,7 @@ describe('FeatureCompatibilityNotice', () => {
   });
 
   it('links to the affected section without repeating the details', async () => {
-    const screen = render(FeatureCompatibilityNotice, {
+    const screen = await render(FeatureCompatibilityNotice, {
       features: ['independentSlowMode'],
       serverSegment: 'chat.example.test'
     });
@@ -22,8 +22,8 @@ describe('FeatureCompatibilityNotice', () => {
     expect(screen.container.textContent).not.toContain('upgrade');
   });
 
-  it.each(['0.7.0-beta.0', 'dev'])('does not invent limitations for %s', (version) => {
-    const { container } = render(FeatureCompatibilityNotice, {
+  it.each(['0.7.0-beta.0', 'dev'])('does not invent limitations for %s', async (version) => {
+    const { container } = await render(FeatureCompatibilityNotice, {
       features: limitedServerFeatures(version),
       serverSegment: 'chat.example.test'
     });

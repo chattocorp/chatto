@@ -8,15 +8,15 @@ import { applyAnimationPreference } from '$lib/dom/motionPreference';
 afterEach(() => applyAnimationPreference('automatic'));
 
 it('announces a busy status with its label', async () => {
-  render(LoadingDots, { props: { label: 'Loading messages...' } });
+  await render(LoadingDots, { props: { label: 'Loading messages...' } });
   const status = page.getByRole('status', { name: 'Loading messages...' });
   await expect.element(status).toHaveAttribute('aria-busy', 'true');
   expect(status.element().querySelectorAll('.loading-dot')).toHaveLength(3);
 });
 
-it('keeps the reveal delay when the user requests less motion', () => {
+it('keeps the reveal delay when the user requests less motion', async () => {
   applyAnimationPreference('disabled');
-  const { container } = render(LoadingDots);
+  const { container } = await render(LoadingDots);
   const dots = container.querySelector<HTMLElement>('[data-loading-dots]')!;
   const style = getComputedStyle(dots);
   // Removing the whole animation would also remove the delay and flash the dots.

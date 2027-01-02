@@ -26,8 +26,8 @@ describe('SettingsCardArtwork', () => {
       expect.arrayContaining(['Keyboard shortcuts', 'Roles', 'Jobs'])
     );
 
-    const empty = destinations.filter(({ href, icon }) => {
-      const { container } = render(SettingsCardArtwork, { href, icon });
+    const empty = destinations.filter(async ({ href, icon }) => {
+      const { container } = await render(SettingsCardArtwork, { href, icon });
       return !container.querySelector('[aria-hidden="true"] > div > * > *');
     });
     expect(empty.map((item) => item.label)).toEqual([]);
@@ -35,8 +35,8 @@ describe('SettingsCardArtwork', () => {
 
   it.each(['composer', 'shortcuts'])(
     'keeps the %s scene still until the card is hovered',
-    (kind) => {
-      const { container } = render(DestinationCard, {
+    async (kind) => {
+      const { container } = await render(DestinationCard, {
         href: `/chat/preferences/${kind}`,
         icon: '',
         label: kind

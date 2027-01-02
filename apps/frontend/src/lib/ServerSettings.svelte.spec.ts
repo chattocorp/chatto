@@ -72,7 +72,7 @@ beforeEach(() => {
 });
 
 async function renderSettings() {
-  const result = render(ServerSettings);
+  const result = await render(ServerSettings);
   await vi.waitFor(() => {
     expect(result.container.querySelector('#description')).not.toBeNull();
   });
@@ -97,7 +97,7 @@ describe('ServerSettings', () => {
 
   it('revalidates a cached settings snapshot when the screen remounts', async () => {
     const first = await renderSettings();
-    first.unmount();
+    await first.unmount();
     await renderSettings();
 
     expect(mocks.getAuthenticatedServerState).toHaveBeenCalledTimes(2);
@@ -379,7 +379,7 @@ describe('ServerSettings', () => {
     await vi.waitFor(() => expect(mocks.updateServerConfig).toHaveBeenCalledOnce());
 
     removeRegisteredAdminQueries('origin');
-    view.unmount();
+    await view.unmount();
     resolveSave({
       name: 'Example server',
       description: 'Private draft',
@@ -429,7 +429,7 @@ describe('ServerSettings', () => {
       welcomeMessage: ''
     });
     await Promise.resolve();
-    view.unmount();
+    await view.unmount();
   });
 
   it('ignores a denied response after its server scope is replaced', async () => {
@@ -440,7 +440,7 @@ describe('ServerSettings', () => {
       })
     );
 
-    render(ServerSettings);
+    await render(ServerSettings);
     await vi.waitFor(() => expect(mocks.getAuthenticatedServerState).toHaveBeenCalledOnce());
 
     server.current = false;

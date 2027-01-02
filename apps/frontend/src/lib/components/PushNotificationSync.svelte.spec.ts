@@ -22,7 +22,7 @@ const emptyPage: NotificationOccurrencePage = {
   roomUnreadCounts: {},
   roomImportantUnreadCounts: {}
 };
-function setup() {
+async function setup() {
   const close = vi.fn();
   const item = {
     data: {
@@ -40,7 +40,7 @@ function setup() {
   const notifications = new NotificationStore({
     listNotificationOccurrences: list
   } as unknown as NotificationAPI);
-  const view = render(PushNotificationSync, {
+  const view = await render(PushNotificationSync, {
     serverUrl: 'https://chat.example.com',
     recipientId: 'user',
     notifications
@@ -52,7 +52,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('PushNotificationSync', () => {
   it('reconciles on mount, authoritative updates, focus, and worker refresh', async () => {
-    const { close, notifications } = setup();
+    const { close, notifications } = await setup();
     await expect.poll(() => close.mock.calls.length).toBe(1);
     flushSync(() => notifications.replaceOccurrenceProjection(emptyPage));
     await expect.poll(() => close.mock.calls.length).toBe(2);
@@ -63,7 +63,7 @@ describe('PushNotificationSync', () => {
   });
 
   it('cancels an in-flight read when the account component unmounts', async () => {
-    const { close, list, view } = setup();
+    const { close, list, view } = await setup();
     let resolve!: (page: NotificationOccurrencePage) => void;
     list.mockImplementation(
       () =>
@@ -80,7 +80,7 @@ describe('PushNotificationSync', () => {
   });
 
   it('serializes refreshes and retries after state changes during a read', async () => {
-    const { close, list, notifications } = setup();
+    const { close, list, notifications } = await setup();
     let resolve!: (page: NotificationOccurrencePage) => void;
     list.mockImplementationOnce(
       () =>

@@ -10,7 +10,7 @@ const src = `data:image/svg+xml,${encodeURIComponent(
 )}`;
 
 async function mount() {
-  const view = render(ZoomableImage, { props: { src, alt: 'Test image', onerror: vi.fn() } });
+  const view = await render(ZoomableImage, { props: { src, alt: 'Test image', onerror: vi.fn() } });
   view.container.style.width = '400px';
   view.container.style.height = '350px';
   expect(view.container.querySelector('img')?.classList.contains('skeleton')).toBe(false);
@@ -40,7 +40,7 @@ function pointer(stage: HTMLElement, type: string, id: number, x: number, y: num
 
 describe('ZoomableImage', () => {
   it('zooms below Fit and resets', async () => {
-    const view = render(ZoomableImage, { src, alt: 'Test image', onerror: vi.fn() });
+    const view = await render(ZoomableImage, { src, alt: 'Test image', onerror: vi.fn() });
     view.container.style.width = '400px';
     view.container.style.height = '350px';
     await expect.poll(() => view.container.querySelector('img')?.naturalWidth).toBe(400);

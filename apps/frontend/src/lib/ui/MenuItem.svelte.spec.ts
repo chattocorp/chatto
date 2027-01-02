@@ -25,8 +25,8 @@ afterAll(() => {
 });
 
 describe('MenuItem', () => {
-  it('renders button, link, icon, and text-only entries with menu semantics', () => {
-    const { container } = render(MenuItemTestHarness);
+  it('renders button, link, icon, and text-only entries with menu semantics', async () => {
+    const { container } = await render(MenuItemTestHarness);
     const iconButton = q(container, '[data-testid="icon-button"]') as HTMLButtonElement;
     const textButton = q(container, '[data-testid="text-button"]') as HTMLButtonElement;
     const link = q(container, '[data-testid="link-item"]') as HTMLAnchorElement;
@@ -45,8 +45,8 @@ describe('MenuItem', () => {
     expect(link.getAttribute('role')).toBe('menuitem');
   });
 
-  it('mutes leading icons, except on danger commands', () => {
-    const { container } = render(MenuItemTestHarness);
+  it('mutes leading icons, except on danger commands', async () => {
+    const { container } = await render(MenuItemTestHarness);
     const icon = q(container, '[data-testid="icon-button"] .menu-entry-leading')!;
     const dangerIcon = q(container, '[data-testid="danger-button"] .menu-entry-leading')!;
 
@@ -55,8 +55,8 @@ describe('MenuItem', () => {
     expect(q(container, '[data-testid="danger-button"]')!.classList).toContain('text-danger');
   });
 
-  it('calls available actions and blocks disabled buttons and links', () => {
-    const { container } = render(MenuItemTestHarness);
+  it('calls available actions and blocks disabled buttons and links', async () => {
+    const { container } = await render(MenuItemTestHarness);
     const iconButton = q(container, '[data-testid="icon-button"]') as HTMLButtonElement;
     const disabledButton = q(container, '[data-testid="disabled-button"]') as HTMLButtonElement;
     const disabledLink = q(container, '[data-testid="disabled-link"]') as HTMLAnchorElement;
@@ -79,8 +79,8 @@ describe('MenuItem', () => {
     expect(clickCount?.textContent).toBe('1');
   });
 
-  it('renders custom leading and trailing content with checked state', () => {
-    const { container } = render(MenuItemTestHarness);
+  it('renders custom leading and trailing content with checked state', async () => {
+    const { container } = await render(MenuItemTestHarness);
     const customItem = q(container, '[data-testid="custom-item"]') as HTMLButtonElement;
 
     expect(customItem.getAttribute('role')).toBe('menuitemradio');
@@ -94,8 +94,8 @@ describe('MenuItem', () => {
     ).toBe(true);
   });
 
-  it('uses touch-safe density in the sheet presentation', () => {
-    const { container } = render(MenuItemTestHarness, {
+  it('uses touch-safe density in the sheet presentation', async () => {
+    const { container } = await render(MenuItemTestHarness, {
       props: { presentation: 'sheet' }
     });
     const item = q(container, '[data-testid="icon-button"]');
@@ -103,8 +103,8 @@ describe('MenuItem', () => {
     expect(item?.classList).toContain('menu-entry-sheet');
   });
 
-  it('does not add menu roles inside a dialog-style context menu', () => {
-    const { container } = render(MenuItemTestHarness, {
+  it('does not add menu roles inside a dialog-style context menu', async () => {
+    const { container } = await render(MenuItemTestHarness, {
       props: { containerRole: 'dialog' }
     });
 

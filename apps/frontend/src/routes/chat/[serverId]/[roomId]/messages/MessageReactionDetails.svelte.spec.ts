@@ -89,7 +89,7 @@ afterEach(() => {
 
 describe('message reaction details', () => {
   it('shows unknown names and requests their exact reactor list', async () => {
-    const { container } = renderDetails([reaction('Party_Parrot', 1)]);
+    const { container } = await renderDetails([reaction('Party_Parrot', 1)]);
     expect(container.textContent).toContain(':Party_Parrot:');
     await vi.waitFor(() => {
       expect(mocks.listReactionUsers).toHaveBeenCalledWith(
@@ -108,9 +108,9 @@ describe('message reaction details', () => {
       hasMore: false
     });
     mocks.batchGetUsers.mockResolvedValue([user('alice', 'Alice'), user('bot', 'Helper', true)]);
-    const { container } = renderDetails([reaction('heart', 2)]);
+    const { container } = await renderDetails([reaction('heart', 2)]);
 
-    await expect.element(q(container, '[role="tabpanel"]')).toHaveTextContent('Alice');
+    await expect.element(q(container, '[role="tabpanel"]')).toMatchTextContent('Alice');
     expect(container.querySelectorAll('[data-testid="reaction-details-user"]')).toHaveLength(2);
     expect(q(container, '[role="tabpanel"]')?.textContent).toContain('Helper');
     expect(q(container, '[role="tabpanel"]')?.textContent).toContain('BOT');
@@ -123,8 +123,8 @@ describe('message reaction details', () => {
   });
 
   it('keys the reaction roster under the server session root', async () => {
-    const { container } = renderDetails([reaction('heart', 1)]);
-    await expect.element(q(container, '[role="tabpanel"]')).toHaveTextContent('Alice');
+    const { container } = await renderDetails([reaction('heart', 1)]);
+    await expect.element(q(container, '[role="tabpanel"]')).toMatchTextContent('Alice');
 
     const rosterRoot = [
       ...serverSessionQueryRoot({ serverId: 'server-1', connection: { queryScope: 'session-1' } }),
@@ -143,11 +143,11 @@ describe('message reaction details', () => {
     mocks.batchGetUsers.mockImplementation(async (ids: string[]) =>
       ids.map((id) => user(id, id === 'bob' ? 'Bob' : 'Alice'))
     );
-    const { container } = renderDetails([reaction('heart', 1), reaction('thumbsup', 1)]);
+    const { container } = await renderDetails([reaction('heart', 1), reaction('thumbsup', 1)]);
     await vi.waitFor(() => expect(mocks.listReactionUsers).toHaveBeenCalledOnce());
 
     (container.querySelectorAll('[role="tab"]')[1] as HTMLButtonElement).click();
-    await expect.element(q(container, '[role="tabpanel"]')).toHaveTextContent('Bob');
+    await expect.element(q(container, '[role="tabpanel"]')).toMatchTextContent('Bob');
     first.resolve({ userIds: ['alice'], totalCount: 1, hasMore: false });
     await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
     expect(q(container, '[role="tabpanel"]')?.textContent).not.toContain('Alice');
@@ -157,10 +157,10 @@ describe('message reaction details', () => {
   it('keeps the replacement selected if a removed reaction returns', async () => {
     const heart = reaction('heart', 1);
     const thumbsup = reaction('thumbsup', 1);
-    const view = renderDetails([heart, thumbsup]);
+    const view = await renderDetails([heart, thumbsup]);
     const { container } = view;
 
-    await expect.element(q(container, '[role="tabpanel"]')).toHaveTextContent('Alice');
+    await expect.element(q(container, '[role="tabpanel"]')).toMatchTextContent('Alice');
     (container.querySelectorAll('[role="tab"]')[1] as HTMLButtonElement).click();
     await vi.waitFor(() =>
       expect(
@@ -184,8 +184,8 @@ describe('message reaction details', () => {
   });
 
   it('refreshes the visible list when its reaction summary changes', async () => {
-    const view = renderDetails([reaction('heart', 1)]);
-    await expect.element(q(view.container, '[role="tabpanel"]')).toHaveTextContent('Alice');
+    const view = await renderDetails([reaction('heart', 1)]);
+    await expect.element(q(view.container, '[role="tabpanel"]')).toMatchTextContent('Alice');
     const initialReads = mocks.listReactionUsers.mock.calls.length;
 
     mocks.listReactionUsers.mockResolvedValue({
@@ -196,7 +196,7 @@ describe('message reaction details', () => {
     mocks.batchGetUsers.mockResolvedValue([user('bob', 'Bob')]);
     await view.rerender({ reactions: [reaction('heart', 2)] });
 
-    await expect.element(q(view.container, '[role="tabpanel"]')).toHaveTextContent('Bob');
+    await expect.element(q(view.container, '[role="tabpanel"]')).toMatchTextContent('Bob');
     expect(q(view.container, '[role="tabpanel"]')?.textContent).not.toContain('Alice');
     expect(mocks.listReactionUsers.mock.calls.length).toBeGreaterThan(initialReads);
   });
@@ -221,7 +221,7 @@ describe('message reaction details', () => {
       hasMore: offset === 0
     }));
     mocks.batchGetUsers.mockImplementation(async (ids: string[]) => ids.map((id) => user(id)));
-    const { container } = renderDetails([reaction('heart', 51)]);
+    const { container } = await renderDetails([reaction('heart', 51)]);
     await vi.waitFor(() =>
       expect(container.querySelectorAll('[data-testid="reaction-details-user"]')).toHaveLength(50)
     );
@@ -241,13 +241,13 @@ describe('message reaction details', () => {
 
   it('uses a fallback when an account profile is unavailable', async () => {
     mocks.batchGetUsers.mockResolvedValue([]);
-    const { container } = renderDetails([reaction('heart', 1)]);
-    await expect.element(q(container, '[role="tabpanel"]')).toHaveTextContent('Unknown user');
+    const { container } = await renderDetails([reaction('heart', 1)]);
+    await expect.element(q(container, '[role="tabpanel"]')).toMatchTextContent('Unknown user');
   });
 
   it('offers retry after a failed read and hides names after access is lost', async () => {
     mocks.listReactionUsers.mockRejectedValue(new Error('offline'));
-    const { container } = renderDetails([reaction('heart', 1)]);
+    const { container } = await renderDetails([reaction('heart', 1)]);
     await vi.waitFor(() => expect(q(container, '[role="alert"]')).not.toBeNull(), {
       timeout: 5000
     });
@@ -257,7 +257,7 @@ describe('message reaction details', () => {
       hasMore: false
     });
     (q(container, '[role="alert"] button') as HTMLButtonElement).click();
-    await expect.element(q(container, '[role="tabpanel"]')).toHaveTextContent('Alice');
+    await expect.element(q(container, '[role="tabpanel"]')).toMatchTextContent('Alice');
 
     mocks.listReactionUsers.mockRejectedValue(new ConnectError('denied', Code.PermissionDenied));
     await queryClient.invalidateQueries({ queryKey: ['server', 'server-1'] });

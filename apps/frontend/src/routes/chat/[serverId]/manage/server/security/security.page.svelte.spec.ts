@@ -121,7 +121,7 @@ describe('server security query lifecycle', () => {
   });
 
   it('passes cancellation through and reuses a fresh cached snapshot', async () => {
-    const first = render(SecurityPage);
+    const first = await render(SecurityPage);
     await settle();
 
     expect(mocks.getServerSecurityConfig).toHaveBeenCalledWith(
@@ -131,9 +131,9 @@ describe('server security query lifecycle', () => {
     expect((first.container.querySelector('textarea') as HTMLTextAreaElement).value).toBe(
       'root\nadmin'
     );
-    first.unmount();
+    await first.unmount();
 
-    const second = render(SecurityPage);
+    const second = await render(SecurityPage);
     await settle();
     expect((second.container.querySelector('textarea') as HTMLTextAreaElement).value).toBe(
       'root\nadmin'
@@ -144,7 +144,7 @@ describe('server security query lifecycle', () => {
   it('saves changed values and replaces the exact cached snapshot', async () => {
     const connection = server.scope.connection;
     const queryKey = adminQueryKeys.securityConfig({ serverId: 'origin', connection });
-    const { container } = render(SecurityPage);
+    const { container } = await render(SecurityPage);
     await settle();
 
     const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
@@ -176,7 +176,7 @@ describe('server security query lifecycle', () => {
   });
 
   it('discards edits and warns before leaving only while there are edits', async () => {
-    const { container } = render(SecurityPage);
+    const { container } = await render(SecurityPage);
     await settle();
     const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
     const discard = [...container.querySelectorAll('button')].find(
@@ -208,7 +208,7 @@ describe('server security query lifecycle', () => {
 
   it('keeps the edits after a failed save', async () => {
     mocks.updateBlockedUsernames.mockRejectedValue(new Error('Save failed'));
-    const { container } = render(SecurityPage);
+    const { container } = await render(SecurityPage);
     await settle();
     const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
     textarea.value = 'draft';
@@ -223,7 +223,7 @@ describe('server security query lifecycle', () => {
 
   it('shows no editor when the saved list cannot be read', async () => {
     mocks.getServerSecurityConfig.mockRejectedValue(new Error('List unavailable'));
-    const { container } = render(SecurityPage);
+    const { container } = await render(SecurityPage);
     await vi.waitFor(() => expect(container.textContent).toContain('List unavailable'), 5_000);
     expect(container.querySelector('textarea')).toBeNull();
   });
@@ -233,7 +233,7 @@ describe('server security query lifecycle', () => {
     mocks.updateBlockedUsernames.mockReturnValue(saveResult.promise);
     const connection = server.scope.connection;
     const queryKey = adminQueryKeys.securityConfig({ serverId: 'origin', connection });
-    const view = render(SecurityPage);
+    const view = await render(SecurityPage);
     await settle();
 
     const textarea = view.container.querySelector('textarea') as HTMLTextAreaElement;
@@ -249,7 +249,7 @@ describe('server security query lifecycle', () => {
     await vi.waitFor(() => expect(mocks.updateBlockedUsernames).toHaveBeenCalledOnce());
 
     removeRegisteredAdminQueries('origin');
-    view.unmount();
+    await view.unmount();
     saveResult.resolve({ blockedUsernames: 'private-pattern' });
     await settle();
 
@@ -265,7 +265,7 @@ describe('server security query lifecycle', () => {
     }>();
     mocks.listOAuthClients.mockReturnValue(listResult.promise);
 
-    const view = render(SecurityPage);
+    const view = await render(SecurityPage);
     await settle();
 
     expect(view.container.querySelector('[data-loading-dots][aria-busy="true"]')).not.toBeNull();
@@ -280,7 +280,7 @@ describe('server security query lifecycle', () => {
   it('does not show the OAuth client empty state when the initial list fails', async () => {
     mocks.listOAuthClients.mockRejectedValue(new Error('Inventory unavailable'));
 
-    const view = render(SecurityPage);
+    const view = await render(SecurityPage);
 
     await vi.waitFor(
       () => expect(view.container.textContent).toContain('Inventory unavailable'),
@@ -309,7 +309,7 @@ describe('server security query lifecycle', () => {
         hasMore: false
       });
 
-    const { container } = render(SecurityPage);
+    const { container } = await render(SecurityPage);
     await vi.waitFor(() => expect(container.textContent).toContain('Remote Chatto'));
     expect(container.textContent).not.toContain('Last authorisation');
     expect(container.textContent).toContain('Users');
@@ -366,7 +366,7 @@ describe('server security query lifecycle', () => {
       totalCount: 1,
       hasMore: false
     });
-    const { container } = render(SecurityPage);
+    const { container } = await render(SecurityPage);
     await vi.waitFor(() => expect(container.querySelector('a')).not.toBeNull());
     expect(container.querySelector('a')!.getAttribute('href')).toBe(clientId);
   });
@@ -387,7 +387,7 @@ describe('server security query lifecycle', () => {
         totalCount: 1,
         hasMore: false
       });
-      const { container } = render(SecurityPage);
+      const { container } = await render(SecurityPage);
       await vi.waitFor(() => expect(container.textContent).toContain('Native client'));
       expect(container.textContent).toContain('chatto://desktop');
       expect(container.querySelector('a')).toBeNull();
@@ -412,7 +412,7 @@ describe('server security query lifecycle', () => {
     const host = document.createElement('div');
     host.style.width = `${width}px`;
     document.body.append(host);
-    const view = render(SecurityPage, { target: host });
+    const view = await render(SecurityPage, { target: host });
     try {
       await vi.waitFor(() => expect(host.querySelector('select')).not.toBeNull());
       const list = host.querySelector<HTMLUListElement>('ul[aria-label="OAuth clients"]')!;
@@ -427,7 +427,7 @@ describe('server security query lifecycle', () => {
       expect(list.textContent).toContain('https://remote.example');
       expect(list.textContent).not.toContain('Last authorisation');
     } finally {
-      view.unmount();
+      await view.unmount();
       host.remove();
     }
   });
@@ -464,7 +464,7 @@ describe('server security query lifecycle', () => {
       clientId === alpha.clientId ? alphaSave.promise : bravoSave.promise
     );
 
-    const { container } = render(SecurityPage);
+    const { container } = await render(SecurityPage);
     await vi.waitFor(() =>
       expect(container.querySelectorAll('select:not(#registration-admission)')).toHaveLength(2)
     );
@@ -516,7 +516,7 @@ describe('server security query lifecycle', () => {
     });
     mocks.updateOAuthClientPolicy.mockRejectedValue(new Error('Policy update rejected'));
 
-    const { container } = render(SecurityPage);
+    const { container } = await render(SecurityPage);
     await vi.waitFor(() => expect(container.textContent).toContain('Remote Chatto'));
 
     const policy = container.querySelector(
@@ -553,7 +553,7 @@ describe('server security query lifecycle', () => {
       hasMore: false
     });
 
-    const { container } = render(SecurityPage);
+    const { container } = await render(SecurityPage);
     await vi.waitFor(() => expect(container.textContent).toContain('Future Client'));
 
     const policy = container.querySelector(
@@ -586,7 +586,7 @@ describe('server security query lifecycle', () => {
       .mockResolvedValueOnce({ oauthClients: [client], totalCount: 1, hasMore: false })
       .mockRejectedValue(new Error('List refresh failed'));
 
-    const { container } = render(SecurityPage);
+    const { container } = await render(SecurityPage);
     await vi.waitFor(() => expect(container.textContent).toContain('Remote Chatto'));
 
     const policy = container.querySelector(

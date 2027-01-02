@@ -62,7 +62,7 @@ describe('role catalog navigation', () => {
       viewerCanManageRoles: false,
       viewerCanAssignRoles: true
     });
-    const { container } = render(RolesPage);
+    const { container } = await render(RolesPage);
     await vi.waitFor(() => expect(container.textContent).toContain('Moderator'));
     expect(
       container.querySelector('a[href="/chat/origin/manage/server/roles/moderator"]')
@@ -101,7 +101,7 @@ describe('role catalog navigation', () => {
       viewerCanManageRoles: true,
       viewerCanAssignRoles: true
     });
-    const { container } = render(RolesPage);
+    const { container } = await render(RolesPage);
     await vi.waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
     expect(container.querySelector('a[href$="/roles/new"]')).not.toBeNull();
     const row = container.querySelector('tbody tr')!;
@@ -134,7 +134,7 @@ describe('role catalog navigation', () => {
 
   it('shows a failed catalog read with a retry action', async () => {
     mocks.listAdminRoles.mockRejectedValue(new ConnectError('read denied', Code.PermissionDenied));
-    const { container } = render(RolesPage);
+    const { container } = await render(RolesPage);
     await vi.waitFor(() => expect(container.textContent).toContain('Try again'));
     expect(container.querySelector('a[href$="/moderator"]')).toBeNull();
     expect(mocks.getRolePermissionTierMatrix).not.toHaveBeenCalled();

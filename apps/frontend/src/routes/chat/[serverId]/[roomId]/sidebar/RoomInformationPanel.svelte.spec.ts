@@ -26,7 +26,7 @@ describe('RoomInformationPanel', () => {
       'R1'
     );
     await store.refresh();
-    const view = render(RoomInformationPanel, {
+    const view = await render(RoomInformationPanel, {
       serverId: 'test-server',
       roomName: 'general',
       roomDescription: '',
@@ -51,7 +51,7 @@ describe('RoomInformationPanel', () => {
   });
 
   it('renders description Markdown through the message renderer', async () => {
-    const { container } = render(RoomInformationPanel, {
+    const { container } = await render(RoomInformationPanel, {
       serverId: 'test-server',
       roomName: 'general',
       roomDescription:
@@ -66,7 +66,7 @@ describe('RoomInformationPanel', () => {
   });
 
   it('shows creation time and updates the member count without treating missing data as zero', async () => {
-    const view = render(RoomInformationPanel, {
+    const view = await render(RoomInformationPanel, {
       serverId: 'test-server',
       roomName: 'general',
       roomDescription: '',
@@ -90,7 +90,7 @@ describe('RoomInformationPanel', () => {
       [...view.container.querySelectorAll('dt')]
         .find((dt) => dt.textContent?.trim() === label)
         ?.nextElementSibling?.textContent?.trim();
-    const view = render(RoomInformationPanel, {
+    const view = await render(RoomInformationPanel, {
       serverId: 'test-server',
       roomName: 'general',
       roomDescription: ''
@@ -120,7 +120,7 @@ describe('RoomInformationPanel', () => {
   });
 
   it('shows current room metadata and collapses each section independently', async () => {
-    const view = render(RoomInformationPanel, {
+    const view = await render(RoomInformationPanel, {
       serverId: 'test-server',
       roomName: 'General',
       roomDescription: 'A place for everyone.'

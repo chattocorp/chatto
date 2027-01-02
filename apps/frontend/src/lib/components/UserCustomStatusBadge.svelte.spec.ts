@@ -14,7 +14,7 @@ describe('custom status expiry', () => {
   });
 
   it('hides a status when its deadline is reached', async () => {
-    const rendered = render(UserCustomStatusBadge, {
+    const rendered = await render(UserCustomStatusBadge, {
       props: {
         status: {
           emoji: '🌴',
@@ -34,7 +34,7 @@ describe('custom status expiry', () => {
 
   it('uses a replacement status deadline and supports removal of expiry', async () => {
     const initialTime = Date.now();
-    const rendered = render(UserCustomStatusBadge, {
+    const rendered = await render(UserCustomStatusBadge, {
       props: {
         status: {
           emoji: '🌴',
@@ -72,7 +72,7 @@ describe('custom status expiry', () => {
   it.each(['2026-09-05T11:59:59Z', 'invalid'])(
     'does not display a status with expiry %s',
     async (expiresAt) => {
-      const rendered = render(UserCustomStatusBadge, {
+      const rendered = await render(UserCustomStatusBadge, {
         props: { status: { emoji: '🌴', text: 'On holiday', expiresAt }, showText: true }
       });
       await expect.element(rendered.getByText('On holiday')).not.toBeInTheDocument();

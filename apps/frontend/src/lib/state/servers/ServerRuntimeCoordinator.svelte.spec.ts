@@ -34,17 +34,17 @@ describe('ServerRuntimeCoordinator', () => {
     mocks.routeId = '/chat/[serverId]';
   });
 
-  it('keeps the URL-active chat server live and stops the runtime on unmount', () => {
-    const { unmount } = render(ServerRuntimeCoordinator);
+  it('keeps the URL-active chat server live and stops the runtime on unmount', async () => {
+    const { unmount } = await render(ServerRuntimeCoordinator);
     expect(mocks.start).toHaveBeenCalledOnce();
     expect(mocks.setActiveServer).toHaveBeenCalledWith('remote');
-    unmount();
+    await unmount();
     expect(mocks.stop).toHaveBeenCalledOnce();
   });
 
-  it('keeps no server live outside chat routes', () => {
+  it('keeps no server live outside chat routes', async () => {
     mocks.routeId = '/login';
-    render(ServerRuntimeCoordinator);
+    await render(ServerRuntimeCoordinator);
     expect(mocks.setActiveServer).toHaveBeenCalledWith(null);
   });
 });

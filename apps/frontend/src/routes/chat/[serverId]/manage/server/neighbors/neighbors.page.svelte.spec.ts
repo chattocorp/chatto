@@ -109,7 +109,7 @@ describe('Neighbor management page', () => {
     mocks.list.mockResolvedValue([current]);
     mocks.listNeighborhoodServers.mockResolvedValue([cached]);
 
-    const { container } = render(Page);
+    const { container } = await render(Page);
 
     await vi.waitFor(() => {
       expect(container.querySelectorAll('[data-testid="neighbor-card"]')).toHaveLength(1);
@@ -146,7 +146,7 @@ describe('Neighbor management page', () => {
     ['dev.preview.chatto.run', 'https://dev.preview.chatto.run'],
     ['https://dev.preview.chatto.run/chat/-/RMch1OYtMwZ7sOJ', 'https://dev.preview.chatto.run']
   ])('adds %s as the canonical origin', async (entered, expected) => {
-    const { container } = render(Page);
+    const { container } = await render(Page);
     await vi.waitFor(() => expect(mocks.list).toHaveBeenCalled());
 
     input(container, '#new-neighbor-origin', entered);
@@ -158,7 +158,7 @@ describe('Neighbor management page', () => {
   it('shows a new Neighbor as loading until discovery caches its profile', async () => {
     const added = 'https://new.example';
     mocks.listNeighborhoodServers.mockResolvedValue([]);
-    const { container } = render(Page);
+    const { container } = await render(Page);
     await vi.waitFor(() => expect(mocks.list).toHaveBeenCalled());
 
     input(container, '#new-neighbor-origin', added);
@@ -180,7 +180,7 @@ describe('Neighbor management page', () => {
     const current = neighbor('https://old.example');
     mocks.list.mockResolvedValue([current]);
 
-    const { container } = render(Page);
+    const { container } = await render(Page);
     await vi.waitFor(() => {
       expect(button(container, 'Edit')).toBeDefined();
       expect(container.querySelectorAll('[data-testid="neighbor-card"]')).toHaveLength(1);

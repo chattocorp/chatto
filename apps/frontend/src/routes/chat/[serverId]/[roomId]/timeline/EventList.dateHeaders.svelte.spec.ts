@@ -51,7 +51,7 @@ describe('EventList date headers', () => {
     'missing-join',
     'missing-leave'
   ] as const)('removes the empty day header despite a hidden %s event', async (kind) => {
-    const view = render(EventListTestHarness, {
+    const view = await render(EventListTestHarness, {
       props: {
         eventIds: ['yesterday'],
         eventKinds: { hidden: kind },

@@ -127,7 +127,7 @@ describe('NotificationPolicySettings', () => {
   });
 
   it('renders all causes and orders member-visible scopes by inheritance context', async () => {
-    const { container } = render(NotificationPolicySettings);
+    const { container } = await render(NotificationPolicySettings);
 
     await vi.waitFor(() => expect(mocks.batch).toHaveBeenCalled());
     expect(
@@ -145,7 +145,7 @@ describe('NotificationPolicySettings', () => {
 
   it.each([390, 1280])('explains every activity from its row heading at %ipx', async (width) => {
     await page.viewport(width, 900);
-    const { container } = render(NotificationPolicySettings);
+    const { container } = await render(NotificationPolicySettings);
     const helpButtons = container.querySelectorAll(
       'tbody th button[aria-label^="More information: "]'
     );
@@ -165,7 +165,7 @@ describe('NotificationPolicySettings', () => {
     mocks.batch.mockImplementation(async (requested: NotificationPolicyScope[]) =>
       requested.map((scope) => ({ ...policy(scope), supportsCallPolicy: false }))
     );
-    const { container } = render(NotificationPolicySettings);
+    const { container } = await render(NotificationPolicySettings);
     await vi.waitFor(() =>
       expect(container.querySelector('[data-notification-field="directCalls"]')).toBeNull()
     );
@@ -175,8 +175,8 @@ describe('NotificationPolicySettings', () => {
     ).not.toBeNull();
   });
 
-  it('marks direct messages as not applicable to room groups and channel rooms', () => {
-    const { container } = render(NotificationPolicySettings);
+  it('marks direct messages as not applicable to room groups and channel rooms', async () => {
+    const { container } = await render(NotificationPolicySettings);
     const groupCell = container.querySelector(
       'td[data-notification-scope="roomGroup:group-1"][data-notification-field="directMessages"]'
     )!;
@@ -205,8 +205,8 @@ describe('NotificationPolicySettings', () => {
     expect(dmCell.querySelector('button')).not.toBeNull();
   });
 
-  it('marks room messages as not applicable to direct-message rooms', () => {
-    const { container } = render(NotificationPolicySettings);
+  it('marks room messages as not applicable to direct-message rooms', async () => {
+    const { container } = await render(NotificationPolicySettings);
     const serverCell = container.querySelector(
       'td[data-notification-scope="server"][data-notification-field="roomMessages"]'
     )!;
@@ -229,11 +229,11 @@ describe('NotificationPolicySettings', () => {
     );
   });
 
-  it('truncates the call room name inside the vertical heading', () => {
+  it('truncates the call room name inside the vertical heading', async () => {
     const room = serverUi(server.scope.store).navigation.rooms[0];
     room.name = 'Community workshop voice room';
     room.format = RoomFormat.CALL;
-    const { container } = render(NotificationPolicySettings);
+    const { container } = await render(NotificationPolicySettings);
     const name = container.querySelector<HTMLElement>(
       'th[data-notification-scope="room:room-1"] bdi'
     )!;
@@ -243,8 +243,8 @@ describe('NotificationPolicySettings', () => {
     expect(getComputedStyle(name).textOverflow).toBe('ellipsis');
   });
 
-  it('highlights the active column heading together with its cells', () => {
-    const { container } = render(NotificationPolicySettings);
+  it('highlights the active column heading together with its cells', async () => {
+    const { container } = await render(NotificationPolicySettings);
     const cell = container.querySelector(
       'td[data-notification-scope="room:room-1"][data-notification-field="directMentions"]'
     ) as HTMLTableCellElement;
@@ -263,7 +263,7 @@ describe('NotificationPolicySettings', () => {
   });
 
   it('retains a matched room group and cycles a server default to Off', async () => {
-    const { container } = render(NotificationPolicySettings);
+    const { container } = await render(NotificationPolicySettings);
     const input = container.querySelector(
       '[data-testid="notification-scope-filter"] input, input[data-testid="notification-scope-filter"]'
     ) as HTMLInputElement;
@@ -292,8 +292,8 @@ describe('NotificationPolicySettings', () => {
     expect(button.querySelector('[class~="icon-[uil--link]"]')).toBeNull();
   });
 
-  it('explains the four delivery modes in the legend', () => {
-    const { container } = render(NotificationPolicySettings);
+  it('explains the four delivery modes in the legend', async () => {
+    const { container } = await render(NotificationPolicySettings);
 
     const legend = container.querySelector('[aria-label="Notification delivery modes"]');
     expect(legend?.textContent).toContain('Off');
@@ -316,7 +316,7 @@ describe('NotificationPolicySettings', () => {
   });
 
   it('uses stable keys for every loaded scope', async () => {
-    render(NotificationPolicySettings);
+    await render(NotificationPolicySettings);
     await vi.waitFor(() => expect(mocks.batch).toHaveBeenCalled());
     const loaded = mocks.batch.mock.calls.at(-1)?.[0] as NotificationPolicyScope[];
     expect(loaded.map(notificationPolicyScopeKey)).toEqual([
@@ -332,7 +332,7 @@ describe('NotificationPolicySettings', () => {
     const first = deferred<ScopedNotificationPolicy[]>();
     const second = deferred<ScopedNotificationPolicy[]>();
     mocks.batch.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-    const { container } = render(NotificationPolicySettings);
+    const { container } = await render(NotificationPolicySettings);
     await vi.waitFor(() => expect(mocks.batch).toHaveBeenCalledTimes(1));
 
     const input = container.querySelector(
@@ -383,7 +383,7 @@ describe('NotificationPolicySettings', () => {
         requested.map((scope) => policy(scope, NotificationDeliveryMode.OFF))
       );
     mocks.update.mockResolvedValue(policy({ kind: 'server' }, NotificationDeliveryMode.OFF));
-    const { container } = render(NotificationPolicySettings);
+    const { container } = await render(NotificationPolicySettings);
     await vi.waitFor(() => expect(mocks.batch).toHaveBeenCalledTimes(1));
     const button = container.querySelector(
       'td[data-notification-scope="server"][data-notification-field="directMentions"] button'
@@ -403,11 +403,11 @@ describe('NotificationPolicySettings', () => {
     );
   });
 
-  it('renders per-cell loading placeholders while the visible scopes load', () => {
+  it('renders per-cell loading placeholders while the visible scopes load', async () => {
     queryClient.clear();
     mocks.batch.mockReturnValue(new Promise(() => undefined));
 
-    const { container } = render(NotificationPolicySettings);
+    const { container } = await render(NotificationPolicySettings);
 
     expect(container.querySelectorAll('[class~="icon-[uil--spinner]"]')).toHaveLength(12 * 4 - 7);
     expect(container.querySelectorAll('td[data-notification-field] button')).toHaveLength(0);
@@ -418,10 +418,10 @@ describe('NotificationPolicySettings', () => {
     expect([...placeholders].every((item) => item.textContent?.trim() === 'Loading...')).toBe(true);
   });
 
-  it('keeps independent cells available while one update is pending', () => {
+  it('keeps independent cells available while one update is pending', async () => {
     const first = deferred<ScopedNotificationPolicy>();
     mocks.update.mockReturnValueOnce(first.promise);
-    const { container } = render(NotificationPolicySettings);
+    const { container } = await render(NotificationPolicySettings);
     const pending = container.querySelector(
       'td[data-notification-scope="server"][data-notification-field="directMessages"] button'
     ) as HTMLButtonElement;
@@ -451,13 +451,13 @@ describe('NotificationPolicySettings', () => {
     mocks.batch.mockRejectedValue(
       new ConnectError('Policy service unavailable', Code.PermissionDenied)
     );
-    const loadFailure = render(NotificationPolicySettings);
+    const loadFailure = await render(NotificationPolicySettings);
 
     await vi.waitFor(() =>
       expect(loadFailure.container.textContent).toContain('You do not have permission to do that.')
     );
     expect(loadFailure.container.querySelectorAll('[data-matrix-row]')).toHaveLength(12 * 4);
-    loadFailure.unmount();
+    await loadFailure.unmount();
 
     queryClient.clear();
     seedPolicies();
@@ -465,7 +465,7 @@ describe('NotificationPolicySettings', () => {
       requested.map((scope) => policy(scope))
     );
     mocks.update.mockRejectedValue(new Error('Update was rejected'));
-    const saveFailure = render(NotificationPolicySettings);
+    const saveFailure = await render(NotificationPolicySettings);
     const button = saveFailure.container.querySelector(
       'td[data-notification-scope="server"][data-notification-field="directMessages"] button'
     ) as HTMLButtonElement;
@@ -484,7 +484,7 @@ describe('NotificationPolicySettings', () => {
   it('does not restore a saved policy after the server cache is removed', async () => {
     const save = deferred<ScopedNotificationPolicy>();
     mocks.update.mockReturnValue(save.promise);
-    const { container } = render(NotificationPolicySettings);
+    const { container } = await render(NotificationPolicySettings);
     const button = container.querySelector(
       'td[data-notification-scope="server"][data-notification-field="directMessages"] button'
     ) as HTMLButtonElement;
@@ -505,7 +505,7 @@ describe('NotificationPolicySettings', () => {
     const oldSave = deferred<ScopedNotificationPolicy>();
     const newSave = deferred<ScopedNotificationPolicy>();
     mocks.update.mockReturnValueOnce(oldSave.promise).mockReturnValueOnce(newSave.promise);
-    const { container } = render(NotificationPolicySettings);
+    const { container } = await render(NotificationPolicySettings);
     const button = () =>
       container.querySelector(
         'td[data-notification-scope="server"][data-notification-field="directMessages"] button'

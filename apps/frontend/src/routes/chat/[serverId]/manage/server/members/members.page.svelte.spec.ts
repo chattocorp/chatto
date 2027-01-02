@@ -201,7 +201,7 @@ describe('server admin members pagination', () => {
       result([member(20)], 21, false)
     );
 
-    const { container } = render(MembersPage);
+    const { container } = await render(MembersPage);
     await settle();
 
     expect(mocks.listMembers).toHaveBeenNthCalledWith(
@@ -234,7 +234,7 @@ describe('server admin members pagination', () => {
 
   it('advances past a page whose IDs all disappeared before hydration', async () => {
     queueResults({ ...result([], 21, true), consumedCount: 20 }, result([member(20)], 21));
-    const { container } = render(MembersPage);
+    const { container } = await render(MembersPage);
     await settle();
     expect(observers).toHaveLength(1);
     observers[0].trigger(true);
@@ -251,7 +251,7 @@ describe('server admin members pagination', () => {
       ...result([], 1),
       roles: []
     });
-    const { container } = render(MembersPage);
+    const { container } = await render(MembersPage);
     await settle();
     expect(container.textContent).toContain('Admin');
     observers[0].trigger(true);
@@ -269,7 +269,7 @@ describe('server admin members pagination', () => {
       )
     );
 
-    const { container } = render(MembersPage);
+    const { container } = await render(MembersPage);
     await settle();
 
     const input = container.querySelector('input') as HTMLInputElement;
@@ -293,7 +293,7 @@ describe('server admin members pagination', () => {
   it('renders the members body as a scroll region', async () => {
     queueResults(result([], 0, false));
 
-    const { container } = render(MembersPage);
+    const { container } = await render(MembersPage);
     await settle();
 
     expect(container.querySelector('.min-h-0.flex-1.overflow-y-auto')).toBeTruthy();
@@ -303,7 +303,7 @@ describe('server admin members pagination', () => {
     queueResults(result([member(0)]));
     await page.viewport(390, 800);
     try {
-      const { container } = render(MembersPage);
+      const { container } = await render(MembersPage);
       await settle();
       const input = container.querySelector('input')!;
       expect(input.closest('[data-panel]')).toBeNull();
@@ -324,7 +324,7 @@ describe('server admin members pagination', () => {
   it('marks bots and links each account to its own editor', async () => {
     queueResults(result([member(0), { ...member(0, 'helper_bot'), isBot: true }]));
 
-    const { container } = render(MembersPage);
+    const { container } = await render(MembersPage);
     await settle();
 
     const humanLink = container.querySelector<HTMLAnchorElement>(
@@ -333,8 +333,8 @@ describe('server admin members pagination', () => {
     const botLink = container.querySelector<HTMLAnchorElement>(
       'a[href="/chat/-/manage/server/bots/helper_bot-0"]'
     );
-    await expect.element(humanLink).toHaveTextContent('member 0');
-    await expect.element(botLink).toHaveTextContent('helper_bot 0');
+    await expect.element(humanLink).toMatchTextContent('member 0');
+    await expect.element(botLink).toMatchTextContent('helper_bot 0');
     await expect
       .element(botLink?.querySelector<HTMLElement>('[data-testid="bot-badge"]') ?? null)
       .toBeVisible();
@@ -353,7 +353,7 @@ describe('server admin members pagination', () => {
       ])
     );
 
-    const { container } = render(MembersPage);
+    const { container } = await render(MembersPage);
     await settle();
 
     expect(container.textContent).toContain('primary@example.test');
@@ -363,7 +363,7 @@ describe('server admin members pagination', () => {
   it('does not link bots when the viewer only has member read access', async () => {
     mocks.canManageBots = false;
     queueResults(result([member(0), { ...member(0, 'helper_bot'), isBot: true }]));
-    const { container } = render(MembersPage);
+    const { container } = await render(MembersPage);
     await settle();
     expect(
       container.querySelector('a[href="/chat/-/manage/server/members/member-0"]')

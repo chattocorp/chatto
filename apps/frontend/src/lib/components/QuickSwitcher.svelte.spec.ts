@@ -271,7 +271,7 @@ function installQueryMocks() {
 }
 
 async function renderOpenSwitcher() {
-  const rendered = render(QuickSwitcher);
+  const rendered = await render(QuickSwitcher);
   currentRender = rendered;
 
   quickSwitcher.open();
@@ -356,10 +356,10 @@ beforeEach(() => {
   mocks.query.mockClear();
 });
 
-afterEach(() => {
+afterEach(async () => {
   quickSwitcher.close();
   flushSync();
-  currentRender?.unmount();
+  await currentRender?.unmount();
   currentRender = undefined;
 });
 

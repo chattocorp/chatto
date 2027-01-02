@@ -2,6 +2,9 @@
 
 ## Fixtures and browser tests
 
+- Use `await` with `render`, `rerender`, and `unmount` in Svelte browser tests.
+- Use `toHaveTextContent` for the whole text, including an empty string.
+  Use `toMatchTextContent` for a substring or a regular expression.
 - Do not give one call-order mock (`mockResolvedValueOnce` chains) to work
   that runs concurrently, such as registration on several servers. The order
   can change between runs. Give each caller its own mock, or select the result

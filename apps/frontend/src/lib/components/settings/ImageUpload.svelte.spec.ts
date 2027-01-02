@@ -12,12 +12,12 @@ const largeImage = new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'large.png',
   type: 'image/png'
 });
 
-function renderUpload(
+async function renderUpload(
   options: { subject?: string; hasImage?: boolean; pending?: 'upload' | 'delete' } = {}
 ) {
   const onupload = vi.fn();
   const ondelete = vi.fn();
-  const { container } = render(ImageUpload, {
+  const { container } = await render(ImageUpload, {
     props: {
       title: 'Logo',
       description: 'Upload a logo.',
@@ -62,15 +62,15 @@ describe('ImageUpload', () => {
     vi.spyOn(toast, 'error');
   });
 
-  it('passes on a selected image and clears the input for the next selection', () => {
-    const { area, onupload } = renderUpload();
+  it('passes on a selected image and clears the input for the next selection', async () => {
+    const { area, onupload } = await renderUpload();
     const input = pick(area, image);
     expect(onupload).toHaveBeenCalledExactlyOnceWith(image);
     expect(input.value).toBe('');
   });
 
-  it('passes on a dropped image and shows the drop target only during the drag', () => {
-    const { area, onupload } = renderUpload();
+  it('passes on a dropped image and shows the drop target only during the drag', async () => {
+    const { area, onupload } = await renderUpload();
     drag(area, 'dragenter', image);
     expect(area.textContent).toContain('Upload as logo');
     drag(area, 'drop', image);
@@ -81,29 +81,29 @@ describe('ImageUpload', () => {
   it.each([
     ['a file that is not an image', text, 'Please select an image file'],
     ['an image that is too large', largeImage, 'Image must be less than 10MB']
-  ])('rejects %s', (_name, file, message) => {
-    const { area, onupload } = renderUpload();
+  ])('rejects %s', async (_name, file, message) => {
+    const { area, onupload } = await renderUpload();
     pick(area, file);
     expect(onupload).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledExactlyOnceWith(message);
   });
 
-  it('offers the removal only for an existing image', () => {
-    expect(renderUpload().buttons).toHaveLength(1);
-    const { buttons, ondelete } = renderUpload({ hasImage: true });
+  it('offers the removal only for an existing image', async () => {
+    expect((await renderUpload()).buttons).toHaveLength(1);
+    const { buttons, ondelete } = await renderUpload({ hasImage: true });
     buttons[1].click();
     expect(ondelete).toHaveBeenCalledOnce();
   });
 
-  it.each(['upload', 'delete'] as const)('blocks both actions during an %s', (pending) => {
-    const { area, buttons, onupload } = renderUpload({ hasImage: true, pending });
+  it.each(['upload', 'delete'] as const)('blocks both actions during an %s', async (pending) => {
+    const { area, buttons, onupload } = await renderUpload({ hasImage: true, pending });
     expect(buttons.map((button) => button.disabled)).toEqual([true, true]);
     pick(area, image);
     expect(onupload).not.toHaveBeenCalled();
   });
 
-  it('names whose image the actions change', () => {
-    const { area, buttons } = renderUpload({ hasImage: true, subject: 'Alice' });
+  it('names whose image the actions change', async () => {
+    const { area, buttons } = await renderUpload({ hasImage: true, subject: 'Alice' });
     expect(area.getAttribute('aria-label')).toBe('Logo: Alice');
     expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
       'Upload logo: Alice',

@@ -125,7 +125,7 @@ describe('MessageActionMenu', () => {
   it('copies the clicked image and keeps the message permalink action', async () => {
     mocks.copyImageToClipboard.mockResolvedValue(undefined);
     const success = vi.spyOn(toast, 'success').mockImplementation(() => 'toast');
-    const { container } = renderMenu({ imageUrl: 'https://example.com/image?access=ticket' });
+    const { container } = await renderMenu({ imageUrl: 'https://example.com/image?access=ticket' });
 
     expect(actionLabels(container)).toEqual([
       'Copy message text',
@@ -149,7 +149,7 @@ describe('MessageActionMenu', () => {
   it('reports an image clipboard failure and closes the menu', async () => {
     mocks.copyImageToClipboard.mockRejectedValue(new Error('Clipboard unavailable'));
     const error = vi.spyOn(toast, 'error').mockImplementation(() => 'toast');
-    const { container } = renderMenu({ imageUrl: 'https://example.com/image' });
+    const { container } = await renderMenu({ imageUrl: 'https://example.com/image' });
 
     Array.from(container.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
       .find((button) => button.textContent?.trim() === 'Copy image')!
@@ -162,7 +162,7 @@ describe('MessageActionMenu', () => {
   it('copies the clicked link in the desktop menu and keeps the message permalink action', async () => {
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
     const success = vi.spyOn(toast, 'success').mockImplementation(() => 'toast');
-    const { container } = renderMenu({ linkUrl: 'https://example.com/path?q=1' });
+    const { container } = await renderMenu({ linkUrl: 'https://example.com/path?q=1' });
 
     expect(actionLabels(container)).toEqual([
       'Copy message text',
@@ -184,7 +184,7 @@ describe('MessageActionMenu', () => {
       new Error('Clipboard unavailable')
     );
     const error = vi.spyOn(toast, 'error').mockImplementation(() => 'toast');
-    const { container } = renderMenu({ linkUrl: 'https://example.com/path' });
+    const { container } = await renderMenu({ linkUrl: 'https://example.com/path' });
 
     Array.from(container.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
       .find((button) => button.textContent?.trim() === 'Copy link')!
@@ -195,7 +195,7 @@ describe('MessageActionMenu', () => {
   });
 
   it('renders reaction buttons when reactions are allowed', async () => {
-    const { container } = renderMenu({ canReact: true });
+    const { container } = await renderMenu({ canReact: true });
 
     await expect.element(q(container, '[aria-label="React with 👍"]')).toBeInTheDocument();
     await expect.element(q(container, '[aria-label="React with ❤️"]')).toBeInTheDocument();
@@ -205,7 +205,7 @@ describe('MessageActionMenu', () => {
     'keeps the %s actions in place as the first reaction arrives and goes away',
     async (presentation) => {
       const onOpenReactionDetails = vi.fn();
-      const { container, rerender } = renderMenu({
+      const { container, rerender } = await renderMenu({
         presentation,
         canReact: true,
         onOpenReactionDetails
@@ -235,9 +235,9 @@ describe('MessageActionMenu', () => {
 
   it.each(['menu', 'sheet'] as const)(
     'opens reaction details from the %s when adding reactions is denied',
-    (presentation) => {
+    async (presentation) => {
       const onOpenReactionDetails = vi.fn();
-      const { container } = renderMenu({
+      const { container } = await renderMenu({
         presentation,
         canReact: false,
         hasReactions: true,
@@ -256,7 +256,7 @@ describe('MessageActionMenu', () => {
   );
 
   it('renders author actions when allowed', async () => {
-    const { container } = renderMenu({
+    const { container } = await renderMenu({
       canEdit: true,
       canDelete: true,
       onReply: vi.fn(),
@@ -283,8 +283,8 @@ describe('MessageActionMenu', () => {
     ]);
   });
 
-  it('uses custom reply action labels when provided', () => {
-    const { container } = renderMenu({
+  it('uses custom reply action labels when provided', async () => {
+    const { container } = await renderMenu({
       onReply: vi.fn(),
       onReplyInRoom: vi.fn(),
       replyInRoomLabel: 'Reply in thread',
@@ -308,8 +308,8 @@ describe('MessageActionMenu', () => {
     expect(replyIcon?.classList).toContain('rtl:-scale-x-100');
   });
 
-  it('keeps reply actions in a stable order and puts the room fallback last', () => {
-    const { container } = renderMenu({
+  it('keeps reply actions in a stable order and puts the room fallback last', async () => {
+    const { container } = await renderMenu({
       onReplyInRoom: vi.fn(),
       onReply: vi.fn(),
       secondaryReplyInRoomLabel: 'Reply in room',
@@ -325,8 +325,8 @@ describe('MessageActionMenu', () => {
     ]);
   });
 
-  it('orders clipboard actions between edit and delete', () => {
-    const { container } = renderMenu({
+  it('orders clipboard actions between edit and delete', async () => {
+    const { container } = await renderMenu({
       canEdit: true,
       canDelete: true
     });
@@ -340,8 +340,8 @@ describe('MessageActionMenu', () => {
     expect(actionLabels).toEqual(['Edit', 'Copy message text', 'Copy message link', 'Delete']);
   });
 
-  it('renders no empty actions section for a non-author thread reply', () => {
-    const { container } = renderMenu({
+  it('renders no empty actions section for a non-author thread reply', async () => {
+    const { container } = await renderMenu({
       canReact: true,
       onReplyInRoom: vi.fn()
     });
@@ -353,8 +353,8 @@ describe('MessageActionMenu', () => {
     expect(container.querySelectorAll('.menu-section')).toHaveLength(3);
   });
 
-  it('renders clipboard actions when no permissions are granted', () => {
-    const { container } = renderMenu();
+  it('renders clipboard actions when no permissions are granted', async () => {
+    const { container } = await renderMenu();
 
     const actionLabels = Array.from(
       container.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')
@@ -365,8 +365,8 @@ describe('MessageActionMenu', () => {
     expect(actionLabels).toEqual(['Copy message text', 'Copy message link']);
   });
 
-  it('omits copy text when the message has no text body', () => {
-    const { container } = renderMenu({ messageBody: '' });
+  it('omits copy text when the message has no text body', async () => {
+    const { container } = await renderMenu({ messageBody: '' });
 
     const actionLabels = Array.from(
       container.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')
@@ -379,7 +379,7 @@ describe('MessageActionMenu', () => {
 
   it('closes after invoking menu actions', async () => {
     const onReply = vi.fn();
-    const { container } = renderMenu({
+    const { container } = await renderMenu({
       canReact: true,
       canEdit: true,
       canDelete: true,
@@ -454,8 +454,8 @@ describe('MessageActionMenu', () => {
   });
 
   describe('sheet presentation', () => {
-    it('preserves action order, grouping, sizing, and non-menu semantics', () => {
-      const { container } = renderMenu({
+    it('preserves action order, grouping, sizing, and non-menu semantics', async () => {
+      const { container } = await renderMenu({
         presentation: 'sheet',
         linkUrl: 'https://example.com/path',
         imageUrl: 'https://example.com/image',
@@ -500,9 +500,9 @@ describe('MessageActionMenu', () => {
       ).toHaveClass('text-danger');
     });
 
-    it('uses the shared handlers and closes after a sheet action', () => {
+    it('uses the shared handlers and closes after a sheet action', async () => {
       const onReplyInRoom = vi.fn();
-      const { container } = renderMenu({
+      const { container } = await renderMenu({
         presentation: 'sheet',
         onReplyInRoom
       });

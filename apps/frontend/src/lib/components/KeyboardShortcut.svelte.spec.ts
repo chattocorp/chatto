@@ -15,7 +15,7 @@ function press(key: string, extra: KeyboardEventInit = {}) {
 
 it('updates its binding and removes it when unmounted', async () => {
   const ontrigger = vi.fn();
-  const view = render(KeyboardShortcut, { key: 'k', command: true, ontrigger });
+  const view = await render(KeyboardShortcut, { key: 'k', command: true, ontrigger });
   press('k', { metaKey: true });
   expect(ontrigger).toHaveBeenCalledTimes(1);
   await view.rerender({ key: 'j', command: false, alt: true });
@@ -27,9 +27,9 @@ it('updates its binding and removes it when unmounted', async () => {
   expect(ontrigger).toHaveBeenCalledTimes(2);
 });
 
-it('matches exact modifiers and consumes repeats without retriggering', () => {
+it('matches exact modifiers and consumes repeats without retriggering', async () => {
   const ontrigger = vi.fn();
-  render(KeyboardShortcut, { key: 'k', command: true, ontrigger });
+  await render(KeyboardShortcut, { key: 'k', command: true, ontrigger });
   for (const extra of [
     {},
     { metaKey: true, ctrlKey: true },
@@ -44,10 +44,10 @@ it('matches exact modifiers and consumes repeats without retriggering', () => {
   expect(ontrigger).toHaveBeenCalledTimes(1);
 });
 
-it('evaluates eligibility at keydown time without consuming disabled shortcuts', () => {
+it('evaluates eligibility at keydown time without consuming disabled shortcuts', async () => {
   let enabled = false;
   const ontrigger = vi.fn();
-  render(KeyboardShortcut, { key: 'k', when: () => enabled, ontrigger });
+  await render(KeyboardShortcut, { key: 'k', when: () => enabled, ontrigger });
   expect(press('k').defaultPrevented).toBe(false);
   enabled = true;
   expect(press('k').defaultPrevented).toBe(true);

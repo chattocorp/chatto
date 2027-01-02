@@ -30,7 +30,7 @@ afterEach(() => {
 describe('ServerProfileCard public images', () => {
   it('activates the whole card with the keyboard and description clicks', async () => {
     const onactivate = vi.fn();
-    const { container } = render(ServerProfileCard, {
+    const { container } = await render(ServerProfileCard, {
       origin: 'https://chat.example',
       profile: profile({ iconUrl: null, bannerUrl: null }),
       onactivate,
@@ -52,16 +52,16 @@ describe('ServerProfileCard public images', () => {
     expect(target.height).toBeCloseTo(card.height - 2, 0);
   });
 
-  it('has no card action unless the caller supplies one', () => {
-    const { container } = render(ServerProfileCard, {
+  it('has no card action unless the caller supplies one', async () => {
+    const { container } = await render(ServerProfileCard, {
       origin: 'https://chat.example',
       profile: profile({ iconUrl: null, bannerUrl: null })
     });
     expect(container.querySelector('button, a')).toBeNull();
   });
 
-  it('preserves modified link clicks from the description', () => {
-    const { container } = render(ServerProfileCard, {
+  it('preserves modified link clicks from the description', async () => {
+    const { container } = await render(ServerProfileCard, {
       origin: 'https://chat.example',
       profile: profile({ iconUrl: null, bannerUrl: null }),
       href: 'https://chat.example'
@@ -81,7 +81,7 @@ describe('ServerProfileCard public images', () => {
 
   it('does not activate a disabled card through its description', async () => {
     const onactivate = vi.fn();
-    const { container } = render(ServerProfileCard, {
+    const { container } = await render(ServerProfileCard, {
       origin: 'https://chat.example',
       profile: profile({ iconUrl: null, bannerUrl: null }),
       onactivate,
@@ -92,11 +92,11 @@ describe('ServerProfileCard public images', () => {
   });
 
   it('keeps long descriptions scrollable without increasing the card height', async () => {
-    const short = render(ServerProfileCard, {
+    const short = await render(ServerProfileCard, {
       origin: 'https://chat.example',
       profile: profile({ iconUrl: null, bannerUrl: null })
     });
-    const long = render(ServerProfileCard, {
+    const long = await render(ServerProfileCard, {
       origin: 'https://chat.example',
       profile: profile({
         iconUrl: null,
@@ -142,7 +142,7 @@ describe('ServerProfileCard public images', () => {
     );
     vi.stubGlobal('fetch', browserFetch);
 
-    const { container } = render(ServerProfileCard, {
+    const { container } = await render(ServerProfileCard, {
       origin: 'https://chat.example',
       profile: profile()
     });
@@ -168,11 +168,11 @@ describe('ServerProfileCard public images', () => {
     });
   });
 
-  it('does not request profile images from another origin', () => {
+  it('does not request profile images from another origin', async () => {
     const browserFetch = vi.fn();
     vi.stubGlobal('fetch', browserFetch);
 
-    const { container } = render(ServerProfileCard, {
+    const { container } = await render(ServerProfileCard, {
       origin: 'https://chat.example',
       profile: profile({
         iconUrl: 'https://tracker.example/logo.webp',
@@ -197,7 +197,7 @@ describe('ServerProfileCard public images', () => {
       )
     );
 
-    const { container } = render(ServerProfileCard, {
+    const { container } = await render(ServerProfileCard, {
       origin: 'https://chat.example',
       profile: profile()
     });
@@ -215,7 +215,7 @@ it('keeps descriptions plain and resolves only the profile’s own shortcodes', 
   vi.stubGlobal('fetch', fetchImage);
   const description = '**Hello** cat:Kitty: :kITTy:';
   const value = profile({ iconUrl: null, bannerUrl: null, description });
-  const view = render(ServerProfileCard, { origin: 'https://chat.example', profile: value });
+  const view = await render(ServerProfileCard, { origin: 'https://chat.example', profile: value });
   expect(fetchImage).not.toHaveBeenCalled();
   const imageUrl = 'https://chat.example/assets/emoji/id/version';
   await view.rerender({ profile: { ...value, customEmojis: [{ name: 'Kitty', imageUrl }] } });

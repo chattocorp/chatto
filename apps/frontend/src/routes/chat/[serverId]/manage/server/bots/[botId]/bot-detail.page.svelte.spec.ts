@@ -88,7 +88,7 @@ let routeId = $state('/chat/[serverId]/manage/server/bots/[botId]');
 
 type Section = 'overview' | 'integrations' | 'permissions';
 
-function renderSection(section: Section) {
+async function renderSection(section: Section) {
   routeId =
     section === 'overview'
       ? '/chat/[serverId]/manage/server/bots/[botId]'
@@ -219,14 +219,14 @@ describe('Bot detail page', () => {
 
   it('tells when the bot is deactivated', async () => {
     api.getBot.mockResolvedValue({ ...mocks.bot, deactivated: true });
-    const rendered = renderSection('overview');
+    const rendered = await renderSection('overview');
     await expect
       .element(rendered.getByText('This bot is deactivated.', { exact: false }))
       .toBeVisible();
   });
 
   it('shows no deactivation notice for an active bot', async () => {
-    const rendered = renderSection('overview');
+    const rendered = await renderSection('overview');
     await expect.element(rendered.getByText('Helper Bot').first()).toBeVisible();
     expect(rendered.container.textContent).not.toContain('This bot is deactivated.');
   });
@@ -246,11 +246,11 @@ describe('Bot detail page', () => {
         viewerCanChangeDeactivation: true
       });
     });
-    const rendered = renderSection('overview');
+    const rendered = await renderSection('overview');
     await rendered.getByRole('button', { name: 'Deactivate account', exact: true }).click();
     expect(api.setUserDeactivated).not.toHaveBeenCalled();
     const dialog = rendered.getByRole('dialog');
-    await expect.element(dialog).toHaveTextContent('incoming webhooks will stop working');
+    await expect.element(dialog).toMatchTextContent('incoming webhooks will stop working');
     await dialog.getByRole('button', { name: 'Deactivate account', exact: true }).click();
     await vi.waitFor(() =>
       expect(api.setUserDeactivated).toHaveBeenCalledWith('bot-user-id', true)
@@ -269,28 +269,28 @@ describe('Bot detail page', () => {
     api.getMember.mockResolvedValue({
       member: { id: 'bot-user-id', viewerCanChangeDeactivation: false }
     });
-    const rendered = renderSection('overview');
+    const rendered = await renderSection('overview');
     await vi.waitFor(() => expect(api.getMember).toHaveBeenCalled());
     await expect.element(rendered.getByText('Helper Bot').first()).toBeVisible();
     expect(rendered.container.textContent).not.toContain('Deactivate account');
   });
 
   it('does not read the admin member without account-management permissions', async () => {
-    const rendered = renderSection('overview');
+    const rendered = await renderSection('overview');
     await expect.element(rendered.getByText('Helper Bot').first()).toBeVisible();
     expect(api.getMember).not.toHaveBeenCalled();
     expect(rendered.container.textContent).not.toContain('Deactivate account');
   });
 
   it('shows outbound webhook settings', async () => {
-    const { container } = renderSection('integrations');
+    const { container } = await renderSection('integrations');
     await settle();
     expect(container.querySelector('[data-testid="bot-outbound-webhooks"]')).not.toBeNull();
     expect(api.listOutboundWebhooks).toHaveBeenCalledTimes(1);
   });
 
   it('creates a named incoming webhook and shows its URL once', async () => {
-    const { container } = renderSection('integrations');
+    const { container } = await renderSection('integrations');
     await settle();
 
     openIncomingWebhookDialog(container);
@@ -313,7 +313,7 @@ describe('Bot detail page', () => {
     api.createBotIncomingWebhook.mockResolvedValue({
       webhookUrl: 'https://chat.example/webhooks/incoming/secret?existing=keep'
     });
-    const { container } = renderSection('integrations');
+    const { container } = await renderSection('integrations');
     await settle();
 
     openIncomingWebhookDialog(container);
@@ -347,7 +347,7 @@ describe('Bot detail page', () => {
   });
 
   it('saves only the changed bot profile fields and caches the result', async () => {
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
 
     setInput(
@@ -373,7 +373,7 @@ describe('Bot detail page', () => {
 
   it('keeps the bot profile draft when a save fails', async () => {
     api.updateUserProfile.mockRejectedValueOnce(new Error('Username is already taken'));
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
 
     const login = container.querySelector('[data-testid="bot-profile-login"]') as HTMLInputElement;
@@ -386,7 +386,7 @@ describe('Bot detail page', () => {
   });
 
   it('does not send back an untouched field that changed during the edit', async () => {
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
 
     setInput(
@@ -414,7 +414,7 @@ describe('Bot detail page', () => {
     api.updateUserProfile.mockRejectedValueOnce(
       new ConnectError('optimistic concurrency sequence mismatch', Code.Aborted)
     );
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
 
     setInput(
@@ -431,7 +431,7 @@ describe('Bot detail page', () => {
 
   it('confirms a username change and then locks the username during the cooldown', async () => {
     serverRecordsRename('fresh_name');
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
 
     const login = container.querySelector('[data-testid="bot-profile-login"]') as HTMLInputElement;
@@ -453,7 +453,7 @@ describe('Bot detail page', () => {
   });
 
   it('saves a case-only rename without confirmation or a cooldown lock', async () => {
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
 
     const login = container.querySelector('[data-testid="bot-profile-login"]') as HTMLInputElement;
@@ -471,7 +471,7 @@ describe('Bot detail page', () => {
 
   it('keeps the started cooldown in the bot cache after a rename', async () => {
     serverRecordsRename('fresh_name');
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
 
     setInput(
@@ -490,7 +490,7 @@ describe('Bot detail page', () => {
   });
 
   it('explains why a username edit cannot be saved when a cooldown starts during the edit', async () => {
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
 
     setInput(
@@ -517,7 +517,7 @@ describe('Bot detail page', () => {
   });
 
   it('keeps the draft when the username confirmation is cancelled', async () => {
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
     const login = container.querySelector('[data-testid="bot-profile-login"]') as HTMLInputElement;
     setInput(login, 'renamed_bot');
@@ -531,7 +531,7 @@ describe('Bot detail page', () => {
   });
 
   it('discards profile edits and warns before leaving only while there are edits', async () => {
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
     const name = container.querySelector('#bot-profile-display-name') as HTMLInputElement;
     const discard = buttonByText(container, 'Discard changes');
@@ -553,7 +553,7 @@ describe('Bot detail page', () => {
   it('does not let unsaved edits stop the navigation after a bot deletion', async () => {
     api.deleteBot.mockResolvedValue(undefined);
     const cancel = vi.fn();
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
     setInput(container.querySelector('#bot-profile-display-name') as HTMLInputElement, 'Renamed');
     const navigate = mocks.beforeNavigate.mock.calls.at(-1)![0];
@@ -566,7 +566,7 @@ describe('Bot detail page', () => {
   });
 
   it('uses bot-specific help text for the bio', async () => {
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
 
     expect(container.textContent).toContain('shown on the profile of the bot.');
@@ -575,7 +575,7 @@ describe('Bot detail page', () => {
 
   it('locks the username while the bot cooldown is active', async () => {
     mocks.bot.lastLoginChange = new Date();
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
 
     const login = container.querySelector('[data-testid="bot-profile-login"]') as HTMLInputElement;
@@ -589,7 +589,7 @@ describe('Bot detail page', () => {
     server.permissions.canManageBots = false;
     server.permissions.canAdminManageAccounts = true;
     mocks.bot.lastLoginChange = new Date();
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
 
     const login = container.querySelector('[data-testid="bot-profile-login"]') as HTMLInputElement;
@@ -607,14 +607,14 @@ describe('Bot detail page', () => {
 
   it('hides bot profile editing from viewers who cannot manage the bot', async () => {
     server.permissions.canManageBots = false;
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
 
     expect(container.querySelector('[data-testid="bot-profile-login"]')).toBeNull();
   });
 
   it('uploads the selected bot avatar through the user API', async () => {
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
     const file = new File([new Uint8Array([137, 80, 78, 71])], 'bot.png', {
       type: 'image/png'
@@ -633,7 +633,7 @@ describe('Bot detail page', () => {
   });
 
   it('creates and revokes API keys independently', async () => {
-    const { container } = renderSection('integrations');
+    const { container } = await renderSection('integrations');
     await settle();
 
     buttonByText(container, 'Create API key').click();
@@ -661,7 +661,7 @@ describe('Bot detail page', () => {
 
   it('closes a pending credential revocation when the route reuses the page for another bot', async () => {
     api.getBot.mockImplementation((botId: string) => Promise.resolve({ ...mocks.bot, id: botId }));
-    const { container } = renderSection('integrations');
+    const { container } = await renderSection('integrations');
     await settle();
 
     buttonByText(container, 'Revoke key').click();
@@ -715,7 +715,7 @@ describe('Bot detail page', () => {
       },
       webhookUrl: 'https://chat.example/webhooks/incoming/secret'
     });
-    const { container } = renderSection('integrations');
+    const { container } = await renderSection('integrations');
     await settle();
 
     openIncomingWebhookDialog(container);
@@ -765,7 +765,7 @@ describe('Bot detail page', () => {
         }
       ]
     });
-    const { container } = renderSection('integrations');
+    const { container } = await renderSection('integrations');
     await settle();
 
     expect(container.textContent).toContain('Production');
@@ -788,7 +788,7 @@ describe('Bot detail page', () => {
         isBot: false
       }
     ]);
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await vi.waitFor(() => {
       expect(container.textContent).toContain('Alice Owner');
     });
@@ -806,7 +806,7 @@ describe('Bot detail page', () => {
   it("formats API key timestamps with the viewer's timezone and time format", async () => {
     const settings = { timezone: 'America/New_York', timeFormat: TimeFormat.TIME_FORMAT_24_HOUR };
     server.currentUser.user!.settings = settings;
-    const { container } = renderSection('integrations');
+    const { container } = await renderSection('integrations');
     await settle();
 
     const expected = formatDateTime(
@@ -821,7 +821,7 @@ describe('Bot detail page', () => {
 
   it('shows owner reassignment only to bot managers', async () => {
     server.permissions.canManageBots = false;
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
 
     expect(container.textContent).not.toContain('Reassign owner');
@@ -830,7 +830,7 @@ describe('Bot detail page', () => {
   it('shows only identity management to an account manager who does not manage bots', async () => {
     server.permissions.canManageBots = false;
     server.permissions.canAdminManageAccounts = true;
-    const { container } = renderSection('overview');
+    const { container } = await renderSection('overview');
     await settle();
 
     expect(container.textContent).toContain('Upload avatar');
@@ -841,7 +841,7 @@ describe('Bot detail page', () => {
   });
 
   it('offers every section to a bot manager and marks the current one', async () => {
-    const { container } = renderSection('integrations');
+    const { container } = await renderSection('integrations');
     await settle();
 
     const nav = container.querySelector('nav[aria-label="Bot sections"]');
@@ -868,7 +868,7 @@ describe('Bot detail page', () => {
   it('denies the integrations section to a viewer who cannot operate the bot', async () => {
     server.permissions.canManageBots = false;
     server.permissions.canAdminManageAccounts = true;
-    const { container } = renderSection('integrations');
+    const { container } = await renderSection('integrations');
     await settle();
 
     expect(container.textContent).toContain('You do not have permission to access this page.');
@@ -877,7 +877,7 @@ describe('Bot detail page', () => {
   });
 
   it('shows the permissions matrix in the permissions section', async () => {
-    const { container } = renderSection('permissions');
+    const { container } = await renderSection('permissions');
     await settle();
 
     expect(container.querySelector('[data-testid="bot-permissions-matrix"]')).not.toBeNull();
@@ -885,7 +885,7 @@ describe('Bot detail page', () => {
 
   it('denies the permissions section to a viewer who cannot operate the bot', async () => {
     server.permissions.canManageBots = false;
-    const { container } = renderSection('permissions');
+    const { container } = await renderSection('permissions');
     await settle();
 
     expect(container.querySelector('[data-testid="bot-permissions-matrix"]')).toBeNull();
@@ -911,7 +911,7 @@ describe('Bot detail page', () => {
       totalCount: 1,
       hasMore: false
     });
-    const rendered = renderSection('overview');
+    const rendered = await renderSection('overview');
     await settle();
 
     buttonByText(rendered.container, 'Reassign owner').click();

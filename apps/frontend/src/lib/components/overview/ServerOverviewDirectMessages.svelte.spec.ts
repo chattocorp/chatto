@@ -37,7 +37,7 @@ function dm(id: string, overrides: Partial<RoomsListItem> = {}): RoomsListItem {
 describe('ServerOverviewDirectMessages', () => {
   it('lists conversations by partner and opens notifications from the badge', async () => {
     const onopennotification = vi.fn();
-    render(ServerOverviewDirectMessages, {
+    await render(ServerOverviewDirectMessages, {
       conversations: [
         dm('dm-ada', { viewerNotificationCount: 2, viewerImportantNotificationCount: 2 })
       ],
@@ -53,7 +53,7 @@ describe('ServerOverviewDirectMessages', () => {
   });
 
   it('marks unread conversations without notifications', async () => {
-    render(ServerOverviewDirectMessages, {
+    await render(ServerOverviewDirectMessages, {
       conversations: [dm('dm-ada')],
       serverId: 'origin',
       viewerId: 'me',
@@ -64,8 +64,8 @@ describe('ServerOverviewDirectMessages', () => {
     await expect.element(page.getByText('Unread messages')).toBeInTheDocument();
   });
 
-  it('renders nothing without conversations', () => {
-    const { container } = render(ServerOverviewDirectMessages, {
+  it('renders nothing without conversations', async () => {
+    const { container } = await render(ServerOverviewDirectMessages, {
       conversations: [],
       serverId: 'origin',
       viewerId: 'me',

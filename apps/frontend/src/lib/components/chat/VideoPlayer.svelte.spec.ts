@@ -103,7 +103,7 @@ async function posterImage(container: HTMLElement): Promise<HTMLImageElement> {
 describe('VideoPlayer', () => {
   it('opens a GIF from its preview without a reader toolbar', async () => {
     const onOpen = vi.fn();
-    const view = renderAutoLoopVideo({ width: 640, height: 480, onOpen });
+    const view = await renderAutoLoopVideo({ width: 640, height: 480, onOpen });
     const button = view.getByRole('button', { name: 'View clip.mp4' });
     expect(view.container.querySelector('button video[data-autoloop]')).not.toBeNull();
     expect(view.container.querySelector('.preview-actions')).toBeNull();
@@ -111,8 +111,8 @@ describe('VideoPlayer', () => {
     expect(onOpen).toHaveBeenCalledOnce();
   });
 
-  it('prefers the native MP4 loop when both MP4 and HLS exist', () => {
-    const view = renderAutoLoopVideo({
+  it('prefers the native MP4 loop when both MP4 and HLS exist', async () => {
+    const view = await renderAutoLoopVideo({
       width: 640,
       height: 480,
       hlsUrl: 'https://chat.example.test/master.m3u8'
@@ -123,7 +123,7 @@ describe('VideoPlayer', () => {
   });
 
   it('keeps playback controls inside the player without a reader toolbar', async () => {
-    const view = renderPostedVideo({ width: 1280, height: 720 });
+    const view = await renderPostedVideo({ width: 1280, height: 720 });
     const player = (await mediaPlayer(view.container)) as MediaPlayerElement;
     player.$state.canFullscreen.set(true);
     player.$state.canGoogleCast.set(true);
@@ -141,7 +141,7 @@ describe('VideoPlayer', () => {
   });
 
   it('aligns compact PiP with Cast and volume controls', async () => {
-    const view = renderPostedVideo({ width: 1280, height: 720 });
+    const view = await renderPostedVideo({ width: 1280, height: 720 });
     const player = (await mediaPlayer(view.container)) as MediaPlayerElement;
     player.$state.canGoogleCast.set(true);
     player.$state.canPictureInPicture.set(true);
@@ -159,7 +159,7 @@ describe('VideoPlayer', () => {
   });
 
   it('preserves playback time when the player requests fullscreen', async () => {
-    const view = renderPostedVideo({ width: 1280, height: 720 });
+    const view = await renderPostedVideo({ width: 1280, height: 720 });
     const player = (await mediaPlayer(view.container)) as MediaPlayerElement;
     const media = await playerVideo(view.container);
     vi.spyOn(media, 'pause').mockImplementation(() => {});
@@ -184,7 +184,7 @@ describe('VideoPlayer', () => {
     'reserves the %sx%s frame before the player registers and on remount',
     async (width, height) => {
       for (let mount = 0; mount < 2; mount += 1) {
-        const view = renderPostedVideo({ width, height });
+        const view = await renderPostedVideo({ width, height });
         view.container.style.width = '240px';
         const initial = frame(view.container).getBoundingClientRect();
         await mediaPlayer(view.container);
@@ -200,7 +200,7 @@ describe('VideoPlayer', () => {
     [VideoProcessingStatus.Pending, 'Video queued for processing...'],
     [VideoProcessingStatus.Processing, 'Processing video...']
   ])('keeps the %s fog inside the reserved video frame', async (status, label) => {
-    const { container } = render(VideoPlayer, {
+    const { container } = await render(VideoPlayer, {
       props: { status, filename: 'clip.mp4', width: 1280, height: 720 }
     });
     const videoFrame = frame(container);
@@ -224,7 +224,7 @@ describe('VideoPlayer', () => {
       // Exercise the real provider and library setup without fetching a fake media URL.
       const loadSource = vi.spyOn(Hls.prototype, 'loadSource').mockImplementation(() => {});
       const hlsUrl = 'https://chat.example.test/assets/hls/a/master.m3u8?access=ticket';
-      const rendered = render(VideoPlayer, {
+      const rendered = await render(VideoPlayer, {
         props: {
           status: VideoProcessingStatus.Completed,
           filename: 'upload',
@@ -273,7 +273,7 @@ describe('VideoPlayer', () => {
   );
 
   it('plays a historical MP4-only video', async () => {
-    const { container } = renderPostedVideo({ width: 1280, height: 720 });
+    const { container } = await renderPostedVideo({ width: 1280, height: 720 });
     const player = (await mediaPlayer(container)) as HTMLElement & {
       src?: { src?: string; type?: string };
     };
@@ -283,7 +283,7 @@ describe('VideoPlayer', () => {
   });
 
   it('scales the inline player proportionally in narrow containers', async () => {
-    const { container } = renderPostedVideo({ width: 1280, height: 720 });
+    const { container } = await renderPostedVideo({ width: 1280, height: 720 });
     await mediaPlayer(container);
     for (const width of [240, 120, 640]) {
       container.style.width = `${width}px`;
@@ -295,22 +295,22 @@ describe('VideoPlayer', () => {
     }
   });
 
-  it('frames 16:9 videos as 16:9 embeds', () => {
-    const { container } = renderAutoLoopVideo({ width: 1600, height: 900 });
+  it('frames 16:9 videos as 16:9 embeds', async () => {
+    const { container } = await renderAutoLoopVideo({ width: 1600, height: 900 });
 
     expect(frame(container).getAttribute('style')).toContain('--preview-media-ratio: 480 / 270');
     expect(video(container).className).toContain('h-full');
     expect(video(container).className).toContain('w-full');
   });
 
-  it('preserves 4:3 autoloop videos instead of forcing 16:9', () => {
-    const { container } = renderAutoLoopVideo({ width: 640, height: 480 });
+  it('preserves 4:3 autoloop videos instead of forcing 16:9', async () => {
+    const { container } = await renderAutoLoopVideo({ width: 640, height: 480 });
 
     expect(frame(container).getAttribute('style')).toContain('--preview-media-ratio: 427 / 320');
   });
 
   it('preserves near-square posted landscape videos', async () => {
-    const { container } = renderPostedVideo({
+    const { container } = await renderPostedVideo({
       width: 1024,
       height: 768,
       thumbnailUrl: TRANSPARENT_THUMBNAIL
@@ -324,7 +324,7 @@ describe('VideoPlayer', () => {
   });
 
   it('preserves near-square posted portrait videos', async () => {
-    const { container } = renderPostedVideo({
+    const { container } = await renderPostedVideo({
       width: 800,
       height: 1000,
       thumbnailUrl: TRANSPARENT_THUMBNAIL
@@ -347,7 +347,7 @@ describe('VideoPlayer', () => {
   });
 
   it('preserves true portrait posted videos', async () => {
-    const { container } = renderPostedVideo({
+    const { container } = await renderPostedVideo({
       width: 1080,
       height: 1920,
       thumbnailUrl: TRANSPARENT_THUMBNAIL
@@ -361,8 +361,8 @@ describe('VideoPlayer', () => {
   });
 
   it('preserves exact 2:3 and 3:2 boundary videos', async () => {
-    const portrait = renderPostedVideo({ width: 1000, height: 1500 });
-    const landscape = renderPostedVideo({ width: 1500, height: 1000 });
+    const portrait = await renderPostedVideo({ width: 1000, height: 1500 });
+    const landscape = await renderPostedVideo({ width: 1500, height: 1000 });
 
     await mediaPlayer(portrait.container);
     await mediaPlayer(landscape.container);
@@ -376,8 +376,8 @@ describe('VideoPlayer', () => {
   });
 
   it('reserves only the space needed for controls at extreme video ratios', async () => {
-    const tall = renderPostedVideo({ width: 100, height: 1000 });
-    const wide = renderPostedVideo({ width: 1000, height: 100 });
+    const tall = await renderPostedVideo({ width: 100, height: 1000 });
+    const wide = await renderPostedVideo({ width: 1000, height: 100 });
 
     const tallPlayer = await mediaPlayer(tall.container);
     const widePlayer = await mediaPlayer(wide.container);
@@ -400,8 +400,8 @@ describe('VideoPlayer', () => {
     [3000, 1000, 480, 160],
     [1000, 100, 480, 48],
     [100, 1000, 32, 320]
-  ])('fits a %sx%s GIF loop to its source proportions', (width, height, w, h) => {
-    const { container } = renderAutoLoopVideo({ width, height });
+  ])('fits a %sx%s GIF loop to its source proportions', async (width, height, w, h) => {
+    const { container } = await renderAutoLoopVideo({ width, height });
     container.style.width = '640px';
     const bounds = frame(container).getBoundingClientRect();
     const canvas = video(container).getBoundingClientRect();
@@ -415,7 +415,7 @@ describe('VideoPlayer', () => {
   });
 
   it('preserves a wide video without a 16:9 canvas', async () => {
-    const { container } = renderPostedVideo({ width: 3000, height: 1000 });
+    const { container } = await renderPostedVideo({ width: 3000, height: 1000 });
     await mediaPlayer(container);
     expect(frame(container).style.getPropertyValue('--preview-media-ratio').trim()).toBe(
       '480 / 160'
@@ -425,8 +425,8 @@ describe('VideoPlayer', () => {
   it.each([
     [10, 1000],
     [1000, 10]
-  ])('keeps an inset canvas visible for a %sx%s GIF', (width, height) => {
-    const { container } = renderAutoLoopVideo({ width, height });
+  ])('keeps an inset canvas visible for a %sx%s GIF', async (width, height) => {
+    const { container } = await renderAutoLoopVideo({ width, height });
     container.style.width = '640px';
     const bounds = frame(container).getBoundingClientRect();
     const canvas = video(container).getBoundingClientRect();
@@ -438,7 +438,7 @@ describe('VideoPlayer', () => {
   });
 
   it('corrects stale metadata after the browser loads intrinsic video dimensions', async () => {
-    const { container } = renderAutoLoopVideo({ width: 1024, height: 768 });
+    const { container } = await renderAutoLoopVideo({ width: 1024, height: 768 });
     const media = video(container);
 
     expect(frame(container).getAttribute('style')).toContain('--preview-media-ratio: 427 / 320');

@@ -144,7 +144,7 @@ function renderAttachments(
   });
 }
 
-function renderAttachment(
+async function renderAttachment(
   attachment: MessageAttachmentView,
   options: { canDeleteAttachment?: boolean; canEditAttachmentDescription?: boolean } = {}
 ) {
@@ -163,7 +163,7 @@ describe('MessageAttachments', () => {
   it('preserves playback across metadata updates and releases it on disposal', async () => {
     const attachment = fileAttachment({ contentType: 'audio/mpeg', filename: 'audio.mp3' });
     const onPlaybackChange = vi.fn();
-    const view = renderAttachments([attachment], { onPlaybackChange });
+    const view = await renderAttachments([attachment], { onPlaybackChange });
     const audio = view.container.querySelector('audio')!;
     audio.dispatchEvent(new Event('play'));
     expect(onPlaybackChange.mock.calls).toEqual([[true]]);
@@ -192,7 +192,7 @@ describe('MessageAttachments', () => {
     ' Application/XHTML+XML ; charset=utf-8'
   ])('opens %s in the HTML viewer without fetching the document', async (contentType) => {
     const attachment = fileAttachment({ filename: 'report.html', contentType });
-    const view = renderAttachment(attachment);
+    const view = await renderAttachment(attachment);
     await view.getByRole('button', { name: 'View report.html' }).click();
     expect(attachmentMocks.pushState).toHaveBeenCalledWith('', {
       modal: {
@@ -214,7 +214,7 @@ describe('MessageAttachments', () => {
     'pauses only the selected %s before opening its viewer',
     async (contentType) => {
       const attachment = fileAttachment({ filename: 'selected-media', contentType });
-      const view = renderAttachments([
+      const view = await renderAttachments([
         attachment,
         fileAttachment({ id: 'other', filename: 'other.mp3', contentType: 'audio/mpeg' })
       ]);
@@ -237,7 +237,7 @@ describe('MessageAttachments', () => {
   it.each([fileAttachment({ filename: 'voice.mp3', contentType: 'audio/mpeg' })])(
     'opens $filename through an icon with an accessible filename and tooltip',
     async (attachment) => {
-      const view = renderAttachment(attachment);
+      const view = await renderAttachment(attachment);
       const button = view.getByRole('button', { name: `View ${attachment.filename}`, exact: true });
       await expect.element(button).toHaveAttribute('title', `View ${attachment.filename}`);
       await expect.element(button).toHaveTextContent('');
@@ -260,7 +260,7 @@ describe('MessageAttachments', () => {
   ])(
     'keeps audio actions beside or below the player (delete: %s, edit: %s)',
     async (canDeleteAttachment, canEditAttachmentDescription) => {
-      const { container } = renderAttachment(
+      const { container } = await renderAttachment(
         fileAttachment({ filename: 'voice.mp3', contentType: 'audio/mpeg' }),
         { canDeleteAttachment, canEditAttachmentDescription }
       );
@@ -291,8 +291,8 @@ describe('MessageAttachments', () => {
     }
   );
 
-  it('uses equal padding around audio and file card contents', () => {
-    const { container } = renderAttachments(
+  it('uses equal padding around audio and file card contents', async () => {
+    const { container } = await renderAttachments(
       [
         fileAttachment({ id: 'audio', filename: 'voice.mp3', contentType: 'audio/mpeg' }),
         fileAttachment({ id: 'file', filename: 'report.pdf' })
@@ -322,7 +322,7 @@ describe('MessageAttachments', () => {
   it.each(['text/plain', 'application/pdf', 'application/xml'])(
     'opens %s in the shared viewer',
     async (contentType) => {
-      const view = renderAttachment(fileAttachment({ filename: 'report.html', contentType }));
+      const view = await renderAttachment(fileAttachment({ filename: 'report.html', contentType }));
       await view.getByRole('button', { name: 'View report.html' }).click();
       expect(attachmentMocks.pushState).toHaveBeenCalledWith('', {
         modal: expect.objectContaining({
@@ -335,7 +335,7 @@ describe('MessageAttachments', () => {
   );
 
   it('keeps the video player module out of non-video attachment rendering', async () => {
-    renderAttachment(fileAttachment({}));
+    await renderAttachment(fileAttachment({}));
 
     await tick();
     await Promise.resolve();
@@ -343,8 +343,8 @@ describe('MessageAttachments', () => {
     expect(attachmentMocks.videoPlayerModuleLoaded).not.toHaveBeenCalled();
   });
 
-  it('renders very tall portrait images as contained narrow strips', () => {
-    const { container } = renderAttachment(
+  it('renders very tall portrait images as contained narrow strips', async () => {
+    const { container } = await renderAttachment(
       imageAttachment({
         filename: 'tall.jpg',
         width: 320,
@@ -363,8 +363,8 @@ describe('MessageAttachments', () => {
     expect(image.className).toContain('w-full');
   });
 
-  it('keeps a narrow portrait image unchanged while fitting its overlay actions', () => {
-    const { container } = renderAttachment(
+  it('keeps a narrow portrait image unchanged while fitting its overlay actions', async () => {
+    const { container } = await renderAttachment(
       imageAttachment({ filename: 'tall.jpg', width: 320, height: 1600 }),
       { canDeleteAttachment: true, canEditAttachmentDescription: true }
     );
@@ -384,8 +384,8 @@ describe('MessageAttachments', () => {
     }
   });
 
-  it('keeps minimum-width portrait thumbnails at the height limit', () => {
-    const { container } = renderAttachment(
+  it('keeps minimum-width portrait thumbnails at the height limit', async () => {
+    const { container } = await renderAttachment(
       imageAttachment({ filename: 'very-tall.jpg', width: 100, height: 2000 })
     );
     const { image, button } = imageFrame(container, 'very-tall.jpg');
@@ -398,10 +398,10 @@ describe('MessageAttachments', () => {
 
   it.each([false, true])(
     'overlays image actions without reserving a footer (gallery: %s)',
-    (gallery) => {
+    async (gallery) => {
       const attachments = [imageAttachment({ id: 'first', filename: 'first.jpg' })];
       if (gallery) attachments.push(imageAttachment({ id: 'second', filename: 'second.jpg' }));
-      const { container } = renderAttachments(attachments, {
+      const { container } = await renderAttachments(attachments, {
         canDeleteAttachment: true,
         canEditAttachmentDescription: true
       });
@@ -420,8 +420,8 @@ describe('MessageAttachments', () => {
     }
   );
 
-  it('renders ultra-wide landscape images as contained shallow strips', () => {
-    const { container } = renderAttachment(
+  it('renders ultra-wide landscape images as contained shallow strips', async () => {
+    const { container } = await renderAttachment(
       imageAttachment({
         filename: 'ultra-wide.jpg',
         width: 2000,
@@ -439,8 +439,8 @@ describe('MessageAttachments', () => {
     expect(image.className).toContain('w-full');
   });
 
-  it('keeps ordinary images proportionally sized', () => {
-    const { container } = renderAttachment(
+  it('keeps ordinary images proportionally sized', async () => {
+    const { container } = await renderAttachment(
       imageAttachment({
         filename: 'ordinary.jpg',
         width: 1600,
@@ -458,7 +458,7 @@ describe('MessageAttachments', () => {
   });
 
   it('keeps a stable fog frame until an image without recorded dimensions loads', async () => {
-    const { container } = renderAttachment(
+    const { container } = await renderAttachment(
       imageAttachment({ filename: 'unknown-size.jpg', width: 0, height: 0 })
     );
     const { image, button } = imageFrame(container, 'unknown-size.jpg');
@@ -483,7 +483,7 @@ describe('MessageAttachments', () => {
     const url = `data:image/svg+xml,${encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}"><rect width="100%" height="100%" fill="teal"/></svg>`
     )}`;
-    const { container } = renderAttachment(
+    const { container } = await renderAttachment(
       imageAttachment({
         filename: 'ratio.svg',
         width: size.width,
@@ -520,7 +520,7 @@ describe('MessageAttachments', () => {
     'reserves raw video geometry before metadata and on remount (%sx%s)',
     async (width, height, expectedWidth, expectedHeight) => {
       for (let mount = 0; mount < 2; mount += 1) {
-        const view = renderAttachment(
+        const view = await renderAttachment(
           fileAttachment({
             filename: 'raw.mp4',
             contentType: 'video/mp4',
@@ -554,7 +554,7 @@ describe('MessageAttachments', () => {
           expiresAt: '2099-01-01T00:00:00Z'
         };
       }
-      const { container } = renderAttachment(attachment);
+      const { container } = await renderAttachment(attachment);
       await expect
         .poll(() =>
           container.querySelector(
@@ -581,7 +581,7 @@ describe('MessageAttachments', () => {
       const attachment = processed
         ? hlsVideoAttachment()
         : fileAttachment({ filename: 'raw.mp4', contentType: 'video/mp4' });
-      const { container } = renderAttachment(attachment, {
+      const { container } = await renderAttachment(attachment, {
         canDeleteAttachment: true,
         canEditAttachmentDescription: true
       });
@@ -619,7 +619,7 @@ describe('MessageAttachments', () => {
   ])('does not add a playback canvas to a %sx%s GIF', async (width, height, w, h) => {
     const attachment = hlsVideoAttachment({ filename: 'loop.gif', contentType: 'image/gif' });
     attachment.videoProcessing = { ...attachment.videoProcessing!, width, height };
-    const { container } = renderAttachment(attachment, {
+    const { container } = await renderAttachment(attachment, {
       canDeleteAttachment: true,
       canEditAttachmentDescription: true
     });
@@ -647,7 +647,7 @@ describe('MessageAttachments', () => {
 
   it('uses descriptions as image alt text and sends them to the image viewer', async () => {
     const description = 'A chart with a rising blue line.';
-    const { container } = renderAttachment(imageAttachment({ description }));
+    const { container } = await renderAttachment(imageAttachment({ description }));
     const image = container.querySelector<HTMLImageElement>(`img[alt="${description}"]`)!;
 
     expect(image).not.toBeNull();
@@ -673,8 +673,8 @@ describe('MessageAttachments', () => {
 
   it.each(['ltr', 'rtl'])(
     'keeps the frame size when the corner actions show in %s',
-    (direction) => {
-      const { container } = renderAttachment(
+    async (direction) => {
+      const { container } = await renderAttachment(
         fileAttachment({ filename: 'raw.mp4', contentType: 'video/mp4' }),
         {
           canDeleteAttachment: true,
@@ -699,7 +699,7 @@ describe('MessageAttachments', () => {
   );
 
   it('shows management icons directly without opening a menu', async () => {
-    const view = renderAttachment(imageAttachment({ description: 'A chart.' }), {
+    const view = await renderAttachment(imageAttachment({ description: 'A chart.' }), {
       canDeleteAttachment: true,
       canEditAttachmentDescription: true
     });
@@ -710,7 +710,7 @@ describe('MessageAttachments', () => {
 
   it('associates file controls with descriptions and opens the edit dialog', async () => {
     const description = 'Quarterly results in PDF format.';
-    const { container } = renderAttachment(fileAttachment({ description }), {
+    const { container } = await renderAttachment(fileAttachment({ description }), {
       canEditAttachmentDescription: true
     });
     const download = container.querySelector<HTMLButtonElement>(
@@ -735,7 +735,7 @@ describe('MessageAttachments', () => {
   });
 
   it('uses the same direct management icons for images and ordinary files', async () => {
-    const view = renderAttachments(
+    const view = await renderAttachments(
       [
         imageAttachment({ filename: 'delete-me.jpg' }),
         fileAttachment({ filename: 'delete-me.pdf' })
@@ -762,7 +762,7 @@ describe('MessageAttachments', () => {
 
   it.each(['image/gif', 'image/apng', 'image/png'])(
     'opens the original %s when conversion fails',
-    (contentType) => {
+    async (contentType) => {
       const attachment = imageAttachment({
         filename: 'animation',
         contentType,
@@ -774,7 +774,7 @@ describe('MessageAttachments', () => {
           variants: []
         }
       });
-      const { container } = renderAttachment(attachment);
+      const { container } = await renderAttachment(attachment);
       const { image, button } = imageFrame(container, attachment.filename);
       expect(image.src).toBe(attachment.assetUrl?.url);
       button.click();
@@ -793,7 +793,7 @@ describe('MessageAttachments', () => {
   ] as const)(
     'keeps the processing error for %s when no image can be shown',
     async (contentType, sourceAvailable) => {
-      const { container } = renderAttachment(
+      const { container } = await renderAttachment(
         fileAttachment({
           contentType,
           videoProcessing: {
@@ -824,7 +824,7 @@ describe('MessageAttachments', () => {
           hlsMasterPlaylistUrl: null
         }
       });
-      const { container } = renderAttachments([animation, hlsVideoAttachment()]);
+      const { container } = await renderAttachments([animation, hlsVideoAttachment()]);
 
       await vi.waitFor(() => {
         expect(
@@ -861,7 +861,7 @@ describe('MessageAttachments', () => {
           ]
         }
       });
-      const view = renderAttachment(animation);
+      const view = await renderAttachment(animation);
       await view.getByTestId('message-attachments-video-player').click();
       expect(view.container.querySelector('.preview-actions')).toBeNull();
       expect(attachmentMocks.pushState).toHaveBeenCalledWith('', {
@@ -880,7 +880,7 @@ describe('MessageAttachments', () => {
       assetUrl: null,
       thumbnailAssetUrl: null
     });
-    const view = renderAttachment(attachment);
+    const view = await renderAttachment(attachment);
     const { container } = view;
     const button = container.querySelector<HTMLElement>('[data-message-image-attachment]')!;
     const initialHeight = button.getBoundingClientRect().height;
@@ -900,7 +900,7 @@ describe('MessageAttachments', () => {
   });
 
   it('refreshes stale attachment URLs when mounted', async () => {
-    renderAttachment(
+    await renderAttachment(
       imageAttachment({
         assetUrl: {
           url: transparentGif,
@@ -935,7 +935,7 @@ describe('MessageAttachments', () => {
           ]
         ])
       );
-    const { container } = renderAttachment(hlsVideoAttachment());
+    const { container } = await renderAttachment(hlsVideoAttachment());
 
     let player: HTMLButtonElement | null = null;
     await vi.waitFor(() => {
@@ -956,7 +956,7 @@ describe('MessageAttachments', () => {
 
   it('clears stale image URLs when refresh returns null asset URLs', async () => {
     attachmentMocks.refreshAssetUrls.mockResolvedValue(new Map([['att_1', emptyRefreshedUrls()]]));
-    const { container } = renderAttachment(
+    const { container } = await renderAttachment(
       imageAttachment({
         filename: 'expired.jpg',
         thumbnailAssetUrl: null
@@ -973,7 +973,7 @@ describe('MessageAttachments', () => {
   });
 
   it('opens the requested image and preserves the complete gallery for the viewer', async () => {
-    const view = renderAttachments([
+    const view = await renderAttachments([
       imageAttachment({ id: 'first', filename: 'first.jpg' }),
       imageAttachment({ id: 'second', filename: 'second.jpg' }),
       fileAttachment({ id: 'pdf', filename: 'report.pdf' })
@@ -996,7 +996,7 @@ describe('MessageAttachments', () => {
   });
 
   it('updates gallery fades as its viewport scrolls and resizes', async () => {
-    const { container } = renderAttachments([
+    const { container } = await renderAttachments([
       imageAttachment({ id: 'first', width: 1600, height: 900 }),
       imageAttachment({ id: 'second', width: 1600, height: 900 })
     ]);
@@ -1016,8 +1016,8 @@ describe('MessageAttachments', () => {
     await vi.waitFor(() => expect(fades()).toEqual([false, false]));
   });
 
-  it('renders multiple images inside a horizontal gallery with equal-height frames', () => {
-    const { container } = renderAttachments([
+  it('renders multiple images inside a horizontal gallery with equal-height frames', async () => {
+    const { container } = await renderAttachments([
       imageAttachment({
         id: 'wide',
         filename: 'wide.jpg',
@@ -1053,8 +1053,8 @@ describe('MessageAttachments', () => {
     expect(buttons.every((button) => Number.parseFloat(button.style.width) <= 320)).toBe(true);
   });
 
-  it('fills moderately wide gallery image frames', () => {
-    const { container } = renderAttachments([
+  it('fills moderately wide gallery image frames', async () => {
+    const { container } = await renderAttachments([
       imageAttachment({
         id: 'moderately-wide',
         filename: 'moderately-wide.jpg',
@@ -1078,8 +1078,8 @@ describe('MessageAttachments', () => {
     expect(image.className).not.toContain('object-contain');
   });
 
-  it('fills moderately tall gallery image frames', () => {
-    const { container } = renderAttachments([
+  it('fills moderately tall gallery image frames', async () => {
+    const { container } = await renderAttachments([
       imageAttachment({
         id: 'moderately-tall',
         filename: 'moderately-tall.jpg',
@@ -1103,8 +1103,8 @@ describe('MessageAttachments', () => {
     expect(image.className).not.toContain('object-contain');
   });
 
-  it('contains ultra-wide gallery images instead of creating shallow thumbnails', () => {
-    const { container } = renderAttachments([
+  it('contains ultra-wide gallery images instead of creating shallow thumbnails', async () => {
+    const { container } = await renderAttachments([
       imageAttachment({
         id: 'ultra-wide',
         filename: 'ultra-wide.jpg',
@@ -1128,8 +1128,8 @@ describe('MessageAttachments', () => {
     expect(image.className).not.toContain('object-cover');
   });
 
-  it('contains ultra-tall gallery images instead of cropping them', () => {
-    const { container } = renderAttachments([
+  it('contains ultra-tall gallery images instead of cropping them', async () => {
+    const { container } = await renderAttachments([
       imageAttachment({
         id: 'ultra-tall',
         filename: 'ultra-tall.jpg',
@@ -1153,8 +1153,8 @@ describe('MessageAttachments', () => {
     expect(image.className).not.toContain('object-cover');
   });
 
-  it('renders image galleries before non-image attachments in mixed messages', () => {
-    const { container } = renderAttachments([
+  it('renders image galleries before non-image attachments in mixed messages', async () => {
+    const { container } = await renderAttachments([
       imageAttachment({
         id: 'first-image',
         filename: 'first.jpg'

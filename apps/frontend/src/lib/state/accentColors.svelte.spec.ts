@@ -54,8 +54,8 @@ function contrast(a: number[], b: number[]): number {
 
 it.each(['default', 'neutral', 'muted', 'success', 'danger', 'action', 'server'] as const)(
   '%s pill keeps opaque colours and at least 4.5:1 text contrast',
-  (tone) => {
-    const { container } = render(Pill, {
+  async (tone) => {
+    const { container } = await render(Pill, {
       props: { tone, children: testSnippet('<span>Label</span>') }
     });
     const style = getComputedStyle(container.firstElementChild!);

@@ -13,7 +13,7 @@ it('does not reclaim focus if the viewer moved on while Leave was pending', asyn
     { joinRoom: vi.fn(), leaveRoom: () => leave.promise, joinGroup: vi.fn() }
   );
   const focusFallback = vi.fn();
-  const { getByRole, container } = render(RoomDirectoryRow, {
+  const { getByRole, container } = await render(RoomDirectoryRow, {
     directory,
     serverSegment: '-',
     room: {
@@ -48,7 +48,7 @@ it.each([
   const directory = previewDirectory([
     previewRoom('design', { viewerIsMember: true, viewerCanRejoin })
   ]);
-  const { getByRole } = render(RoomDirectoryRow, {
+  const { getByRole } = await render(RoomDirectoryRow, {
     directory,
     serverSegment: '-',
     room: directory.allRooms[0],
@@ -56,5 +56,5 @@ it.each([
   });
 
   await getByRole('button', { name: 'Joined: leave design' }).click();
-  await expect.element(getByRole('dialog')).toHaveTextContent(hint);
+  await expect.element(getByRole('dialog')).toMatchTextContent(hint);
 });

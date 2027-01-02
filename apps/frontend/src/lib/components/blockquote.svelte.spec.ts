@@ -43,13 +43,15 @@ describe.each(['*', '_'])('Blockquote emphasis with %s', (delimiter) => {
 > 2. Ordered ${delimiter}${delimiter}strong${delimiter}${delimiter}`;
       let container: HTMLElement;
       if (surface === 'message') {
-        container = render(MessageContent, { body: source }).container;
+        container = (await render(MessageContent, { body: source })).container;
       } else {
         const apis: ComposerEditorApi[] = [];
-        container = render(TipTapEditor, {
-          placeholder: 'Write a quote',
-          onReady: (api: ComposerEditorApi) => apis.push(api)
-        }).container;
+        container = (
+          await render(TipTapEditor, {
+            placeholder: 'Write a quote',
+            onReady: (api: ComposerEditorApi) => apis.push(api)
+          })
+        ).container;
         await vi.waitFor(() => expect(apis).toHaveLength(1));
         apis[0]!.setContent(source);
       }

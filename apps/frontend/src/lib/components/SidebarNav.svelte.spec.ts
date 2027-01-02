@@ -19,7 +19,7 @@ describe('SidebarNav', () => {
   });
 
   it('renders collapsible navigation groups and marks the active item', async () => {
-    const { container, getByText, getByRole } = render(SidebarNav, {
+    const { container, getByText, getByRole } = await render(SidebarNav, {
       props: {
         title: 'Settings',
         subtitle: 'Chatto Test',
@@ -82,7 +82,7 @@ describe('SidebarNav', () => {
   ])('marks only the most-specific item for $pathname', async ({ pathname, expectedHref }) => {
     mocks.pathname = pathname;
 
-    const { container } = render(SidebarNav, {
+    const { container } = await render(SidebarNav, {
       props: {
         title: 'Settings',
         items: [

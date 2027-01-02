@@ -145,32 +145,32 @@ beforeEach(() => {
 });
 
 describe('UserContextMenu', () => {
-  it('does not offer own-profile settings for another account', () => {
-    const { container } = renderMenu();
+  it('does not offer own-profile settings for another account', async () => {
+    const { container } = await renderMenu();
     expect(linkWithText(container, 'Edit profile')).toBeNull();
   });
 
   it.each([{ isBot: true }, { deleted: true }])(
     'does not offer own-profile settings for %o',
-    (identity) => {
+    async (identity) => {
       serverScopeMock.accountId = user.id;
-      const { container } = renderMenu({ user: { ...user, ...identity } });
+      const { container } = await renderMenu({ user: { ...user, ...identity } });
       expect(linkWithText(container, 'Edit profile')).toBeNull();
     }
   );
 
   it('renders the user profile content', async () => {
-    const { container } = renderMenu();
+    const { container } = await renderMenu();
 
     await expect.element(q(container, '[role="dialog"]')).toBeInTheDocument();
     expect(container.textContent).toContain('Alice Example');
     expect(container.textContent).toContain('@alice');
   });
 
-  it('calls the supplied profile callback and closes the menu', () => {
+  it('calls the supplied profile callback and closes the menu', async () => {
     const onClose = vi.fn();
     const onOpenProfile = vi.fn();
-    const { container } = renderMenu({ onClose, onOpenProfile });
+    const { container } = await renderMenu({ onClose, onOpenProfile });
     const viewProfile = buttonWithText(container, 'View profile');
 
     viewProfile?.click();
@@ -179,11 +179,11 @@ describe('UserContextMenu', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('opens a profile without a direct message or permission to create one', () => {
+  it('opens a profile without a direct message or permission to create one', async () => {
     serverScopeMock.permissions.canStartDMs = false;
     const onClose = vi.fn();
     const onOpenProfile = vi.fn();
-    const { container } = renderMenu({ onClose, onOpenProfile });
+    const { container } = await renderMenu({ onClose, onOpenProfile });
     const viewProfile = buttonWithText(container, 'View profile');
 
     expect(viewProfile?.disabled).toBe(false);
@@ -193,7 +193,7 @@ describe('UserContextMenu', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('keeps profile navigation available for an existing direct message without DM-create permission', () => {
+  it('keeps profile navigation available for an existing direct message without DM-create permission', async () => {
     serverScopeMock.permissions.canStartDMs = false;
     serverScopeMock.projection.rooms.set('dm-1', {
       room: { kind: RoomKind.DM },
@@ -201,7 +201,7 @@ describe('UserContextMenu', () => {
       memberUserIds: ['viewer-1', 'user-1']
     });
     const onOpenProfile = vi.fn();
-    const { container } = renderMenu({ onOpenProfile });
+    const { container } = await renderMenu({ onOpenProfile });
     const viewProfile = buttonWithText(container, 'View profile');
 
     expect(viewProfile?.disabled).toBe(false);
@@ -210,14 +210,14 @@ describe('UserContextMenu', () => {
     expect(onOpenProfile).toHaveBeenCalledExactlyOnceWith('user-1');
   });
 
-  it('omits the profile action outside a room', () => {
-    const { container } = renderMenu();
+  it('omits the profile action outside a room', async () => {
+    const { container } = await renderMenu();
 
     expect(buttonWithText(container, 'View profile')).toBeNull();
   });
 
   it('shows the name and login above the commands', async () => {
-    const { container } = renderMenu();
+    const { container } = await renderMenu();
 
     await expect.element(q(container, '[role="dialog"]')).toBeInTheDocument();
     expect(q(container, '[data-testid="profile-name"]')?.textContent?.trim()).toBe('Alice Example');
@@ -225,26 +225,28 @@ describe('UserContextMenu', () => {
   });
 
   it('shows Open conversation only when allowed', async () => {
-    const hidden = renderMenu({ canSendMessage: false });
+    const hidden = await renderMenu({ canSendMessage: false });
     expect(hidden.container.textContent).not.toContain('Open conversation');
-    hidden.unmount();
+    await hidden.unmount();
 
-    const visible = renderMenu({ canSendMessage: true });
+    const visible = await renderMenu({ canSendMessage: true });
     await expect
       .element(buttonWithText(visible.container, 'Open conversation'))
       .toBeInTheDocument();
   });
 
   it('shows the custom status the host knows, and announces an emoji-only status', async () => {
-    const withText = renderMenu({
+    const withText = await renderMenu({
       user: { ...user, customStatus: { emoji: '🌴', text: 'Vacation' } }
     });
     await expect
       .element(q(withText.container, '[data-testid="profile-custom-status"]'))
-      .toHaveTextContent('Vacation');
-    withText.unmount();
+      .toMatchTextContent('Vacation');
+    await withText.unmount();
 
-    const emojiOnly = renderMenu({ user: { ...user, customStatus: { emoji: '🌴', text: '' } } });
+    const emojiOnly = await renderMenu({
+      user: { ...user, customStatus: { emoji: '🌴', text: '' } }
+    });
     const row = q(emojiOnly.container, '[data-testid="profile-custom-status"]');
     await expect.element(row).toBeInTheDocument();
     // The leading emoji is hidden from assistive technology; the row repeats it.
@@ -252,7 +254,7 @@ describe('UserContextMenu', () => {
   });
 
   it('uses the large avatar for the sharp image and the list size for the backdrop', async () => {
-    const { container } = renderMenu({
+    const { container } = await renderMenu({
       user: { ...user, avatarUrl: '/small.jpg', avatarUrlLarge: '/large.jpg' }
     });
     const hero = q(container, '[data-testid="profile-hero-avatar"]');
@@ -264,13 +266,13 @@ describe('UserContextMenu', () => {
   });
 
   it('shows the presence badge, except for an offline bot', async () => {
-    const human = renderMenu();
+    const human = await renderMenu();
     await expect
       .element(q(human.container, '[data-testid="profile-presence"]'))
-      .toHaveTextContent('Online');
-    human.unmount();
+      .toMatchTextContent('Online');
+    await human.unmount();
 
-    const bot = renderMenu({
+    const bot = await renderMenu({
       user: {
         ...user,
         isBot: true,
@@ -285,7 +287,7 @@ describe('UserContextMenu', () => {
   });
 
   it('never offers Open conversation for a deleted user', async () => {
-    const { container } = renderMenu({
+    const { container } = await renderMenu({
       user: { ...user, deleted: true },
       canSendMessage: true
     });
@@ -296,18 +298,18 @@ describe('UserContextMenu', () => {
   it('shows the selected user admin page only when its permission is loaded and granted', async () => {
     serverScopeMock.permissions.loaded = false;
     serverScopeMock.permissions.canAdminViewUsers = true;
-    const loading = renderMenu();
+    const loading = await renderMenu();
     expect(linkWithText(loading.container, 'View in Server Admin')).toBeNull();
-    loading.unmount();
+    await loading.unmount();
 
     serverScopeMock.permissions.loaded = true;
     serverScopeMock.permissions.canAdminViewUsers = false;
-    const denied = renderMenu();
+    const denied = await renderMenu();
     expect(linkWithText(denied.container, 'View in Server Admin')).toBeNull();
-    denied.unmount();
+    await denied.unmount();
 
     serverScopeMock.permissions.canAdminViewUsers = true;
-    const allowed = renderMenu();
+    const allowed = await renderMenu();
     const adminLink = linkWithText(allowed.container, 'View in Server Admin');
 
     await expect.element(adminLink).toBeInTheDocument();
@@ -316,10 +318,10 @@ describe('UserContextMenu', () => {
     );
   });
 
-  it('closes when opening the selected user in Server Admin', () => {
+  it('closes when opening the selected user in Server Admin', async () => {
     serverScopeMock.permissions.canAdminViewUsers = true;
     const onClose = vi.fn();
-    const { container } = renderMenu({ onClose });
+    const { container } = await renderMenu({ onClose });
     const adminLink = linkWithText(container, 'View in Server Admin')!;
     adminLink.addEventListener('click', (event) => event.preventDefault());
 
@@ -328,9 +330,9 @@ describe('UserContextMenu', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('separates the profile and actions with sibling menu surfaces', () => {
+  it('separates the profile and actions with sibling menu surfaces', async () => {
     serverScopeMock.permissions.canAdminViewUsers = true;
-    const { container } = renderMenu({
+    const { container } = await renderMenu({
       canSendMessage: true,
       canBanFromRoom: true,
       onOpenProfile: vi.fn()
@@ -373,7 +375,7 @@ describe('UserContextMenu', () => {
       createdAt: null,
       verifiedIdentities: []
     });
-    const { container } = renderMenu();
+    const { container } = await renderMenu();
     const header = q(container, '[data-testid="profile-header"]')!;
     await expect
       .poll(() => header.querySelector('[data-testid="profile-roles"]')?.textContent)
@@ -385,11 +387,11 @@ describe('UserContextMenu', () => {
 
   it('shows Copy user ID as the last command without removal and copies the exact user ID', async () => {
     const onClose = vi.fn();
-    const { container } = renderMenu({ onClose });
+    const { container } = await renderMenu({ onClose });
     const copyUserId = q(container, '[data-testid="copy-user-id"]') as HTMLButtonElement;
     const dialogButtons = q(container, '[role="dialog"]')?.querySelectorAll('button');
 
-    await expect.element(copyUserId).toHaveTextContent('Copy user ID');
+    await expect.element(copyUserId).toMatchTextContent('Copy user ID');
     expect(dialogButtons?.item((dialogButtons?.length ?? 0) - 1)).toBe(copyUserId);
 
     copyUserId.click();
@@ -406,7 +408,7 @@ describe('UserContextMenu', () => {
     const write = Promise.withResolvers<void>();
     writeClipboardText.mockReturnValueOnce(write.promise);
     const onClose = vi.fn();
-    const { container } = renderMenu({ onClose });
+    const { container } = await renderMenu({ onClose });
     const copyUserId = q(container, '[data-testid="copy-user-id"]') as HTMLButtonElement;
 
     copyUserId.click();
@@ -426,10 +428,10 @@ describe('UserContextMenu', () => {
     );
   });
 
-  it('calls send and close callbacks when sending a message', () => {
+  it('calls send and close callbacks when sending a message', async () => {
     const onSendMessage = vi.fn();
     const onClose = vi.fn();
-    const { container } = renderMenu({ canSendMessage: true, onSendMessage, onClose });
+    const { container } = await renderMenu({ canSendMessage: true, onSendMessage, onClose });
 
     buttonWithText(container, 'Open conversation')?.click();
 
@@ -437,9 +439,9 @@ describe('UserContextMenu', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('closes on Escape', () => {
+  it('closes on Escape', async () => {
     const onClose = vi.fn();
-    renderMenu({ onClose });
+    await renderMenu({ onClose });
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
@@ -457,7 +459,7 @@ describe('UserContextMenu', () => {
 
     it('lets the bot owner open the bot management page', async () => {
       const onClose = vi.fn();
-      const { container } = renderMenu({ user: bot, onClose });
+      const { container } = await renderMenu({ user: bot, onClose });
       const link = linkWithText(container, 'Manage bot');
 
       await expect.element(link).toBeInTheDocument();
@@ -469,8 +471,10 @@ describe('UserContextMenu', () => {
       expect(onClose).toHaveBeenCalledOnce();
     });
 
-    it('hides the link from members who do not own or manage the bot', () => {
-      const { container } = renderMenu({ user: { ...bot, bot: { ownerUserId: 'someone-else' } } });
+    it('hides the link from members who do not own or manage the bot', async () => {
+      const { container } = await renderMenu({
+        user: { ...bot, bot: { ownerUserId: 'someone-else' } }
+      });
       expect(linkWithText(container, 'Manage bot')).toBeNull();
     });
 
@@ -478,16 +482,16 @@ describe('UserContextMenu', () => {
       'shows the link to a bot manager through %s',
       async (permission) => {
         serverScopeMock.permissions[permission] = true;
-        const { container } = renderMenu({
+        const { container } = await renderMenu({
           user: { ...bot, bot: { ownerUserId: 'someone-else' } }
         });
         await expect.element(linkWithText(container, 'Manage bot')).toBeInTheDocument();
       }
     );
 
-    it('never shows the link for a human account', () => {
+    it('never shows the link for a human account', async () => {
       serverScopeMock.permissions.canManageBots = true;
-      const { container } = renderMenu();
+      const { container } = await renderMenu();
       expect(linkWithText(container, 'Manage bot')).toBeNull();
     });
   });

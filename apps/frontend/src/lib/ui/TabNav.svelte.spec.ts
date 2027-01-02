@@ -15,7 +15,7 @@ const items = [
 
 describe('TabNav', () => {
   it('renders a named navigation landmark with one link per section', async () => {
-    render(TabNav, { props: { label: 'Bot sections', items } });
+    await render(TabNav, { props: { label: 'Bot sections', items } });
 
     const nav = page.getByRole('navigation', { name: 'Bot sections' });
     await expect.element(nav).toBeVisible();
@@ -28,7 +28,7 @@ describe('TabNav', () => {
   });
 
   it('marks only the current section as the current page', async () => {
-    render(TabNav, { props: { label: 'Bot sections', items } });
+    await render(TabNav, { props: { label: 'Bot sections', items } });
 
     await expect
       .element(page.getByRole('link', { name: 'Permissions' }))
@@ -39,7 +39,7 @@ describe('TabNav', () => {
   });
 
   it('names the status of a section that needs attention', async () => {
-    const { container } = render(TabNav, {
+    const { container } = await render(TabNav, {
       props: {
         label: 'Bot sections',
         items: [items[0], { ...items[1], status: { tone: 'danger', label: 'Problem' } }]
@@ -54,7 +54,7 @@ describe('TabNav', () => {
   });
 
   it('renders nothing when only one section is available', async () => {
-    const { container } = render(TabNav, {
+    const { container } = await render(TabNav, {
       props: { label: 'Bot sections', items: items.slice(0, 1) }
     });
 

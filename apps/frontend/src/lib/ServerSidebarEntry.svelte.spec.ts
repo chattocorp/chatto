@@ -371,7 +371,7 @@ describe('ServerSidebarEntry', () => {
 
   it('opens the move actions from the keyboard and keeps navigation unchanged', async () => {
     otherServerIds.add('second');
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     const icon = q(container, '[data-testid="server-icon"]')!;
     expect(q(container, '[data-testid="server-home"]')).toBeNull();
     expect(icon.hasAttribute('aria-describedby')).toBe(false);
@@ -399,7 +399,7 @@ describe('ServerSidebarEntry', () => {
   it('moves the origin down and up like other servers without changing navigation', async () => {
     mocks.isOriginServer.mockImplementation((id) => id === 'remote');
     otherServerIds.add('second');
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     const icon = q(container, '[data-testid="server-icon"]')!;
     expect(q(container, '[data-testid="server-home"]')).toBeNull();
     expect(icon.hasAttribute('aria-describedby')).toBe(false);
@@ -427,7 +427,7 @@ describe('ServerSidebarEntry', () => {
 
   it('opens server actions on right-click and marks the server as read', async () => {
     mocks.store.serverInfo.supportsMarkServerRead = true;
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: { serverId: 'remote' }
     });
     const icon = q(container, '[data-testid="server-icon"]') as HTMLAnchorElement;
@@ -462,7 +462,7 @@ describe('ServerSidebarEntry', () => {
 
   it('opens server actions from the unread badge', async () => {
     mocks.store.serverIndicator.mockReturnValue('unread');
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: { serverId: 'remote' }
     });
     const badge = q(container, '[data-testid="server-unread-dot"]')?.closest(
@@ -479,7 +479,7 @@ describe('ServerSidebarEntry', () => {
 
   it('groups information, hostname, and read actions and copies the displayed host', async () => {
     mocks.server.url = 'https://remote.example.com:8443/chat';
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: { serverId: 'remote' }
     });
     const icon = q(container, '[data-testid="server-icon"]') as HTMLAnchorElement;
@@ -493,7 +493,7 @@ describe('ServerSidebarEntry', () => {
       document.body,
       '[data-testid="copy-server-hostname"]'
     ) as HTMLButtonElement;
-    await expect.element(copyHostname).toHaveTextContent('Copy server hostname');
+    await expect.element(copyHostname).toMatchTextContent('Copy server hostname');
     const actionLabels = Array.from(
       copyHostname.closest('.menu-section')!.querySelectorAll('[role="menuitem"]'),
       (item) => item.textContent?.trim()
@@ -525,7 +525,7 @@ describe('ServerSidebarEntry', () => {
 
   it('copies the server root link with its scheme and port', async () => {
     mocks.server.url = 'https://remote.example.com:8443/chat';
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     const icon = q(container, '[data-testid="server-icon"]') as HTMLAnchorElement;
     icon.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     await vi.waitFor(() =>
@@ -541,7 +541,7 @@ describe('ServerSidebarEntry', () => {
   });
 
   it('opens the remove-server confirmation for the selected server', async () => {
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: { serverId: 'remote' }
     });
     const icon = q(container, '[data-testid="server-icon"]') as HTMLAnchorElement;
@@ -573,7 +573,7 @@ describe('ServerSidebarEntry', () => {
     mocks.isOriginServer.mockReturnValue(true);
     mocks.store.isAuthenticated = authenticated;
     mocks.server.token = null;
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     q(container, '[data-testid="server-icon"]')?.dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
     );
@@ -589,7 +589,7 @@ describe('ServerSidebarEntry', () => {
 
   it.each([false, true])('opens one sign-out dialog with server support=%s', async (supported) => {
     mocks.store.serverInfo.supportsAllSessionsSignOut = supported;
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     q(container, '[data-testid="server-icon"]')?.dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
     );
@@ -607,7 +607,7 @@ describe('ServerSidebarEntry', () => {
 
   it('signs out the active remote server and returns to its signed-out view', async () => {
     page.params.serverId = 'remote.example.com';
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     q(container, '[data-testid="server-icon"]')?.dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
     );
@@ -634,7 +634,9 @@ describe('ServerSidebarEntry', () => {
     const { ServerLogoutRejectedError } = await import('@chatto/client/auth/signOut');
     mocks.store.serverInfo.supportsAllSessionsSignOut = true;
     mocks.signOutCurrentServer.mockRejectedValueOnce(new ServerLogoutRejectedError(401));
-    const screen = render(ServerSignOutModal, { props: { serverId: 'remote', onclose: vi.fn() } });
+    const screen = await render(ServerSignOutModal, {
+      props: { serverId: 'remote', onclose: vi.fn() }
+    });
     await screen.getByRole('radio', { name: 'All devices and apps' }).click();
     await screen.getByRole('button', { name: 'Sign out of server', exact: true }).click();
     await vi.waitFor(() =>
@@ -651,7 +653,9 @@ describe('ServerSidebarEntry', () => {
   it('shows a localized sign-out failure when the server rejects the request', async () => {
     const { ServerLogoutRejectedError } = await import('@chatto/client/auth/signOut');
     mocks.signOutCurrentServer.mockRejectedValueOnce(new ServerLogoutRejectedError(503));
-    const screen = render(ServerSignOutModal, { props: { serverId: 'remote', onclose: vi.fn() } });
+    const screen = await render(ServerSignOutModal, {
+      props: { serverId: 'remote', onclose: vi.fn() }
+    });
     await screen.getByRole('button', { name: 'Sign out of server', exact: true }).click();
     await vi.waitFor(() =>
       expect(mocks.toastError).toHaveBeenCalledWith('Could not sign out of this server. Try again.')
@@ -661,7 +665,7 @@ describe('ServerSidebarEntry', () => {
   });
 
   it('opens an inactive remote server after signing out of it', async () => {
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     q(container, '[data-testid="server-icon"]')?.dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
     );
@@ -679,7 +683,7 @@ describe('ServerSidebarEntry', () => {
   });
 
   it('permits a later sign-out after the same remote server is logged in again', async () => {
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     const icon = q(container, '[data-testid="server-icon"]');
     const openSignOutMenu = async () => {
       icon?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
@@ -700,7 +704,7 @@ describe('ServerSidebarEntry', () => {
     mocks.isOriginServer.mockReturnValue(true);
     mocks.signOutCurrentServer.mockResolvedValue({ kind: 'hard' });
     page.params.serverId = '-';
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     q(container, '[data-testid="server-icon"]')?.dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
     );
@@ -725,7 +729,7 @@ describe('ServerSidebarEntry', () => {
       status: 'unsupported',
       reason: 'server-too-old'
     };
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: { serverId: 'remote' }
     });
 
@@ -767,7 +771,7 @@ describe('ServerSidebarEntry', () => {
   it('marks a rejected realtime protocol as incompatible even when the connection is down', async () => {
     mocks.realtimeUnsupported = true;
     mocks.showConnectionLostIcon = true;
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     const icon = q(container, '[data-testid="server-icon"]') as HTMLAnchorElement;
     await expect
       .element(icon)
@@ -785,7 +789,7 @@ describe('ServerSidebarEntry', () => {
       status: 'unknown',
       reason: 'server-version-unknown'
     };
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: { serverId: 'remote' }
     });
 
@@ -822,7 +826,7 @@ describe('ServerSidebarEntry', () => {
     mocks.store.serverInfo.limitedFeatures = ['threadViews'];
     mocks.store.serverInfo.version = '0.5.0-beta.9-custom';
     mocks.store.serverInfo.compatibility = { status: 'limited', reason: 'server-too-old' };
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     await expect
       .element(q(container, '[data-testid="server-sign-in-marker"]'))
       .not.toBeInTheDocument();
@@ -854,7 +858,7 @@ describe('ServerSidebarEntry', () => {
       status: 'unknown',
       reason: 'server-version-unknown'
     };
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: { serverId: 'remote' }
     });
 
@@ -873,7 +877,7 @@ describe('ServerSidebarEntry', () => {
       reason: 'unreachable'
     };
     mocks.showConnectionLostIcon = true;
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: { serverId: 'remote' }
     });
 
@@ -895,7 +899,7 @@ describe('ServerSidebarEntry', () => {
     );
     await expect
       .element(q(document.body, '[data-testid="server-problem-message"]'))
-      .toHaveTextContent('Server unreachable');
+      .toMatchTextContent('Server unreachable');
     expect(document.body.textContent).not.toContain('Mark as read');
     expect(q(document.body, '[role="separator"]')).toBeNull();
   });
@@ -904,7 +908,7 @@ describe('ServerSidebarEntry', () => {
     mocks.store.isAuthenticated = false;
     mocks.store.serverInfo.iconUrl = 'https://remote.example.com/assets/server/logo.webp';
 
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: {
         serverId: 'remote'
       }
@@ -927,7 +931,7 @@ describe('ServerSidebarEntry', () => {
     mocks.store.isAuthenticated = false;
     mocks.store.projection.viewer = null;
 
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: { serverId: 'remote' }
     });
     const icon = q(container, '[data-testid="server-icon"]') as HTMLAnchorElement;
@@ -958,7 +962,7 @@ describe('ServerSidebarEntry', () => {
       mocks.server.token = token;
       mocks.server.reauthRequiredAt = reauthRequiredAt;
       mocks.store.isAuthenticated = false;
-      const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+      const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
       const icon = q(container, '[data-testid="server-icon"]');
       await expect
         .element(q(container, '[data-testid="server-sign-in-marker"]'))
@@ -983,7 +987,7 @@ describe('ServerSidebarEntry', () => {
       reason: 'server-version-unknown'
     };
 
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: { serverId: 'remote' }
     });
     const icon = q(container, '[data-testid="server-icon"]');
@@ -1006,7 +1010,7 @@ describe('ServerSidebarEntry', () => {
     );
     await expect
       .element(q(document.body, '[data-testid="server-problem-message"]'))
-      .toHaveTextContent('Loaded Remote needs sign-in');
+      .toMatchTextContent('Loaded Remote needs sign-in');
     expect(document.body.querySelectorAll('[data-testid="server-problem-message"]')).toHaveLength(
       1
     );
@@ -1016,7 +1020,7 @@ describe('ServerSidebarEntry', () => {
     mocks.store.isAuthenticated = false;
     mocks.server.reauthRequiredAt = null;
 
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     const icon = q(container, '[data-testid="server-icon"]');
     await expect.element(icon).not.toHaveAttribute('title', 'Loaded Remote needs sign-in');
     await expect
@@ -1030,7 +1034,7 @@ describe('ServerSidebarEntry', () => {
     mocks.store.isAuthenticated = false;
     page.data.serverInfo = { setupRequired: true } as never;
     try {
-      const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+      const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
       const icon = q(container, 'a');
       await expect.element(icon).toHaveAttribute('href', '/setup');
       await expect
@@ -1044,7 +1048,7 @@ describe('ServerSidebarEntry', () => {
 
   it('opens and retries a saved session on selection instead of opening sign-in', async () => {
     mocks.store.isAuthenticated = false;
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     const click = clickServerIcon(q(container, '[data-testid="server-icon"]'));
     expect(click.defaultPrevented).toBe(false);
     await vi.waitFor(() => expect(mocks.recoverServer).toHaveBeenCalledWith('remote'));
@@ -1057,7 +1061,7 @@ describe('ServerSidebarEntry', () => {
     mocks.store.isAuthenticated = false;
     mocks.isOriginServer.mockReturnValue(true);
 
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: { serverId: 'remote' }
     });
     openServerMenu(q(container, '[data-testid="server-icon"]'));
@@ -1081,7 +1085,7 @@ describe('ServerSidebarEntry', () => {
       new Promise<void>((resolve) => (finishSignIn = resolve))
     );
 
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: { serverId: 'remote' }
     });
     const icon = q(container, '[data-testid="server-icon"]');
@@ -1111,7 +1115,7 @@ describe('ServerSidebarEntry', () => {
       .mockRejectedValueOnce(new Error('discovery failed'))
       .mockResolvedValueOnce(undefined);
 
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: { serverId: 'remote' }
     });
     const icon = q(container, '[data-testid="server-icon"]');
@@ -1135,7 +1139,7 @@ describe('ServerSidebarEntry', () => {
   it('permits another explicit login after a completed attempt', async () => {
     mocks.server.token = null;
     mocks.store.isAuthenticated = false;
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     const icon = q(container, '[data-testid="server-icon"]');
 
     openServerMenu(icon);
@@ -1157,7 +1161,7 @@ describe('ServerSidebarEntry', () => {
     mocks.store.projection.viewer = null;
     mocks.showConnectionLostIcon = true;
 
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: {
         serverId: 'remote'
       }
@@ -1176,7 +1180,7 @@ describe('ServerSidebarEntry', () => {
     mocks.store.serverInfo.compatibility = { status: 'limited', reason: 'server-too-old' };
     mocks.showConnectionLostIcon = true;
 
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     const icon = q(container, '[data-testid="server-icon"]');
 
     await expect.element(icon).toHaveAttribute('title', 'Loaded Remote — Connection unavailable');
@@ -1189,11 +1193,11 @@ describe('ServerSidebarEntry', () => {
     );
     await expect
       .element(q(document.body, '[data-testid="server-problem-message"]'))
-      .toHaveTextContent('Connection unavailable');
+      .toMatchTextContent('Connection unavailable');
   });
 
   it('updates an open menu when the connection fails and recovers', async () => {
-    const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+    const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
     const icon = q(container, '[data-testid="server-icon"]');
 
     icon?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
@@ -1206,7 +1210,7 @@ describe('ServerSidebarEntry', () => {
     );
     await expect
       .element(q(document.body, '[data-testid="server-problem-message"]'))
-      .toHaveTextContent('Connection unavailable');
+      .toMatchTextContent('Connection unavailable');
     await expect.element(icon).toHaveAttribute('title', 'Loaded Remote — Connection unavailable');
 
     connectionLostServers.delete('remote');
@@ -1223,7 +1227,7 @@ describe('ServerSidebarEntry', () => {
     vi.useFakeTimers();
     try {
       mocks.showConnectionLostIcon = true;
-      const { container } = render(ServerSidebarEntry, { props: { serverId: 'remote' } });
+      const { container } = await render(ServerSidebarEntry, { props: { serverId: 'remote' } });
       const icon = q(container, '[data-testid="server-icon"]') as HTMLAnchorElement;
 
       icon.dispatchEvent(
@@ -1241,7 +1245,7 @@ describe('ServerSidebarEntry', () => {
       await expect.element(q(document.body, 'dialog.bottom-sheet')).toBeInTheDocument();
       await expect
         .element(q(document.body, '[data-testid="server-problem-message"]'))
-        .toHaveTextContent('Connection unavailable');
+        .toMatchTextContent('Connection unavailable');
     } finally {
       vi.useRealTimers();
     }
@@ -1250,7 +1254,7 @@ describe('ServerSidebarEntry', () => {
   it('renders projected private server branding without sidebar bootstrap reads', async () => {
     mocks.store.serverInfo.iconUrl = 'https://remote.example.com/assets/server/public-logo.webp';
 
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: {
         serverId: 'remote'
       }
@@ -1270,7 +1274,7 @@ describe('ServerSidebarEntry', () => {
   });
 
   it('uses an already-hydrated projection without a loading state', async () => {
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: {
         serverId: 'remote'
       }
@@ -1298,7 +1302,7 @@ describe('ServerSidebarEntry', () => {
     mocks.store.notifications.getNonDMNotification.mockReturnValue(notification);
     mocks.notificationPath.mockReturnValue('/chat/remote.example.com/room-1/thread-1');
 
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: {
         serverId: 'remote'
       }
@@ -1343,7 +1347,7 @@ describe('ServerSidebarEntry', () => {
       actor: null
     });
 
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: {
         serverId: 'remote'
       }
@@ -1363,7 +1367,7 @@ describe('ServerSidebarEntry', () => {
     mocks.store.notifications.unreadNotificationCount = 2;
     mocks.store.notifications.importantUnreadNotificationCount = 0;
 
-    const { container } = render(ServerSidebarEntry, {
+    const { container } = await render(ServerSidebarEntry, {
       props: {
         serverId: 'remote'
       }
@@ -1377,8 +1381,8 @@ describe('ServerSidebarEntry', () => {
 
 /** The menu opens shallow routing; mount its dialog to exercise confirmation. */
 async function confirmSignOut() {
-  const view = render(ServerSignOutModal, { serverId: 'remote', onclose: vi.fn() });
+  const view = await render(ServerSignOutModal, { serverId: 'remote', onclose: vi.fn() });
   await view.getByRole('button', { name: 'Sign out of server', exact: true }).click();
   await tick();
-  view.unmount();
+  await view.unmount();
 }

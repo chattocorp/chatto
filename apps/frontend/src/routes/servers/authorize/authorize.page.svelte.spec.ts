@@ -44,7 +44,7 @@ describe('authorization launch page', () => {
         createdAt: Date.now()
       })
     );
-    render(AuthorizePage);
+    await render(AuthorizePage);
     await vi.waitFor(() =>
       expect(replace).toHaveBeenCalledWith('https://remote.example/oauth/authorize?state=a')
     );
@@ -59,7 +59,7 @@ describe('authorization launch page', () => {
         createdAt: Date.now()
       })
     );
-    render(AuthorizePage);
+    await render(AuthorizePage);
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(replace).not.toHaveBeenCalled();
 
@@ -70,7 +70,7 @@ describe('authorization launch page', () => {
   });
 
   it('waits for a target that the opener stores later', async () => {
-    render(AuthorizePage);
+    await render(AuthorizePage);
     await expect.element(browserPage.getByLabelText('Opening sign-in...')).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
 
@@ -91,7 +91,7 @@ describe('authorization launch page', () => {
       key,
       JSON.stringify({ url: 'javascript:alert(1)', createdAt: Date.now() })
     );
-    render(AuthorizePage);
+    await render(AuthorizePage);
     await expect
       .element(browserPage.getByText('The sign-in page could not open.', { exact: false }))
       .toBeVisible();
@@ -100,7 +100,7 @@ describe('authorization launch page', () => {
 
   it('shows an error without a launch ID', async () => {
     pageState.url = 'https://app.example/servers/authorize';
-    render(AuthorizePage);
+    await render(AuthorizePage);
     await expect
       .element(browserPage.getByText('The sign-in page could not open.', { exact: false }))
       .toBeVisible();

@@ -26,7 +26,7 @@ it('marks Rooms as the current sidebar link instead of Overview on the directory
     canConnect: false,
     store: { realtimeSync: { hasDisplayableView: true } }
   });
-  const { getByRole } = render(Chrome);
+  const { getByRole } = await render(Chrome);
   await expect
     .element(getByRole('link', { name: 'Rooms' }))
     .toHaveAttribute('aria-current', 'page');

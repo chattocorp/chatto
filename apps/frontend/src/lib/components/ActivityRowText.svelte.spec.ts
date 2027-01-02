@@ -8,7 +8,7 @@ describe('ActivityRowText', () => {
   it.each([false, true])(
     'gives narrow rows to the title and keeps the time for screen readers (location=%s)',
     async (hasLocation) => {
-      const { container, getByText } = render(ActivityRowText, {
+      const { container, getByText } = await render(ActivityRowText, {
         title: testSnippet('<span>Release plan</span>'),
         location: hasLocation ? testSnippet('<bdi>general</bdi>') : undefined,
         time: '10:30 AM'

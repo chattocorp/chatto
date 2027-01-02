@@ -62,7 +62,7 @@ describe('AuthStatusNotice', () => {
   it('shows an origin reauth notice with a sign-in action', async () => {
     mocks.servers = [{ id: 'origin', name: 'Home', reauthRequiredAt: 123 }];
 
-    const { container } = render(AuthStatusNotice);
+    const { container } = await render(AuthStatusNotice);
 
     expect(container.textContent).toContain('Session expired');
     const button = container.querySelector<HTMLButtonElement>('button');
@@ -78,7 +78,7 @@ describe('AuthStatusNotice', () => {
     const remote = { id: 'remote', name: 'Remote', reauthRequiredAt: 456 };
     mocks.servers = [{ id: 'origin', name: 'Home', reauthRequiredAt: null }, remote];
 
-    const { container } = render(AuthStatusNotice);
+    const { container } = await render(AuthStatusNotice);
 
     expect(container.textContent).toContain('Remote needs sign-in');
     const button = container.querySelector<HTMLButtonElement>('button');
@@ -99,7 +99,7 @@ describe('AuthStatusNotice', () => {
       { id: 'remote', name: 'Remote', reauthRequiredAt: 456 }
     ];
 
-    const { container } = render(AuthStatusNotice);
+    const { container } = await render(AuthStatusNotice);
 
     expect(container.textContent).not.toContain('Remote needs sign-in');
     expect(container.querySelector('button')).toBeNull();

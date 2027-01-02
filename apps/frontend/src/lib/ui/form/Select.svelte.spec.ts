@@ -13,7 +13,7 @@ const props = { id: 'device', label: 'Device', options, value: 'first' };
 
 describe('Select', () => {
   it('keeps a hidden label as the accessible name and forwards name and test ID', async () => {
-    const screen = render(Select, {
+    const screen = await render(Select, {
       props: { ...props, labelHidden: true, name: 'device-choice', testid: 'device-select' }
     });
     const select = screen.getByRole('combobox', { name: 'Device' });
@@ -24,41 +24,41 @@ describe('Select', () => {
   });
 
   it('updates a bound value through native selection', async () => {
-    const screen = render(SelectTestHarness);
+    const screen = await render(SelectTestHarness);
     await screen.getByRole('combobox').selectOptions('second');
-    await expect.element(screen.getByRole('status')).toHaveTextContent('second');
+    await expect.element(screen.getByRole('status')).toMatchTextContent('second');
   });
 
   it('updates a bound value through a real picker click', async () => {
-    const screen = render(SelectTestHarness);
+    const screen = await render(SelectTestHarness);
     const select = screen.getByRole('combobox');
     await select.click();
     await select.getByRole('option', { name: 'Second device' }).click();
     await expect.element(select).toHaveValue('second');
-    await expect.element(screen.getByRole('status')).toHaveTextContent('second');
+    await expect.element(screen.getByRole('status')).toMatchTextContent('second');
   });
 
   it('supports native keyboard selection and focus', async () => {
-    const screen = render(SelectTestHarness);
+    const screen = await render(SelectTestHarness);
     const select = screen.getByRole('combobox');
     await select.click();
     await userEvent.keyboard('{ArrowDown}{Enter}');
     await expect.element(select).toHaveValue('second');
     await expect.element(select).toHaveFocus();
-    await expect.element(screen.getByRole('status')).toHaveTextContent('second');
+    await expect.element(screen.getByRole('status')).toMatchTextContent('second');
   });
 
   it('keeps native selection working without the enhanced appearance', async () => {
-    const screen = render(SelectTestHarness);
+    const screen = await render(SelectTestHarness);
     const select = screen.getByRole('combobox');
     (select.element() as HTMLSelectElement).style.appearance = 'auto';
     await select.selectOptions('second');
-    await expect.element(screen.getByRole('status')).toHaveTextContent('second');
+    await expect.element(screen.getByRole('status')).toMatchTextContent('second');
   });
 
   it('does not take focus from another control after a pending change', async () => {
     let finish!: () => void;
-    const screen = render(Select, {
+    const screen = await render(Select, {
       ...props,
       onValueChange: () =>
         new Promise<void>((resolve) => {
@@ -84,7 +84,7 @@ describe('Select', () => {
           finish = resolve;
         })
     );
-    const screen = render(Select, { ...props, onValueChange });
+    const screen = await render(Select, { ...props, onValueChange });
     const select = screen.getByRole('combobox', { name: 'Device' });
     (select.element() as HTMLSelectElement).focus();
     await select.selectOptions('second');
@@ -104,7 +104,7 @@ describe('Select', () => {
   it.each(['unchanged', 'rejected'])(
     'restores the owner value when a change is %s',
     async (failure) => {
-      const screen = render(Select, {
+      const screen = await render(Select, {
         ...props,
         onValueChange: async () => {
           if (failure === 'rejected') throw new Error('Device switch failed');
@@ -118,7 +118,7 @@ describe('Select', () => {
   );
 
   it('keeps native required validation and associates error text', async () => {
-    const screen = render(Select, {
+    const screen = await render(Select, {
       ...props,
       value: '',
       placeholder: 'Choose a device',
@@ -134,7 +134,7 @@ describe('Select', () => {
   });
 
   it('preserves external disabled state and helper text', async () => {
-    const screen = render(Select, {
+    const screen = await render(Select, {
       ...props,
       disabled: true,
       description: 'Output is unavailable.'

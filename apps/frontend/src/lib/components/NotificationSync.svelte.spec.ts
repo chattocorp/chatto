@@ -184,7 +184,7 @@ function dispatch(
 }
 
 async function renderAndWaitForSubscription() {
-  const result = render(NotificationSync);
+  const result = await render(NotificationSync);
   const authenticatedServerCount = mocks.servers.filter(
     ({ id }) => mocks.stores[id as keyof typeof mocks.stores].isAuthenticated
   ).length;
@@ -544,7 +544,7 @@ describe('NotificationSync', () => {
 
   it('owns a zero badge while signed out and reasserts it after a push', async () => {
     mocks.stores.origin.isAuthenticated = false;
-    render(NotificationSync);
+    await render(NotificationSync);
     await vi.waitFor(() => expect(mocks.badgeRefreshHandlers.size).toBe(1));
     await vi.waitFor(() => expect(mocks.updateAppBadge).toHaveBeenCalledWith({ kind: 'clear' }));
     mocks.updateAppBadge.mockClear();

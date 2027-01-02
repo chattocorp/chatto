@@ -84,15 +84,15 @@ afterAll(() => {
 });
 
 describe('UserIdentity', () => {
-  it('renders the shared avatar with the display name', () => {
-    const { container } = render(UserIdentity, { props: { user, userContextMenuLoader } });
+  it('renders the shared avatar with the display name', async () => {
+    const { container } = await render(UserIdentity, { props: { user, userContextMenuLoader } });
 
     expect(q(container, '[data-testid="user-identity"]')?.textContent).toContain('Alice Example');
     expect(q(container, '[role="img"][aria-label="alice"]')).toBeTruthy();
   });
 
   it('opens the shared profile on click by default', async () => {
-    const { container } = render(UserIdentity, {
+    const { container } = await render(UserIdentity, {
       props: { user, size: 'xs', userContextMenuLoader }
     });
     const button = q(container, 'button[data-testid="user-identity"]')!;
@@ -104,7 +104,7 @@ describe('UserIdentity', () => {
   });
 
   it('returns focus to the identity on Escape from a profile action', async () => {
-    const screen = render(UserIdentity, {
+    const screen = await render(UserIdentity, {
       props: { user, openOnClick: true, onOpenProfile: vi.fn(), userContextMenuLoader }
     });
     const trigger = screen.getByTestId('user-identity');
@@ -121,7 +121,7 @@ describe('UserIdentity', () => {
   it('connects host-provided message and profile actions to the displayed user', async () => {
     const onSendMessage = vi.fn();
     const onOpenProfile = vi.fn();
-    const { container } = render(UserIdentity, {
+    const { container } = await render(UserIdentity, {
       props: { user, openOnClick: true, onSendMessage, onOpenProfile, userContextMenuLoader }
     });
     const button = q(container, 'button[data-testid="user-identity"]')!;
@@ -145,7 +145,7 @@ describe('UserIdentity', () => {
   });
 
   it('opens the shared user profile on right-click', async () => {
-    const { container } = render(UserIdentity, { props: { user, userContextMenuLoader } });
+    const { container } = await render(UserIdentity, { props: { user, userContextMenuLoader } });
     await tick();
     const identity = q(container, '[data-testid="user-identity"]')!;
 
@@ -159,7 +159,7 @@ describe('UserIdentity', () => {
   });
 
   it('opens the shared user profile as a sheet after a touch long-press', async () => {
-    const { container } = render(UserIdentity, { props: { user, userContextMenuLoader } });
+    const { container } = await render(UserIdentity, { props: { user, userContextMenuLoader } });
     await tick();
     vi.useFakeTimers();
     try {
@@ -193,7 +193,7 @@ describe('UserMenu lifecycle', () => {
       () => new Promise<{ default: typeof UserContextMenu }>((resolve) => (resolveModule = resolve))
     );
     const state = new UserMenuState<string>();
-    const { container } = render(UserMenu, { props: { state, user, loader } });
+    const { container } = await render(UserMenu, { props: { state, user, loader } });
     expect(loader).not.toHaveBeenCalled();
 
     const trigger = container.appendChild(document.createElement('button'));
@@ -218,7 +218,7 @@ describe('UserMenu lifecycle', () => {
   it('lets the user retry a failed menu load', async () => {
     const loader = vi.fn(userContextMenuLoader).mockRejectedValueOnce(new Error('Load failed'));
     const state = new UserMenuState<string>();
-    const screen = render(UserMenu, { props: { state, user, loader } });
+    const screen = await render(UserMenu, { props: { state, user, loader } });
     const trigger = screen.container.appendChild(document.createElement('button'));
     trigger.onclick = (event) => state.open(user.id, event);
     trigger.click();
@@ -235,7 +235,7 @@ describe('UserMenu lifecycle', () => {
       (resolve) => (resolveModule = resolve)
     );
     const state = new UserMenuState<string>();
-    const screen = render(UserMenu, { props: { state, user, loader: () => pending } });
+    const screen = await render(UserMenu, { props: { state, user, loader: () => pending } });
     const trigger = screen.container.appendChild(document.createElement('button'));
     trigger.onclick = (event) => state.open(user.id, event);
     trigger.click();
@@ -254,7 +254,7 @@ describe('UserMenu lifecycle', () => {
 
   it('replaces point placement with a button anchor and toggles the selected target closed', async () => {
     const state = new UserMenuState<string>();
-    const { container } = render(UserMenu, {
+    const { container } = await render(UserMenu, {
       props: { state, user, loader: userContextMenuLoader }
     });
     const trigger = container.appendChild(document.createElement('button'));

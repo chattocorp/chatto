@@ -15,7 +15,7 @@ beforeEach(() => {
 });
 
 it('waits for account data and preserves form edits during refresh', async () => {
-  const view = render(Layout, {
+  const view = await render(Layout, {
     props: { children: testSnippet('<input data-testid="draft" />') }
   });
   expect(view.container.querySelector('input')).toBeNull();

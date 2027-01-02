@@ -117,7 +117,7 @@ describe('AppHeader', () => {
     const minimumHeaderHeight = vi.fn(() => Number.NaN);
     const alignToHeader = vi.fn();
     vi.stubGlobal('chattoDesktop', { windowButtons: { minimumHeaderHeight, alignToHeader } });
-    const { container, unmount } = render(AppHeader);
+    const { container, unmount } = await render(AppHeader);
     const header = container.querySelector('header')!;
     try {
       await vi.waitFor(() => expect(minimumHeaderHeight).toHaveBeenCalled());
@@ -132,7 +132,7 @@ describe('AppHeader', () => {
       expect(header.style.getPropertyValue('--app-header-native-min-height')).toBe('44px');
       expect(alignToHeader).toHaveBeenCalledTimes(2);
     } finally {
-      unmount();
+      await unmount();
       vi.unstubAllGlobals();
     }
 
@@ -158,7 +158,7 @@ describe('AppHeader', () => {
       mocks.callStore = call.scope.store;
       await page.viewport(width, 480);
       try {
-        const { container, getByRole } = render(AppHeaderTestHarness);
+        const { container, getByRole } = await render(AppHeaderTestHarness);
         const header = container.querySelector('header')!;
         const bounds = header.getBoundingClientRect();
         const controls = header.querySelector('[data-testid="app-header-call-card"]')!;
@@ -201,7 +201,7 @@ describe('AppHeader', () => {
     }
   );
   it('shows an update-ready link only while a host update is ready', async () => {
-    const { getByRole } = render(AppHeader);
+    const { getByRole } = await render(AppHeader);
     await expect.element(getByRole('link', { name: 'Update ready' })).not.toBeInTheDocument();
     desktopUpdates.status = {
       revision: 1,
@@ -219,11 +219,11 @@ describe('AppHeader', () => {
     desktopUpdates.status = null;
     await expect.element(getByRole('link', { name: 'Update ready' })).not.toBeInTheDocument();
   });
-  it('keeps the current server when opening cross-server notifications', () => {
+  it('keeps the current server when opening cross-server notifications', async () => {
     mocks.activeServer = 'remote';
     mocks.servers = [{ id: 'remote' }];
     mocks.authenticated = { remote: true };
-    const { container } = render(AppHeader);
+    const { container } = await render(AppHeader);
     expect(
       container.querySelector('a[href="/chat/remote.example.com/notifications"]')
     ).not.toBeNull();
@@ -238,7 +238,7 @@ describe('AppHeader', () => {
       attention: { counts: { unreadNotificationCount: 0, importantUnreadNotificationCount: 0 } }
     };
 
-    function renderWithConnection(connection: (typeof mocks.connections)[string]) {
+    async function renderWithConnection(connection: (typeof mocks.connections)[string]) {
       mocks.activeServer = 'remote';
       mocks.servers = [{ id: 'remote' }];
       mocks.activeStore = signedInStore;
@@ -246,8 +246,8 @@ describe('AppHeader', () => {
       return render(AppHeader);
     }
 
-    it('shows no warning while the active server connection is healthy', () => {
-      const { container } = renderWithConnection({
+    it('shows no warning while the active server connection is healthy', async () => {
+      const { container } = await renderWithConnection({
         status: 'connected',
         showConnectionLostIcon: false,
         showConnectionLostBanner: false
@@ -256,7 +256,7 @@ describe('AppHeader', () => {
     });
 
     it('warns when the realtime connection of the active server failed', async () => {
-      const { getByRole } = renderWithConnection({
+      const { getByRole } = await renderWithConnection({
         status: 'disconnected',
         showConnectionLostIcon: true,
         showConnectionLostBanner: false
@@ -266,7 +266,7 @@ describe('AppHeader', () => {
     });
 
     it('warns urgently when API requests fail while realtime stays connected', async () => {
-      const { getByRole } = renderWithConnection({
+      const { getByRole } = await renderWithConnection({
         status: 'connected',
         showConnectionLostIcon: true,
         showConnectionLostBanner: true
@@ -275,7 +275,7 @@ describe('AppHeader', () => {
       await expect.element(warning).toHaveClass('text-warning');
     });
 
-    it('shows no warning for a server without a signed-in user', () => {
+    it('shows no warning for a server without a signed-in user', async () => {
       mocks.activeServer = 'remote';
       mocks.servers = [{ id: 'remote' }];
       mocks.activeStore = { ...signedInStore, currentUser: { user: null } };
@@ -286,22 +286,22 @@ describe('AppHeader', () => {
           showConnectionLostBanner: true
         }
       };
-      const { container } = render(AppHeader);
+      const { container } = await render(AppHeader);
       expect(container.querySelector('[role="img"]')).toBeNull();
     });
   });
 
-  it('keeps global notifications available when the origin is signed out', () => {
+  it('keeps global notifications available when the origin is signed out', async () => {
     mocks.activeServer = 'origin';
     mocks.servers = [{ id: 'origin' }, { id: 'remote' }];
     mocks.authenticated = { remote: true };
-    const { container } = render(AppHeader);
+    const { container } = await render(AppHeader);
     expect(container.querySelector('a[href="/chat/notifications"]')).not.toBeNull();
   });
   it('hides on mobile with the keyboard and returns when it closes', async () => {
     await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true });
     await page.viewport(390, 800);
-    const { getByRole, container } = render(AppHeader);
+    const { getByRole, container } = await render(AppHeader);
     const header = container.querySelector('header')!;
     const height = header.getBoundingClientRect().height;
     expect(height).toBeGreaterThan(0);
@@ -340,12 +340,12 @@ describe('AppHeader', () => {
     [true, false, '/login', true, true]
   ] as const)(
     'shows the available controls with gutter=%s, signedIn=%s on %s',
-    (gutter, signedIn, route, sidebar, chat) => {
+    async (gutter, signedIn, route, sidebar, chat) => {
       mocks.authenticated = { origin: signedIn };
       mocks.servers = [{ id: 'origin' }];
       mocks.activeServer = 'origin';
       mocks.routeId = route;
-      const { container } = render(AppHeader, { gutterEnabled: gutter });
+      const { container } = await render(AppHeader, { gutterEnabled: gutter });
       const has = (selector: string) => container.querySelector(selector) !== null;
       expect(has('button[aria-expanded]')).toBe(sidebar);
       expect(has('a[href$="/notifications"]')).toBe(chat);
@@ -355,36 +355,36 @@ describe('AppHeader', () => {
     }
   );
 
-  it('hides notifications when no servers are registered', () => {
-    const { container } = render(AppHeader);
+  it('hides notifications when no servers are registered', async () => {
+    const { container } = await render(AppHeader);
 
     expect(container.querySelector('a[href="/chat/notifications"]')).toBeNull();
     expect(container.querySelector('a[href="/chat/preferences"]')).not.toBeNull();
   });
 
-  it('shows notifications when a server is registered', () => {
+  it('shows notifications when a server is registered', async () => {
     mocks.servers = [{ id: 'remote' }];
     mocks.getStore.mockReturnValue({
       attention: { counts: { unreadNotificationCount: 0 } }
     });
 
-    const { container } = render(AppHeader);
+    const { container } = await render(AppHeader);
 
     expect(container.querySelector('a[href="/chat/notifications"]')).not.toBeNull();
     expect(container.querySelector('a[href="/chat/preferences"]')).not.toBeNull();
   });
 
-  it('treats a server without a store as having no unread notifications', () => {
+  it('treats a server without a store as having no unread notifications', async () => {
     mocks.servers = [{ id: 'remote' }];
 
-    const { container } = render(AppHeader);
+    const { container } = await render(AppHeader);
 
     expect(container.querySelector('a[href="/chat/notifications"]')).not.toBeNull();
     expect(container.querySelector('[data-testid="notifications-unread-dot"]')).toBeNull();
   });
 
-  it.each(['ctrlKey', 'metaKey'] as const)('opens Settings with %s and comma', (modifier) => {
-    const { container } = render(AppHeader);
+  it.each(['ctrlKey', 'metaKey'] as const)('opens Settings with %s and comma', async (modifier) => {
+    const { container } = await render(AppHeader);
     const link = container.querySelector<HTMLAnchorElement>('a[href="/chat/preferences"]')!;
     const activate = vi.fn((event: Event) => event.preventDefault());
     link.addEventListener('click', activate);
@@ -394,7 +394,7 @@ describe('AppHeader', () => {
     expect(activate).toHaveBeenCalledOnce();
   });
 
-  it('opens the canonical Settings entry point for the active authenticated server', () => {
+  it('opens the canonical Settings entry point for the active authenticated server', async () => {
     mocks.servers = [{ id: 'remote' }];
     mocks.activeServer = 'remote';
     mocks.authenticated = { remote: true };
@@ -402,14 +402,14 @@ describe('AppHeader', () => {
       attention: { counts: { unreadNotificationCount: 0 } }
     });
 
-    const { container } = render(AppHeader);
+    const { container } = await render(AppHeader);
 
     expect(container.querySelector('a[href="/chat/remote.example.com/settings"]')).not.toBeNull();
     expect(container.querySelector('a[href="/chat/preferences"]')).toBeNull();
   });
 
-  it('opens the About Chatto dialog from the info button', () => {
-    const { container } = render(AppHeader);
+  it('opens the About Chatto dialog from the info button', async () => {
+    const { container } = await render(AppHeader);
 
     (container.querySelector('button[aria-label="About Chatto"]') as HTMLButtonElement).click();
 
@@ -422,9 +422,9 @@ describe('AppHeader', () => {
   ])('shows the client version at %i pixels: %s', async (width, visible) => {
     await page.viewport(width, 800);
     try {
-      const { getByTestId } = render(AppHeader);
+      const { getByTestId } = await render(AppHeader);
       const label = getByTestId('app-header-version');
-      await expect.element(label).toHaveTextContent('v0.5.0-dev+f7b4e515c998');
+      await expect.element(label).toMatchTextContent('v0.5.0-dev+f7b4e515c998');
       if (visible) await expect.element(label).toBeVisible();
       else await expect.element(label).not.toBeVisible();
     } finally {
@@ -441,7 +441,7 @@ describe('AppHeader', () => {
         '**Chatto HQ** · https://chatto.run ' + 'Server news. '.repeat(30) + '\n\nSecond paragraph';
       await page.viewport(width, 800);
       try {
-        const empty = render(AppHeader);
+        const empty = await render(AppHeader);
         const emptyHeight = empty.container.querySelector('header')!.getBoundingClientRect().height;
         await empty.unmount();
         mocks.activeStore = {
@@ -452,7 +452,7 @@ describe('AppHeader', () => {
             counts: { unreadNotificationCount: 0, importantUnreadNotificationCount: 0 }
           }
         };
-        const { container, getByRole } = render(AppHeader);
+        const { container, getByRole } = await render(AppHeader);
         const header = container.querySelector('header')!;
         await expect.element(getByRole('link', { name: 'https://chatto.run' })).toBeVisible();
         expect(header.getBoundingClientRect().height).toBe(emptyHeight);

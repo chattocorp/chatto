@@ -9,7 +9,7 @@ import FloatingPopover from './FloatingPopover.svelte';
 it.each(['left', 'right'])('overlaps the parent frame at the %s viewport edge', async (edge) => {
   const left = edge === 'left' ? 8 : window.innerWidth - 104;
   const right = left + 96;
-  const { container } = render(FloatingPopover, {
+  const { container } = await render(FloatingPopover, {
     props: {
       anchor: { left, right, top: 40, bottom: 72 },
       anchorPlacement: 'side',
@@ -27,7 +27,7 @@ it.each(['left', 'right'])('overlaps the parent frame at the %s viewport edge', 
 });
 
 it('keeps the full menu inside the viewport while its entrance is scaled', async () => {
-  const { container } = render(FloatingPopover, {
+  const { container } = await render(FloatingPopover, {
     position: { x: window.innerWidth - 8, y: window.innerHeight - 8 },
     class: 'menu overlay-enter w-64',
     onclose: vi.fn(),
@@ -52,7 +52,7 @@ it('keeps the full menu inside the viewport while its entrance is scaled', async
 const longText = 'A long explanation that wraps onto several lines. '.repeat(6);
 
 it('uses its full width near the inline end of the viewport, also after its content grows', async () => {
-  const { container } = render(FloatingPopover, {
+  const { container } = await render(FloatingPopover, {
     props: {
       anchor: { left: window.innerWidth - 60, top: 40, bottom: 72 },
       class: 'menu max-w-xs',
@@ -76,7 +76,7 @@ it('uses its full width near the inline end of the viewport, also after its cont
 });
 
 it('keeps a stable position when its content is wider than the viewport', async () => {
-  const { container } = render(FloatingPopover, {
+  const { container } = await render(FloatingPopover, {
     position: { x: 0, y: 0 },
     class: 'menu',
     children: testSnippet(`<div>${longText}</div>`)
@@ -97,7 +97,7 @@ it.each(['button', 'input'] as const)(
     const anchor = document.body.appendChild(document.createElement(tag));
     anchor.style.cssText = 'position:fixed;left:40px;bottom:10px;width:30px;height:30px';
     try {
-      const { container } = render(ContextMenu, {
+      const { container } = await render(ContextMenu, {
         props: {
           anchor,
           onclose: vi.fn(),
@@ -131,7 +131,7 @@ it('clamps a tall menu when neither side has room', async () => {
   const anchor = document.body.appendChild(document.createElement('button'));
   anchor.style.cssText = 'position:fixed;top:50%;left:40px;width:30px;height:30px';
   try {
-    const { container } = render(FloatingPopover, {
+    const { container } = await render(FloatingPopover, {
       props: {
         anchor,
         onclose: vi.fn(),
@@ -169,7 +169,7 @@ it.each(['above', 'below'])(
     anchor.style.cssText = `position:fixed;left:40px;top:${outside};width:30px;height:30px`;
     const onclose = vi.fn();
     try {
-      const { container } = render(FloatingPopover, {
+      const { container } = await render(FloatingPopover, {
         props: {
           anchor,
           onclose,

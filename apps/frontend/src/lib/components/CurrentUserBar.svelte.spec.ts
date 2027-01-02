@@ -250,7 +250,7 @@ describe('CurrentUserBar', () => {
       { isLocal: false, connectionQuality: 'poor' },
       { isLocal: true, connectionQuality: 'lost' }
     ];
-    const screen = render(CurrentUserBarTestHarness);
+    const screen = await render(CurrentUserBarTestHarness);
     await screen.getByRole('button', { name: 'Connection lost', exact: true }).click();
     await expect
       .element(screen.getByRole('dialog', { name: 'Connection lost' }))
@@ -268,7 +268,7 @@ describe('CurrentUserBar', () => {
     projectionState.viewer = {
       privilegedMode: { available: true, active: false }
     };
-    const { getByRole, getByTestId } = render(CurrentUserBarTestHarness);
+    const { getByRole, getByTestId } = await render(CurrentUserBarTestHarness);
 
     const toggle = getByTestId('privileged-mode-toggle').element();
     expect(toggle.querySelector('.iconify')).toHaveClass('icon-[uil--lock-alt]');
@@ -286,7 +286,7 @@ describe('CurrentUserBar', () => {
     projectionState.viewer = {
       privilegedMode: { available: true, active: false, roleSelection: { availableRoles: [] } }
     };
-    const { getByRole } = render(CurrentUserBarTestHarness);
+    const { getByRole } = await render(CurrentUserBarTestHarness);
     await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }));
     await expect
       .element(getByRole('button', { name: 'Enable privileged mode' }).last())
@@ -302,7 +302,7 @@ describe('CurrentUserBar', () => {
         roleSelection: { availableRoles: ['moderator'] }
       }
     };
-    const { getByRole } = render(CurrentUserBarTestHarness);
+    const { getByRole } = await render(CurrentUserBarTestHarness);
     await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }));
     await expect.element(getByRole('checkbox', { name: /Room Moderator/ })).toBeChecked();
     expect(privilegedModeActions.set).not.toHaveBeenCalled();
@@ -319,7 +319,7 @@ describe('CurrentUserBar', () => {
         roleSelection: { availableRoles: ['owner', 'moderator'] }
       }
     };
-    const { getByRole, getByText } = render(CurrentUserBarTestHarness);
+    const { getByRole, getByText } = await render(CurrentUserBarTestHarness);
     await userEvent.click(getByRole('button', { name: 'Enable privileged mode' }));
     const confirm = getByRole('button', { name: 'Enable privileged mode' }).last();
     await expect.element(confirm).toBeDisabled();
@@ -337,7 +337,7 @@ describe('CurrentUserBar', () => {
         expiresAt: { toDate: () => new Date(Date.now() + 60_000) }
       }
     };
-    const { getByRole } = render(CurrentUserBarTestHarness);
+    const { getByRole } = await render(CurrentUserBarTestHarness);
 
     const toggle = getByRole('button', { name: 'Disable privileged mode' });
     expect(toggle.element().querySelector('.iconify')).toHaveClass('icon-[uil--unlock-alt]');
@@ -355,13 +355,13 @@ describe('CurrentUserBar', () => {
       }
     };
 
-    render(CurrentUserBarTestHarness);
+    await render(CurrentUserBarTestHarness);
 
     await expect.poll(() => privilegedModeActions.expire.mock.calls.length).toBe(1);
   });
 
   it('opens the user context menu from the card and keeps avatar clicks for presence', async () => {
-    const screen = render(CurrentUserBarTestHarness);
+    const screen = await render(CurrentUserBarTestHarness);
     const card = q(screen.container, '[data-testid="current-user-identity-card"]')!;
     const event = new MouseEvent('contextmenu', {
       bubbles: true,
@@ -385,8 +385,8 @@ describe('CurrentUserBar', () => {
       .toBeVisible();
   });
 
-  it('uses the chosen presence instead of the first-login offline fallback', () => {
-    const { container } = render(CurrentUserBarTestHarness);
+  it('uses the chosen presence instead of the first-login offline fallback', async () => {
+    const { container } = await render(CurrentUserBarTestHarness);
 
     expect(q(container, '[title="Presence: Online"]')).toBeTruthy();
     expect(q(container, '[aria-label="Offline"]')).toBeFalsy();
@@ -399,11 +399,11 @@ describe('CurrentUserBar', () => {
     expect(container.textContent).toContain('@alice');
   });
 
-  it('uses the server-reported presence instead of the chosen presence for the current user dot', () => {
+  it('uses the server-reported presence instead of the chosen presence for the current user dot', async () => {
     presencePreference.status = PresenceStatus.AWAY;
     presence.set('user-1', PresenceStatus.ONLINE);
 
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
 
     expect(q(container, '[title="Presence: Online"]')).toBeTruthy();
     const presenceDot = q(
@@ -414,11 +414,11 @@ describe('CurrentUserBar', () => {
     expect(presenceDot.className).not.toContain('bg-presence-away');
   });
 
-  it('renders the current user dot from a server-reported away presence', () => {
+  it('renders the current user dot from a server-reported away presence', async () => {
     presencePreference.status = PresenceStatus.ONLINE;
     presence.set('user-1', PresenceStatus.AWAY);
 
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
 
     expect(q(container, '[title="Presence: Away"]')).toBeTruthy();
     const presenceDot = q(
@@ -430,7 +430,7 @@ describe('CurrentUserBar', () => {
 
   it('follows server-reported presence changes and falls back to the chosen presence', async () => {
     presencePreference.status = PresenceStatus.DO_NOT_DISTURB;
-    const screen = render(CurrentUserBarTestHarness);
+    const screen = await render(CurrentUserBarTestHarness);
     const dot = (label: string) =>
       q(screen.container, `[data-testid="current-user-presence-menu"] [aria-label="${label}"]`);
 
@@ -445,33 +445,33 @@ describe('CurrentUserBar', () => {
     expect(dot('Away')).toBeFalsy();
   });
 
-  it('ignores server-reported presence of other users', () => {
+  it('ignores server-reported presence of other users', async () => {
     presence.set('user-2', PresenceStatus.AWAY);
 
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
 
     expect(q(container, '[title="Presence: Online"]')).toBeTruthy();
     expect(q(container, '[title="Presence: Away"]')).toBeFalsy();
   });
 
-  it('keeps the username line when display name and username match', () => {
+  it('keeps the username line when display name and username match', async () => {
     server.currentUser.user = {
       ...server.currentUser.user!,
       displayName: 'alice',
       login: 'alice'
     };
 
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
 
     const card = q(container, '[data-testid="current-user-identity-card"]')!;
     expect(card.textContent).toContain('alice');
     expect(card.textContent).toContain('@alice');
   });
 
-  it('aligns an isolated LTR login to the logical start in RTL', () => {
+  it('aligns an isolated LTR login to the logical start in RTL', async () => {
     document.documentElement.dir = 'rtl';
 
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
     const loginLine = q(container, '[data-testid="current-user-login"]')!;
     const login = q(loginLine, 'bdi[dir="ltr"]')!;
 
@@ -481,7 +481,7 @@ describe('CurrentUserBar', () => {
   });
 
   it('returns focus to the avatar on Escape from the status menu', async () => {
-    const screen = render(CurrentUserBarTestHarness);
+    const screen = await render(CurrentUserBarTestHarness);
     const trigger = screen.getByTestId('current-user-presence-menu');
     (trigger.element() as HTMLElement).focus();
     await userEvent.keyboard('{Enter}');
@@ -494,7 +494,7 @@ describe('CurrentUserBar', () => {
   });
 
   it('opens the combined presence menu with a custom status action from the avatar', async () => {
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
 
     (q(container, '[data-testid="current-user-presence-menu"]') as HTMLButtonElement).click();
     await vi.waitFor(() => {
@@ -507,7 +507,7 @@ describe('CurrentUserBar', () => {
   });
 
   it('renders the away presence menu dot in the semantic warm-gold tone', async () => {
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
 
     (q(container, '[data-testid="current-user-presence-menu"]') as HTMLButtonElement).click();
 
@@ -531,7 +531,7 @@ describe('CurrentUserBar', () => {
   it('closes the presence menu after choosing a presence mode', async () => {
     const remote = { serverId: 'remote', userId: 'user-1' };
     presencePreferences.get(remote).accept(PresenceStatus.OFFLINE, 'remote');
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
 
     (q(container, '[data-testid="current-user-presence-menu"]') as HTMLButtonElement).click();
     await vi.waitFor(() => {
@@ -549,7 +549,7 @@ describe('CurrentUserBar', () => {
 
   it('shows a saved presence choice before the server reports it', async () => {
     presence.set('user-1', PresenceStatus.ONLINE);
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
 
     (q(container, '[data-testid="current-user-presence-menu"]') as HTMLButtonElement).click();
     const away = await vi.waitFor(() => {
@@ -568,7 +568,7 @@ describe('CurrentUserBar', () => {
   });
 
   it('keeps the previous selection and reports a failed presence save', async () => {
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
     (q(container, '[data-testid="current-user-presence-menu"]') as HTMLButtonElement).click();
     await vi.waitFor(() => expect(container.textContent).toContain('Away'));
     vi.mocked(setPresenceStatus).mockRejectedValueOnce(new Error('Server unavailable'));
@@ -585,7 +585,7 @@ describe('CurrentUserBar', () => {
   });
 
   it('omits the clear status action when no custom status is set', async () => {
-    const screen = render(CurrentUserBarTestHarness);
+    const screen = await render(CurrentUserBarTestHarness);
     await screen.getByTestId('current-user-presence-menu').click();
     await expect.element(screen.getByTestId('current-user-custom-status-action')).toBeVisible();
     await expect
@@ -598,12 +598,12 @@ describe('CurrentUserBar', () => {
     const pending = Promise.withResolvers<null>();
     vi.mocked(deleteCustomStatus).mockReturnValueOnce(pending.promise);
     const notify = vi.spyOn(toast, 'success');
-    const screen = render(CurrentUserBarTestHarness);
+    const screen = await render(CurrentUserBarTestHarness);
     try {
       await screen.getByTestId('current-user-presence-menu').click();
       const clear = screen.getByTestId('current-user-clear-status-action');
       const edit = screen.getByTestId('current-user-custom-status-action');
-      await expect.element(clear).toHaveTextContent('Clear status');
+      await expect.element(clear).toMatchTextContent('Clear status');
       expect(
         clear.element().compareDocumentPosition(edit.element()) & Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy();
@@ -632,7 +632,7 @@ describe('CurrentUserBar', () => {
     server.currentUser.user!.customStatus = status;
     vi.mocked(deleteCustomStatus).mockRejectedValueOnce(new Error('Server unavailable'));
     const notify = vi.spyOn(toast, 'error');
-    const screen = render(CurrentUserBarTestHarness);
+    const screen = await render(CurrentUserBarTestHarness);
     try {
       await screen.getByTestId('current-user-presence-menu').click();
       const clear = screen.getByTestId('current-user-clear-status-action');
@@ -654,7 +654,7 @@ describe('CurrentUserBar', () => {
     server.currentUser.user!.customStatus = status;
     const pending = Promise.withResolvers<null>();
     vi.mocked(deleteCustomStatus).mockReturnValueOnce(pending.promise);
-    const screen = render(CurrentUserBarTestHarness);
+    const screen = await render(CurrentUserBarTestHarness);
     await screen.getByTestId('current-user-presence-menu').click();
     await screen.getByTestId('current-user-clear-status-action').click();
     server.currentUser.accept({ ...server.currentUser.user!, id: 'user-2' });
@@ -665,7 +665,7 @@ describe('CurrentUserBar', () => {
 
   it('loads the editor on demand and links to the status limitation on older servers', async () => {
     Object.assign(server.scope.store.serverInfo, { limitedFeatures: ['customStatus'] });
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
 
     await tick();
     await Promise.resolve();
@@ -699,7 +699,7 @@ describe('CurrentUserBar', () => {
       }
     };
 
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
 
     (q(container, '[data-testid="current-user-presence-menu"]') as HTMLButtonElement).click();
     await vi.waitFor(() => {
@@ -719,7 +719,7 @@ describe('CurrentUserBar', () => {
   });
 
   it('shows a custom clear time field after choosing the custom expiry preset', async () => {
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
 
     (q(container, '[data-testid="current-user-presence-menu"]') as HTMLButtonElement).click();
     await vi.waitFor(() => {
@@ -780,7 +780,7 @@ describe('CurrentUserBar', () => {
       server.currentUser.user!.customStatus = status;
       const notify = vi.spyOn(toast, 'success');
       vi.mocked(setCustomStatus).mockClear();
-      const { container } = render(CurrentUserBarTestHarness);
+      const { container } = await render(CurrentUserBarTestHarness);
       try {
         const dialog = await openStatusDialog(container);
         const text = dialog.querySelector<HTMLInputElement>(
@@ -805,7 +805,7 @@ describe('CurrentUserBar', () => {
 
   it('closes the status dialog with Cancel without saving', async () => {
     vi.mocked(setCustomStatus).mockClear();
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
     const dialog = await openStatusDialog(container);
 
     footerButton(dialog, 'Cancel')!.click();
@@ -819,7 +819,7 @@ describe('CurrentUserBar', () => {
   it('clears an active status from the status dialog footer', async () => {
     const notify = vi.spyOn(toast, 'success');
     server.currentUser.user!.customStatus = { emoji: '🍜', text: 'Lunch', expiresAt: null };
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
     try {
       const dialog = await openStatusDialog(container);
 
@@ -838,7 +838,7 @@ describe('CurrentUserBar', () => {
   });
 
   it('returns focus to the emoji button on Escape inside the status dialog', async () => {
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
     const dialog = await openStatusDialog(container);
     const trigger = dialog.querySelector<HTMLButtonElement>(
       '[data-testid="settings-custom-status-emoji-picker"]'
@@ -854,7 +854,7 @@ describe('CurrentUserBar', () => {
 
   it('picks an emoji inside the status dialog without submitting it', async () => {
     vi.mocked(setCustomStatus).mockClear();
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
     const dialog = await openStatusDialog(container);
 
     const trigger = dialog.querySelector<HTMLButtonElement>(
@@ -880,7 +880,7 @@ describe('CurrentUserBar', () => {
     expect(setCustomStatus).not.toHaveBeenCalled();
   });
 
-  it('shows the custom status emoji next to the display name, not on the avatar', () => {
+  it('shows the custom status emoji next to the display name, not on the avatar', async () => {
     server.currentUser.user = {
       ...server.currentUser.user!,
       customStatus: {
@@ -890,7 +890,7 @@ describe('CurrentUserBar', () => {
       }
     };
 
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
 
     expect(container.querySelectorAll('[aria-label="🍜 Out for lunch"]')).toHaveLength(1);
     expect(q(container, '[data-testid="current-user-identity-card"]')!.textContent).toContain('🍜');
@@ -899,7 +899,7 @@ describe('CurrentUserBar', () => {
     );
   });
 
-  it('keeps the identity card at the same control height with long profile content', () => {
+  it('keeps the identity card at the same control height with long profile content', async () => {
     server.currentUser.user = {
       ...server.currentUser.user!,
       login: 'alice-with-a-very-long-login-name-that-must-truncate',
@@ -911,7 +911,7 @@ describe('CurrentUserBar', () => {
       }
     };
 
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
     const bar = container.firstElementChild as HTMLElement;
     bar.style.width = '224px';
 
@@ -952,17 +952,17 @@ describe('CurrentUserBar', () => {
     expect(card.querySelector('a[href$="/settings"]')).toBeNull();
   });
 
-  it('hides call controls when the user is not in a call', () => {
-    const { container } = render(CurrentUserBarTestHarness, { callControls: true });
+  it('hides call controls when the user is not in a call', async () => {
+    const { container } = await render(CurrentUserBarTestHarness, { callControls: true });
 
     expect(container.querySelector('[data-testid="app-header-call-link"]')).toBeFalsy();
     expect(container.querySelector('[data-testid="app-header-call-mute"]')).toBeFalsy();
   });
 
-  it('keeps call controls out of the current-user card during a call', () => {
+  it('keeps call controls out of the current-user card during a call', async () => {
     voiceCallState.connected = true;
     voiceCallState.roomId = 'room-1';
-    const { container } = render(CurrentUserBarTestHarness);
+    const { container } = await render(CurrentUserBarTestHarness);
     expect(q(container, '[data-testid="current-user-identity-card"]')).toBeTruthy();
     expect(container.querySelector('[data-testid="app-header-call-card"]')).toBeNull();
     expect(container.querySelector('[data-testid="current-user-call-card"]')).toBeNull();
@@ -972,7 +972,7 @@ describe('CurrentUserBar', () => {
     voiceCallState.connected = true;
     voiceCallState.roomId = 'room-1';
 
-    const { container } = render(CurrentUserBarTestHarness, { callControls: true });
+    const { container } = await render(CurrentUserBarTestHarness, { callControls: true });
 
     expect(q(container, '[data-testid="app-header-call-card"]')).toBeTruthy();
     const link = q(container, '[data-testid="app-header-call-link"]') as HTMLButtonElement;
@@ -1023,7 +1023,7 @@ describe('CurrentUserBar', () => {
     voiceCallState.connected = true;
     voiceCallState.roomId = 'room-1';
     let appUi!: AppUiState;
-    const { container } = render(CurrentUserBarTestHarness, {
+    const { container } = await render(CurrentUserBarTestHarness, {
       callControls: true,
       onReady: (state) => {
         appUi = state;
@@ -1080,7 +1080,7 @@ describe('CurrentUserBar', () => {
       }
     };
 
-    const { getByRole } = render(CurrentUserBarTestHarness, { callControls: true });
+    const { getByRole } = await render(CurrentUserBarTestHarness, { callControls: true });
     await tick();
     await userEvent.click(getByRole('button', { name: 'Share screen' }));
 
@@ -1092,14 +1092,14 @@ describe('CurrentUserBar', () => {
     expect(voiceCallState.startNativeScreenShare).toHaveBeenCalledWith('window:42', 'Moonring');
   });
 
-  it('highlights enabled controls in the header button row', () => {
+  it('highlights enabled controls in the header button row', async () => {
     voiceCallState.connected = true;
     voiceCallState.roomId = 'room-1';
     voiceCallState.isMuted = true;
     voiceCallState.isCameraEnabled = true;
     voiceCallState.isScreenShareEnabled = true;
 
-    const { container } = render(CurrentUserBarTestHarness, { callControls: true });
+    const { container } = await render(CurrentUserBarTestHarness, { callControls: true });
 
     const mute = q(container, '[data-testid="app-header-call-mute"]')!;
     expect(mute.className).not.toContain('pill-button-live');
@@ -1116,14 +1116,14 @@ describe('CurrentUserBar', () => {
     ).toContain('text-danger');
   });
 
-  it('shows spinners on pending header media controls', () => {
+  it('shows spinners on pending header media controls', async () => {
     voiceCallState.connected = true;
     voiceCallState.roomId = 'room-1';
     voiceCallState.isMicrophonePending = true;
     voiceCallState.isCameraPending = true;
     voiceCallState.isScreenSharePending = true;
 
-    const { container } = render(CurrentUserBarTestHarness, { callControls: true });
+    const { container } = await render(CurrentUserBarTestHarness, { callControls: true });
 
     for (const testId of [
       'app-header-call-mute',
@@ -1137,7 +1137,7 @@ describe('CurrentUserBar', () => {
     }
   });
 
-  it('uses the DM participant label for active direct-message calls', () => {
+  it('uses the DM participant label for active direct-message calls', async () => {
     voiceCallState.connected = true;
     voiceCallState.roomId = 'dm-1';
     roomsState.rooms = [
@@ -1164,7 +1164,7 @@ describe('CurrentUserBar', () => {
       }
     ];
 
-    const { container } = render(CurrentUserBarTestHarness, { callControls: true });
+    const { container } = await render(CurrentUserBarTestHarness, { callControls: true });
 
     const callLink = q(container, '[data-testid="app-header-call-link"]');
     expect(callLink).toBeTruthy();
@@ -1180,7 +1180,7 @@ describe('CurrentUserBar', () => {
       { isLocal: true, connectionQuality: 'poor' }
     ];
 
-    const { container } = render(CurrentUserBarTestHarness, { callControls: true });
+    const { container } = await render(CurrentUserBarTestHarness, { callControls: true });
 
     const link = q(container, '[data-testid="app-header-call-link"]')!;
     const descriptionId = link.getAttribute('aria-describedby');
@@ -1195,7 +1195,7 @@ describe('CurrentUserBar', () => {
       .spyOn(navigator, 'mediaDevices', 'get')
       .mockReturnValue({} as MediaDevices);
     try {
-      const { container } = render(CurrentUserBarTestHarness, { callControls: true });
+      const { container } = await render(CurrentUserBarTestHarness, { callControls: true });
       expect(q(container, '[data-testid="app-header-call-mute"]')).toBeTruthy();
       expect(container.querySelector('[data-testid="app-header-call-screen-share"]')).toBeNull();
     } finally {
@@ -1211,7 +1211,7 @@ describe('CurrentUserBar', () => {
       .spyOn(navigator, 'mediaDevices', 'get')
       .mockReturnValue({} as MediaDevices);
     try {
-      const { container } = render(CurrentUserBarTestHarness, { callControls: true });
+      const { container } = await render(CurrentUserBarTestHarness, { callControls: true });
       expect(q(container, '[data-testid="app-header-call-screen-share"]')).toBeTruthy();
     } finally {
       mediaDevices.mockRestore();

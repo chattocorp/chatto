@@ -67,7 +67,7 @@ describe('ServerSignedOut', () => {
         serverInfo: { name: 'Saved Server', loading: false, directRegistrationEnabled: enabled },
         store: { realtimeSync: { hasDisplayableView: false } }
       });
-      render(ServerSignedOut, { props: { registration } });
+      await render(ServerSignedOut, { props: { registration } });
       const signup = page.getByRole('button', { name: 'Create account', exact: true });
       if (!desktop || !enabled) {
         await expect.element(signup).not.toBeInTheDocument();
@@ -96,7 +96,7 @@ describe('ServerSignedOut', () => {
         },
         store: { realtimeSync: { hasDisplayableView: false } }
       });
-      render(ServerSignedOut, { props: { registration } });
+      await render(ServerSignedOut, { props: { registration } });
       if (directLoginEnabled)
         await expect.element(page.getByLabelText('Password', { exact: true })).toBeVisible();
       else
@@ -121,7 +121,7 @@ describe('ServerSignedOut', () => {
       store: { realtimeSync: { hasDisplayableView: false } }
     });
     try {
-      render(ServerSignedOut, { props: { registration } });
+      await render(ServerSignedOut, { props: { registration } });
       await page.getByRole('button', { name: 'Continue as @alice.example' }).click();
       expect(mocks.startRemoteReauthentication).toHaveBeenCalledWith(
         registration,
@@ -146,7 +146,7 @@ describe('ServerSignedOut', () => {
       serverInfo: { name: 'Saved Server', loading: false, directLoginEnabled: true },
       store: { realtimeSync: { hasDisplayableView: false } }
     });
-    render(ServerSignedOut, { props: { registration } });
+    await render(ServerSignedOut, { props: { registration } });
     await page.getByLabelText('Username or email').fill('alice');
     await page.getByLabelText('Password', { exact: true }).fill('example-password');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -166,7 +166,7 @@ describe('ServerSignedOut', () => {
       serverInfo: { name: 'Saved Server', loading: false, directLoginEnabled: false },
       store: { realtimeSync: { hasDisplayableView: false } }
     });
-    render(ServerSignedOut, { props: { registration } });
+    await render(ServerSignedOut, { props: { registration } });
     await expect.element(page.getByLabelText('Password', { exact: true })).not.toBeInTheDocument();
     await page.getByRole('button', { name: 'Continue in the browser' }).click();
     expect(mocks.startRemoteReauthentication).toHaveBeenCalledWith(registration);
@@ -182,7 +182,7 @@ describe('ServerSignedOut', () => {
       },
       store: { realtimeSync: { hasDisplayableView: false } }
     });
-    render(ServerSignedOut, { props: { registration } });
+    await render(ServerSignedOut, { props: { registration } });
 
     await expect.element(page.getByText('Saved Server')).toBeVisible();
     await expect
@@ -204,7 +204,7 @@ describe('ServerSignedOut', () => {
 
   it('starts sign-in only from the continue button', async () => {
     mocks.startRemoteReauthentication.mockResolvedValue(undefined);
-    render(ServerSignedOut, { props: { registration } });
+    await render(ServerSignedOut, { props: { registration } });
 
     await page.getByRole('button', { name: 'Continue on server' }).click();
 
@@ -219,11 +219,11 @@ describe('ServerSignedOut', () => {
         finish = resolve;
       })
     );
-    render(ServerSignedOut, { props: { registration } });
+    await render(ServerSignedOut, { props: { registration } });
     await page.getByRole('button', { name: 'Continue on server' }).click();
     await expect
       .element(page.getByRole('status'))
-      .toHaveTextContent('Continue in the other window.');
+      .toMatchTextContent('Continue in the other window.');
     await expect.element(page.getByRole('button', { name: 'Continue on server' })).toBeDisabled();
     finish();
     await expect.element(page.getByRole('status')).not.toBeInTheDocument();
@@ -232,7 +232,7 @@ describe('ServerSignedOut', () => {
 
   it('shows an error when sign-in cannot start', async () => {
     mocks.startRemoteReauthentication.mockRejectedValue(new Error('blocked'));
-    render(ServerSignedOut, { props: { registration } });
+    await render(ServerSignedOut, { props: { registration } });
 
     await page.getByRole('button', { name: 'Continue on server' }).click();
 

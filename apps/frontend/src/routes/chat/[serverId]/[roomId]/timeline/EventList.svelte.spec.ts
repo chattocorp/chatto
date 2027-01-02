@@ -36,7 +36,7 @@ describe('EventList hidden-page backfill', () => {
         hasReachedStart: pages === 2
       });
     });
-    const view = render(EventListTestHarness, {
+    const view = await render(EventListTestHarness, {
       props: {
         eventIds: ['deleted'],
         eventKinds: { deleted: 'deleted' },
@@ -55,7 +55,7 @@ describe('EventList hidden-page backfill', () => {
   it('does not repeat a load that makes no progress', async () => {
     // The store catches page failures and leaves its window unchanged.
     const onLoadMore = vi.fn(async () => {});
-    render(EventListTestHarness, {
+    await render(EventListTestHarness, {
       props: {
         eventIds: ['deleted'],
         eventKinds: { deleted: 'deleted' },
@@ -78,7 +78,7 @@ describe('EventList hidden-page backfill', () => {
       await view.rerender({ eventIds: ['deleted-older', 'deleted'] });
       await pending.promise;
     });
-    const view = render(EventListTestHarness, {
+    const view = await render(EventListTestHarness, {
       props: {
         eventIds: ['deleted'],
         eventKinds: { deleted: 'deleted', 'deleted-older': 'deleted' },
@@ -88,7 +88,7 @@ describe('EventList hidden-page backfill', () => {
       }
     });
     await vi.waitFor(() => expect(onLoadMore).toHaveBeenCalledOnce());
-    view.unmount();
+    await view.unmount();
     onStoreRead.mockClear();
     pending.resolve();
     for (let i = 0; i < 3; i++) {
@@ -117,7 +117,7 @@ describe('membership activity display', () => {
       });
       setVirtualizerScrollOffset(400);
       try {
-        const view = render(EventListTestHarness, {
+        const view = await render(EventListTestHarness, {
           props: {
             eventIds: ['old', 'latest'],
             scrollToEventId: null,
@@ -126,18 +126,18 @@ describe('membership activity display', () => {
           }
         });
         const button = view.getByTestId('jump-to-present');
-        await expect.element(button).toHaveTextContent(m('room.jump_to_present'));
+        await expect.element(button).toMatchTextContent(m('room.jump_to_present'));
         await view.rerender({
           eventIds: ['old', 'latest', 'activity'],
           eventKinds: { activity: kind }
         });
-        await expect.element(button).toHaveTextContent(m('room.jump_to_present'));
+        await expect.element(button).toMatchTextContent(m('room.jump_to_present'));
         // Deleted placeholders still advance the newest-message boundary.
         await view.rerender({
           eventIds: ['old', 'latest', 'activity', 'deleted'],
           eventKinds: { activity: kind, deleted: 'deleted' }
         });
-        await expect.element(button).toHaveTextContent(m('room.unread_separator'));
+        await expect.element(button).toMatchTextContent(m('room.unread_separator'));
       } finally {
         setVirtualizerScrollOffset(700);
       }
@@ -154,7 +154,7 @@ describe('membership activity display', () => {
         store: { projection: { rooms }, realtimeSync: { isRecoveringSnapshot: false } },
         ui: { activeCallRooms: { getCallId: () => null } }
       });
-      const view = render(EventListTestHarness, {
+      const view = await render(EventListTestHarness, {
         props: { eventIds: ['activity'], eventKind, scrollToEventId: null, hasReachedStart: true }
       });
       await expect.element(view.getByText('User activity', { exact: true })).toBeVisible();
@@ -193,7 +193,7 @@ describe('membership activity display', () => {
         hasReachedStart: true
       });
     });
-    const view = render(EventListTestHarness, {
+    const view = await render(EventListTestHarness, {
       props: { eventIds: ['activity'], eventKind: 'join', scrollToEventId: null, onLoadMore }
     });
     await vi.waitFor(() => expect(onLoadMore).toHaveBeenCalled());
@@ -259,7 +259,7 @@ vi.mock('$lib/hooks/useTabResumeCallback.svelte', () => ({
 
 describe('EventList read position', () => {
   it('shifts only for head changes, not live appends during an older-page read', async () => {
-    const view = render(EventListTestHarness, {
+    const view = await render(EventListTestHarness, {
       eventIds: ['msg-b', 'msg-c'],
       scrollToEventId: null,
       isLoadingMore: true
@@ -286,7 +286,7 @@ describe('EventList read position', () => {
 
   it('reports the newest message while the timeline follows the bottom', async () => {
     const onReadPosition = vi.fn();
-    render(EventListTestHarness, {
+    await render(EventListTestHarness, {
       props: { eventIds: ['msg-a', 'msg-b'], scrollToEventId: null, onReadPosition }
     });
 
@@ -302,7 +302,7 @@ describe('EventList read position', () => {
     setVirtualizerFoundItemIndex(99);
     try {
       const onReadPosition = vi.fn();
-      render(EventListTestHarness, {
+      await render(EventListTestHarness, {
         props: {
           eventIds: ['msg-a', 'msg-b'],
           scrollToEventId: null,
@@ -324,7 +324,7 @@ describe('EventList read position', () => {
 
   it('reports no position while the first page loads', async () => {
     const onReadPosition = vi.fn();
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: { eventIds: ['msg-a'], scrollToEventId: null, isLoading: true, onReadPosition }
     });
     await tick();
@@ -340,7 +340,7 @@ describe('EventList read position', () => {
 
   it('does not use system rows as a read position', async () => {
     const onReadPosition = vi.fn();
-    render(EventListTestHarness, {
+    await render(EventListTestHarness, {
       props: { eventIds: ['join-a'], scrollToEventId: null, eventKind: 'join', onReadPosition }
     });
     await tick();
@@ -360,13 +360,13 @@ describe('EventList jump completion', () => {
         return frames.length;
       });
     const onStoreRead = vi.fn();
-    const view = render(EventListTestHarness, {
+    const view = await render(EventListTestHarness, {
       props: { eventIds: ['message'], scrollToEventId: null, onStoreRead }
     });
     try {
       await tick();
       expect(frames.length).toBeGreaterThan(0);
-      view.unmount();
+      await view.unmount();
       onStoreRead.mockClear();
       for (const frame of frames.splice(0)) frame(performance.now());
       await tick();
@@ -378,7 +378,7 @@ describe('EventList jump completion', () => {
   it('can page again after recovery supersedes a forward read', async () => {
     const pending = Promise.withResolvers<{ status: 'superseded' }>();
     const onLoadNewer = vi.fn(() => pending.promise);
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: {
         eventIds: ['old'],
         scrollToEventId: null,
@@ -405,7 +405,7 @@ describe('EventList jump completion', () => {
     pending.resolve({ status: 'superseded' });
   });
   it('shows the loading indicator until the first page arrives', async () => {
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: { eventIds: [], scrollToEventId: null, isLoading: true }
     });
     const indicator = page.getByRole('status', { name: 'Loading messages...' });
@@ -419,7 +419,7 @@ describe('EventList jump completion', () => {
     const onJumpToPresent = vi.fn(async () => true);
     const onPresentRequested = vi.fn();
     const onReachedBottom = vi.fn();
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: {
         eventIds: [],
         scrollToEventId: null,
@@ -429,7 +429,7 @@ describe('EventList jump completion', () => {
         onReachedBottom
       }
     });
-    await expect.element(page.getByRole('alert')).toHaveTextContent(m('common.error.network'));
+    await expect.element(page.getByRole('alert')).toMatchTextContent(m('common.error.network'));
     await expect.element(page.getByText('No messages yet')).not.toBeInTheDocument();
 
     await page.getByRole('button', { name: m('common.retry') }).click();
@@ -440,7 +440,7 @@ describe('EventList jump completion', () => {
     expect(onReachedBottom).not.toHaveBeenCalled();
 
     await rendered.rerender({ eventIds: [], scrollToEventId: null, loadError: new Error('') });
-    await expect.element(page.getByRole('alert')).toHaveTextContent('Could not load messages.');
+    await expect.element(page.getByRole('alert')).toMatchTextContent('Could not load messages.');
   });
   it('shows a failed older page with a retry above the rows', async () => {
     // The virtualizer mock renders one row.
@@ -448,10 +448,10 @@ describe('EventList jump completion', () => {
     onTestFinished(() => setVirtualizerForcedRenderedIndex(null));
     const onLoadMore = vi.fn(async () => {});
     const props = { eventIds: ['msg-a'], scrollToEventId: null, onLoadMore };
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: { ...props, olderPageError: new Error('') }
     });
-    await expect.element(page.getByRole('alert')).toHaveTextContent('Could not load messages.');
+    await expect.element(page.getByRole('alert')).toMatchTextContent('Could not load messages.');
     expect(onLoadMore).not.toHaveBeenCalled();
     await page.getByRole('button', { name: m('common.retry') }).click();
     expect(onLoadMore).toHaveBeenCalledOnce();
@@ -468,8 +468,10 @@ describe('EventList jump completion', () => {
       newerPageError: new ConnectError('offline', Code.Unavailable),
       onLoadNewer
     };
-    const rendered = render(EventListTestHarness, { props: { ...props, needsLatestWindow: true } });
-    await expect.element(page.getByRole('alert')).toHaveTextContent(m('common.error.network'));
+    const rendered = await render(EventListTestHarness, {
+      props: { ...props, needsLatestWindow: true }
+    });
+    await expect.element(page.getByRole('alert')).toMatchTextContent(m('common.error.network'));
     expect(onLoadNewer).not.toHaveBeenCalled();
     await page.getByRole('button', { name: m('common.retry') }).click();
     expect(onLoadNewer).toHaveBeenCalledOnce();
@@ -480,17 +482,17 @@ describe('EventList jump completion', () => {
   it('clears the anchor of its store when it unmounts', async () => {
     // A closed thread pane relies on this to show the latest replies next time.
     const onClearAnchor = vi.fn();
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: { eventIds: ['msg-a'], scrollToEventId: null, onClearAnchor }
     });
     await expect.element(page.getByText('msg-a', { exact: true })).toBeVisible();
     expect(onClearAnchor).not.toHaveBeenCalled();
 
-    rendered.unmount();
+    await rendered.unmount();
     expect(onClearAnchor).toHaveBeenCalledOnce();
   });
   it('keeps retained rows visible after a failed read', async () => {
-    render(EventListTestHarness, {
+    await render(EventListTestHarness, {
       props: {
         eventIds: ['msg-retained'],
         scrollToEventId: null,
@@ -501,7 +503,7 @@ describe('EventList jump completion', () => {
     await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
   });
   it('shows the retry below a retained thread root after a failed read', async () => {
-    render(EventListTestHarness, {
+    await render(EventListTestHarness, {
       props: {
         eventIds: ['msg-root'],
         permalinkThreadRootEventId: 'msg-root',
@@ -515,7 +517,7 @@ describe('EventList jump completion', () => {
   it.each([Code.NotFound, Code.PermissionDenied])(
     'shows the empty message without a retry for code %s',
     async (code) => {
-      render(EventListTestHarness, {
+      await render(EventListTestHarness, {
         props: { eventIds: [], scrollToEventId: null, loadError: new ConnectError('', code) }
       });
       await expect.element(page.getByText('No messages yet')).toBeVisible();
@@ -525,7 +527,7 @@ describe('EventList jump completion', () => {
     }
   );
   it('releases the saved position when recovery produces an empty timeline', async () => {
-    render(EventListTestHarness, {
+    await render(EventListTestHarness, {
       props: {
         eventIds: [],
         scrollToEventId: null,
@@ -537,7 +539,7 @@ describe('EventList jump completion', () => {
     );
   });
   it('restores the saved event and pixel offset after a cleared timeline loads', async () => {
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: {
         eventIds: [],
         scrollToEventId: null,
@@ -554,12 +556,12 @@ describe('EventList jump completion', () => {
     await expect.element(page.getByText('msg-anchor', { exact: true })).toBeVisible();
     await expect
       .element(page.getByTestId('virtualizer-scroll-alignment'))
-      .toHaveTextContent('start');
-    await expect.element(page.getByTestId('virtualizer-scroll-offset')).toHaveTextContent('17');
+      .toMatchTextContent('start');
+    await expect.element(page.getByTestId('virtualizer-scroll-offset')).toMatchTextContent('17');
   });
   it('signals completion after highlighting a rendered target', async () => {
     const onComplete = vi.fn();
-    render(EventListTestHarness, {
+    await render(EventListTestHarness, {
       props: {
         eventIds: ['msg-target'],
         scrollToEventId: 'msg-target',
@@ -576,7 +578,7 @@ describe('EventList jump completion', () => {
 
   it('signals completion after bounded retries when the target is not rendered', async () => {
     const onComplete = vi.fn();
-    render(EventListTestHarness, {
+    await render(EventListTestHarness, {
       props: {
         eventIds: ['msg-other'],
         scrollToEventId: 'msg-target',
@@ -591,7 +593,7 @@ describe('EventList jump completion', () => {
 
   it('completes an ordinary jump after cancelling its pending notification target', async () => {
     const onComplete = vi.fn();
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: {
         eventIds: ['msg-new'],
         scrollToEventId: 'msg-old',
@@ -627,7 +629,7 @@ describe('EventList jump completion', () => {
       notificationIds: ['notification-1']
     };
     const second = { ...first, notificationIds: ['notification-2'] };
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: {
         eventIds: ['msg-target'],
         scrollToEventId: 'msg-target',
@@ -649,7 +651,7 @@ describe('EventList jump completion', () => {
 
   it('does not acknowledge a mounted target outside the timeline viewport', async () => {
     const onComplete = vi.fn();
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: {
         eventIds: ['msg-target'],
         scrollToEventId: null,
@@ -682,7 +684,7 @@ describe('EventList jump completion', () => {
     );
     const onComplete = vi.fn();
     try {
-      const rendered = render(EventListTestHarness, {
+      const rendered = await render(EventListTestHarness, {
         props: {
           eventIds: ['msg-other'],
           scrollToEventId: 'msg-never-mounted',
@@ -691,7 +693,7 @@ describe('EventList jump completion', () => {
       });
 
       await vi.waitFor(() => expect(animationFrames.length).toBeGreaterThan(0));
-      rendered.unmount();
+      await rendered.unmount();
       for (let index = 0; index < 100 && animationFrames[index]; index++) {
         animationFrames[index](index * 16);
       }
@@ -706,7 +708,7 @@ describe('EventList jump completion', () => {
     let jumpState!: JumpToMessageState;
     const onPresentRequested = vi.fn();
     const loadLatest = vi.fn(async () => true);
-    render(EventListTestHarness, {
+    await render(EventListTestHarness, {
       props: {
         eventIds: ['msg-visible'],
         scrollToEventId: 'msg-awaiting-mount',
@@ -730,7 +732,7 @@ describe('EventList jump completion', () => {
   it('reloads history after a second jump misses its target', async () => {
     let jumpState!: JumpToMessageState;
     const loadLatest = vi.fn(async () => true);
-    render(EventListTestHarness, {
+    await render(EventListTestHarness, {
       props: {
         eventIds: ['old'],
         scrollToEventId: 'old',
@@ -752,7 +754,7 @@ describe('EventList jump completion', () => {
   it('cancels a pending jump without another read when the reader returns to present', async () => {
     const loadLatest = vi.fn(async () => true);
     const onCancelJump = vi.fn();
-    const view = render(EventListTestHarness, {
+    const view = await render(EventListTestHarness, {
       props: {
         eventIds: ['latest'],
         scrollToEventId: 'latest',
@@ -772,7 +774,7 @@ describe('EventList jump completion', () => {
 
   it('keeps the button at the bottom of a historical window', async () => {
     const completed = vi.fn();
-    render(EventListTestHarness, {
+    await render(EventListTestHarness, {
       props: {
         eventIds: ['old'],
         scrollToEventId: 'old',
@@ -795,7 +797,7 @@ describe('EventList jump completion', () => {
     const onLoadNewer = vi.fn(() => pending.promise);
     setVirtualizerScrollOffset(400);
     try {
-      const view = render(EventListTestHarness, {
+      const view = await render(EventListTestHarness, {
         props: {
           eventIds: ['old'],
           scrollToEventId: null,
@@ -817,7 +819,7 @@ describe('EventList jump completion', () => {
       expect(onReachedBottom).not.toHaveBeenCalled();
       await expect
         .element(page.getByTestId('jump-to-present'))
-        .toHaveTextContent(m('room.jump_to_present'));
+        .toMatchTextContent(m('room.jump_to_present'));
     } finally {
       setVirtualizerScrollOffset(700);
     }
@@ -828,7 +830,7 @@ describe('EventList jump completion', () => {
     ['projection reset', { isLoading: true, eventIds: [] as string[] }],
     ['pending jump', { isLoading: true }]
   ] as const)('announces new messages after a %s', async (_reason, pending) => {
-    const view = render(EventListTestHarness, {
+    const view = await render(EventListTestHarness, {
       props: {
         eventIds: ['old'],
         scrollToEventId: null,
@@ -836,14 +838,14 @@ describe('EventList jump completion', () => {
       }
     });
     const button = page.getByTestId('jump-to-present');
-    await expect.element(button).toHaveTextContent(m('room.jump_to_present'));
+    await expect.element(button).toMatchTextContent(m('room.jump_to_present'));
     await view.rerender({ ...pending, recoveryViewport: null });
     await view.rerender({ eventIds: ['old', 'new'], isLoading: false, readPending: false });
-    expect(button.element()).toHaveTextContent(m('room.unread_separator'));
+    expect(button.element()).toMatchTextContent(m('room.unread_separator'));
   });
 
   it('keeps the button hidden at the bottom during a pending read with retained rows', async () => {
-    const view = render(EventListTestHarness, {
+    const view = await render(EventListTestHarness, {
       props: { eventIds: ['old'], scrollToEventId: null }
     });
     await view.rerender({ readPending: true });
@@ -853,7 +855,7 @@ describe('EventList jump completion', () => {
   it('does not page forward or save a history anchor while refreshing the latest window', async () => {
     const onSetAnchor = vi.fn();
     const onLoadNewer = vi.fn(async () => ({ status: 'declined' as const }));
-    render(EventListTestHarness, {
+    await render(EventListTestHarness, {
       props: {
         eventIds: ['old'],
         scrollToEventId: null,
@@ -870,7 +872,7 @@ describe('EventList jump completion', () => {
 
   it('waits for the pending read instead of replacing its retained window on click', async () => {
     const reload = vi.fn(async () => true);
-    const view = render(EventListTestHarness, {
+    const view = await render(EventListTestHarness, {
       props: {
         eventIds: ['old'],
         scrollToEventId: null,
@@ -899,7 +901,7 @@ describe('EventList jump completion', () => {
       },
       ui: { activeCallRooms: { getCallId: () => null } }
     });
-    const view = render(EventListTestHarness, {
+    const view = await render(EventListTestHarness, {
       props: { eventIds: ['msg'], scrollToEventId: 'msg' }
     });
     const button = page.getByTestId('jump-to-present');
@@ -928,7 +930,7 @@ describe('EventList jump completion', () => {
     });
     const onJumpToPresent = vi.fn(() => latestLoaded);
     const onPresentRequested = vi.fn();
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: {
         eventIds: ['msg-target'],
         scrollToEventId: 'msg-target',
@@ -943,7 +945,7 @@ describe('EventList jump completion', () => {
     expect(page.getByTestId('jump-to-present').element().classList).toContain('z-40');
     await expect
       .element(page.getByTestId('virtualizer-scroll-alignment'))
-      .toHaveTextContent('center');
+      .toMatchTextContent('center');
     const scroller = rendered.container.querySelector<HTMLElement>(
       '[data-testid="messages-container"]'
     )!;
@@ -953,7 +955,7 @@ describe('EventList jump completion', () => {
     expect(onJumpToPresent).toHaveBeenCalledOnce();
     await expect
       .element(page.getByTestId('virtualizer-scroll-alignment'))
-      .toHaveTextContent('center');
+      .toMatchTextContent('center');
 
     // The pane releases the highlight and the store clears its rows for the read.
     await rendered.rerender({
@@ -975,7 +977,7 @@ describe('EventList jump completion', () => {
     const onCancelJump = vi.fn();
     const onJumpToPresent = vi.fn(async () => true);
     const onPresentRequested = vi.fn();
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: {
         eventIds: ['old'],
         scrollToEventId: null,
@@ -1016,7 +1018,7 @@ describe('EventList jump completion', () => {
       })
     );
     try {
-      const rendered = render(EventListTestHarness, {
+      const rendered = await render(EventListTestHarness, {
         props: {
           eventIds: ['msg-target'],
           scrollToEventId: null
@@ -1059,7 +1061,7 @@ describe('EventList jump completion', () => {
 
   it('preserves an expanded system group across virtual row remounts and resets it by room', async () => {
     const initialEventIds = ['join-1', 'join-2', 'join-3', 'join-4', 'join-5'];
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: {
         eventIds: initialEventIds,
         eventKind: 'join',
@@ -1113,7 +1115,7 @@ describe('EventList localisation', () => {
     setVirtualizerForcedRenderedIndex(0);
 
     try {
-      render(EventListTestHarness, {
+      await render(EventListTestHarness, {
         props: {
           eventIds: ['msg-first'],
           scrollToEventId: null,
@@ -1148,7 +1150,7 @@ describe('EventList unread entry landing', () => {
   it('lands on the unread separator when the marker resolves after entry', async () => {
     setVirtualizerScrollOffset(400);
     try {
-      const rendered = render(EventListTestHarness, {
+      const rendered = await render(EventListTestHarness, {
         props: { eventIds, scrollToEventId: null }
       });
       const bottomScroll = observeBottomScroll(rendered.container);
@@ -1165,7 +1167,7 @@ describe('EventList unread entry landing', () => {
         .toHaveAttribute('data-rendered-key', 'unread-separator-msg-2');
       await expect
         .element(page.getByTestId('virtualizer-scroll-alignment'))
-        .toHaveTextContent('start');
+        .toMatchTextContent('start');
       await expect.element(page.getByTestId('jump-to-present')).toBeVisible();
     } finally {
       setVirtualizerScrollOffset(700);
@@ -1175,7 +1177,7 @@ describe('EventList unread entry landing', () => {
   it('waits for the viewer to return before landing on a separator placed while away', async () => {
     setVirtualizerScrollOffset(400);
     try {
-      const rendered = render(EventListTestHarness, {
+      const rendered = await render(EventListTestHarness, {
         props: { eventIds, scrollToEventId: null }
       });
       const bottomScroll = observeBottomScroll(rendered.container);
@@ -1199,7 +1201,7 @@ describe('EventList unread entry landing', () => {
         .toHaveAttribute('data-rendered-key', 'unread-separator-msg-2');
       await expect
         .element(page.getByTestId('virtualizer-scroll-alignment'))
-        .toHaveTextContent('start');
+        .toMatchTextContent('start');
     } finally {
       window.dispatchEvent(new Event('focus'));
       setVirtualizerScrollOffset(700);
@@ -1216,7 +1218,7 @@ describe('EventList unread entry landing', () => {
       });
     setVirtualizerScrollOffset(400);
     try {
-      const rendered = render(EventListTestHarness, {
+      const rendered = await render(EventListTestHarness, {
         props: {
           eventIds,
           scrollToEventId: null,
@@ -1244,7 +1246,7 @@ describe('EventList unread entry landing', () => {
   });
 
   it('skips the landing when the entry targets a specific message', async () => {
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: {
         eventIds,
         scrollToEventId: null,
@@ -1276,7 +1278,9 @@ describe('EventList unread entry landing', () => {
       scrollToEventId: null,
       unreadAfterEventId: marker
     });
-    const rendered = render(EventListTestHarness, { props: threadProps('thread-1', 'msg-2') });
+    const rendered = await render(EventListTestHarness, {
+      props: threadProps('thread-1', 'msg-2')
+    });
     const bottomScroll = observeBottomScroll(rendered.container);
     await expect
       .element(page.getByTestId('virtualizer-rendered-key'))
@@ -1292,14 +1296,14 @@ describe('EventList unread entry landing', () => {
     });
     await expect
       .element(page.getByTestId('virtualizer-scroll-alignment'))
-      .toHaveTextContent('start');
+      .toMatchTextContent('start');
     await expect
       .element(page.getByTestId('virtualizer-rendered-key'))
       .toHaveAttribute('data-rendered-key', 'unread-separator-msg-3');
   });
 
   it('keeps the viewport when the user scrolls before the marker resolves', async () => {
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: { eventIds, scrollToEventId: null }
     });
     const bottomScroll = observeBottomScroll(rendered.container);

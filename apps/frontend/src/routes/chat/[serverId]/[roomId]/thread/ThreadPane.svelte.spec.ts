@@ -411,7 +411,7 @@ describe('ThreadPane', () => {
       };
       root.actorId = 'nickk';
       mocks.threadStore!.threadEvents = [root];
-      const rendered = render(ThreadPane, { props: threadProps });
+      const rendered = await render(ThreadPane, { props: threadProps });
       const group = rendered.getByRole('group', { name: 'Thread participants (2)' });
       await expect.element(group).toBeVisible();
       expect(group.element().querySelectorAll('button')).toHaveLength(2);
@@ -428,7 +428,7 @@ describe('ThreadPane', () => {
       deleted: true
     };
     mocks.threadStore!.threadEvents = [root];
-    const rendered = render(ThreadPane, { props: threadProps });
+    const rendered = await render(ThreadPane, { props: threadProps });
     await expect
       .element(rendered.getByRole('group', { name: 'Thread participants (1)' }))
       .toBeVisible();
@@ -436,7 +436,7 @@ describe('ThreadPane', () => {
 
   it('shows participant summary updates and opens profiles from the header', async () => {
     const onOpenProfile = vi.fn();
-    const rendered = render(ThreadPane, { props: { ...threadProps, onOpenProfile } });
+    const rendered = await render(ThreadPane, { props: { ...threadProps, onOpenProfile } });
     expect(
       rendered.container.querySelector('[data-testid="thread-header-participants"]')
     ).toBeNull();
@@ -477,7 +477,7 @@ describe('ThreadPane', () => {
 
   it('updates participant labels and an open hint when the live profile changes', async () => {
     mocks.threadStore!.threadEvents = [participantRoot(['Alice'])];
-    const rendered = render(ThreadPane, { props: threadProps });
+    const rendered = await render(ThreadPane, { props: threadProps });
     const group = rendered.getByRole('group', { name: 'Thread participants (1)' });
     await group.getByRole('button', { name: 'Alice', exact: true }).hover();
     await expect.element(page.getByRole('tooltip').filter({ hasText: 'Alice' })).toBeVisible();
@@ -495,7 +495,7 @@ describe('ThreadPane', () => {
 
   it('opens the participant menu on right-click and clears it when the participant disappears', async () => {
     mocks.threadStore!.threadEvents = [participantRoot(['Alice', 'Bob'])];
-    const rendered = render(ThreadPane, { props: threadProps });
+    const rendered = await render(ThreadPane, { props: threadProps });
     const group = rendered.getByRole('group', { name: 'Thread participants (2)' });
     const avatar = group.getByRole('button', { name: 'Bob', exact: true });
     await avatar.click({ button: 'right' });
@@ -513,7 +513,7 @@ describe('ThreadPane', () => {
     const other = new ThreadPaneTestStore();
     other.threadEvents = [{ ...participantRoot(['Alice']), id: 'thread-2' }];
     threadStores.set('thread-2', other);
-    const rendered = render(ThreadPane, { props: threadProps });
+    const rendered = await render(ThreadPane, { props: threadProps });
     await rendered.getByRole('group').getByRole('button', { name: 'Alice', exact: true }).click();
     const menu = page.getByRole('dialog', { name: 'User profile' });
     await expect.element(menu).toBeVisible();
@@ -523,28 +523,31 @@ describe('ThreadPane', () => {
 
   it('does not show participants from a reply when the root is unavailable', async () => {
     mocks.threadStore!.threadEvents = [{ ...participantRoot(['Alice']), id: 'reply' }];
-    const rendered = render(ThreadPane, { props: threadProps });
+    const rendered = await render(ThreadPane, { props: threadProps });
     expect(
       rendered.container.querySelector('[data-testid="thread-header-participants"]')
     ).toBeNull();
   });
 
-  it.each([false, true])('formats the thread title with conversation=%s', (isConversation) => {
-    const { container } = render(
-      ThreadPane,
-      { props: threadProps },
-      isConversation ? { wrapper: ConversationTestHarness } : {}
-    );
-    expect(container.textContent).toContain(
-      isConversation ? 'Thread in General' : 'Thread in #General'
-    );
-  });
+  it.each([false, true])(
+    'formats the thread title with conversation=%s',
+    async (isConversation) => {
+      const { container } = await render(
+        ThreadPane,
+        { props: threadProps },
+        isConversation ? { wrapper: ConversationTestHarness } : {}
+      );
+      expect(container.textContent).toContain(
+        isConversation ? 'Thread in General' : 'Thread in #General'
+      );
+    }
+  );
 
   it('keeps a large participant count and header controls inside a narrow pane', async () => {
     await page.viewport(320, 480);
     try {
       mocks.threadStore!.threadEvents = [participantRoot(['Alice', 'Bob', 'Carol', 'Dave'], 10000)];
-      const rendered = render(ThreadPane, {
+      const rendered = await render(ThreadPane, {
         props: { ...threadProps, roomName: 'a-very-long-channel-name-for-the-header' }
       });
       const group = rendered.getByRole('group', { name: 'Thread participants (10000)' });
@@ -569,7 +572,7 @@ describe('ThreadPane', () => {
         10000
       )
     ];
-    const rendered = render(ThreadPane, { props: threadProps });
+    const rendered = await render(ThreadPane, { props: threadProps });
     const group = rendered.getByRole('group', { name: 'Thread participants (10000)' });
     const pane = q(rendered.container, '[data-testid="thread-pane"]')!;
     try {
@@ -599,7 +602,7 @@ describe('ThreadPane', () => {
       const store = mocks.threadStore!;
       store.threadEvents = [];
       store.isInitialLoading = true;
-      const { container } = render(ThreadPane, { props: threadProps });
+      const { container } = await render(ThreadPane, { props: threadProps });
       await tick();
       expect(container.textContent).not.toContain('Thread not found');
       expect(mocks.markThreadAsRead).not.toHaveBeenCalled();
@@ -621,7 +624,7 @@ describe('ThreadPane', () => {
     const store = mocks.threadStore!;
     const reply = threadMessage('reply-1');
     store.threadEvents = [reply];
-    const { container } = render(ThreadPane, { props: threadProps });
+    const { container } = await render(ThreadPane, { props: threadProps });
     const send = () =>
       container.querySelector<HTMLButtonElement>('[data-testid="thread-composer-send"]');
     await tick();
@@ -656,7 +659,7 @@ describe('ThreadPane', () => {
     const store = mocks.threadStore!;
     const release = vi.fn();
     mocks.registerReadView.mockReturnValue(release);
-    const pane = render(ThreadPane, { props: threadProps });
+    const pane = await render(ThreadPane, { props: threadProps });
     await tick();
     expect(mocks.markThreadAsRead).toHaveBeenCalledOnce();
 
@@ -674,7 +677,7 @@ describe('ThreadPane', () => {
   });
 
   it('updates the composer when interaction posting is granted and revoked', async () => {
-    const { container } = render(ThreadPane, {
+    const { container } = await render(ThreadPane, {
       props: {
         roomId: 'room-1',
         roomName: 'General',
@@ -709,7 +712,7 @@ describe('ThreadPane', () => {
   });
 
   it('reveals a different thread without remounting the pane or replaying for content updates', async () => {
-    const rendered = render(ThreadPane, { props: threadProps });
+    const rendered = await render(ThreadPane, { props: threadProps });
     await tick();
     const pane = q(rendered.container, '[data-testid="thread-pane"]') as HTMLElement;
     const conversation = q(rendered.container, '[data-testid="thread-conversation-pane"]');
@@ -741,7 +744,7 @@ describe('ThreadPane', () => {
   });
 
   it('uses the persisted width and accessible resize handle in split layouts', async () => {
-    const { container } = render(ThreadPane, {
+    const { container } = await render(ThreadPane, {
       props: {
         roomId: 'room-1',
         roomName: 'General',
@@ -767,8 +770,8 @@ describe('ThreadPane', () => {
     expect(localStorage.getItem('chatto:threadPaneWidth')).toBe(String(THREAD_PANE_MAX_WIDTH));
   });
 
-  it('uses the overlay by default and hides the resize handle', () => {
-    const { container } = render(ThreadPane, {
+  it('uses the overlay by default and hides the resize handle', async () => {
+    const { container } = await render(ThreadPane, {
       props: {
         roomId: 'room-1',
         roomName: 'General',
@@ -788,7 +791,7 @@ describe('ThreadPane', () => {
   it('waits for the viewer to be verified before marking the thread as read', async () => {
     const viewer = server.currentUser.user!;
     server.currentUser.invalidateVerification();
-    render(ThreadPane, {
+    await render(ThreadPane, {
       props: {
         roomId: 'room-1',
         roomName: 'General',
@@ -811,7 +814,7 @@ describe('ThreadPane', () => {
         previousLastReadAt,
         lastReadAt: '2026-07-04T13:00:00Z'
       });
-      render(ThreadPane, {
+      await render(ThreadPane, {
         props: {
           roomId: 'room-1',
           roomName: 'General',
@@ -830,7 +833,7 @@ describe('ThreadPane', () => {
   );
 
   it.each(['user-1', 'test-user'])('marks a visible thread arrival by %s read', async (actorId) => {
-    render(ThreadPane, { props: threadProps });
+    await render(ThreadPane, { props: threadProps });
     await tick();
     mocks.markThreadAsRead.mockClear();
     mocks.projectionEventHandler?.(
@@ -857,7 +860,7 @@ describe('ThreadPane', () => {
       rootReaction('existing'),
       rootReaction('reply', { eventId: 'reply', threadRootId: 'thread-root' })
     ]);
-    render(ThreadPane, { props: threadProps });
+    await render(ThreadPane, { props: threadProps });
     await tick();
     expect(mocks.markOccurrenceRead).not.toHaveBeenCalled();
     mocks.markThreadAsRead.mockClear();
@@ -874,7 +877,7 @@ describe('ThreadPane', () => {
   });
 
   it('does not mark a thread read merely because the send response arrived', async () => {
-    const { container } = render(ThreadPane, { props: threadProps });
+    const { container } = await render(ThreadPane, { props: threadProps });
     await tick();
     mocks.markThreadAsRead.mockClear();
     (q(container, '[data-testid="thread-composer-send"]') as HTMLButtonElement).click();
@@ -886,7 +889,7 @@ describe('ThreadPane', () => {
   it.each(['user-1', 'test-user'])(
     'leaves a thread arrival by %s unread in older history',
     async (actorId) => {
-      const { container } = render(ThreadPane, { props: threadProps });
+      const { container } = await render(ThreadPane, { props: threadProps });
       await tick();
       (q(container, '[data-testid="report-history-position"]') as HTMLButtonElement).click();
       await tick();
@@ -910,7 +913,7 @@ describe('ThreadPane', () => {
 
   it('places the thread unread separator only for replies in this thread while away', async () => {
     mocks.appState.isPresent = false;
-    render(ThreadPane, {
+    await render(ThreadPane, {
       props: {
         roomId: 'room-1',
         roomName: 'General',
@@ -952,7 +955,7 @@ describe('ThreadPane', () => {
       threadRootEventId: 'thread-root',
       onClose: mocks.onClose
     };
-    const rendered = render(ThreadPane, { props });
+    const rendered = await render(ThreadPane, { props });
     await tick();
     mocks.resetJumpState.mockClear();
 
@@ -961,10 +964,10 @@ describe('ThreadPane', () => {
     expect(mocks.resetJumpState).toHaveBeenCalledOnce();
   });
 
-  it('registers the pane as a read view and releases the registration on unmount', () => {
+  it('registers the pane as a read view and releases the registration on unmount', async () => {
     const release = vi.fn();
     mocks.registerReadView.mockReturnValue(release);
-    const pane = render(ThreadPane, {
+    const pane = await render(ThreadPane, {
       props: {
         roomId: 'room-1',
         roomName: 'General',
@@ -976,7 +979,7 @@ describe('ThreadPane', () => {
       roomId: 'room-1',
       threadRootId: 'thread-root'
     });
-    pane.unmount();
+    await pane.unmount();
     expect(release).toHaveBeenCalledOnce();
   });
 
@@ -988,16 +991,16 @@ describe('ThreadPane', () => {
         { id: 'deleted-user', login: '', displayName: '', deleted: true, presenceStatus: 0 }
       ]
     };
-    const view = render(ThreadPane, { props: threadProps });
-    await expect.element(view.getByTestId('event-list-show-tombstones')).toHaveTextContent('true');
+    const view = await render(ThreadPane, { props: threadProps });
+    await expect.element(view.getByTestId('event-list-show-tombstones')).toMatchTextContent('true');
     await expect
       .element(view.getByText('The other user has been deleted.'))
       .not.toBeInTheDocument();
   });
 
-  it('forwards unread marker state and bottom arrival to EventList', () => {
+  it('forwards unread marker state and bottom arrival to EventList', async () => {
     mocks.unreadMarkerEventId = 'thread-unread';
-    const { container } = render(ThreadPane, {
+    const { container } = await render(ThreadPane, {
       props: {
         roomId: 'room-1',
         roomName: 'General',
@@ -1015,18 +1018,18 @@ describe('ThreadPane', () => {
   });
 
   it('restores on entry and cancels on departure without loading the hidden thread', async () => {
-    const rendered = render(ThreadPane, { props: threadProps });
+    const rendered = await render(ThreadPane, { props: threadProps });
     await vi.waitFor(() => expect(mocks.restoreLatestWindow).toHaveBeenCalledOnce());
 
     await rendered.rerender({ ...threadProps, threadRootEventId: 'thread-2' });
     expect(mocks.restoreLatestWindow).toHaveBeenCalledTimes(2);
     expect(mocks.cancelPendingHistoricalJump).toHaveBeenCalledOnce();
 
-    rendered.unmount();
+    await rendered.unmount();
     expect(mocks.restoreLatestWindow).toHaveBeenCalledTimes(2);
     expect(mocks.cancelPendingHistoricalJump).toHaveBeenCalledTimes(2);
 
-    render(ThreadPane, { props: threadProps });
+    await render(ThreadPane, { props: threadProps });
     await vi.waitFor(() => expect(mocks.restoreLatestWindow).toHaveBeenCalledTimes(3));
   });
 
@@ -1037,7 +1040,7 @@ describe('ThreadPane', () => {
       threadRootEventId: 'thread-root',
       onClose: mocks.onClose
     };
-    const rendered = render(ThreadPane, {
+    const rendered = await render(ThreadPane, {
       props: { ...props, highlight: highlight('older-reply') }
     });
 
@@ -1060,7 +1063,7 @@ describe('ThreadPane', () => {
       })
     );
 
-    const { container } = render(ThreadPane, {
+    const { container } = await render(ThreadPane, {
       props: {
         roomId: 'room-1',
         roomName: 'General',
@@ -1097,7 +1100,7 @@ describe('ThreadPane', () => {
   it('seeds follow state when the lazy thread root arrives after mount', async () => {
     mocks.threadStore!.threadEvents = [];
     mocks.threadStore!.isInitialLoading = true;
-    const { container } = render(ThreadPane, {
+    const { container } = await render(ThreadPane, {
       props: {
         roomId: 'room-1',
         roomName: 'General',
@@ -1149,7 +1152,7 @@ describe('ThreadPane', () => {
       })
     );
 
-    const { container } = render(ThreadPane, {
+    const { container } = await render(ThreadPane, {
       props: {
         roomId: 'room-1',
         roomName: 'General',
@@ -1179,7 +1182,7 @@ describe('ThreadPane', () => {
   });
 
   it('passes a reply-link jump to the thread store', async () => {
-    render(ThreadPane, { props: threadProps });
+    await render(ThreadPane, { props: threadProps });
     await tick();
 
     await expect(mocks.jumpState!.jumpToMessage('older-reply')).resolves.toBe(false);
@@ -1191,7 +1194,7 @@ describe('ThreadPane', () => {
 
   it('marks a highlighted notification read only after the thread scroll completes', async () => {
     mocks.threadStore!.threadEvents = [threadMessage('reply-1')];
-    const { container } = render(ThreadPane, {
+    const { container } = await render(ThreadPane, {
       props: { ...threadProps, highlight: highlight('reply-1', 'notification-1') }
     });
 
@@ -1207,7 +1210,7 @@ describe('ThreadPane', () => {
     const onHighlightComplete = vi.fn();
     const target = highlight('missing-reply', 'notification-1');
 
-    render(ThreadPane, { props: { ...threadProps, highlight: target, onHighlightComplete } });
+    await render(ThreadPane, { props: { ...threadProps, highlight: target, onHighlightComplete } });
 
     await vi.waitFor(() => expect(onHighlightComplete).toHaveBeenCalledWith(target));
     expect(getToasts().some((toast) => toast.tone === 'error')).toBe(true);
@@ -1219,7 +1222,7 @@ describe('ThreadPane', () => {
     const onHighlightComplete = vi.fn();
     const target = highlight('reply-1');
     mocks.threadStore!.threadEvents = [threadMessage('reply-1')];
-    const { container } = render(ThreadPane, {
+    const { container } = await render(ThreadPane, {
       props: { ...threadProps, highlight: target, onHighlightComplete }
     });
     await vi.waitFor(() => expect(mocks.jumpState?.scrollToEventId).toBe('reply-1'));
@@ -1235,13 +1238,13 @@ describe('ThreadPane', () => {
     mocks.editingEventId = 'reply-1';
     mocks.threadStore!.threadEvents = [threadMessage('reply-1', '2026-07-04T12:05:00Z')];
 
-    render(ThreadPane, { props: threadProps });
+    await render(ThreadPane, { props: threadProps });
 
     await vi.waitFor(() => expect(mocks.cancelEdit).toHaveBeenCalledOnce());
   });
 
   it('does not cancel stored replies when the pane switches threads', async () => {
-    const rendered = render(ThreadPane, { props: threadProps });
+    const rendered = await render(ThreadPane, { props: threadProps });
     await tick();
     expect(mocks.cancelReply).not.toHaveBeenCalled();
 
@@ -1251,7 +1254,7 @@ describe('ThreadPane', () => {
   });
 
   it('keeps a reply queued for the next thread when the pane switches to it', async () => {
-    const rendered = render(ThreadPane, { props: threadProps });
+    const rendered = await render(ThreadPane, { props: threadProps });
     await tick();
     const input = {
       roomId: 'room-1',
@@ -1279,7 +1282,7 @@ describe('ThreadPane', () => {
       reply: { eventId: 'reply-1', actorDisplayName: 'Alice', excerpt: 'hello' }
     };
 
-    render(ThreadPane, {
+    await render(ThreadPane, {
       props: { ...threadProps, composerInput: input, onComposerInputConsumed }
     });
 

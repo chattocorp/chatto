@@ -15,7 +15,7 @@ vi.mock('$app/navigation', () => ({
 
 vi.mock('$lib/state/servers/serverUi', () => ({ serverUi: (store: unknown) => store }));
 
-function fixture(isConversation = false) {
+async function fixture(isConversation = false) {
   const state = $state({ phase: 'ready', callId: 'original', joined: false });
   const store = {
     projection: { rooms: new Map() },
@@ -39,7 +39,7 @@ function fixture(isConversation = false) {
     }
   } as unknown as ServerStateStore;
   const close = vi.fn();
-  const view = render(IncomingCallAlert, {
+  const view = await render(IncomingCallAlert, {
     store,
     roomId: 'room',
     callId: 'original',
@@ -55,7 +55,7 @@ describe('incoming call alert', () => {
   });
 
   it('opens the room and dismisses the occurrence', async () => {
-    const { view, close } = fixture();
+    const { view, close } = await fixture();
     expect(view.container.textContent).toContain('Taylor started a call');
     await view.getByRole('button', { name: 'Open room' }).click();
     expect(mocks.goto).toHaveBeenCalledWith('/chat/-/room');
@@ -64,29 +64,29 @@ describe('incoming call alert', () => {
   });
 
   it('offers to open a conversation for an incoming conversation call', async () => {
-    const { view } = fixture(true);
+    const { view } = await fixture(true);
     await view.getByRole('button', { name: 'Open conversation' }).click();
     expect(mocks.goto).toHaveBeenCalledWith('/chat/-/room');
   });
 
   it('dismisses the occurrence without navigating', async () => {
-    const { view, close } = fixture();
+    const { view, close } = await fixture();
     await view.getByRole('button', { name: 'Dismiss notification' }).click();
     expect(close).toHaveBeenCalled();
     expect(mocks.markRead).toHaveBeenCalledWith('row');
     expect(mocks.goto).not.toHaveBeenCalled();
   });
 
-  it('closes the live alert when the recipient joins elsewhere', () => {
-    const { view, close, state } = fixture();
+  it('closes the live alert when the recipient joins elsewhere', async () => {
+    const { view, close, state } = await fixture();
     state.joined = true;
     flushSync();
     expect(close).toHaveBeenCalled();
     expect(view.container.querySelector('button')).toBeNull();
   });
 
-  it('closes a replaced call alert after the current snapshot arrives', () => {
-    const { view, state, close } = fixture();
+  it('closes a replaced call alert after the current snapshot arrives', async () => {
+    const { view, state, close } = await fixture();
     state.phase = 'hydrating';
     state.callId = 'replacement';
     flushSync();

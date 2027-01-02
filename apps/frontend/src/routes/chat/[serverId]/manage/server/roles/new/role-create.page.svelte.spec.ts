@@ -74,7 +74,7 @@ describe('role creation query invalidation', () => {
     const connection = server.scope.connection;
     const tierKey = adminQueryKeys.permissionTiers({ serverId: 'origin', connection });
     queryClient.setQueryData(tierKey, { roles: [] });
-    const { container } = render(RoleCreatePage);
+    const { container } = await render(RoleCreatePage);
     await vi.waitFor(() =>
       expect(container.querySelector('[data-testid="create-role"]')).not.toBeNull()
     );
@@ -98,7 +98,7 @@ describe('role creation query invalidation', () => {
       viewerCanAssignRoles: false
     });
 
-    const { container } = render(RoleCreatePage);
+    const { container } = await render(RoleCreatePage);
     await vi.waitFor(() =>
       expect(container.querySelector('[data-testid="create-role"]')).not.toBeNull()
     );

@@ -22,7 +22,7 @@ function preview(o: Partial<LinkPreviewView> = {}): LinkPreviewView {
 
 describe('ComposerLinkPreviewCard', () => {
   it('shows the site, title, and thumbnail in one short row without the description', async () => {
-    const { container, getByText } = render(ComposerLinkPreviewCard, {
+    const { container, getByText } = await render(ComposerLinkPreviewCard, {
       preview: preview({
         title: `Story title ${'with many words '.repeat(20)}`,
         description: 'A long description',
@@ -43,7 +43,7 @@ describe('ComposerLinkPreviewCard', () => {
   });
 
   it('shows the host and the path when the preview has no site name or title', async () => {
-    const { getByText } = render(ComposerLinkPreviewCard, {
+    const { getByText } = await render(ComposerLinkPreviewCard, {
       preview: preview(),
       onDismiss: vi.fn()
     });
@@ -53,7 +53,7 @@ describe('ComposerLinkPreviewCard', () => {
   });
 
   it('shows the fallback icon when the thumbnail fails to load', async () => {
-    const { container } = render(ComposerLinkPreviewCard, {
+    const { container } = await render(ComposerLinkPreviewCard, {
       preview: preview({ title: 'Story title', imageUrl: 'https://example.com/broken.png' }),
       onDismiss: vi.fn()
     });
@@ -78,7 +78,7 @@ describe('ComposerLinkPreviewCard', () => {
       }
     ]
   ])('hides the image and text when %s has a content warning', async (_, warning) => {
-    const { container, getByText } = render(ComposerLinkPreviewCard, {
+    const { container, getByText } = await render(ComposerLinkPreviewCard, {
       preview: preview({
         url: 'https://mastodon.example/@alice/1',
         imageUrl: 'https://example.com/sensitive.png',
@@ -93,7 +93,7 @@ describe('ComposerLinkPreviewCard', () => {
   });
 
   it('shows a YouTube preview as a row without loading the player', async () => {
-    const { container, getByText } = render(ComposerLinkPreviewCard, {
+    const { container, getByText } = await render(ComposerLinkPreviewCard, {
       preview: preview({
         url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
         title: 'YouTube Video',
@@ -109,7 +109,7 @@ describe('ComposerLinkPreviewCard', () => {
 
   it('calls onDismiss from the dismiss button', async () => {
     const onDismiss = vi.fn();
-    const { getByRole } = render(ComposerLinkPreviewCard, {
+    const { getByRole } = await render(ComposerLinkPreviewCard, {
       preview: preview({ title: 'Story title' }),
       onDismiss
     });
@@ -130,7 +130,7 @@ describe('ComposerLinkPreviewCard', () => {
     };
 
     it('plays the stored GIF while no MP4 exists', async () => {
-      const { container } = render(ComposerLinkPreviewCard, {
+      const { container } = await render(ComposerLinkPreviewCard, {
         preview: preview({ embedType: 'media', imageUrl: '/still.webp', media: gif }),
         onDismiss: vi.fn()
       });
@@ -140,7 +140,7 @@ describe('ComposerLinkPreviewCard', () => {
     });
 
     it('plays the converted MP4 as a muted loop', async () => {
-      const { container } = render(ComposerLinkPreviewCard, {
+      const { container } = await render(ComposerLinkPreviewCard, {
         preview: preview({
           embedType: 'media',
           imageUrl: '/still.webp',
@@ -158,7 +158,7 @@ describe('ComposerLinkPreviewCard', () => {
     });
 
     it('keeps the still image for a still image link', async () => {
-      const { container } = render(ComposerLinkPreviewCard, {
+      const { container } = await render(ComposerLinkPreviewCard, {
         preview: preview({
           embedType: 'media',
           imageUrl: '/still.webp',

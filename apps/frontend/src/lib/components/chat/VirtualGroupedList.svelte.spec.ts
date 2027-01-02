@@ -60,7 +60,7 @@ describe('VirtualGroupedList', () => {
   it('keeps the visible rows in place when rows are inserted above them', async () => {
     const online = rows('online', 10);
     const offline = rows('offline', 100);
-    const { container, rerender } = render(VirtualGroupedListTestHarness, {
+    const { container, rerender } = await render(VirtualGroupedListTestHarness, {
       props: { groups: [group('online', online), group('offline', offline)] }
     });
     await vi.waitFor(() => expect(firstVisibleRow(container).id).toBe('online-0'));
@@ -82,7 +82,7 @@ describe('VirtualGroupedList', () => {
   it('keeps the visible rows in place when a row below moves into a group above', async () => {
     const online = rows('online', 10);
     const offline = rows('offline', 100);
-    const { container, rerender } = render(VirtualGroupedListTestHarness, {
+    const { container, rerender } = await render(VirtualGroupedListTestHarness, {
       props: { groups: [group('online', online), group('offline', offline)] }
     });
     await vi.waitFor(() => expect(firstVisibleRow(container).id).toBe('online-0'));
@@ -111,7 +111,7 @@ describe('VirtualGroupedList', () => {
   it('keeps the visible rows in place when a heading of a different height shifts', async () => {
     const online = rows('online', 10);
     const offline = rows('offline', 100);
-    const { container, rerender } = render(VirtualGroupedListTestHarness, {
+    const { container, rerender } = await render(VirtualGroupedListTestHarness, {
       props: { groups: [group('online', online), group('offline', offline)] }
     });
     await vi.waitFor(() => expect(firstVisibleRow(container).id).toBe('online-0'));
@@ -133,7 +133,7 @@ describe('VirtualGroupedList', () => {
   it('does not undo scrolling that the reader starts right after a change', async () => {
     const online = rows('online', 10);
     const offline = rows('offline', 100);
-    const { container, rerender } = render(VirtualGroupedListTestHarness, {
+    const { container, rerender } = await render(VirtualGroupedListTestHarness, {
       props: { groups: [group('online', online), group('offline', offline)] }
     });
     await vi.waitFor(() => expect(firstVisibleRow(container).id).toBe('online-0'));
@@ -154,7 +154,7 @@ describe('VirtualGroupedList', () => {
   it('leaves the scroll position alone when the reader scrolled just before a change', async () => {
     const online = rows('online', 10);
     const offline = rows('offline', 100);
-    const { container, rerender } = render(VirtualGroupedListTestHarness, {
+    const { container, rerender } = await render(VirtualGroupedListTestHarness, {
       props: { groups: [group('online', online), group('offline', offline)] }
     });
     await vi.waitFor(() => expect(firstVisibleRow(container).id).toBe('online-0'));
@@ -176,7 +176,7 @@ describe('VirtualGroupedList', () => {
   it('leaves the scroll position alone during a long touch fling', async () => {
     const online = rows('online', 10);
     const offline = rows('offline', 100);
-    const { container, rerender } = render(VirtualGroupedListTestHarness, {
+    const { container, rerender } = await render(VirtualGroupedListTestHarness, {
       props: { groups: [group('online', online), group('offline', offline)] }
     });
     await vi.waitFor(() => expect(firstVisibleRow(container).id).toBe('online-0'));
@@ -201,7 +201,7 @@ describe('VirtualGroupedList', () => {
 
   it('stays at the top when rows are inserted while the list is scrolled to the top', async () => {
     const online = rows('online', 10);
-    const { container, rerender } = render(VirtualGroupedListTestHarness, {
+    const { container, rerender } = await render(VirtualGroupedListTestHarness, {
       props: { groups: [group('online', online)] }
     });
     await vi.waitFor(() => expect(firstVisibleRow(container).id).toBe('online-0'));

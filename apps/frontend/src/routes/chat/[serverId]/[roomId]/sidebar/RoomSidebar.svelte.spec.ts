@@ -509,12 +509,12 @@ describe('RoomSidebar', () => {
   it.each(['desktop', 'overlay'] as const)(
     'searches invited people separately from members in the %s pane',
     async (presentation) => {
-      const { container } = render(RoomSidebarTestHarness, {
+      const { container } = await render(RoomSidebarTestHarness, {
         roomData: roomData([], 0, false),
         presentation,
         pendingInviteesStore: mockPendingInvitee()
       });
-      await expect.element(page.getByTestId('room-invitee-card')).toHaveTextContent('User 9');
+      await expect.element(page.getByTestId('room-invitee-card')).toMatchTextContent('User 9');
       expect(memberGroupLabels(container)).toEqual(['Online (1)', 'Invited (1)']);
       expect(renderedMemberTitles(container)).toEqual([
         'View profile of User 1',
@@ -542,7 +542,7 @@ describe('RoomSidebar', () => {
       );
       const onOpenProfile = vi.fn();
       const data = roomData([], 0, false);
-      const view = render(RoomSidebarTestHarness, {
+      const view = await render(RoomSidebarTestHarness, {
         roomData: data,
         canBanRoomMembers: true,
         pendingInviteesStore: mockPendingInvitee(),
@@ -562,7 +562,7 @@ describe('RoomSidebar', () => {
         await expect.element(identity).toHaveFocus();
         await userEvent.keyboard(activation === 'Enter' ? '{Enter}' : ' ');
       }
-      await expect.element(view.getByTestId('user-menu-profile')).toHaveTextContent('User 9');
+      await expect.element(view.getByTestId('user-menu-profile')).toMatchTextContent('User 9');
       await expect.element(view.getByTestId('copy-user-id')).toBeInTheDocument();
       await expect.element(view.getByRole('button', { name: 'Open conversation' })).toBeVisible();
       expect(view.container.textContent).not.toContain('Remove from room');
@@ -578,7 +578,7 @@ describe('RoomSidebar', () => {
     const onInviteMember = vi.fn();
     const pendingInviteesStore = mockPendingInvitee();
     const retain = vi.spyOn(pendingInviteesStore, 'retain');
-    const view = render(RoomSidebarTestHarness, {
+    const view = await render(RoomSidebarTestHarness, {
       roomData: {
         ...data,
         room: { ...data.room, isConversation: true },
@@ -598,7 +598,7 @@ describe('RoomSidebar', () => {
     async (presentation) => {
       const onInviteMember = vi.fn();
       const props = { roomData: roomData([], 0, false), presentation };
-      const { rerender } = render(RoomSidebarTestHarness, props);
+      const { rerender } = await render(RoomSidebarTestHarness, props);
       const action = page.getByRole('button', { name: 'Invite member', exact: true });
       await expect.element(action).not.toBeInTheDocument();
 
@@ -623,7 +623,7 @@ describe('RoomSidebar', () => {
       .mockResolvedValueOnce({ state: MessageSearchState.READY, retryAfterMs: null });
     const searchStore = new MessageSearchStore({ getStatus, searchMessages: vi.fn() });
     await searchStore.availability.ensureStatus();
-    const rendered = render(RoomSidebarTestHarness, {
+    const rendered = await render(RoomSidebarTestHarness, {
       props: { activePanel: 'search', roomData: roomData([member(1)], 1, false), searchStore }
     });
 
@@ -684,7 +684,7 @@ describe('RoomSidebar', () => {
     });
     await searchStore.availability.ensureStatus();
     const onOpenSearchResult = vi.fn();
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'search',
         roomData: roomData([member(1)], 1, false),
@@ -744,7 +744,7 @@ describe('RoomSidebar', () => {
   });
 
   it('does not load room files for the Members panel', async () => {
-    render(RoomSidebarTestHarness, {
+    await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'members',
         roomData: roomData([member(1)], 1, false)
@@ -758,7 +758,7 @@ describe('RoomSidebar', () => {
   it('keeps the member list clear while its first page loads', async () => {
     memberDirectoryMocks.listRoomMembers.mockReturnValue(new Promise(() => {}));
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false)
       }
@@ -780,13 +780,13 @@ describe('RoomSidebar', () => {
       .mockResolvedValueOnce(memberPage(firstPage, 142, true))
       .mockResolvedValueOnce(memberPage(secondPage, 142, false));
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false)
       }
     });
 
-    await expect.element(q(container, 'h1')).toHaveTextContent('Members (142)');
+    await expect.element(q(container, 'h1')).toMatchTextContent('Members (142)');
     await vi.waitFor(() => {
       expect(memberDirectoryMocks.listRoomMembers).toHaveBeenCalledWith(
         'room-1',
@@ -816,7 +816,7 @@ describe('RoomSidebar', () => {
     }));
     memberDirectoryMocks.listRoomMembers.mockResolvedValueOnce(memberPage(members, 500, false));
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: { roomData: roomData([], 0, false) }
     });
 
@@ -857,7 +857,7 @@ describe('RoomSidebar', () => {
     document.documentElement.dir = 'rtl';
     mockRoomMembers([{ ...member(1), displayName: 'أليس', login: 'alice' }]);
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: { roomData: roomData([], 0, false) }
     });
 
@@ -882,7 +882,7 @@ describe('RoomSidebar', () => {
       }
     ]);
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: { roomData: roomData([], 0, false) }
     });
 
@@ -915,7 +915,7 @@ describe('RoomSidebar', () => {
       { ...member(4), displayName: 'Morgan Human', presenceStatus: PresenceStatus.OFFLINE }
     ]);
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: { roomData: roomData([], 0, false), pendingInviteesStore: mockPendingInvitee() }
     });
 
@@ -951,7 +951,7 @@ describe('RoomSidebar', () => {
       { ...member(2), displayName: 'Bella' }
     ]);
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: { roomData: roomData([], 0, false) }
     });
     await vi.waitFor(() => {
@@ -984,7 +984,7 @@ describe('RoomSidebar', () => {
   it('renders deleted members with an italicized placeholder', async () => {
     mockRoomMembers([{ ...member(1), deleted: true }]);
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: { roomData: roomData([], 0, false) }
     });
 
@@ -999,7 +999,7 @@ describe('RoomSidebar', () => {
   });
 
   it('hides the direct-message action when the scoped server denies it', async () => {
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: { roomData: roomData([], 0, false) }
     });
 
@@ -1018,7 +1018,7 @@ describe('RoomSidebar', () => {
 
   it('shows the direct-message action when the scoped server grants it', async () => {
     server.permissions.canStartDMs = true;
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: { roomData: roomData([], 0, false) }
     });
 
@@ -1039,7 +1039,7 @@ describe('RoomSidebar', () => {
 
   it('opens a member context menu by right-clicking the identity', async () => {
     server.permissions.canStartDMs = true;
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: { roomData: roomData([], 0, false) }
     });
     await vi.waitFor(() => {
@@ -1060,7 +1060,7 @@ describe('RoomSidebar', () => {
       (userId: string) => (userId === 'user-2' ? 'voice' : null)
     );
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false)
       }
@@ -1075,7 +1075,7 @@ describe('RoomSidebar', () => {
   });
 
   it('renders the call tab empty state and starts a call', async () => {
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false),
         activePanel: 'call',
@@ -1083,10 +1083,10 @@ describe('RoomSidebar', () => {
       }
     });
 
-    await expect.element(q(container, 'h1')).toHaveTextContent('Call');
+    await expect.element(q(container, 'h1')).toMatchTextContent('Call');
     await expect
       .element(q(container, '[data-testid="call-join-button"]'))
-      .toHaveTextContent('Start call');
+      .toMatchTextContent('Start call');
     expect(container.textContent).not.toContain('No active call');
     expect(container.textContent).not.toContain("Start one when you're ready.");
 
@@ -1111,7 +1111,7 @@ describe('RoomSidebar', () => {
       }
     ];
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false),
         activePanel: 'call',
@@ -1167,7 +1167,7 @@ describe('RoomSidebar', () => {
       }
     ];
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false),
         activePanel: 'call',
@@ -1258,7 +1258,7 @@ describe('RoomSidebar', () => {
     callStore.voiceCall.isCameraEnabled = true;
     callStore.voiceCall.isScreenShareEnabled = true;
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false),
         activePanel: 'call',
@@ -1302,7 +1302,7 @@ describe('RoomSidebar', () => {
       }
     ];
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false),
         activePanel: 'call',
@@ -1344,7 +1344,7 @@ describe('RoomSidebar', () => {
       }
     ];
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false),
         activePanel: 'call',
@@ -1414,7 +1414,7 @@ describe('RoomSidebar', () => {
       }
     ];
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false),
         activePanel: 'call',
@@ -1493,7 +1493,7 @@ describe('RoomSidebar', () => {
       }
     ];
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'call',
         maximized: true,
@@ -1531,7 +1531,7 @@ describe('RoomSidebar', () => {
     expect(secondaryCards[2].textContent).toContain('Carol');
   });
 
-  it('shows local mute controls without individual tile fullscreen', () => {
+  it('shows local mute controls without individual tile fullscreen', async () => {
     const cameraTrack = {
       attach: vi.fn(),
       detach: vi.fn()
@@ -1569,7 +1569,7 @@ describe('RoomSidebar', () => {
       }
     ];
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'call',
         maximized: true,
@@ -1646,7 +1646,7 @@ describe('RoomSidebar', () => {
       }
     ];
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'call',
         maximized: true,
@@ -1688,7 +1688,7 @@ describe('RoomSidebar', () => {
       }
     ];
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'call',
         maximized: true,
@@ -1765,7 +1765,7 @@ describe('RoomSidebar', () => {
       }
     ];
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false),
         activePanel: 'call',
@@ -1785,7 +1785,7 @@ describe('RoomSidebar', () => {
     callStore.voiceCall.isInAnyCall = true;
     callStore.voiceCall.roomId = 'other-room';
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false),
         activePanel: 'call',
@@ -1795,7 +1795,7 @@ describe('RoomSidebar', () => {
 
     const joinButton = q(container, '[data-testid="call-join-button"]');
     await expect.element(joinButton).toBeEnabled();
-    await expect.element(joinButton).toHaveTextContent('Switch call');
+    await expect.element(joinButton).toMatchTextContent('Switch call');
     expect(callStore.voiceCall.join).not.toHaveBeenCalled();
   });
 
@@ -1804,7 +1804,7 @@ describe('RoomSidebar', () => {
       memberPage([member(1), { ...member(2), displayName: 'Boris Member' }])
     );
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false)
       }
@@ -1838,7 +1838,7 @@ describe('RoomSidebar', () => {
       { ...member(3), displayName: 'Other Bot', isBot: true }
     ]);
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: { roomData: roomData([], 0, false) }
     });
 
@@ -1864,7 +1864,7 @@ describe('RoomSidebar', () => {
   });
 
   it('keeps the member search fixed below a scroll-faded member list', async () => {
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false)
       }
@@ -1893,7 +1893,7 @@ describe('RoomSidebar', () => {
       searchMessages: vi.fn()
     });
     await searchStore.availability.ensureStatus();
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'search',
         roomData: roomData([member(1)], 1, false),
@@ -1917,7 +1917,7 @@ describe('RoomSidebar', () => {
       memberPage([member(1), { ...member(2), displayName: 'Boris Member' }])
     );
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false)
       }
@@ -1958,7 +1958,7 @@ describe('RoomSidebar', () => {
   it('shows an empty local search result without changing the canonical total count', async () => {
     memberDirectoryMocks.listRoomMembers.mockResolvedValueOnce(memberPage([member(1), member(2)]));
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false)
       }
@@ -1990,7 +1990,7 @@ describe('RoomSidebar', () => {
     );
 
     try {
-      const { container } = render(RoomSidebarTestHarness, {
+      const { container } = await render(RoomSidebarTestHarness, {
         props: {
           roomData: roomData([], 0, false)
         }
@@ -2023,13 +2023,13 @@ describe('RoomSidebar', () => {
   it('keeps away members present while showing the global away badge', async () => {
     const [user] = [member(1)];
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([user], 1, false)
       }
     });
 
-    await expect.element(q(container, 'h1')).toHaveTextContent('Members (1)');
+    await expect.element(q(container, 'h1')).toMatchTextContent('Members (1)');
     expect(presenceBadge(container, 'Online')).toBeTruthy();
     await vi.waitFor(() => {
       expect(buttonByText(container, 'Online (1)')).toBeTruthy();
@@ -2054,7 +2054,7 @@ describe('RoomSidebar', () => {
     presence.set(second.id, PresenceStatus.OFFLINE);
     memberDirectoryMocks.listRoomMembers.mockResolvedValueOnce(memberPage([first, second]));
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false)
       }
@@ -2073,7 +2073,7 @@ describe('RoomSidebar', () => {
     const human = member(2);
     mockRoomMembers([bot, human]);
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false)
       }
@@ -2114,7 +2114,7 @@ describe('RoomSidebar', () => {
     const second = member(2);
     memberDirectoryMocks.listRoomMembers.mockResolvedValueOnce(memberPage([first, second]));
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false)
       }
@@ -2146,7 +2146,7 @@ describe('RoomSidebar', () => {
       memberPage([{ ...member(1), presenceStatus: PresenceStatus.OFFLINE }])
     );
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false)
       }
@@ -2165,7 +2165,7 @@ describe('RoomSidebar', () => {
     const second = member(2);
     memberDirectoryMocks.listRoomMembers.mockResolvedValueOnce(memberPage([first, second]));
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false)
       }
@@ -2196,7 +2196,7 @@ describe('RoomSidebar', () => {
     const other = member(2);
     memberDirectoryMocks.listRoomMembers.mockResolvedValueOnce(memberPage([current, other]));
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false),
         currentUserId: current.id
@@ -2225,7 +2225,7 @@ describe('RoomSidebar', () => {
     const second = member(2);
     memberDirectoryMocks.listRoomMembers.mockResolvedValueOnce(memberPage([first, second]));
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([], 0, false),
         currentUserId: second.id
@@ -2250,7 +2250,7 @@ describe('RoomSidebar', () => {
 
   it('calls onClose when the room extras close button is clicked', async () => {
     const onClose = vi.fn();
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([member(1)], 1, false),
         onClose
@@ -2272,7 +2272,7 @@ describe('RoomSidebar', () => {
     'uses one back arrow to exit the %s overlay',
     async (activePanel) => {
       const onClose = vi.fn();
-      const { container } = render(RoomSidebarTestHarness, {
+      const { container } = await render(RoomSidebarTestHarness, {
         props: {
           roomData: roomData([member(1)], 1, false),
           activePanel,
@@ -2303,7 +2303,7 @@ describe('RoomSidebar', () => {
         fullscreenTargets.push(this);
         return Promise.resolve();
       });
-    const { container, rerender } = render(RoomSidebarTestHarness, {
+    const { container, rerender } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'call',
         hasActiveCall: true,
@@ -2364,7 +2364,7 @@ describe('RoomSidebar', () => {
   it('returns from an overlay profile to Members before closing the pane', async () => {
     const onBackToMembers = vi.fn();
     const onClose = vi.fn();
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         roomData: roomData([member(1)], 1, false),
         presentation: 'overlay',
@@ -2396,7 +2396,7 @@ describe('RoomSidebar', () => {
         onToggleMaximized: vi.fn(),
         onClose: vi.fn()
       };
-      const { container, rerender } = render(RoomSidebarTestHarness, { props });
+      const { container, rerender } = await render(RoomSidebarTestHarness, { props });
       const sidebar = container.querySelector<HTMLElement>('[aria-label="Room extras"]')!;
       const matches = sidebar.matches.bind(sidebar);
       vi.spyOn(sidebar, 'matches').mockImplementation(
@@ -2453,7 +2453,7 @@ describe('RoomSidebar', () => {
   ])('hides call layout actions when not participating: %j', async (state) => {
     callStore.voiceCall.connected = state.connected;
     callStore.voiceCall.roomId = state.roomId;
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'call',
         hasActiveCall: state.hasActiveCall,
@@ -2471,7 +2471,7 @@ describe('RoomSidebar', () => {
     callStore.voiceCall.connected = true;
     callStore.voiceCall.roomId = 'room-1';
     const onToggleMaximized = vi.fn();
-    const { container, rerender } = render(RoomSidebarTestHarness, {
+    const { container, rerender } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'members',
         roomData: roomData([member(1)], 1, false),
@@ -2503,7 +2503,7 @@ describe('RoomSidebar', () => {
   });
 
   it('renders overlay presentation without desktop resizing chrome', async () => {
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         presentation: 'overlay',
         roomData: roomData([member(1)], 1, false)
@@ -2523,14 +2523,14 @@ describe('RoomSidebar', () => {
       hasMore: false
     });
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'files',
         roomData: roomData([member(1)], 1, false)
       }
     });
 
-    await expect.element(q(container, 'h1')).toHaveTextContent('Files');
+    await expect.element(q(container, 'h1')).toMatchTextContent('Files');
     await vi.waitFor(() => {
       expect(container.textContent).toContain('No files in this room yet.');
     });
@@ -2540,7 +2540,7 @@ describe('RoomSidebar', () => {
   it('keeps the file list clear while its first page loads', async () => {
     attachmentMocks.listRoomAttachments.mockReturnValue(new Promise(() => {}));
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'files',
         roomData: roomData([member(1)], 1, false)
@@ -2559,14 +2559,14 @@ describe('RoomSidebar', () => {
     attachmentMocks.listRoomAttachments.mockRejectedValue(new Error('attachments unavailable'));
 
     try {
-      const { container } = render(RoomSidebarTestHarness, {
+      const { container } = await render(RoomSidebarTestHarness, {
         props: {
           activePanel: 'files',
           roomData: roomData([member(1)], 1, false)
         }
       });
 
-      await expect.element(q(container, 'h1')).toHaveTextContent('Files');
+      await expect.element(q(container, 'h1')).toMatchTextContent('Files');
       await vi.waitFor(() => {
         expect(container.textContent).toContain('No files in this room yet.');
       });
@@ -2591,7 +2591,7 @@ describe('RoomSidebar', () => {
         hasMore: false
       });
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'files',
         roomData: roomData([member(1)], 1, false),
@@ -2599,7 +2599,7 @@ describe('RoomSidebar', () => {
       }
     });
 
-    await expect.element(q(container, 'h1')).toHaveTextContent('Files');
+    await expect.element(q(container, 'h1')).toMatchTextContent('Files');
     await vi.waitFor(() => {
       expect(container.textContent).toContain('root.txt');
       expect(container.querySelector('[data-testid="room-files-load-more-sentinel"]')).toBeTruthy();
@@ -2680,7 +2680,7 @@ describe('RoomSidebar', () => {
         hasMore: false
       });
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'files',
         roomData: roomData([member(1)], 1, false),
@@ -2735,7 +2735,7 @@ describe('RoomSidebar', () => {
       hasMore: true
     });
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'files',
         roomData: roomData([member(1)], 1, false),
@@ -2778,7 +2778,7 @@ describe('RoomSidebar', () => {
       hasMore: false
     });
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'files',
         roomData: roomData([member(1)], 1, false),
@@ -2805,7 +2805,7 @@ describe('RoomSidebar', () => {
     });
     attachmentMocks.refreshAssetUrls.mockResolvedValueOnce(new Map());
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'files',
         roomData: roomData([member(1)], 1, false)
@@ -2831,7 +2831,7 @@ describe('RoomSidebar', () => {
       hasMore: false
     });
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         activePanel: 'files',
         roomData: roomData([member(1)], 1, false)
@@ -2851,7 +2851,7 @@ describe('RoomSidebar', () => {
       { ...member(1), id: 'other', displayName: 'Other Member' }
     ]);
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         currentUserId: 'viewer',
         canBanRoomMembers: true,
@@ -2875,7 +2875,7 @@ describe('RoomSidebar', () => {
       { ...member(1), id: 'other', displayName: 'Other Member' }
     ]);
     const data = roomData([], 0, false);
-    const view = render(RoomSidebarTestHarness, {
+    const view = await render(RoomSidebarTestHarness, {
       props: {
         currentUserId: 'viewer',
         canBanRoomMembers,
@@ -2898,8 +2898,8 @@ describe('RoomSidebar', () => {
       expect(!!buttonByText(container, 'Moderate…')).toBe(canModerate);
       await getByRole('button', { name: 'Remove from conversation' }).click();
       const confirm = getByRole('dialog', { name: 'Remove from conversation' });
-      await expect.element(confirm).toHaveTextContent('They can be added again.');
-      await expect.element(confirm).toHaveTextContent('others can see that you removed them');
+      await expect.element(confirm).toMatchTextContent('They can be added again.');
+      await expect.element(confirm).toMatchTextContent('others can see that you removed them');
       expect(container.querySelector('#remove-room-user-reason')).toBeNull();
       expect(container.querySelector('#remove-room-user-suspension')).toBeNull();
       expect(rooms.removeMember).not.toHaveBeenCalled();
@@ -2919,7 +2919,7 @@ describe('RoomSidebar', () => {
     const dialog = getByRole('dialog', { name: 'Remove Other Member from the conversation' });
     await expect
       .element(dialog)
-      .toHaveTextContent('The conversation history will not show your name or reason.');
+      .toMatchTextContent('The conversation history will not show your name or reason.');
     const submit = dialog.getByRole('button', { name: 'Remove from conversation' });
     await expect.element(submit).toBeDisabled();
     const suspension = getByRole('combobox', { name: 'Suspension period' });
@@ -2950,7 +2950,7 @@ describe('RoomSidebar', () => {
       { ...member(1), id: 'other', displayName: 'Other Member' }
     ]);
 
-    const { container } = render(RoomSidebarTestHarness, {
+    const { container } = await render(RoomSidebarTestHarness, {
       props: {
         currentUserId: 'viewer',
         canBanRoomMembers: false,

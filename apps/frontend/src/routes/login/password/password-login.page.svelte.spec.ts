@@ -39,7 +39,7 @@ const data = {
 
 describe('password login page', () => {
   it('offers password sign-in, registration, and a way back to the provider choices', async () => {
-    const { getByRole, getByLabelText } = render(PasswordLoginPage, { props: { data } });
+    const { getByRole, getByLabelText } = await render(PasswordLoginPage, { props: { data } });
 
     await expect.element(getByLabelText('Username or email')).toBeVisible();
     await expect.element(getByRole('link', { name: 'Forgot password?' })).toBeVisible();
@@ -55,7 +55,7 @@ describe('password login page', () => {
   });
 
   it('hides registration and the provider link when neither applies', async () => {
-    const { getByRole } = render(PasswordLoginPage, {
+    const { getByRole } = await render(PasswordLoginPage, {
       props: {
         data: {
           ...data,
@@ -74,7 +74,7 @@ describe('password login page', () => {
   });
 
   it('confirms a completed password reset', async () => {
-    const { getByText } = render(PasswordLoginPage, {
+    const { getByText } = await render(PasswordLoginPage, {
       props: { data: { ...data, passwordResetSuccess: true } }
     });
 

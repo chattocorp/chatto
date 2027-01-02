@@ -37,15 +37,15 @@ function shortcodes(container: HTMLElement): string[] {
 }
 
 describe('EmojiAutocomplete', () => {
-  it('accepts a fuzzy shortcode without separators', () => {
+  it('accepts a fuzzy shortcode without separators', async () => {
     const onSelect = vi.fn();
-    const { component } = renderAutocomplete({ query: 'headshakingvertically', onSelect });
+    const { component } = await renderAutocomplete({ query: 'headshakingvertically', onSelect });
     component.handleKeyDown(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
     expect(onSelect).toHaveBeenCalledWith('🙂‍↕️', 'head_shaking_vertically', 'Enter');
   });
-  it('opens variants for the chosen result and selects a tone with the keyboard', () => {
+  it('opens variants for the chosen result and selects a tone with the keyboard', async () => {
     const onSelect = vi.fn();
-    const { container, component } = renderAutocomplete({ query: 'Thum', onSelect });
+    const { container, component } = await renderAutocomplete({ query: 'Thum', onSelect });
     const variants = () =>
       [...container.querySelectorAll('button .text-xl')].map((glyph) => glyph.textContent?.trim());
     component.handleKeyDown(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
@@ -63,9 +63,9 @@ describe('EmojiAutocomplete', () => {
     expect(emojiPreferences.tone).toBe(4);
   });
 
-  it('does not offer skin tones for smileys', () => {
+  it('does not offer skin tones for smileys', async () => {
     const onSelect = vi.fn();
-    const { component } = renderAutocomplete({ query: 'smile', onSelect });
+    const { component } = await renderAutocomplete({ query: 'smile', onSelect });
     component.handleKeyDown(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('😄', 'smile', 'Enter');
   });
@@ -74,7 +74,7 @@ describe('EmojiAutocomplete', () => {
     document.body.append(editor);
     try {
       const onSelect = vi.fn();
-      const { container, component } = renderAutocomplete({ query: 'wave', onSelect });
+      const { container, component } = await renderAutocomplete({ query: 'wave', onSelect });
       editor.value = ':wave';
       editor.focus();
       editor.setSelectionRange(5, 5);
@@ -90,9 +90,9 @@ describe('EmojiAutocomplete', () => {
     }
   });
 
-  it('shows a short base label while selecting the preferred tone', () => {
+  it('shows a short base label while selecting the preferred tone', async () => {
     const onSelect = vi.fn();
-    const { container, component } = renderAutocomplete({ query: 'wave', onSelect });
+    const { container, component } = await renderAutocomplete({ query: 'wave', onSelect });
     emojiPreferences.savedTone = 5;
     flushSync();
     expect(container.textContent).toContain(':wave:');
@@ -101,24 +101,24 @@ describe('EmojiAutocomplete', () => {
     flushSync();
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('👋🏾', 'wave::skin-tone-5', 'Enter');
   });
-  it('asks once on Tab and remembers yellow for the next selection', () => {
+  it('asks once on Tab and remembers yellow for the next selection', async () => {
     const onSelect = vi.fn();
-    const first = renderAutocomplete({ query: 'wave', onSelect });
+    const first = await renderAutocomplete({ query: 'wave', onSelect });
     const tab = () => new KeyboardEvent('keydown', { key: 'Tab', cancelable: true });
     first.component.handleKeyDown(tab());
     flushSync();
     expect(onSelect).not.toHaveBeenCalled();
     first.component.handleKeyDown(tab());
     expect(emojiPreferences.savedTone).toBe(0);
-    first.unmount();
-    const next = renderAutocomplete({ query: 'wave', onSelect });
+    await first.unmount();
+    const next = await renderAutocomplete({ query: 'wave', onSelect });
     next.component.handleKeyDown(tab());
     expect(onSelect).toHaveBeenCalledTimes(2);
   });
-  it('Escape returns to the selected emoji without inserting or changing the saved tone', () => {
+  it('Escape returns to the selected emoji without inserting or changing the saved tone', async () => {
     const onSelect = vi.fn();
     const onClose = vi.fn();
-    const { container, component } = renderAutocomplete({ query: 'Thum', onSelect, onClose });
+    const { container, component } = await renderAutocomplete({ query: 'Thum', onSelect, onClose });
     component.handleKeyDown(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
     component.handleKeyDown(new KeyboardEvent('keydown', { key: 'Enter' }));
     flushSync();
@@ -130,15 +130,18 @@ describe('EmojiAutocomplete', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(emojiPreferences.savedTone).toBeNull();
   });
-  it('shows familiar names for thumb aliases', () => {
-    const { container } = renderAutocomplete({ query: 'Thum' });
+  it('shows familiar names for thumb aliases', async () => {
+    const { container } = await renderAutocomplete({ query: 'Thum' });
     expect(container.textContent).toContain(':thumbsup:');
     expect(container.textContent).toContain(':thumbsdown:');
     expect(container.textContent).not.toContain(':+1:');
   });
   it('returns to search when the draft query changes during tone selection', async () => {
     const onSelect = vi.fn();
-    const { container, component, rerender } = renderAutocomplete({ query: 'wave', onSelect });
+    const { container, component, rerender } = await renderAutocomplete({
+      query: 'wave',
+      onSelect
+    });
     component.handleKeyDown(new KeyboardEvent('keydown', { key: 'Enter' }));
     flushSync();
     await rerender({
@@ -151,8 +154,8 @@ describe('EmojiAutocomplete', () => {
     component.handleKeyDown(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect(onSelect).toHaveBeenCalledWith('🔥', 'fire', 'Enter');
   });
-  it('renders the supplied matches in order without searching again', () => {
-    const { container } = render(EmojiAutocomplete, {
+  it('renders the supplied matches in order without searching again', async () => {
+    const { container } = await render(EmojiAutocomplete, {
       query: 'fire',
       results: [
         { name: 'heart', emoji: '❤️', tags: [] },
@@ -165,9 +168,9 @@ describe('EmojiAutocomplete', () => {
   });
 
   describe('keyboard forwarding', () => {
-    it('Enter selects the highlighted item and forwards (emoji, name) to onSelect', () => {
+    it('Enter selects the highlighted item and forwards (emoji, name) to onSelect', async () => {
       const onSelect = vi.fn();
-      const { component } = renderAutocomplete({ query: 'fire', onSelect });
+      const { component } = await renderAutocomplete({ query: 'fire', onSelect });
       component.handleKeyDown(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
       // First arg is the emoji char, second is the shortcode name
       expect(onSelect).toHaveBeenCalledOnce();
@@ -176,19 +179,19 @@ describe('EmojiAutocomplete', () => {
       expect(name).toBe('fire');
     });
 
-    it('Tab inserts the highlighted fuzzy match', () => {
+    it('Tab inserts the highlighted fuzzy match', async () => {
       const onSelect = vi.fn();
-      const { container, component } = renderAutocomplete({ query: 'fire', onSelect });
+      const { container, component } = await renderAutocomplete({ query: 'fire', onSelect });
       const next = shortcodes(container)[1];
       component.handleKeyDown(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
       component.handleKeyDown(new KeyboardEvent('keydown', { key: 'Tab', cancelable: true }));
       expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.any(String), next, 'Tab');
     });
 
-    it('Tab inserts a sole fuzzy match using the saved tone', () => {
+    it('Tab inserts a sole fuzzy match using the saved tone', async () => {
       const onSelect = vi.fn();
       emojiPreferences.savedTone = 5;
-      const { component } = render(EmojiAutocomplete, {
+      const { component } = await render(EmojiAutocomplete, {
         query: 'wave',
         results: [{ name: 'wave', emoji: '👋', tags: [] }],
         onSelect,
@@ -198,21 +201,21 @@ describe('EmojiAutocomplete', () => {
       expect(onSelect).toHaveBeenCalledExactlyOnceWith('👋🏾', 'wave::skin-tone-5', 'Tab');
     });
 
-    it('Escape calls onClose', () => {
+    it('Escape calls onClose', async () => {
       const onClose = vi.fn();
-      const { component } = renderAutocomplete({ query: 'fire', onClose });
+      const { component } = await renderAutocomplete({ query: 'fire', onClose });
       component.handleKeyDown(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
       expect(onClose).toHaveBeenCalledOnce();
     });
 
-    it('returns false when there are no items to navigate', () => {
-      const { component } = renderAutocomplete({ query: 'zzzznothing' });
+    it('returns false when there are no items to navigate', async () => {
+      const { component } = await renderAutocomplete({ query: 'zzzznothing' });
       const ev = new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true });
       expect(component.handleKeyDown(ev)).toBe(false);
     });
 
-    it('ArrowDown moves the highlight to the next item', () => {
-      const { container, component } = renderAutocomplete({ query: 'sm' });
+    it('ArrowDown moves the highlight to the next item', async () => {
+      const { container, component } = await renderAutocomplete({ query: 'sm' });
       const before = container.querySelector('.menu-item-active');
       component.handleKeyDown(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
       flushSync();
@@ -223,9 +226,9 @@ describe('EmojiAutocomplete', () => {
   });
 
   describe('selection via click', () => {
-    it('clicking a result fires onSelect with that emoji + name', () => {
+    it('clicking a result fires onSelect with that emoji + name', async () => {
       const onSelect = vi.fn();
-      const { container } = renderAutocomplete({ query: 'fire', onSelect });
+      const { container } = await renderAutocomplete({ query: 'fire', onSelect });
       const buttons = container.querySelectorAll('button');
       (buttons[0] as HTMLButtonElement).click();
       expect(onSelect).toHaveBeenCalledOnce();
@@ -245,7 +248,7 @@ it('plays only the highlighted animation, respects reduced motion and inserts th
     { name: 'PartyCatTwo', emoji: ':PartyCatTwo:', tags: [], custom: { ...custom, id: 'two' } }
   ]);
   const onSelect = vi.fn();
-  const view = render(EmojiAutocomplete, {
+  const view = await render(EmojiAutocomplete, {
     query: 'partycat',
     results,
     onSelect,

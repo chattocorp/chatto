@@ -52,7 +52,7 @@ describe('OwnerWelcomeDialog', () => {
 
   it('welcomes the new owner once and activates privileged mode', async () => {
     markOwnerOnboardingPending();
-    const view = render(OwnerWelcomeDialog);
+    const view = await render(OwnerWelcomeDialog);
     await expect
       .element(view.getByRole('dialog', { name: 'Your server is ready' }))
       .toBeInTheDocument();
@@ -66,7 +66,7 @@ describe('OwnerWelcomeDialog', () => {
   it('uses legacy activation when the server lacks role selection', async () => {
     mocks.viewer = { privilegedMode: { available: true, active: false } };
     markOwnerOnboardingPending();
-    render(OwnerWelcomeDialog);
+    await render(OwnerWelcomeDialog);
     await vi.waitFor(() =>
       expect(mocks.setPrivilegedMode).toHaveBeenCalledExactlyOnceWith(true, undefined)
     );
@@ -75,7 +75,7 @@ describe('OwnerWelcomeDialog', () => {
   it('shows no privileged mode hint while activation is still running', async () => {
     mocks.setPrivilegedMode.mockReturnValue(new Promise(() => {}));
     markOwnerOnboardingPending();
-    const view = render(OwnerWelcomeDialog);
+    const view = await render(OwnerWelcomeDialog);
     await expect
       .element(view.getByRole('dialog', { name: 'Your server is ready' }))
       .toBeInTheDocument();
@@ -85,7 +85,7 @@ describe('OwnerWelcomeDialog', () => {
   it('tells the owner to use the padlock button when activation fails', async () => {
     mocks.setPrivilegedMode.mockRejectedValue(new Error('unavailable'));
     markOwnerOnboardingPending();
-    const view = render(OwnerWelcomeDialog);
+    const view = await render(OwnerWelcomeDialog);
     await expect
       .element(view.getByText(/activate privileged mode with the padlock button/))
       .toBeInTheDocument();
@@ -93,7 +93,7 @@ describe('OwnerWelcomeDialog', () => {
 
   it('closes when the owner follows a next step', async () => {
     markOwnerOnboardingPending();
-    const view = render(OwnerWelcomeDialog);
+    const view = await render(OwnerWelcomeDialog);
     const link = view.getByRole('link', { name: 'Invites' });
     link.element().addEventListener('click', (event) => event.preventDefault());
     await link.click();
@@ -103,7 +103,7 @@ describe('OwnerWelcomeDialog', () => {
   });
 
   it('stays hidden without a pending setup hand-off', async () => {
-    const view = render(OwnerWelcomeDialog);
+    const view = await render(OwnerWelcomeDialog);
     await expect.element(view.getByRole('dialog')).not.toBeInTheDocument();
     expect(mocks.setPrivilegedMode).not.toHaveBeenCalled();
   });
@@ -111,7 +111,7 @@ describe('OwnerWelcomeDialog', () => {
   it('leaves the hand-off pending on other servers', async () => {
     mocks.isOrigin = false;
     markOwnerOnboardingPending();
-    const view = render(OwnerWelcomeDialog);
+    const view = await render(OwnerWelcomeDialog);
     await expect.element(view.getByRole('dialog')).not.toBeInTheDocument();
     expect(takeOwnerOnboarding()).toBe(true);
   });

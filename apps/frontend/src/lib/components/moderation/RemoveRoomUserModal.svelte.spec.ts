@@ -24,10 +24,10 @@ const user = {
 describe('RemoveRoomUserModal', () => {
   it('removes without suspension by default', async () => {
     const onconfirm = vi.fn();
-    render(RemoveRoomUserModal, { props: { user, onconfirm } });
+    await render(RemoveRoomUserModal, { props: { user, onconfirm } });
 
-    await expect.element(page.getByTestId('remove-room-user-card')).toHaveTextContent('Target');
-    await expect.element(page.getByTestId('remove-room-user-card')).toHaveTextContent('@target');
+    await expect.element(page.getByTestId('remove-room-user-card')).toMatchTextContent('Target');
+    await expect.element(page.getByTestId('remove-room-user-card')).toMatchTextContent('@target');
     await expect
       .element(page.getByRole('combobox', { name: 'Suspension period' }))
       .toHaveValue('none');
@@ -39,7 +39,7 @@ describe('RemoveRoomUserModal', () => {
 
   it('offers timed and indefinite suspensions in one dropdown', async () => {
     const onconfirm = vi.fn();
-    render(RemoveRoomUserModal, { props: { user, onconfirm } });
+    await render(RemoveRoomUserModal, { props: { user, onconfirm } });
 
     await page.getByRole('textbox', { name: 'Reason' }).fill('cooldown');
     await page.getByRole('combobox', { name: 'Suspension period' }).selectOptions('24h');
@@ -54,7 +54,7 @@ describe('RemoveRoomUserModal', () => {
 
   it('requires a suspension for a Universal room', async () => {
     const onconfirm = vi.fn();
-    render(RemoveRoomUserModal, { props: { user, isUniversal: true, onconfirm } });
+    await render(RemoveRoomUserModal, { props: { user, isUniversal: true, onconfirm } });
 
     const suspension = page.getByRole('combobox', { name: 'Suspension period' });
     await expect.element(suspension).toHaveValue('indefinite');
@@ -69,7 +69,7 @@ describe('RemoveRoomUserModal', () => {
 
   it('requires a future custom end time', async () => {
     const onconfirm = vi.fn();
-    render(RemoveRoomUserModal, { props: { user, onconfirm } });
+    await render(RemoveRoomUserModal, { props: { user, onconfirm } });
 
     await page.getByRole('textbox', { name: 'Reason' }).fill('cooldown');
     await page.getByRole('combobox', { name: 'Suspension period' }).selectOptions('custom');

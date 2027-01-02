@@ -23,7 +23,7 @@ describe('attachment preparation progress', () => {
       getMentionRoleNames: () => [],
       onPostSuccess: vi.fn()
     });
-    const { container, getByRole } = render(ComposerAttachmentPreviews, {
+    const { container, getByRole } = await render(ComposerAttachmentPreviews, {
       props: {
         attachments,
         disabled: false,
@@ -66,7 +66,7 @@ describe('attachment preparation progress', () => {
       maxUploadSize: 1,
       videoProcessingEnabled: true
     }));
-    const { getByRole } = render(ComposerAttachmentPreviews, {
+    const { getByRole } = await render(ComposerAttachmentPreviews, {
       props: {
         attachments,
         disabled: false,

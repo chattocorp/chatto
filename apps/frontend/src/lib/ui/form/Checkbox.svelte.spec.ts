@@ -5,7 +5,7 @@ import Checkbox from './Checkbox.svelte';
 
 describe('Checkbox', () => {
   it('toggles through the native input and selects the complete row', async () => {
-    const { container, getByRole, getByText } = render(Checkbox, {
+    const { container, getByRole, getByText } = await render(Checkbox, {
       props: {
         id: 'timezone-sharing',
         label: 'Show my time zone on my profile',
@@ -23,8 +23,8 @@ describe('Checkbox', () => {
     expect(input.element().getAttribute('aria-describedby')).toBe('timezone-sharing-description');
   });
 
-  it('keeps the error treatment when a checked option is invalid', () => {
-    const { container, getByRole } = render(Checkbox, {
+  it('keeps the error treatment when a checked option is invalid', async () => {
+    const { container, getByRole } = await render(Checkbox, {
       props: {
         id: 'terms',
         label: 'Accept the terms',
@@ -45,8 +45,8 @@ describe('Checkbox', () => {
     expect(input.element().getAttribute('aria-describedby')).toBe('terms-error');
   });
 
-  it('keeps a saving option checked and non-interactive', () => {
-    const { container } = render(Checkbox, {
+  it('keeps a saving option checked and non-interactive', async () => {
+    const { container } = await render(Checkbox, {
       props: {
         id: 'moderator',
         label: 'Community moderator',
@@ -75,7 +75,7 @@ it('keeps native focus inside its row when nested in a scrolled pane', async () 
   outer.append(pane);
   pane.append(spacer);
   document.body.append(outer);
-  const screen = render(Checkbox, { id: 'scrolled-checkbox', label: 'Low-cut filter' });
+  const screen = await render(Checkbox, { id: 'scrolled-checkbox', label: 'Low-cut filter' });
   const details = document.createElement('details');
   const summary = document.createElement('summary');
   summary.textContent = 'Microphone processing';
@@ -104,7 +104,7 @@ it('keeps native focus inside its row when nested in a scrolled pane', async () 
 describe('Checkbox', () => {
   it('keeps ordinary immediate changes and calls the event handler', async () => {
     const onchange = vi.fn();
-    const view = render(Checkbox, { id: 'ordinary', label: 'Option', onchange });
+    const view = await render(Checkbox, { id: 'ordinary', label: 'Option', onchange });
     await view.getByText('Option').click();
     await expect.element(view.getByRole('checkbox')).toBeChecked();
     expect(onchange).toHaveBeenCalledOnce();
@@ -118,7 +118,12 @@ describe('Checkbox', () => {
           reject = fail;
         })
     );
-    const view = render(Checkbox, { id: 'saved', label: 'Option', checked: true, onCheckedChange });
+    const view = await render(Checkbox, {
+      id: 'saved',
+      label: 'Option',
+      checked: true,
+      onCheckedChange
+    });
     await view.getByText('Option').click();
     await expect.element(view.getByRole('checkbox')).toBeDisabled();
     await expect.element(view.getByRole('checkbox')).toBeChecked();

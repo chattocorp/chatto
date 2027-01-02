@@ -15,7 +15,7 @@ import HandlePage from './+page.svelte';
 
 const HANDLE_KEY = 'chatto:atproto-handle';
 
-function open(query: Record<string, string>) {
+async function open(query: Record<string, string>) {
   state.url = new URL(`${window.location.origin}/sso/handle?${new URLSearchParams(query)}`);
   return render(HandlePage);
 }
@@ -25,7 +25,7 @@ describe('AT Protocol handle page', () => {
 
   it('suggests the remembered handle and lets the user forget it', async () => {
     localStorage.setItem(HANDLE_KEY, 'alice.example');
-    const screen = open({ next: '/auth/providers/bsky?redirect=%2Fchat' });
+    const screen = await open({ next: '/auth/providers/bsky?redirect=%2Fchat' });
     await expect
       .element(screen.getByRole('heading', { name: 'Sign in with your Atmosphere account' }))
       .toBeVisible();
@@ -39,7 +39,7 @@ describe('AT Protocol handle page', () => {
   });
 
   it('shows an unknown handle again with an explanation', async () => {
-    const screen = open({
+    const screen = await open({
       next: '/auth/providers/bsky',
       error: 'atproto_identity_not_found',
       handle: 'nobody.example'
@@ -53,7 +53,7 @@ describe('AT Protocol handle page', () => {
   });
 
   it('refuses a continuation outside provider sign-in', async () => {
-    const screen = open({ next: 'https://evil.example/auth/providers/bsky' });
+    const screen = await open({ next: 'https://evil.example/auth/providers/bsky' });
     await expect
       .element(screen.getByText('This sign-in link is invalid', { exact: false }))
       .toBeVisible();

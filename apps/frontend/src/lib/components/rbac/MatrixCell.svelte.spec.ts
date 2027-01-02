@@ -43,7 +43,7 @@ function renderCell(
 
 describe('MatrixCell', () => {
   it('renders an inert "—" when not applicable', async () => {
-    const { container } = renderCell({ applicable: false, ariaLabel: 'inert cell' });
+    const { container } = await renderCell({ applicable: false, ariaLabel: 'inert cell' });
     const cell = container.querySelector('[aria-label="inert cell"]') as HTMLElement;
     expect(cell?.tagName).toBe('SPAN');
     expect(cell?.textContent?.trim()).toBe('—');
@@ -51,7 +51,7 @@ describe('MatrixCell', () => {
 
   it('cycles neutral → allow on click', async () => {
     const onCycle = vi.fn();
-    const { container } = renderCell({ override: 'neutral', onCycle });
+    const { container } = await renderCell({ override: 'neutral', onCycle });
     const button = container.querySelector('button') as HTMLButtonElement;
     button.click();
     flushSync();
@@ -60,7 +60,7 @@ describe('MatrixCell', () => {
 
   it('skips allow when an external permission ceiling blocks it', async () => {
     const onCycle = vi.fn();
-    const { container } = renderCell({ override: 'neutral', allowBlocked: true, onCycle });
+    const { container } = await renderCell({ override: 'neutral', allowBlocked: true, onCycle });
     container.querySelector('button')!.click();
     flushSync();
     expect(onCycle).toHaveBeenCalledWith('deny');
@@ -68,7 +68,7 @@ describe('MatrixCell', () => {
 
   it('cycles allow → deny on click', async () => {
     const onCycle = vi.fn();
-    const { container } = renderCell({ override: 'allow', onCycle });
+    const { container } = await renderCell({ override: 'allow', onCycle });
     container.querySelector('button')!.click();
     flushSync();
     expect(onCycle).toHaveBeenCalledWith('deny');
@@ -76,14 +76,14 @@ describe('MatrixCell', () => {
 
   it('cycles deny → neutral on click', async () => {
     const onCycle = vi.fn();
-    const { container } = renderCell({ override: 'deny', onCycle });
+    const { container } = await renderCell({ override: 'deny', onCycle });
     container.querySelector('button')!.click();
     flushSync();
     expect(onCycle).toHaveBeenCalledWith('neutral');
   });
 
   it('reflects override state in aria-pressed', async () => {
-    const { container, rerender } = renderCell({ override: 'neutral' });
+    const { container, rerender } = await renderCell({ override: 'neutral' });
     let button = container.querySelector('button') as HTMLButtonElement;
     expect(button.getAttribute('aria-pressed')).toBe('false');
 
@@ -102,7 +102,7 @@ describe('MatrixCell', () => {
 
   it('does not call onCycle when disabled', async () => {
     const onCycle = vi.fn();
-    const { container } = renderCell({ disabled: true, onCycle });
+    const { container } = await renderCell({ disabled: true, onCycle });
     container.querySelector('button')!.click();
     flushSync();
     expect(onCycle).not.toHaveBeenCalled();
@@ -110,7 +110,7 @@ describe('MatrixCell', () => {
 
   it('shows a spinner and prevents repeat clicks while updating', async () => {
     const onCycle = vi.fn();
-    const { container } = renderCell({ updating: true, onCycle });
+    const { container } = await renderCell({ updating: true, onCycle });
     const button = container.querySelector('button') as HTMLButtonElement;
 
     expect(button.disabled).toBe(false);
@@ -128,27 +128,27 @@ describe('MatrixCell', () => {
   });
 
   it('shows the allow icon when override is allow', async () => {
-    const { container } = renderCell({ override: 'allow' });
+    const { container } = await renderCell({ override: 'allow' });
     expect(container.querySelector('[class~="icon-[uil--check]"]')).not.toBeNull();
     expect(container.querySelector('[class~="icon-[uil--times]"]')).toBeNull();
   });
 
   it('shows the deny icon when override is deny', async () => {
-    const { container } = renderCell({ override: 'deny' });
+    const { container } = await renderCell({ override: 'deny' });
     expect(container.querySelector('[class~="icon-[uil--times]"]')).not.toBeNull();
     expect(container.querySelector('[class~="icon-[uil--check]"]')).toBeNull();
   });
 
   it('shows the inherited icon when there is no override', async () => {
-    const { container } = renderCell({ override: 'neutral', inherited: 'allow' });
+    const { container } = await renderCell({ override: 'neutral', inherited: 'allow' });
     // Effective visual state is the inherited baseline when no override.
     expect(container.querySelector('[class~="icon-[uil--check]"]')).not.toBeNull();
     // But the cell is not "pressed" — it's a faded inherited cell.
     expect(container.querySelector('button')!.getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('marks configured bot allows blocked by the owner ceiling', () => {
-    const { container } = renderCell({ override: 'allow', ceilingBlocked: true });
+  it('marks configured bot allows blocked by the owner ceiling', async () => {
+    const { container } = await renderCell({ override: 'allow', ceilingBlocked: true });
     const button = container.querySelector('button')!;
 
     expect(button.className).not.toContain('ring-warning');
@@ -159,8 +159,8 @@ describe('MatrixCell', () => {
     expect(button.querySelector('[class~="icon-[uil--lock]"]')).toBeNull();
   });
 
-  it('uses a quiet warning state for a blocked inherited allow', () => {
-    const { container } = renderCell({ inherited: 'allow', ceilingBlocked: true });
+  it('uses a quiet warning state for a blocked inherited allow', async () => {
+    const { container } = await renderCell({ inherited: 'allow', ceilingBlocked: true });
     const button = container.querySelector('button')!;
 
     expect(button.querySelector('[class~="bg-warning/20"]')).not.toBeNull();
@@ -170,8 +170,8 @@ describe('MatrixCell', () => {
     expect(button.querySelector('[class~="icon-[uil--lock]"]')).toBeNull();
   });
 
-  it('makes a permission the owner cannot grant visibly and functionally inert', () => {
-    const { container } = renderCell({ decisionMode: 'binary', allowBlocked: true });
+  it('makes a permission the owner cannot grant visibly and functionally inert', async () => {
+    const { container } = await renderCell({ decisionMode: 'binary', allowBlocked: true });
     const button = container.querySelector('button')!;
     const surface = button.firstElementChild!;
 
@@ -186,8 +186,8 @@ describe('MatrixCell', () => {
     expect(button.querySelector('[class~="icon-[uil--minus]"]')).not.toBeNull();
   });
 
-  it('uses a warning marker when a constrained tri-state cell remains editable', () => {
-    const { container } = renderCell({ allowBlocked: true });
+  it('uses a warning marker when a constrained tri-state cell remains editable', async () => {
+    const { container } = await renderCell({ allowBlocked: true });
     const button = container.querySelector('button')!;
 
     expect(button.disabled).toBe(false);
@@ -196,9 +196,9 @@ describe('MatrixCell', () => {
     expect(button.querySelector('[class~="icon-[uil--lock]"]')).toBeNull();
   });
 
-  it('keeps a locked inherited grant visible but non-interactive', () => {
+  it('keeps a locked inherited grant visible but non-interactive', async () => {
     const onCycle = vi.fn();
-    const { container } = renderCell({
+    const { container } = await renderCell({
       inherited: 'allow',
       decisionMode: 'binary',
       locked: true,
@@ -218,9 +218,9 @@ describe('MatrixCell', () => {
     expect(onCycle).not.toHaveBeenCalled();
   });
 
-  it('toggles only enabled and disabled in binary mode', () => {
+  it('toggles only enabled and disabled in binary mode', async () => {
     const disable = vi.fn();
-    const enabled = renderCell({
+    const enabled = await renderCell({
       inherited: 'allow',
       decisionMode: 'binary',
       onCycle: disable
@@ -230,7 +230,7 @@ describe('MatrixCell', () => {
     expect(enabled.container.querySelector('button')!.getAttribute('aria-pressed')).toBe('true');
 
     const enable = vi.fn();
-    const disabled = renderCell({
+    const disabled = await renderCell({
       override: 'neutral',
       decisionMode: 'binary',
       onCycle: enable
@@ -240,16 +240,16 @@ describe('MatrixCell', () => {
     expect(disabled.container.querySelector('[class~="icon-[uil--times]"]')).toBeNull();
   });
 
-  it('disables a blocked binary grant while allowing a dormant grant to be removed', () => {
+  it('disables a blocked binary grant while allowing a dormant grant to be removed', async () => {
     const onCycle = vi.fn();
-    const disabled = renderCell({
+    const disabled = await renderCell({
       decisionMode: 'binary',
       allowBlocked: true,
       onCycle
     });
     expect(disabled.container.querySelector('button')!.hasAttribute('disabled')).toBe(true);
 
-    const dormant = renderCell({
+    const dormant = await renderCell({
       override: 'allow',
       decisionMode: 'binary',
       allowBlocked: true,

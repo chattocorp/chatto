@@ -25,7 +25,7 @@ describe('NotificationPolicyCell', () => {
 
   it('cycles server defaults through Off → Unread dot → In-app notification → Push without Inherit', async () => {
     const onChange = vi.fn();
-    const rendered = render(NotificationPolicyCell, {
+    const rendered = await render(NotificationPolicyCell, {
       props: { ...baseProps, override: null, onChange }
     });
 
@@ -69,7 +69,7 @@ describe('NotificationPolicyCell', () => {
       scope: { kind: 'roomGroup' as const, id: 'group-1' },
       scopeLabel: 'Lobby'
     };
-    const rendered = render(NotificationPolicyCell, {
+    const rendered = await render(NotificationPolicyCell, {
       props: { ...nestedProps, override: null, onChange }
     });
 
@@ -114,7 +114,9 @@ describe('NotificationPolicyCell', () => {
     async ({ field, effective }) => {
       const onChange = vi.fn();
       const props = { ...baseProps, field, effective, onChange };
-      const rendered = render(NotificationPolicyCell, { props: { ...props, override: null } });
+      const rendered = await render(NotificationPolicyCell, {
+        props: { ...props, override: null }
+      });
       const button = rendered.container.querySelector('button')!;
       button.click();
       expect(onChange).toHaveBeenLastCalledWith(
@@ -141,7 +143,7 @@ describe('NotificationPolicyCell', () => {
 
   it('supports keyboard activation and describes the current and next states', async () => {
     const onChange = vi.fn();
-    const { container } = render(NotificationPolicyCell, {
+    const { container } = await render(NotificationPolicyCell, {
       props: { ...baseProps, override: null, onChange }
     });
     const button = container.querySelector('button') as HTMLButtonElement;
@@ -158,8 +160,8 @@ describe('NotificationPolicyCell', () => {
     expect(onChange).toHaveBeenCalledWith(NotificationDeliveryMode.OFF);
   });
 
-  it('renders a server default at full intensity without an inheritance marker', () => {
-    const { container } = render(NotificationPolicyCell, {
+  it('renders a server default at full intensity without an inheritance marker', async () => {
+    const { container } = await render(NotificationPolicyCell, {
       props: { ...baseProps, override: null, onChange: vi.fn() }
     });
 
@@ -171,8 +173,8 @@ describe('NotificationPolicyCell', () => {
     expect(container.querySelector('[data-notification-source="default"]')).not.toBeNull();
   });
 
-  it('renders Unread dot as a filled neutral dot', () => {
-    const { container } = render(NotificationPolicyCell, {
+  it('renders Unread dot as a filled neutral dot', async () => {
+    const { container } = await render(NotificationPolicyCell, {
       props: {
         ...baseProps,
         override: NotificationDeliveryMode.UNREAD_BADGE,
@@ -194,8 +196,8 @@ describe('NotificationPolicyCell', () => {
     expect(container.querySelector('[class~="text-warning"]')).toBeNull();
   });
 
-  it('fades an inherited nested value without changing its icon', () => {
-    const { container } = render(NotificationPolicyCell, {
+  it('fades an inherited nested value without changing its icon', async () => {
+    const { container } = await render(NotificationPolicyCell, {
       props: {
         ...baseProps,
         scope: { kind: 'room' as const, id: 'room-1' },
@@ -218,7 +220,7 @@ describe('NotificationPolicyCell', () => {
       override: null,
       onChange: vi.fn()
     };
-    const rendered = render(NotificationPolicyCell, { props });
+    const rendered = await render(NotificationPolicyCell, { props });
     const dot = rendered.container.querySelector('[class~="bg-text"][class~="rounded-full"]');
     expect(dot).not.toBeNull();
     expect(dot?.parentElement?.classList.contains('opacity-40')).toBe(true);
@@ -232,7 +234,7 @@ describe('NotificationPolicyCell', () => {
 
   it('keeps keyboard focus while a save is pending', async () => {
     const onChange = vi.fn();
-    const rendered = render(NotificationPolicyCell, {
+    const rendered = await render(NotificationPolicyCell, {
       props: { ...baseProps, override: null, onChange }
     });
     const button = rendered.container.querySelector('button') as HTMLButtonElement;

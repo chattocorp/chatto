@@ -32,7 +32,7 @@ const owner = {
 const mocks = { batchGetUsers: vi.fn() };
 let server: TestServerScope;
 const users = () => getUserStore(server.serverId, server.scope.connection.queryScope);
-let view: ReturnType<typeof render> | undefined;
+let view: Awaited<ReturnType<typeof render>> | undefined;
 beforeEach(() => {
   vi.resetAllMocks();
   server = createTestServerScope({
@@ -55,14 +55,14 @@ beforeEach(() => {
   resetUserStoresForTests();
   queryClient.setQueryDefaults(['server', 'owner-test'], { retry: false });
 });
-afterEach(() => {
-  view?.unmount();
+afterEach(async () => {
+  await view?.unmount();
   queryClient.clear();
 });
 
 it('shows the human owner as a compact profile button', async () => {
   mocks.batchGetUsers.mockResolvedValue([owner]);
-  view = render(BotOwnerRow, { ownerId: 'owner' });
+  view = await render(BotOwnerRow, { ownerId: 'owner' });
   await expect.element(page.getByText('Owned by')).toBeVisible();
   await expect.element(page.getByRole('button', { name: 'Alice' })).toBeVisible();
   expect(mocks.batchGetUsers).toHaveBeenCalledWith(['owner']);
@@ -70,7 +70,7 @@ it('shows the human owner as a compact profile button', async () => {
 
 it('clears the previous owner while another owner loads', async () => {
   mocks.batchGetUsers.mockResolvedValueOnce([owner]).mockReturnValue(new Promise(() => {}));
-  view = render(BotOwnerRow, { ownerId: 'owner' });
+  view = await render(BotOwnerRow, { ownerId: 'owner' });
   await expect.element(page.getByText('Alice', { exact: true })).toBeVisible();
   await view.rerender({ ownerId: 'next-owner' });
   await expect.element(page.getByRole('status', { name: 'Loading...' })).toBeInTheDocument();
@@ -79,14 +79,14 @@ it('clears the previous owner while another owner loads', async () => {
 
 it('does not offer a profile action for a deleted owner', async () => {
   mocks.batchGetUsers.mockResolvedValue([{ ...owner, deleted: true }]);
-  view = render(BotOwnerRow, { ownerId: 'owner' });
+  view = await render(BotOwnerRow, { ownerId: 'owner' });
   await expect.element(page.getByText('[deleted user]')).toBeVisible();
   expect(view.container.querySelector('button')).toBeNull();
 });
 
 it('keeps a failed owner lookup from hiding the rest of the profile', async () => {
   mocks.batchGetUsers.mockRejectedValue(new Error('offline'));
-  view = render(BotOwnerRow, { ownerId: 'owner' });
+  view = await render(BotOwnerRow, { ownerId: 'owner' });
   await expect.element(page.getByText('Unknown user')).toBeVisible();
   await expect.element(page.getByText('Owned by')).toBeVisible();
   expect(view.container.querySelector('button')).toBeNull();

@@ -27,16 +27,16 @@ function status(overrides: Partial<AdminAssetCleanupStatus> = {}): AdminAssetCle
 }
 
 describe('AssetCleanup', () => {
-  it('shows healthy cleanup without pending retries', () => {
-    const { container } = render(AssetCleanup, { props: { status: status() } });
+  it('shows healthy cleanup without pending retries', async () => {
+    const { container } = await render(AssetCleanup, { props: { status: status() } });
 
     expect(container.textContent).toContain('Asset cleanup');
     expect(container.textContent).toContain('Healthy');
     expect(container.textContent).toContain('All known physical deletion work is complete.');
   });
 
-  it('shows the retry backlog', () => {
-    const { container } = render(AssetCleanup, {
+  it('shows the retry backlog', async () => {
+    const { container } = await render(AssetCleanup, {
       props: {
         status: status({
           health: 'retrying',
@@ -53,8 +53,8 @@ describe('AssetCleanup', () => {
     expect(container.textContent).toContain('2');
   });
 
-  it('shows unavailable state for an older server without diagnostics', () => {
-    const { container } = render(AssetCleanup, {
+  it('shows unavailable state for an older server without diagnostics', async () => {
+    const { container } = await render(AssetCleanup, {
       props: { status: status({ available: false, health: 'unavailable', lastPassAt: null }) }
     });
 
@@ -66,8 +66,8 @@ describe('AssetCleanup', () => {
     expect(container.textContent).not.toContain('None');
   });
 
-  it('shows a stalled worker as an operational failure without inventing pass data', () => {
-    const { container } = render(AssetCleanup, {
+  it('shows a stalled worker as an operational failure without inventing pass data', async () => {
+    const { container } = await render(AssetCleanup, {
       props: { status: status({ health: 'stalled', lastPassFailed: true }) }
     });
 

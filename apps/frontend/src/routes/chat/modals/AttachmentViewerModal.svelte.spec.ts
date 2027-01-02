@@ -59,10 +59,10 @@ function modalState(expired = false): AttachmentViewerModalState {
   };
 }
 
-function mount(modal = modalState()) {
+async function mount(modal = modalState()) {
   mocks.page.state.modal = modal;
   const onclose = vi.fn();
-  return { ...render(AttachmentViewerModal, { modal, onclose }), onclose };
+  return { ...(await render(AttachmentViewerModal, { modal, onclose })), onclose };
 }
 
 function freshUrls(): Map<string, RefreshedAttachmentUrls> {
@@ -88,7 +88,7 @@ describe('HTML viewer', () => {
   });
 
   it('offers a remote download without loading or refreshing the document before consent', async () => {
-    const view = mount();
+    const view = await mount();
     await expect.element(view.getByRole('dialog')).toBeVisible();
     await expect.element(view.getByRole('button', { name: 'Show preview' })).toBeVisible();
     expect(view.container.querySelector('iframe')).toBeNull();
@@ -109,7 +109,7 @@ describe('HTML viewer', () => {
       const modal = modalState();
       const description = '<strong>Quarterly report</strong>\nNotes from the author.';
       modal.items[0] = { ...modal.items[0], contentType, description };
-      const view = mount(modal);
+      const view = await mount(modal);
       const captionId = view.container.querySelector('dialog')!.getAttribute('aria-describedby')!;
       const caption = document.getElementById(captionId)!;
       expect(caption.textContent?.trim()).toBe(description);
@@ -131,7 +131,7 @@ describe('HTML viewer', () => {
 
   it('shows XHTML and a zero-byte size without loading the preview', async () => {
     mocks.getMetadata.mockResolvedValue({ size: 0 });
-    const view = mount({
+    const view = await mount({
       ...modalState(),
       items: [{ ...modalState().items[0], contentType: 'Application/XHTML+XML; charset=utf-8' }]
     });
@@ -142,7 +142,7 @@ describe('HTML viewer', () => {
 
   it('keeps download and preview available when file size cannot be read', async () => {
     mocks.getMetadata.mockRejectedValue(new Error('Metadata unavailable'));
-    const view = mount();
+    const view = await mount();
     await expect.element(view.getByText('Unavailable', { exact: true })).toBeVisible();
     await expect.element(view.getByRole('link', { name: 'Download', exact: true })).toBeVisible();
     await expect.element(view.getByRole('button', { name: 'Show preview' })).toBeEnabled();
@@ -151,7 +151,7 @@ describe('HTML viewer', () => {
 
   it('refreshes on consent and creates an empty sandbox with no referrer', async () => {
     mocks.refreshUrls.mockResolvedValue(freshUrls());
-    const view = mount(modalState(true));
+    const view = await mount(modalState(true));
     await view.getByRole('button', { name: 'Show preview' }).click();
     await expect
       .element(view.getByTitle('Preview of report.html'))
@@ -168,15 +168,15 @@ describe('HTML viewer', () => {
       expect.anything()
     );
     await view.unmount();
-    const reopened = mount();
+    const reopened = await mount();
     expect(reopened.container.querySelector('iframe')).toBeNull();
     await expect.element(reopened.getByRole('button', { name: 'Show preview' })).toBeVisible();
   });
 
   it('reports refresh failures and leaves preview disabled until a successful retry', async () => {
-    const view = mount(modalState(true));
+    const view = await mount(modalState(true));
     await view.getByRole('button', { name: 'Show preview' }).click();
-    await expect.element(view.getByRole('alert')).toHaveTextContent('Could not load preview');
+    await expect.element(view.getByRole('alert')).toMatchTextContent('Could not load preview');
     expect(view.container.querySelector('iframe')).toBeNull();
     mocks.refreshUrls.mockResolvedValue(freshUrls());
     await view.getByRole('button', { name: 'Show preview' }).click();
@@ -184,11 +184,11 @@ describe('HTML viewer', () => {
   });
 
   it('reports a failed download refresh without enabling preview', async () => {
-    const view = mount(modalState(true));
+    const view = await mount(modalState(true));
     await view.getByRole('link', { name: 'Download', exact: true }).click();
     await expect
       .element(view.getByRole('alert'))
-      .toHaveTextContent('Could not refresh download link');
+      .toMatchTextContent('Could not refresh download link');
     expect(view.container.querySelector('iframe')).toBeNull();
   });
 
@@ -196,7 +196,7 @@ describe('HTML viewer', () => {
     const urls = freshUrls();
     urls.get('html')!.assetUrl!.url = '/assets/files/html?access=fresh';
     mocks.refreshUrls.mockResolvedValue(urls);
-    const view = mount(modalState(true));
+    const view = await mount(modalState(true));
     const activations: string[] = [];
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
       this: HTMLAnchorElement
@@ -219,7 +219,7 @@ describe('HTML viewer', () => {
     document.body.append(trigger);
     trigger.focus();
     try {
-      const view = mount();
+      const view = await mount();
       await expect.element(view.getByRole('dialog')).toBeVisible();
       await view.unmount();
       expect(document.activeElement).toBe(trigger);
@@ -237,7 +237,7 @@ describe('HTML viewer', () => {
           resolve = done;
         })
       );
-      const view = mount(modalState(true));
+      const view = await mount(modalState(true));
       await view.getByRole('button', { name: 'Show preview' }).click();
       if (action === 'close') {
         await view.getByRole('button', { name: 'Close', exact: true }).click();
@@ -273,7 +273,7 @@ describe('Native PDF previews', () => {
     async (contentType) => {
       const modal = pdfModal();
       modal.items[0].contentType = contentType;
-      const view = mount(modal);
+      const view = await mount(modal);
       await expect.element(view.getByTitle('Preview of report.pdf')).toBeVisible();
       const frame = view.container.querySelector('iframe')!;
       expect(frame.src).toBe('about:blank');
@@ -286,7 +286,7 @@ describe('Native PDF previews', () => {
 
   it.each([false, undefined])('keeps the fallback when PDF capability is %s', async (supported) => {
     vi.spyOn(navigator, 'pdfViewerEnabled', 'get').mockReturnValue(supported as boolean);
-    const view = mount(pdfModal(true));
+    const view = await mount(pdfModal(true));
     await expect
       .element(view.getByText('No preview is available for this file. Use Download to save it.'))
       .toBeVisible();
@@ -300,7 +300,7 @@ describe('Native PDF previews', () => {
   it('does not infer PDF support from a filename', async () => {
     const modal = pdfModal();
     modal.items[0].contentType = 'application/octet-stream';
-    const view = mount(modal);
+    const view = await mount(modal);
     await expect
       .element(view.getByText('No preview is available for this file. Use Download to save it.'))
       .toBeVisible();
@@ -308,7 +308,7 @@ describe('Native PDF previews', () => {
   });
 
   it('refreshes an expired PDF URL before embedding the document', async () => {
-    const view = mount(pdfModal(true));
+    const view = await mount(pdfModal(true));
     await expect
       .element(view.getByTitle('Preview of report.pdf'))
       .toHaveAttribute('src', 'about:blank');
@@ -317,8 +317,8 @@ describe('Native PDF previews', () => {
 
   it('offers retry when URL refresh fails', async () => {
     mocks.refreshUrls.mockRejectedValueOnce(new Error('Unavailable'));
-    const view = mount(pdfModal(true));
-    await expect.element(view.getByRole('alert')).toHaveTextContent('Could not load preview');
+    const view = await mount(pdfModal(true));
+    await expect.element(view.getByRole('alert')).toMatchTextContent('Could not load preview');
     expect(view.container.querySelector('iframe')).toBeNull();
     await view.getByRole('button', { name: 'Try again', exact: true }).click();
     await expect.element(view.getByTitle('Preview of report.pdf')).toBeVisible();
@@ -332,7 +332,7 @@ describe('Native PDF previews', () => {
       filename: 'archive.zip',
       contentType: 'application/zip'
     });
-    const view = mount(modal);
+    const view = await mount(modal);
     await expect.element(view.getByTitle('Preview of report.pdf')).toBeVisible();
     const frame = view.container.querySelector('iframe')!;
     await view.getByRole('button', { name: 'Next image' }).click();
@@ -352,7 +352,7 @@ describe('Native PDF previews', () => {
         resolve = done;
       })
     );
-    const view = mount(pdfModal(true));
+    const view = await mount(pdfModal(true));
     await view.getByRole('button', { name: 'Close', exact: true }).click();
     await expect.poll(() => view.onclose.mock.calls.length).toBe(1);
     resolve(freshUrls());
@@ -393,7 +393,7 @@ describe.each(['Markdown', 'text'])('%s attachment previews', (format) => {
       );
       const modal = documentModal();
       modal.items[0].description = 'Notes from the author.';
-      const view = mount(modal);
+      const view = await mount(modal);
       await expect
         .element(view.getByRole('heading', { name: 'Report', exact: true }))
         .toBeVisible();
@@ -426,7 +426,7 @@ describe.each(['Markdown', 'text'])('%s attachment previews', (format) => {
       async (contentType) => {
         const modal = documentModal();
         modal.items[0].contentType = contentType;
-        const view = mount(modal);
+        const view = await mount(modal);
         await expect
           .element(view.getByRole('heading', { name: 'Report', exact: true }))
           .toBeVisible();
@@ -440,7 +440,7 @@ describe.each(['Markdown', 'text'])('%s attachment previews', (format) => {
             '![Tracker](https://example.com/image.png)\n\n[Unsafe](javascript:alert(1))'
         )
       );
-      const view = mount(documentModal());
+      const view = await mount(documentModal());
       await expect.element(view.getByRole('heading', { name: 'Safe' })).toBeVisible();
       expect(view.container.querySelector('script, img, iframe')).toBeNull();
       expect(view.container.querySelector('a[href^="javascript:"]')).toBeNull();
@@ -457,7 +457,7 @@ describe.each(['Markdown', 'text'])('%s attachment previews', (format) => {
         fetchDocument.mockResolvedValue(new Response(body));
         const modal = documentModal();
         modal.items[0].contentType = contentType;
-        const view = mount(modal);
+        const view = await mount(modal);
         await expect.poll(() => view.container.querySelector('pre')?.textContent).toBe(body);
         await expect
           .element(view.getByRole('region', { name: 'Preview of console.txt' }))
@@ -478,7 +478,7 @@ describe.each(['Markdown', 'text'])('%s attachment previews', (format) => {
   it('clears rendered content when navigating to HTML and still requires consent', async () => {
     const modal = documentModal();
     modal.items.push({ ...modalState().items[0], id: 'next-html' });
-    const view = mount(modal);
+    const view = await mount(modal);
     await expect
       .poll(
         () =>
@@ -494,7 +494,7 @@ describe.each(['Markdown', 'text'])('%s attachment previews', (format) => {
 
   it('shows an empty file as a valid preview', async () => {
     fetchDocument.mockResolvedValue(new Response(''));
-    const view = mount(documentModal());
+    const view = await mount(documentModal());
     await expect
       .poll(
         () =>
@@ -514,7 +514,7 @@ describe.each(['Markdown', 'text'])('%s attachment previews', (format) => {
         })
     );
     fetchDocument.mockResolvedValue(response);
-    const view = mount(documentModal());
+    const view = await mount(documentModal());
     await expect.poll(() => read.mock.calls.length).toBe(1);
     await expect
       .element(view.getByRole('link', { name: 'Download', exact: true }))
@@ -532,7 +532,7 @@ describe.each(['Markdown', 'text'])('%s attachment previews', (format) => {
   });
 
   it('refreshes an expired URL before requesting document bytes', async () => {
-    const view = mount(documentModal(true));
+    const view = await mount(documentModal(true));
     await expect
       .element(
         format === 'Markdown'
@@ -546,7 +546,7 @@ describe.each(['Markdown', 'text'])('%s attachment previews', (format) => {
 
   it('refreshes and retries once after a failed byte request', async () => {
     fetchDocument.mockResolvedValueOnce(new Response('', { status: 403 }));
-    const view = mount(documentModal());
+    const view = await mount(documentModal());
     await expect
       .element(
         format === 'Markdown'
@@ -560,7 +560,7 @@ describe.each(['Markdown', 'text'])('%s attachment previews', (format) => {
 
   it('bounds automatic recovery and allows a manual retry', async () => {
     fetchDocument.mockRejectedValue(new TypeError('Request failed'));
-    const view = mount(documentModal());
+    const view = await mount(documentModal());
     await expect.element(view.getByRole('alert')).toBeVisible();
     expect(fetchDocument).toHaveBeenCalledTimes(2);
     expect(mocks.refreshUrls).toHaveBeenCalledTimes(1);
@@ -593,7 +593,7 @@ describe.each(['Markdown', 'text'])('%s attachment previews', (format) => {
         id: 'next',
         filename: format === 'Markdown' ? 'next.md' : 'next.txt'
       });
-      const view = mount(modal);
+      const view = await mount(modal);
       await expect.poll(() => fetchDocument.mock.calls.length).toBe(1);
       const signal = (fetchDocument.mock.calls[0][1] as RequestInit).signal!;
       if (action === 'navigate') {
@@ -658,7 +658,7 @@ describe('shared attachment previews', () => {
   });
 
   it('navigates image galleries and updates original download and metadata together', async () => {
-    const view = mount(gallery());
+    const view = await mount(gallery());
     await expect.element(view.getByAltText('first.gif')).toHaveAttribute('src', pixel);
     await view.getByRole('button', { name: 'Details' }).click();
     await expect.element(view.getByText('File type')).toBeVisible();
@@ -677,7 +677,7 @@ describe('shared attachment previews', () => {
   });
 
   it('resets zoom on gallery selection and keeps it during an image URL refresh', async () => {
-    const view = mount(gallery());
+    const view = await mount(gallery());
     await expect.element(view.getByAltText('first.gif')).toBeVisible();
     await view.getByRole('button', { name: 'Zoom in' }).click();
     await expect.element(view.getByText('125%')).toBeVisible();
@@ -692,7 +692,7 @@ describe('shared attachment previews', () => {
   });
 
   it('keeps the same zoom controls through loading, rapid navigation, and retry', async () => {
-    const view = mount(gallery());
+    const view = await mount(gallery());
     await expect.element(view.getByAltText('first.gif')).toBeVisible();
     const increase = view.getByRole('button', { name: 'Zoom in' });
     const button = increase.element();
@@ -731,7 +731,7 @@ describe('shared attachment previews', () => {
   });
 
   it('supports zoom keys without changing gallery navigation', async () => {
-    const view = mount(gallery());
+    const view = await mount(gallery());
     await expect.element(view.getByAltText('first.gif')).toBeVisible();
     window.dispatchEvent(
       new KeyboardEvent('keydown', { key: '+', bubbles: true, cancelable: true })
@@ -755,7 +755,7 @@ describe('shared attachment previews', () => {
   it('mirrors gallery arrow keys in RTL', async () => {
     document.documentElement.dir = 'rtl';
     try {
-      const view = mount(gallery());
+      const view = await mount(gallery());
       await expect.element(view.getByAltText('first.gif')).toBeVisible();
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
       await expect.element(view.getByAltText('second.gif')).toBeVisible();
@@ -768,7 +768,7 @@ describe('shared attachment previews', () => {
     const modal = gallery();
     modal.items[0].description = 'Blue line rising across the chart.';
     modal.items[1].description = 'Red line falling across the chart.';
-    const view = mount(modal);
+    const view = await mount(modal);
     await expect.element(view.getByAltText(modal.items[0].description)).toBeVisible();
     await expect
       .element(view.getByRole('button', { name: 'Details' }))
@@ -783,7 +783,7 @@ describe('shared attachment previews', () => {
   it('removes the caption and accessible description for an undescribed gallery image', async () => {
     const modal = gallery();
     modal.items[0].description = 'Blue line rising across the chart.';
-    const view = mount(modal);
+    const view = await mount(modal);
     await view.getByRole('button', { name: 'Details' }).click();
     await expect.element(view.getByText(modal.items[0].description, { exact: true })).toBeVisible();
     await view.getByRole('button', { name: 'Next image' }).click();
@@ -797,7 +797,7 @@ describe('shared attachment previews', () => {
   it('discards an earlier image refresh after changing the selection', async () => {
     let resolve!: (value: Map<string, RefreshedAttachmentUrls>) => void;
     mocks.refreshUrls.mockImplementationOnce(() => new Promise((done) => (resolve = done)));
-    const view = mount(gallery());
+    const view = await mount(gallery());
     await expect.poll(() => mocks.refreshUrls.mock.calls.length).toBe(1);
     await view.getByRole('button', { name: 'Next image' }).click();
     await expect.element(view.getByAltText('second.gif')).toBeVisible();
@@ -813,7 +813,7 @@ describe('shared attachment previews', () => {
   });
 
   it('bounds automatic recovery for a broken image', async () => {
-    const view = mount(gallery());
+    const view = await mount(gallery());
     await expect.element(view.getByAltText('first.gif')).toBeVisible();
     view.container.querySelector('img')!.dispatchEvent(new Event('error'));
     await expect.poll(() => mocks.refreshUrls.mock.calls.length).toBe(2);
@@ -833,7 +833,7 @@ describe('shared attachment previews', () => {
     async (contentType) => {
       const modal = modalState();
       modal.items[0].contentType = contentType;
-      const view = mount(modal);
+      const view = await mount(modal);
       await expect
         .element(view.getByText('No preview is available', { exact: false }))
         .toBeVisible();
@@ -855,7 +855,7 @@ describe('shared attachment previews', () => {
         sourceAvailable: true
       }
     };
-    const view = mount(modal);
+    const view = await mount(modal);
     await expect
       .poll(() => view.container.querySelector('video')?.hasAttribute('controls'))
       .toBe(true);
@@ -866,7 +866,7 @@ describe('shared attachment previews', () => {
     const modal = modalState();
     modal.items[0].contentType = contentType;
     modal.items[0].assetUrl!.url = 'data:application/octet-stream,';
-    const view = mount(modal);
+    const view = await mount(modal);
     await expect
       .poll(() => view.container.querySelector('audio, video')?.hasAttribute('controls'))
       .toBe(true);
@@ -901,7 +901,7 @@ describe('attachment downloads in the iOS Home Screen app', () => {
   it('shares the named PDF on a fresh tap and can retry a cancelled sheet', async () => {
     const modal = modalState();
     Object.assign(modal.items[0], { filename: 'minutes.pdf', contentType: 'application/pdf' });
-    const view = mount(modal);
+    const view = await mount(modal);
     expect(fetchFile).not.toHaveBeenCalled();
     await view.getByRole('button', { name: 'Download', exact: true }).click();
     const save = view.getByRole('button', { name: 'Save or share…' });
@@ -930,7 +930,7 @@ describe('attachment downloads in the iOS Home Screen app', () => {
     urls.get('html')!.assetUrl!.url = '/assets/files/html?access=fresh';
     mocks.refreshUrls.mockResolvedValue(urls);
     canShare.mockImplementation((data?: ShareData) => data?.files?.[0]?.size === 0);
-    const view = mount(modalState(true));
+    const view = await mount(modalState(true));
     await view.getByRole('button', { name: 'Download', exact: true }).click();
     await expect
       .element(view.getByRole('link', { name: 'Download' }))
@@ -944,14 +944,14 @@ describe('attachment downloads in the iOS Home Screen app', () => {
 
   it('uses the native link immediately when iOS cannot share the file type', async () => {
     canShare.mockReturnValue(false);
-    const view = mount();
+    const view = await mount();
     await expect.element(view.getByRole('link', { name: 'Download' })).toBeVisible();
     expect(fetchFile).not.toHaveBeenCalled();
   });
 
   it('lets the user retry after a failed file request', async () => {
     fetchFile.mockResolvedValueOnce(new Response(null, { status: 503 }));
-    const view = mount();
+    const view = await mount();
     const download = view.getByRole('button', { name: 'Download', exact: true });
     await download.click();
     await expect.element(view.getByRole('alert')).toBeVisible();
@@ -969,7 +969,7 @@ describe('attachment downloads in the iOS Home Screen app', () => {
     );
     const modal = modalState();
     modal.items.push({ ...modal.items[0], id: 'other', filename: 'other.html' });
-    const view = mount(modal);
+    const view = await mount(modal);
     await view.getByRole('button', { name: 'Download', exact: true }).click();
     await vi.waitFor(() => expect(fetchFile).toHaveBeenCalledTimes(1));
     const signal = fetchFile.mock.calls[0][1]?.signal;

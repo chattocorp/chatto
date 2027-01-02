@@ -11,7 +11,11 @@ vi.mock(
 const activity = vi.hoisted(() => ({ isInAnyCall: false }));
 vi.mock('$lib/state/idle.svelte', () => ({ idleState: activity }));
 
-function fixture({ canJoin = true, otherCall = false, participantNames = [] as string[] } = {}) {
+async function fixture({
+  canJoin = true,
+  otherCall = false,
+  participantNames = [] as string[]
+} = {}) {
   activity.isInAnyCall = otherCall;
   const state = $state({ joined: false });
   const join = vi.fn(async () => {
@@ -34,7 +38,7 @@ function fixture({ canJoin = true, otherCall = false, participantNames = [] as s
       voiceCall: { join, isInCall: () => state.joined, permissionsFor: () => ({ join: canJoin }) }
     }
   });
-  const view = render(RoomCallHeader, {
+  const view = await render(RoomCallHeader, {
     roomId: 'room',
     livekitUrl: 'wss://example.invalid',
     onOpen
@@ -44,7 +48,7 @@ function fixture({ canJoin = true, otherCall = false, participantNames = [] as s
 
 describe('RoomCallHeader', () => {
   it('shows the roster names and counts participants beyond the first three avatars', async () => {
-    const { view } = fixture({ participantNames: ['Mina', 'Tom', 'Eve', 'Lee'] });
+    const { view } = await fixture({ participantNames: ['Mina', 'Tom', 'Eve', 'Lee'] });
     await expect.element(view.getByTestId('active-call-pulse-icon')).toBeInTheDocument();
     await expect.element(view.getByRole('img', { name: '4 people in the call' })).toBeVisible();
     await expect.element(view.getByText('+1')).toBeVisible();
@@ -52,7 +56,7 @@ describe('RoomCallHeader', () => {
   });
 
   it('joins without opening the panel and opens it when requested', async () => {
-    const { view, join, onOpen } = fixture();
+    const { view, join, onOpen } = await fixture();
     expect(view.container.querySelector('[aria-expanded]')).toBeNull();
     await view.getByRole('button', { name: 'Join call' }).click();
     expect(join).toHaveBeenCalledWith('wss://example.invalid', 'room');
@@ -62,15 +66,15 @@ describe('RoomCallHeader', () => {
     expect(onOpen).toHaveBeenCalledOnce();
   });
 
-  it('shows only the status to a viewer without join permission', () => {
-    const { view } = fixture({ canJoin: false });
+  it('shows only the status to a viewer without join permission', async () => {
+    const { view } = await fixture({ canJoin: false });
     expect(view.container.textContent).toContain('Active call');
     expect(view.container.querySelector('button')).toBeNull();
     expect(view.container.querySelector('[role="region"]')).toHaveAccessibleName('Active call');
   });
 
   it('confirms a switch before replacing the existing call', async () => {
-    const { view, join, onOpen } = fixture({ otherCall: true });
+    const { view, join, onOpen } = await fixture({ otherCall: true });
     await view.getByRole('button', { name: 'Switch call' }).click();
     const dialog = page.getByRole('dialog');
     await expect.element(dialog).toBeVisible();

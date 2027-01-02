@@ -45,8 +45,8 @@ afterAll(() => {
 });
 
 describe('BottomSheet', () => {
-  it('does not dismiss from a click inside content without a preceding pointer event', () => {
-    const { container } = renderSheet();
+  it('does not dismiss from a click inside content without a preceding pointer event', async () => {
+    const { container } = await renderSheet();
     const { dialog, input } = sheetElements(container);
 
     input.click();
@@ -55,8 +55,8 @@ describe('BottomSheet', () => {
     expect(dialog).toHaveAttribute('open');
   });
 
-  it('ignores a keyboard cancel that arrives while focus is transferring to an input', () => {
-    const { container } = renderSheet();
+  it('ignores a keyboard cancel that arrives while focus is transferring to an input', async () => {
+    const { container } = await renderSheet();
     const { dialog, input } = sheetElements(container);
 
     input.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
@@ -66,8 +66,8 @@ describe('BottomSheet', () => {
     expect(dialog).toHaveAttribute('open');
   });
 
-  it('ignores the keyboard cancel when a touch browser omits pointer events', () => {
-    const { container } = renderSheet();
+  it('ignores the keyboard cancel when a touch browser omits pointer events', async () => {
+    const { container } = await renderSheet();
     const { dialog, input } = sheetElements(container);
 
     input.dispatchEvent(new TouchEvent('touchstart', { bubbles: true }));
@@ -77,8 +77,8 @@ describe('BottomSheet', () => {
     expect(dialog).toHaveAttribute('open');
   });
 
-  it('stops guarding cancel after editable focus has completed and moved away', () => {
-    const { container } = renderSheet();
+  it('stops guarding cancel after editable focus has completed and moved away', async () => {
+    const { container } = await renderSheet();
     const { dialog, input } = sheetElements(container);
 
     input.dispatchEvent(new TouchEvent('touchstart', { bubbles: true }));
@@ -90,8 +90,8 @@ describe('BottomSheet', () => {
     expect(dialog).toHaveClass('closing');
   });
 
-  it('dismisses directly from a backdrop pointerdown', () => {
-    const { container } = renderSheet();
+  it('dismisses directly from a backdrop pointerdown', async () => {
+    const { container } = await renderSheet();
     const { dialog } = sheetElements(container);
 
     dialog.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
@@ -100,8 +100,8 @@ describe('BottomSheet', () => {
     expect(dialog).toHaveClass('closing');
   });
 
-  it('dismisses a cancel request when focus is not in an editable control', () => {
-    const { container } = renderSheet();
+  it('dismisses a cancel request when focus is not in an editable control', async () => {
+    const { container } = await renderSheet();
     const { dialog } = sheetElements(container);
 
     dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
@@ -110,8 +110,8 @@ describe('BottomSheet', () => {
     expect(dialog).toHaveClass('closing');
   });
 
-  it('closes after its scoped exit animation completes', () => {
-    const { container } = renderSheet();
+  it('closes after its scoped exit animation completes', async () => {
+    const { container } = await renderSheet();
     const { dialog } = sheetElements(container);
 
     dialog.dispatchEvent(new Event('cancel', { cancelable: true }));

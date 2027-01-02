@@ -24,7 +24,7 @@ describe('App Preferences composer page', () => {
   });
 
   it('persists the composer choices immediately for this app', async () => {
-    const { container, getByRole } = render(ComposerPage);
+    const { container, getByRole } = await render(ComposerPage);
     await settle();
 
     expect(container.querySelectorAll('.panel-shell')).toHaveLength(3);
@@ -52,7 +52,7 @@ describe('App Preferences composer page', () => {
   });
 
   it('lets the user choose yellow before first use and change it with the keyboard', async () => {
-    const screen = render(ComposerPage);
+    const screen = await render(ComposerPage);
     const group = screen.getByRole('group', { name: 'Emoji skin tone' });
     const yellow = group.getByRole('radio', { name: 'Default yellow' });
     await expect.element(yellow).not.toBeChecked();

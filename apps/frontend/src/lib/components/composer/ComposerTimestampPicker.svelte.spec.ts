@@ -42,7 +42,7 @@ describe('timestamp picker defaults', () => {
   });
 
   it('opens at the current minute in the preferred timezone', async () => {
-    render(ComposerTimestampPicker, {
+    await render(ComposerTimestampPicker, {
       props: { disabled: false, editorApi: null, timeSettings: berlin }
     });
 
@@ -55,7 +55,7 @@ describe('timestamp picker defaults', () => {
   });
 
   it('uses the browser timezone when no preference is set', async () => {
-    render(ComposerTimestampPicker, { props: { disabled: false, editorApi: null } });
+    await render(ComposerTimestampPicker, { props: { disabled: false, editorApi: null } });
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const parts = new Intl.DateTimeFormat('en-CA', {
       timeZone: timezone,
@@ -79,7 +79,7 @@ describe('timestamp picker defaults', () => {
   });
 
   it('reads the current time again when reopened', async () => {
-    render(ComposerTimestampPicker, {
+    await render(ComposerTimestampPicker, {
       props: { disabled: false, editorApi: null, timeSettings: berlin }
     });
     await openPicker();
@@ -95,7 +95,7 @@ describe('timestamp picker defaults', () => {
 
 describe('timestamp picker clock', () => {
   it('labels hours on the 24-hour clock when the viewer chose it', async () => {
-    render(ComposerTimestampPicker, {
+    await render(ComposerTimestampPicker, {
       props: {
         disabled: false,
         editorApi: null,
@@ -112,7 +112,7 @@ describe('timestamp picker clock', () => {
   });
 
   it('labels hours on the 12-hour clock when the viewer chose it', async () => {
-    render(ComposerTimestampPicker, {
+    await render(ComposerTimestampPicker, {
       props: {
         disabled: false,
         editorApi: null,
@@ -137,7 +137,7 @@ describe('timestamp picker actions', () => {
   });
 
   async function openActions() {
-    render(ComposerTimestampPicker, { props: { disabled: false, editorApi: null } });
+    await render(ComposerTimestampPicker, { props: { disabled: false, editorApi: null } });
     await openPicker();
     const insert = page.getByRole('button', { name: 'Insert', exact: true });
     await expect.element(insert).toBeVisible();

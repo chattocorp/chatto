@@ -29,7 +29,7 @@ describe('realtime message author', () => {
   it('repairs an unresolved timeline author when the shared profile arrives', async () => {
     const userStore = new UserStore();
     const event = { ...pendingEvent(), actorResolution: undefined };
-    const view = render(MessageEventTestHarness, { event, userStore });
+    const view = await render(MessageEventTestHarness, { event, userStore });
 
     await expect.element(view.getByText('Unknown user', { exact: true })).toBeVisible();
     userStore.set(
@@ -73,7 +73,7 @@ describe('realtime message author', () => {
         presenceStatus: PresenceStatus.OFFLINE
       }
     };
-    const view = render(MessageEventTestHarness, { event, userStore });
+    const view = await render(MessageEventTestHarness, { event, userStore });
 
     await expect.element(view.getByText('[deleted user]', { exact: true })).toBeVisible();
     expect(view.container.textContent).not.toContain('Current author');
@@ -83,7 +83,7 @@ describe('realtime message author', () => {
     'keeps the body visible while the author loads (bot: %s)',
     async (isBot) => {
       const event = pendingEvent();
-      const view = render(MessageEventTestHarness, { event });
+      const view = await render(MessageEventTestHarness, { event });
       await expect.element(view.getByText('Incoming message')).toBeVisible();
       expect(view.container.querySelector('[aria-busy="true"]')).not.toBeNull();
       expect(view.container.querySelector('.skeleton')).toBeNull();
@@ -112,7 +112,7 @@ describe('realtime message author', () => {
 
   it('shows unknown without a profile and deleted after account removal', async () => {
     const event = pendingEvent();
-    const view = render(MessageEventTestHarness, { event });
+    const view = await render(MessageEventTestHarness, { event });
     await view.rerender({ event: { ...event, actorResolution: undefined } });
     await expect.element(view.getByText('Unknown user', { exact: true })).toBeVisible();
     expect(view.container.querySelector('[aria-busy="true"]')).toBeNull();

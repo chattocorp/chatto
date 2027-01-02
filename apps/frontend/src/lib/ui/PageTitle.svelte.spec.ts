@@ -16,20 +16,20 @@ afterEach(() => {
 
 describe('PageTitle', () => {
   it('renders a title and updates it when props change', async () => {
-    const rendered = render(PageTitle, { props: { title: 'Overview' } });
+    const rendered = await render(PageTitle, { props: { title: 'Overview' } });
     flushSync();
     expect(document.title).toBe('Overview · Test Server');
 
     await rendered.rerender({ title: 'Appearance', scope: 'app' });
     expect(document.title).toBe('Appearance · Chatto');
     expect(document.head.querySelectorAll('title')).toHaveLength(1);
-    rendered.unmount();
+    await rendered.unmount();
   });
 
-  it('renders the fallback when no page title is supplied', () => {
-    const rendered = render(PageTitle);
+  it('renders the fallback when no page title is supplied', async () => {
+    const rendered = await render(PageTitle);
     flushSync();
     expect(document.title).toBe('Test Server');
-    rendered.unmount();
+    await rendered.unmount();
   });
 });

@@ -47,7 +47,7 @@ type MessageHoverBarProps = ActionOverrides & {
   onOpenMenu?: (e: MouseEvent) => void;
 };
 
-function renderBar({
+async function renderBar({
   forceVisible,
   onOpenEmojiPicker,
   onOpenMenu,
@@ -77,7 +77,7 @@ beforeEach(() => {
 
 describe('MessageHoverBar', () => {
   it('renders quick reactions and action buttons for an author', async () => {
-    const { container } = renderBar({
+    const { container } = await renderBar({
       canReact: true,
       canEdit: true,
       onReply: vi.fn(),
@@ -92,7 +92,7 @@ describe('MessageHoverBar', () => {
   });
 
   it('hides edit when the viewer cannot edit', async () => {
-    const { container } = renderBar({
+    const { container } = await renderBar({
       canReact: true,
       canEdit: false,
       onReply: vi.fn(),
@@ -105,7 +105,7 @@ describe('MessageHoverBar', () => {
   });
 
   it('marks already-reacted quick reactions as removable', async () => {
-    const { container } = renderBar({
+    const { container } = await renderBar({
       canReact: true,
       reactions: [{ emoji: 'thumbsup', hasReacted: true }]
     });
@@ -114,7 +114,7 @@ describe('MessageHoverBar', () => {
   });
 
   it('keeps the toolbar visible while forceVisible is set', async () => {
-    const { container } = renderBar({ forceVisible: true });
+    const { container } = await renderBar({ forceVisible: true });
 
     await expect.element(q(container, '[role="toolbar"]')).toHaveClass('!visible');
   });
@@ -123,7 +123,7 @@ describe('MessageHoverBar', () => {
     const onReplyInRoom = vi.fn();
     const onReply = vi.fn();
     const onOpenMenu = vi.fn();
-    const { container } = renderBar({
+    const { container } = await renderBar({
       canReact: true,
       canEdit: true,
       onReplyInRoom,
@@ -161,7 +161,7 @@ describe('MessageHoverBar', () => {
   });
 
   it('uses custom reply action labels when provided', async () => {
-    const { container } = renderBar({
+    const { container } = await renderBar({
       onReplyInRoom: vi.fn(),
       onReply: vi.fn(),
       replyInRoomLabel: 'Reply in thread',

@@ -530,10 +530,10 @@ describe('Room interaction bundles', () => {
       mocks.roomKind = kind;
       mocks.deletedPartner = deleted;
       mocks.dmParticipantIds = participants;
-      const view = render(Room, { props: { roomId: 'room-1' } });
+      const view = await render(Room, { props: { roomId: 'room-1' } });
       await expect
         .element(view.getByTestId('event-list-show-tombstones'))
-        .toHaveTextContent(String(visible));
+        .toMatchTextContent(String(visible));
       const notice = view.getByText('The other user has been deleted.', { exact: true });
       if (visible) await expect.element(notice).toBeVisible();
       else await expect.element(notice).not.toBeInTheDocument();
@@ -545,7 +545,7 @@ describe('Room interaction bundles', () => {
       .spyOn(RoomMembersStore.prototype, 'ensureLoaded')
       .mockImplementation(() => {});
 
-    render(Room, { props: { roomId: 'room-1' } });
+    await render(Room, { props: { roomId: 'room-1' } });
 
     await tick();
     expect(ensureLoaded).not.toHaveBeenCalled();
@@ -568,7 +568,7 @@ describe('Room interaction bundles', () => {
       mocks.roomMembers.mockReturnValue(store);
 
       store.ensureLoaded();
-      render(Room, { props: { roomId: 'room-1' } });
+      await render(Room, { props: { roomId: 'room-1' } });
       await vi.waitFor(() => expect(api.listRoomMembers).toHaveBeenCalledOnce());
       if (state === 'failed')
         await vi.waitFor(() => expect(store.loadError).toMatchObject({ message: 'offline' }));
@@ -584,7 +584,7 @@ describe('Room interaction bundles', () => {
   it('leaves membership event handling to the session store without a component reload', async () => {
     vi.spyOn(RoomMembersStore.prototype, 'ensureLoaded').mockImplementation(() => {});
     const refresh = vi.spyOn(RoomMembersStore.prototype, 'refresh').mockResolvedValue();
-    render(Room, { props: { roomId: 'room-1' } });
+    await render(Room, { props: { roomId: 'room-1' } });
     await tick();
 
     mocks.projectionEventHandler?.(
@@ -602,7 +602,7 @@ describe('Room interaction bundles', () => {
   });
 
   it('restores rooms on entry and cancels on departure without loading the hidden room', async () => {
-    const rendered = render(Room, { props: { roomId: 'room-1' } });
+    const rendered = await render(Room, { props: { roomId: 'room-1' } });
 
     await vi.waitFor(() => expect(mocks.restoreProjectedRoomWindow).toHaveBeenCalledOnce());
 
@@ -611,17 +611,17 @@ describe('Room interaction bundles', () => {
     expect(mocks.restoreProjectedRoomWindow).toHaveBeenLastCalledWith('room-2');
     expect(mocks.cancelProjectedRoomJump).toHaveBeenCalledExactlyOnceWith('room-1');
 
-    rendered.unmount();
+    await rendered.unmount();
     expect(mocks.restoreProjectedRoomWindow).toHaveBeenCalledTimes(2);
     expect(mocks.cancelProjectedRoomJump).toHaveBeenLastCalledWith('room-2');
 
-    render(Room, { props: { roomId: 'room-1' } });
+    await render(Room, { props: { roomId: 'room-1' } });
     await vi.waitFor(() => expect(mocks.restoreProjectedRoomWindow).toHaveBeenCalledTimes(3));
   });
 
   it('does not mount a thread or load the closed sidebar on a room route', async () => {
     appUi.closeDesktopRoomSidebarPanel();
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await tick();
     await Promise.resolve();
@@ -633,11 +633,11 @@ describe('Room interaction bundles', () => {
   it('explains when the viewer cannot read messages and keeps the composer available', async () => {
     mocks.canReadMessages = false;
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await expect
       .element(container)
-      .toHaveTextContent('You do not have permission to read messages in this room.');
+      .toMatchTextContent('You do not have permission to read messages in this room.');
     await expect.element(q(container, '[data-testid="room-event-ids"]')).not.toBeInTheDocument();
     await expect.element(q(container, '[data-testid="emit-returned-post"]')).toBeInTheDocument();
     expect(mocks.restoreProjectedRoomWindow).not.toHaveBeenCalled();
@@ -646,17 +646,17 @@ describe('Room interaction bundles', () => {
   it('shows typing users on the composer only when the viewer can read messages', async () => {
     mocks.typingUserIds = ['user-1'];
 
-    const readable = render(Room, { props: { roomId: 'room-1' } });
+    const readable = await render(Room, { props: { roomId: 'room-1' } });
     await expect
       .element(q(readable.container, '[data-testid="typing-indicator"]'))
       .toBeInTheDocument();
-    readable.unmount();
+    await readable.unmount();
 
     mocks.canReadMessages = false;
-    const unreadable = render(Room, { props: { roomId: 'room-1' } });
+    const unreadable = await render(Room, { props: { roomId: 'room-1' } });
     await expect
       .element(unreadable.container)
-      .toHaveTextContent('You do not have permission to read messages in this room.');
+      .toMatchTextContent('You do not have permission to read messages in this room.');
     expect(q(unreadable.container, '[data-testid="typing-indicator"]')).toBeNull();
     expect(q(unreadable.container, '[role="status"][aria-live="polite"]')).toBeNull();
   });
@@ -665,24 +665,24 @@ describe('Room interaction bundles', () => {
     mocks.hasLimitedMessageAccess = true;
     mocks.timeline.getRoomEvents.mockResolvedValue(emptyTimelinePage());
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await vi.waitFor(() =>
-      expect(q(container, '[data-testid="event-list-empty-message"]')).toHaveTextContent(
+      expect(q(container, '[data-testid="event-list-empty-message"]')).toMatchTextContent(
         'No conversations you can read yet.'
       )
     );
-    expect(q(container, '[data-testid="event-list-start-marker"]')).toHaveTextContent('false');
+    expect(q(container, '[data-testid="event-list-start-marker"]')).toMatchTextContent('false');
   });
 
   it('forwards the unread marker and clears it at the bottom of the timeline', async () => {
     mocks.unreadMarkerEventId = 'room-unread';
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await expect
       .element(q(container, '[data-testid="event-list-unread-after"]'))
-      .toHaveTextContent('room-unread');
+      .toMatchTextContent('room-unread');
     (q(container, '[data-testid="event-list-reached-bottom"]') as HTMLButtonElement).click();
     expect(mocks.clearUnreadMarker).toHaveBeenCalledOnce();
   });
@@ -690,26 +690,26 @@ describe('Room interaction bundles', () => {
   it('renders messages when an older server does not report the read permission', async () => {
     mocks.canReadMessages = null;
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await expect.element(q(container, '[data-testid="room-event-ids"]')).toBeInTheDocument();
   });
 
   it('mounts a direct-entry thread without an intermediate chunk loading screen', async () => {
     appUi.closeDesktopRoomSidebarPanel();
-    const { container } = render(Room, {
+    const { container } = await render(Room, {
       props: { roomId: 'room-1', threadId: 'thread-root' }
     });
 
-    expect(q(container, '[data-testid="thread-pane-root-id"]')).toHaveTextContent('thread-root');
+    expect(q(container, '[data-testid="thread-pane-root-id"]')).toMatchTextContent('thread-root');
     expect(mocks.roomSidebarModuleLoaded).not.toHaveBeenCalled();
   });
 
   it('does not refresh the server role catalogue when returning to a room', async () => {
-    const first = render(Room, { props: { roomId: 'room-1' } });
+    const first = await render(Room, { props: { roomId: 'room-1' } });
     await tick();
-    first.unmount();
-    render(Room, { props: { roomId: 'room-1' } });
+    await first.unmount();
+    await render(Room, { props: { roomId: 'room-1' } });
     await tick();
     expect(mocks.mentionRoles.refresh).not.toHaveBeenCalled();
   });
@@ -717,7 +717,7 @@ describe('Room interaction bundles', () => {
   it('loads the room sidebar when a desktop panel is active', async () => {
     appUi.openDesktopRoomSidebarPanel('files');
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await expect
       .element(q(container, '[data-testid="room-sidebar-desktop-pane"]'))
@@ -725,7 +725,7 @@ describe('Room interaction bundles', () => {
   });
 
   it('opens the sidebar by default in a desktop channel and allows closing it', async () => {
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     await expect
       .element(q(container, '[data-testid="room-sidebar-desktop-pane"]'))
       .toBeInTheDocument();
@@ -743,7 +743,7 @@ describe('Room interaction bundles', () => {
     appUi.openRoomSidebarProfile('user-1');
     expect(appUi.activeRoomSidebarProfileUserId).toBe('user-1');
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await expect
       .element(q(container, '[data-testid="room-sidebar-desktop-pane"]'))
@@ -752,7 +752,7 @@ describe('Room interaction bundles', () => {
 
   it('opens a desktop DM profile by default and remembers closing it', async () => {
     mocks.roomKind = RoomKind.DM;
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     const close = await waitForElement<HTMLButtonElement>(
       container,
       '[data-testid="close-room-sidebar"]'
@@ -770,7 +770,7 @@ describe('Room interaction bundles', () => {
 
   it('hides the desktop sidebar when closing a Members profile', async () => {
     appUi.openMemberProfile('user-1', 'desktop');
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     const close = await waitForElement<HTMLButtonElement>(
       container,
       '[data-testid="close-room-sidebar"]'
@@ -788,7 +788,7 @@ describe('Room interaction bundles', () => {
   it('hides the mobile sidebar when dismissing a Members profile', async () => {
     stubMatchMedia(false);
     appUi.openMemberProfile('user-1', 'mobile');
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     await waitForElement(container, '[data-testid="room-sidebar-mobile-pane"]');
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await tick();
@@ -803,7 +803,7 @@ describe('Room interaction bundles', () => {
   it('does not move a default DM profile into the mobile overlay', async () => {
     mocks.roomKind = RoomKind.DM;
     const resize = stubMatchMedia(false);
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     await tick();
     await expect
       .element(q(container, '[data-testid="room-sidebar-mobile-pane"]'))
@@ -823,7 +823,7 @@ describe('Room interaction bundles', () => {
   it('shows the selected extras panel instead of the default DM profile', async () => {
     mocks.roomKind = RoomKind.DM;
     appUi.openDesktopRoomSidebarPanel('files');
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     await expect
       .element(q(container, '[data-testid="room-sidebar-desktop-pane"]'))
       .toBeInTheDocument();
@@ -833,7 +833,7 @@ describe('Room interaction bundles', () => {
 
   it('opens the other direct-message participant information from the header', async () => {
     mocks.roomKind = RoomKind.DM;
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     const profileButton = await waitForElement<HTMLButtonElement>(
       container,
@@ -847,7 +847,7 @@ describe('Room interaction bundles', () => {
   it('opens the current user profile from a self-DM header', async () => {
     mocks.roomKind = RoomKind.DM;
     mocks.dmParticipantIds = ['test-user'];
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     const profileButton = await waitForElement<HTMLButtonElement>(
       container,
@@ -861,20 +861,20 @@ describe('Room interaction bundles', () => {
   it('keeps a thread pane open beside a desktop profile view', async () => {
     appUi.openRoomSidebarProfile('user-1');
 
-    const { container } = render(Room, {
+    const { container } = await render(Room, {
       props: { roomId: 'room-1', threadId: 'thread-root' }
     });
 
     await expect
       .element(q(container, '[data-testid="thread-pane-root-id"]'))
-      .toHaveTextContent('thread-root');
+      .toMatchTextContent('thread-root');
     await expect
       .element(q(container, '[data-testid="room-sidebar-desktop-pane"]'))
       .toBeInTheDocument();
   });
 
   it('opens the desktop room search sidebar with Cmd+/', async () => {
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     const event = new KeyboardEvent('keydown', {
       key: '/',
       metaKey: true,
@@ -893,7 +893,7 @@ describe('Room interaction bundles', () => {
 
   it('opens the mobile room search sidebar with Ctrl+/', async () => {
     stubMatchMedia(false);
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     const event = new KeyboardEvent('keydown', {
       key: '/',
       ctrlKey: true,
@@ -914,7 +914,7 @@ describe('Room interaction bundles', () => {
     stubMatchMedia(false);
     appUi.openMobileRoomSidebarPanel('files');
     appUi.openRoomSidebarProfile('user-1');
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await expect
       .element(q(container, '[data-testid="room-sidebar-mobile-pane"]'))
@@ -933,7 +933,7 @@ describe('Room interaction bundles', () => {
   it('keeps an open profile visible while the viewport crosses the layout breakpoint', async () => {
     const setMatchMedia = stubMatchMedia(true);
     appUi.openRoomSidebarProfile('user-1');
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await expect
       .element(q(container, '[data-testid="room-sidebar-desktop-pane"]'))
@@ -962,7 +962,7 @@ describe('Room interaction bundles', () => {
   it('keeps the room interactive while a mobile panel is hidden by the desktop layout', async () => {
     const setMatchMedia = stubMatchMedia(false);
     appUi.openMobileRoomSidebarPanel('files');
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     const roomMainPane = q(container, '[data-testid="room-main-pane"]')!;
 
     await waitForElement(container, '[data-testid="room-sidebar-mobile-pane"]');
@@ -997,7 +997,7 @@ describe('Room local message echo', () => {
     const retain = vi.spyOn(notice, 'retain').mockReturnValue(release);
     server.scope.store.rooms.notice = () => notice;
     appUi.closeDesktopRoomSidebarPanel();
-    const view = render(Room, { props: { roomId: 'room-1' } });
+    const view = await render(Room, { props: { roomId: 'room-1' } });
     await tick();
     expect(retain).toHaveBeenCalledOnce();
     expect(loadMembers).not.toHaveBeenCalled();
@@ -1008,7 +1008,7 @@ describe('Room local message echo', () => {
   it.each(['system', 'test-user'])(
     'marks a visible arrival by %s read through its event ID',
     async (actorId) => {
-      render(Room, { props: { roomId: 'room-1' } });
+      await render(Room, { props: { roomId: 'room-1' } });
       await tick();
 
       mocks.projectionEventHandler?.(
@@ -1031,7 +1031,7 @@ describe('Room local message echo', () => {
   it.each(['user-1', 'test-user'])(
     'leaves an arrival by %s unread while viewing older history',
     async (actorId) => {
-      const { container } = render(Room, { props: { roomId: 'room-1' } });
+      const { container } = await render(Room, { props: { roomId: 'room-1' } });
       await tick();
       (q(container, '[data-testid="report-history-position"]') as HTMLButtonElement).click();
       await tick();
@@ -1056,7 +1056,7 @@ describe('Room local message echo', () => {
 
   it('places the unread separator for a message that arrives while the viewer is away', async () => {
     mocks.appState.isPresent = false;
-    render(Room, { props: { roomId: 'room-1' } });
+    await render(Room, { props: { roomId: 'room-1' } });
     await tick();
 
     mocks.projectionEventHandler?.(
@@ -1079,7 +1079,7 @@ describe('Room local message echo', () => {
   it('does not place the unread separator for the viewer own message while away', async () => {
     const noteArrival = vi.spyOn(ReadThroughTracker.prototype, 'noteUnreadArrival');
     mocks.appState.isPresent = false;
-    render(Room, { props: { roomId: 'room-1' } });
+    await render(Room, { props: { roomId: 'room-1' } });
     await tick();
 
     mocks.projectionEventHandler?.(
@@ -1104,7 +1104,7 @@ describe('Room local message echo', () => {
 
   it('does not place the room unread separator for a thread reply while away', async () => {
     mocks.appState.isPresent = false;
-    render(Room, { props: { roomId: 'room-1' } });
+    await render(Room, { props: { roomId: 'room-1' } });
     await tick();
 
     mocks.projectionEventHandler?.(
@@ -1125,7 +1125,7 @@ describe('Room local message echo', () => {
 
   it('does not place the unread separator for a message in another room', async () => {
     mocks.appState.isPresent = false;
-    render(Room, { props: { roomId: 'room-1' } });
+    await render(Room, { props: { roomId: 'room-1' } });
     await tick();
 
     mocks.projectionEventHandler?.(
@@ -1145,7 +1145,7 @@ describe('Room local message echo', () => {
   });
 
   it('opens and highlights the explicit message from a nested thread route', async () => {
-    const { container } = render(Room, {
+    const { container } = await render(Room, {
       props: {
         roomId: 'room-1',
         threadId: 'thread-root',
@@ -1163,7 +1163,7 @@ describe('Room local message echo', () => {
   });
 
   it('activates a new nested thread target without repeating a completed route', async () => {
-    const rendered = render(Room, {
+    const rendered = await render(Room, {
       props: {
         roomId: 'room-1',
         threadId: 'thread-root',
@@ -1174,13 +1174,13 @@ describe('Room local message echo', () => {
       rendered.container,
       '[data-testid="thread-pane-highlight-id"]'
     );
-    await expect.element(output).toHaveTextContent('thread-message-1');
+    await expect.element(output).toMatchTextContent('thread-message-1');
     highlights.complete(highlights.current!);
-    await expect.element(output).toHaveTextContent(/^$/);
+    await expect.element(output).toMatchTextContent(/^$/);
 
     await rendered.rerender({ routeMessageId: 'thread-message-2' });
 
-    await expect.element(output).toHaveTextContent('thread-message-2');
+    await expect.element(output).toMatchTextContent('thread-message-2');
     expect(highlights.current?.eventId).toBe('thread-message-2');
   });
 
@@ -1198,11 +1198,11 @@ describe('Room local message echo', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       try {
-        const { container } = render(Room, { props: { roomId: 'room-1' } });
+        const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
         await expect
           .element(q(container, '[data-testid="pending-highlight-id"]'))
-          .toHaveTextContent('msg-linked');
+          .toMatchTextContent('msg-linked');
         await vi.waitFor(() => {
           expect(warn).toHaveBeenCalledWith('Failed to remove the highlight parameter');
         });
@@ -1216,11 +1216,11 @@ describe('Room local message echo', () => {
       const openModalState = { modal: { type: 'image-viewer' } } as unknown as App.PageState;
       mocks.pageState = openModalState;
 
-      const { container } = render(Room, { props: { roomId: 'room-1' } });
+      const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
       await expect
         .element(q(container, '[data-testid="pending-highlight-id"]'))
-        .toHaveTextContent('msg-linked');
+        .toMatchTextContent('msg-linked');
       await vi.waitFor(() => {
         expect(mocks.replaceState).toHaveBeenCalledWith('/chat/-/room-1', openModalState);
       });
@@ -1249,7 +1249,7 @@ describe('Room local message echo', () => {
       hasOlder: true,
       hasNewer: true
     });
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     const messages = mocks.roomMessages('room-1') as MessagesStore;
     await vi.waitFor(() => expect(messages.isCurrent).toBe(true));
 
@@ -1257,7 +1257,7 @@ describe('Room local message echo', () => {
       (q(container, '[data-testid="check-thread-candidate"]') as HTMLButtonElement).click();
     const candidate = () => q(container, '[data-testid="thread-candidate-id"]');
     checkCandidate();
-    await expect.element(candidate()).toHaveTextContent('latest-thread');
+    await expect.element(candidate()).toMatchTextContent('latest-thread');
 
     await messages.jumpToMessage('historical-thread');
     expect(messages.isCurrent).toBe(false);
@@ -1268,7 +1268,7 @@ describe('Room local message echo', () => {
     await messages.jumpToLatest();
     expect(messages.isCurrent).toBe(true);
     checkCandidate();
-    await expect.element(candidate()).toHaveTextContent('latest-thread');
+    await expect.element(candidate()).toMatchTextContent('latest-thread');
   });
 
   it('keeps root message-link highlights pending until the jump completes', async () => {
@@ -1281,7 +1281,7 @@ describe('Room local message echo', () => {
       hasNewer: true
     });
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await vi.waitFor(() => {
       expect(mocks.timeline.getRoomEventsAround).toHaveBeenCalledWith({
@@ -1292,10 +1292,10 @@ describe('Room local message echo', () => {
     });
     await expect
       .element(q(container, '[data-testid="pending-highlight-id"]'))
-      .toHaveTextContent('msg-linked');
+      .toMatchTextContent('msg-linked');
     await expect
       .element(q(container, '[data-testid="room-event-ids"]'))
-      .toHaveTextContent('msg-before,msg-linked');
+      .toMatchTextContent('msg-before,msg-linked');
     expect(mocks.markOccurrenceRead).not.toHaveBeenCalled();
 
     (q(container, '[data-testid="complete-highlight"]') as HTMLButtonElement).click();
@@ -1317,22 +1317,22 @@ describe('Room local message echo', () => {
       hasOlder: true,
       hasNewer: true
     });
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     await expect.element(q(container, '[data-testid="complete-highlight"]')).toBeEnabled();
 
     (q(container, '[data-testid="reply-quote-jump"]') as HTMLButtonElement).click();
 
     await expect
       .element(q(container, '[data-testid="pending-highlight-id"]'))
-      .toHaveTextContent(/^$/);
+      .toMatchTextContent(/^$/);
     await expect
       .element(q(container, '[data-testid="scroll-target-id"]'))
-      .toHaveTextContent('msg-quoted');
+      .toMatchTextContent('msg-quoted');
     expect(highlights.current).toBeNull();
     expect(mocks.markOccurrenceRead).not.toHaveBeenCalled();
 
     (q(container, '[data-testid="complete-scroll"]') as HTMLButtonElement).click();
-    await expect.element(q(container, '[data-testid="scroll-target-id"]')).toHaveTextContent(/^$/);
+    await expect.element(q(container, '[data-testid="scroll-target-id"]')).toMatchTextContent(/^$/);
     expect(mocks.markOccurrenceRead).not.toHaveBeenCalled();
     expect(getToasts()).toHaveLength(0);
   });
@@ -1346,14 +1346,14 @@ describe('Room local message echo', () => {
       hasOlder: true,
       hasNewer: true
     });
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     await expect.element(q(container, '[data-testid="complete-highlight"]')).toBeEnabled();
 
     (q(container, '[data-testid="request-present"]') as HTMLButtonElement).click();
 
     await expect
       .element(q(container, '[data-testid="pending-highlight-id"]'))
-      .toHaveTextContent(/^$/);
+      .toMatchTextContent(/^$/);
     expect(highlights.current).toBeNull();
     expect(mocks.markOccurrenceRead).not.toHaveBeenCalled();
     expect(getToasts()).toHaveLength(0);
@@ -1369,16 +1369,16 @@ describe('Room local message echo', () => {
       hasNewer: true
     });
 
-    const first = render(Room, { props: { roomId: 'room-1' } });
+    const first = await render(Room, { props: { roomId: 'room-1' } });
     await expect
       .element(q(first.container, '[data-testid="room-event-ids"]'))
-      .toHaveTextContent('msg-linked');
-    first.unmount();
-    const second = render(Room, { props: { roomId: 'room-1' } });
+      .toMatchTextContent('msg-linked');
+    await first.unmount();
+    const second = await render(Room, { props: { roomId: 'room-1' } });
 
     await expect
       .element(q(second.container, '[data-testid="pending-highlight-id"]'))
-      .toHaveTextContent('msg-linked');
+      .toMatchTextContent('msg-linked');
     expect(mocks.markOccurrenceRead).not.toHaveBeenCalled();
     expect(mocks.restoreProjectedRoomWindow).not.toHaveBeenCalled();
 
@@ -1399,7 +1399,7 @@ describe('Room local message echo', () => {
         resolveAround = resolve;
       })
     );
-    const rendered = render(Room, { props: { roomId: 'room-1' } });
+    const rendered = await render(Room, { props: { roomId: 'room-1' } });
 
     await vi.waitFor(() => expect(mocks.timeline.getRoomEventsAround).toHaveBeenCalledOnce());
     await rendered.rerender({ roomId: 'room-2' });
@@ -1437,7 +1437,7 @@ describe('Room local message echo', () => {
       .mockResolvedValue(page);
     highlights.set('room-1', null, 'msg-linked', 'notification-linked');
     const request = highlights.current;
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     await vi.waitFor(() => expect(mocks.timeline.getRoomEventsAround).toHaveBeenCalledOnce());
 
     recoveringSnapshot.set(true);
@@ -1469,7 +1469,7 @@ describe('Room local message echo', () => {
         hasNewer: true
       });
     highlights.set('room-1', null, 'msg-old', 'notification-old');
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     await vi.waitFor(() => expect(mocks.timeline.getRoomEventsAround).toHaveBeenCalledOnce());
     highlights.set('room-1', null, 'msg-new', 'notification-new');
     await vi.waitFor(() => expect(mocks.timeline.getRoomEventsAround).toHaveBeenCalledTimes(2));
@@ -1493,7 +1493,7 @@ describe('Room local message echo', () => {
   it('cancels a root notification request when navigation leaves its destination', async () => {
     mocks.timeline.getRoomEventsAround.mockReturnValue(new Promise(() => {}));
     highlights.set('room-1', null, 'msg-linked', 'notification-linked');
-    render(Room, { props: { roomId: 'room-1' } });
+    await render(Room, { props: { roomId: 'room-1' } });
     await vi.waitFor(() => expect(mocks.beforeNavigate).toHaveBeenCalled());
 
     const beforeNavigate = mocks.beforeNavigate.mock.calls.at(-1)![0];
@@ -1515,7 +1515,7 @@ describe('Room local message echo', () => {
     );
     highlights.set('room-1', null, 'msg-linked', 'notification-linked');
     const request = highlights.current;
-    const rendered = render(Room, { props: { roomId: 'room-1', threadId: from } });
+    const rendered = await render(Room, { props: { roomId: 'room-1', threadId: from } });
     await vi.waitFor(() => expect(mocks.timeline.getRoomEventsAround).toHaveBeenCalledOnce());
 
     const beforeNavigate = mocks.beforeNavigate.mock.calls.at(-1)![0];
@@ -1548,7 +1548,7 @@ describe('Room local message echo', () => {
     'cancels a thread notification request when its destination thread changes to %s',
     async (threadId) => {
       highlights.set('room-1', 'thread-root', 'thread-message', 'notification-thread');
-      render(Room, { props: { roomId: 'room-1', threadId: 'thread-root' } });
+      await render(Room, { props: { roomId: 'room-1', threadId: 'thread-root' } });
       await vi.waitFor(() => expect(mocks.beforeNavigate).toHaveBeenCalled());
 
       const beforeNavigate = mocks.beforeNavigate.mock.calls.at(-1)![0];
@@ -1560,7 +1560,7 @@ describe('Room local message echo', () => {
   );
 
   it('keeps a request queued for the next room when navigation leaves the current room', async () => {
-    render(Room, { props: { roomId: 'room-1' } });
+    await render(Room, { props: { roomId: 'room-1' } });
     await vi.waitFor(() => expect(mocks.beforeNavigate).toHaveBeenCalled());
     highlights.set('room-2', null, 'msg-next', 'notification-next');
     const next = highlights.current;
@@ -1581,7 +1581,7 @@ describe('Room local message echo', () => {
       hasNewer: false
     });
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await vi.waitFor(() => {
       expect(mocks.timeline.getRoomEventsAround).toHaveBeenCalledWith({
@@ -1597,7 +1597,7 @@ describe('Room local message echo', () => {
   });
 
   it('inserts a returned main-room post into the same store rendered by the room timeline', async () => {
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await expect.element(q(container, '[data-testid="room-event-ids"]')).toHaveTextContent('');
 
@@ -1605,7 +1605,7 @@ describe('Room local message echo', () => {
 
     await expect
       .element(q(container, '[data-testid="room-event-ids"]'))
-      .toHaveTextContent('msg-local');
+      .toMatchTextContent('msg-local');
     expect(mocks.resetTypingDebounce).toHaveBeenCalledOnce();
   });
 
@@ -1613,62 +1613,62 @@ describe('Room local message echo', () => {
     'keeps the room open after adding a new thread root in mode %s',
     async (threadingMode) => {
       mocks.threadingMode = threadingMode;
-      const { container } = render(Room, { props: { roomId: 'room-1' } });
+      const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
       await expect
         .element(q(container, '[data-testid="composer-can-create-thread"]'))
-        .toHaveTextContent('true');
+        .toMatchTextContent('true');
       (q(container, '[data-testid="emit-created-thread"]') as HTMLButtonElement).click();
 
       await expect
         .element(q(container, '[data-testid="room-event-ids"]'))
-        .toHaveTextContent('msg-local');
+        .toMatchTextContent('msg-local');
       expect(mocks.goto).not.toHaveBeenCalled();
     }
   );
 
   it('offers thread creation in DMs with thread-post permission', async () => {
     mocks.roomKind = RoomKind.DM;
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await expect
       .element(q(container, '[data-testid="composer-can-create-thread"]'))
-      .toHaveTextContent('true');
+      .toMatchTextContent('true');
   });
 
   it('does not offer thread creation without permission to post in threads', async () => {
     mocks.canPostInThread = false;
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await expect
       .element(q(container, '[data-testid="composer-can-create-thread"]'))
-      .toHaveTextContent('false');
+      .toMatchTextContent('false');
   });
 
   it('does not offer thread creation without permission to post root messages', async () => {
     mocks.canPostMessage = false;
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await expect
       .element(q(container, '[data-testid="composer-can-create-thread"]'))
-      .toHaveTextContent('false');
+      .toMatchTextContent('false');
   });
 
   it('keeps Required thread creation visible and locked on without thread-post permission', async () => {
     mocks.threadingMode = RoomThreadingMode.REQUIRED;
     mocks.canPostInThread = false;
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await expect
       .element(q(container, '[data-testid="composer-can-create-thread"]'))
-      .toHaveTextContent('true');
+      .toMatchTextContent('true');
     await expect
       .element(q(container, '[data-testid="composer-requires-thread"]'))
-      .toHaveTextContent('true');
+      .toMatchTextContent('true');
   });
 
   it('does not advance the current room read cursor for a stale returned post from another room', async () => {
-    const { container } = render(Room, { props: { roomId: 'room-2' } });
+    const { container } = await render(Room, { props: { roomId: 'room-2' } });
 
     await expect.element(q(container, '[data-testid="room-event-ids"]')).toHaveTextContent('');
 
@@ -1687,10 +1687,10 @@ describe('Room local message echo', () => {
       hasOlder: false,
       hasNewer: false
     });
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     await expect
       .element(q(container, '[data-testid="pending-highlight-id"]'))
-      .toHaveTextContent('msg-linked');
+      .toMatchTextContent('msg-linked');
     expect(getToasts()).toHaveLength(0);
 
     await expect.element(q(container, '[data-testid="fail-highlight"]')).toBeEnabled();
@@ -1712,7 +1712,7 @@ describe('Room local message echo', () => {
       hasOlder: false,
       hasNewer: false
     });
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     (
       await waitForElement<HTMLButtonElement>(container, '[data-testid="open-file-message"]')
@@ -1720,7 +1720,7 @@ describe('Room local message echo', () => {
 
     await expect
       .element(q(container, '[data-testid="pending-highlight-id"]'))
-      .toHaveTextContent('msg-linked');
+      .toMatchTextContent('msg-linked');
     await vi.waitFor(() =>
       expect(mocks.timeline.getRoomEventsAround).toHaveBeenCalledWith({
         roomId: 'room-1',
@@ -1731,29 +1731,29 @@ describe('Room local message echo', () => {
   });
 
   it('restores each room draft reply target when the room changes', async () => {
-    const rendered = render(Room, { props: { roomId: 'room-1' } });
+    const rendered = await render(Room, { props: { roomId: 'room-1' } });
     const { container } = rendered;
 
     await expect
       .element(q(container, '[data-testid="composer-in-reply-to"]'))
-      .toHaveTextContent(/^$/);
+      .toMatchTextContent(/^$/);
 
     (q(container, '[data-testid="start-composer-reply"]') as HTMLButtonElement).click();
     await expect
       .element(q(container, '[data-testid="composer-in-reply-to"]'))
-      .toHaveTextContent('reply-target');
+      .toMatchTextContent('reply-target');
 
     await rendered.rerender({ roomId: 'room-2' });
 
     await expect
       .element(q(container, '[data-testid="composer-in-reply-to"]'))
-      .toHaveTextContent(/^$/);
+      .toMatchTextContent(/^$/);
 
     await rendered.rerender({ roomId: 'room-1' });
 
     await expect
       .element(q(container, '[data-testid="composer-in-reply-to"]'))
-      .toHaveTextContent('reply-target');
+      .toMatchTextContent('reply-target');
   });
 
   it('opens a pending call panel request as a mobile sidebar after navigation', async () => {
@@ -1761,7 +1761,7 @@ describe('Room local message echo', () => {
     stubMatchMedia(false);
     appUi.requestRoomSidebarPanel('server-1', 'room-1', 'call', 'mobile');
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await expect
       .element(q(container, '[data-testid="room-sidebar-mobile-pane"]'))
@@ -1776,7 +1776,7 @@ describe('Room local message echo', () => {
     stubMatchMedia(false);
     appUi.requestRoomSidebarPanel('server-1', 'room-1', 'call', 'mobile');
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     const pane = q(container, '[data-testid="room-sidebar-mobile-pane"]') as HTMLElement;
     await expect.element(pane).toBeInTheDocument();
 
@@ -1789,7 +1789,7 @@ describe('Room local message echo', () => {
 
   it('restores an explicitly closed desktop room sidebar', async () => {
     appUi.closeDesktopRoomSidebarPanel();
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     await tick();
 
@@ -1801,7 +1801,7 @@ describe('Room local message echo', () => {
   it('does not load files selected only in the hidden mobile layout', async () => {
     appUi.openMobileRoomSidebarPanel('files');
 
-    render(Room, { props: { roomId: 'room-1' } });
+    await render(Room, { props: { roomId: 'room-1' } });
     await tick();
 
     expect(mocks.roomFilesRetain).not.toHaveBeenCalled();
@@ -1811,7 +1811,7 @@ describe('Room local message echo', () => {
     stubMatchMedia(false);
     appUi.openDesktopRoomSidebarPanel('files');
 
-    render(Room, { props: { roomId: 'room-1' } });
+    await render(Room, { props: { roomId: 'room-1' } });
     await tick();
 
     expect(mocks.roomFilesRetain).not.toHaveBeenCalled();
@@ -1820,7 +1820,7 @@ describe('Room local message echo', () => {
   it('loads files selected in the visible desktop layout', async () => {
     appUi.openDesktopRoomSidebarPanel('files');
 
-    render(Room, { props: { roomId: 'room-1' } });
+    await render(Room, { props: { roomId: 'room-1' } });
 
     await vi.waitFor(() => {
       expect(mocks.roomFilesRetain).toHaveBeenCalledOnce();
@@ -1831,13 +1831,13 @@ describe('Room local message echo', () => {
     const release = vi.fn();
     mocks.roomFilesRetain.mockReturnValue(release);
     appUi.openDesktopRoomSidebarPanel('files');
-    const rendered = render(Room, { props: { roomId: 'room-1' } });
+    const rendered = await render(Room, { props: { roomId: 'room-1' } });
     await vi.waitFor(() => expect(mocks.roomFilesRetain).toHaveBeenCalledOnce());
     appUi.closeDesktopRoomSidebarPanel();
     await vi.waitFor(() => expect(release).toHaveBeenCalledOnce());
     appUi.openDesktopRoomSidebarPanel('files');
     await vi.waitFor(() => expect(mocks.roomFilesRetain).toHaveBeenCalledTimes(2));
-    rendered.unmount();
+    await rendered.unmount();
     expect(release).toHaveBeenCalledTimes(2);
   });
 
@@ -1855,7 +1855,7 @@ describe('Room local message echo', () => {
           : appUi.closeMobileRoomSidebarPanel();
       const selector = `[data-testid="room-sidebar-${presentation}-pane"]`;
       open();
-      const { container } = render(Room, { props: { roomId: 'room-1' } });
+      const { container } = await render(Room, { props: { roomId: 'room-1' } });
       await vi.waitFor(() =>
         expect(container.querySelector('[data-testid="close-room-sidebar"]')).not.toBeNull()
       );
@@ -1872,7 +1872,7 @@ describe('Room local message echo', () => {
   );
 
   it('closes the thread when pressing inside the app sidebar or server gutter', async () => {
-    render(Room, { props: { roomId: 'room-1', threadId: 'thread-root' } });
+    await render(Room, { props: { roomId: 'room-1', threadId: 'thread-root' } });
     await tick();
     mocks.goto.mockClear();
 
@@ -1897,12 +1897,14 @@ describe('Room local message echo', () => {
   });
 
   it('dismisses fullscreen video before closing the thread with Escape', async () => {
-    const { container } = render(Room, { props: { roomId: 'room-1', threadId: 'thread-root' } });
+    const { container } = await render(Room, {
+      props: { roomId: 'room-1', threadId: 'thread-root' }
+    });
     // Native fullscreen needs user activation. Exercise the full-window fallback.
     vi.spyOn(HTMLElement.prototype, 'requestFullscreen').mockRejectedValue(
       new Error('Unavailable')
     );
-    render(FullscreenVideoOverlay);
+    await render(FullscreenVideoOverlay);
     fullscreenVideo.open('/test-video.mp4', null, 0);
     await expect
       .element(browserPage.getByRole('dialog', { name: 'Fullscreen video', exact: true }))
@@ -1917,7 +1919,7 @@ describe('Room local message echo', () => {
       .element(browserPage.getByRole('dialog', { name: 'Fullscreen video', exact: true }))
       .not.toBeInTheDocument();
     expect(fullscreenVideo.isOpen).toBe(false);
-    expect(q(container, '[data-testid="thread-pane-root-id"]')).toHaveTextContent('thread-root');
+    expect(q(container, '[data-testid="thread-pane-root-id"]')).toMatchTextContent('thread-root');
 
     document.body.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
@@ -1926,9 +1928,9 @@ describe('Room local message echo', () => {
   });
 
   it('dismisses the user menu with Escape before closing the thread', async () => {
-    render(Room, { props: { roomId: 'room-1', threadId: 'thread-root' } });
+    await render(Room, { props: { roomId: 'room-1', threadId: 'thread-root' } });
     const onclose = vi.fn();
-    const menu = render(ContextMenu, {
+    const menu = await render(ContextMenu, {
       position: { x: 20, y: 20 },
       presentation: 'floating',
       role: 'dialog',
@@ -1959,11 +1961,11 @@ describe('Room local message echo', () => {
   ])(
     'dismisses only the context menu with role $role on the first $surface press',
     async ({ surface, role }) => {
-      const { container } = render(Room, {
+      const { container } = await render(Room, {
         props: { roomId: 'room-1', threadId: 'thread-root' }
       });
       const onclose = vi.fn();
-      const menu = render(ContextMenu, {
+      const menu = await render(ContextMenu, {
         position: { x: 20, y: 20 },
         presentation: 'floating',
         role,
@@ -1994,7 +1996,7 @@ describe('Room local message echo', () => {
   );
 
   it('closes the thread when pressing the room view behind it', async () => {
-    const { container } = render(Room, {
+    const { container } = await render(Room, {
       props: { roomId: 'room-1', threadId: 'thread-root' }
     });
     container.style.width = '768px';
@@ -2014,7 +2016,7 @@ describe('Room local message echo', () => {
 
   it('keeps both panes interactive at the split-layout cutoff', async () => {
     userPreferences.threadPanePresentation = 'split';
-    const { container } = render(Room, {
+    const { container } = await render(Room, {
       props: { roomId: 'room-1', threadId: 'thread-root' }
     });
     container.style.width = '768px';
@@ -2035,7 +2037,7 @@ describe('Room local message echo', () => {
 
   it('returns to the inert dismissible overlay when the room container narrows', async () => {
     userPreferences.threadPanePresentation = 'split';
-    const { container } = render(Room, {
+    const { container } = await render(Room, {
       props: { roomId: 'room-1', threadId: 'thread-root' }
     });
     container.style.width = '768px';
@@ -2055,7 +2057,7 @@ describe('Room local message echo', () => {
 
   it('closes the desktop members sidebar without closing the thread', async () => {
     appUi.openDesktopRoomSidebarPanel('members');
-    const { container } = render(Room, {
+    const { container } = await render(Room, {
       props: { roomId: 'room-1', threadId: 'thread-root' }
     });
     await tick();
@@ -2086,7 +2088,7 @@ describe('Room local message echo', () => {
     vi.spyOn(notice, 'retain').mockReturnValue(() => {});
     server.scope.store.rooms.notice = () => notice;
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     expect(q(container, '[data-room-call-wide]')).not.toBeNull();
     expect(q(container, '[data-testid="room-view-region"]')?.classList.contains('hidden')).toBe(
@@ -2109,7 +2111,7 @@ describe('Room local message echo', () => {
     vi.spyOn(notice, 'retain').mockReturnValue(() => {});
     server.scope.store.rooms.notice = () => notice;
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     const minimize = await waitForElement<HTMLButtonElement>(
       container,
       '[data-testid="toggle-maximized-call"]'
@@ -2134,7 +2136,7 @@ describe('Room local message echo', () => {
     vi.spyOn(notice, 'retain').mockReturnValue(() => {});
     server.scope.store.rooms.notice = () => notice;
 
-    const { container, rerender } = render(Room, { props: { roomId: 'room-1' } });
+    const { container, rerender } = await render(Room, { props: { roomId: 'room-1' } });
 
     expect(q(container, '[data-room-call-wide]')).toBeNull();
     expect(q(container, '[data-testid="room-view-region"]')?.classList.contains('hidden')).toBe(
@@ -2162,7 +2164,7 @@ describe('Room local message echo', () => {
     mocks.activeCallRoomIds.add('room-1');
     appUi.requestRoomSidebarPanel('server-1', 'room-1', 'call', 'desktop');
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     const roomRegion = q(container, '[data-testid="room-view-region"]')!;
     const desktopSidebarPane = q(container, '[data-testid="room-sidebar-desktop-pane"]')!;
@@ -2191,7 +2193,7 @@ describe('Room local message echo', () => {
     mocks.activeCallRoomIds.add('room-1');
     appUi.openMobileRoomSidebarPanel('call');
     appUi.requestRoomSidebarPanel('server-1', 'room-1', 'call', 'desktop');
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
     const maximizeButton = await waitForElement<HTMLButtonElement>(
       container,
       '[data-testid="toggle-maximized-call"]'
@@ -2230,7 +2232,7 @@ describe('Room local message echo', () => {
     mocks.activeCallRoomIds.add('room-1');
     appUi.requestRoomSidebarPanel('server-1', 'room-1', 'call', 'desktop');
 
-    const rendered = render(Room, { props: { roomId: 'room-1' } });
+    const rendered = await render(Room, { props: { roomId: 'room-1' } });
     const { container } = rendered;
 
     const roomRegion = q(container, '[data-testid="room-view-region"]')!;
@@ -2260,7 +2262,7 @@ describe('Room local message echo', () => {
     mocks.activeCallRoomIds.add('room-1');
     appUi.requestRoomSidebarPanel('server-1', 'room-1', 'call', 'desktop');
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     const roomRegion = q(container, '[data-testid="room-view-region"]')!;
     const desktopSidebarPane = q(container, '[data-testid="room-sidebar-desktop-pane"]')!;
@@ -2289,7 +2291,7 @@ describe('Room local message echo', () => {
     mocks.activeCallRoomIds.add('room-1');
     appUi.requestRoomSidebarPanel('server-1', 'room-1', 'call', 'desktop');
 
-    const { container } = render(Room, { props: { roomId: 'room-1' } });
+    const { container } = await render(Room, { props: { roomId: 'room-1' } });
 
     const roomRegion = q(container, '[data-testid="room-view-region"]')!;
     const desktopSidebarPane = q(container, '[data-testid="room-sidebar-desktop-pane"]')!;

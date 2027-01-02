@@ -9,7 +9,7 @@ describe('signed-out settings overview', () => {
   });
 
   it('shows app preference cards without a server scope', async () => {
-    const view = render(Overview);
+    const view = await render(Overview);
 
     await expect.element(view.getByRole('heading', { name: 'Overview' })).toBeVisible();
     expect(view.container.querySelectorAll('h2')).toHaveLength(1);
@@ -48,7 +48,7 @@ describe('signed-out settings overview', () => {
       automatic: false,
       channel: 'stable'
     };
-    const view = render(Overview);
+    const view = await render(Overview);
     expect([...view.container.querySelectorAll('nav a')].at(-1)?.getAttribute('href')).toBe(
       '/chat/preferences/experiments'
     );

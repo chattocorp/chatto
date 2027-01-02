@@ -30,7 +30,7 @@ const sources = [
 
 describe('NativeScreenShareDialog', () => {
   it('keeps the source area empty while sources load', async () => {
-    const view = render(NativeScreenShareDialog, {
+    const view = await render(NativeScreenShareDialog, {
       props: {
         visible: true,
         sources: [],
@@ -58,7 +58,7 @@ describe('NativeScreenShareDialog', () => {
   it('presents application windows and reports an explicit selection', async () => {
     const onselect = vi.fn();
     const ondismiss = vi.fn();
-    const { getByRole, getByText } = render(NativeScreenShareDialog, {
+    const { getByRole, getByText } = await render(NativeScreenShareDialog, {
       props: {
         visible: true,
         sources,
@@ -83,7 +83,7 @@ describe('NativeScreenShareDialog', () => {
   });
 
   it('switches to full displays and marks them as video-only', async () => {
-    const { getByRole, getByText } = render(NativeScreenShareDialog, {
+    const { getByRole, getByText } = await render(NativeScreenShareDialog, {
       props: {
         visible: true,
         sources,
@@ -104,7 +104,7 @@ describe('NativeScreenShareDialog', () => {
 
   it('offers a retry when source enumeration fails', async () => {
     const onretry = vi.fn();
-    const { getByRole } = render(NativeScreenShareDialog, {
+    const { getByRole } = await render(NativeScreenShareDialog, {
       props: {
         visible: true,
         sources: [],
@@ -124,7 +124,7 @@ describe('NativeScreenShareDialog', () => {
     const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:preview');
     const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
     const previewSources = [{ ...sources[0], preview: new Uint8Array([0xff, 0xd8, 0xff]) }];
-    const { getByRole } = render(NativeScreenShareDialog, {
+    const { getByRole } = await render(NativeScreenShareDialog, {
       props: {
         visible: true,
         sources: previewSources,

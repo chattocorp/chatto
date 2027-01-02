@@ -16,7 +16,7 @@ function layout(container: HTMLElement) {
 
 describe('ScrollFader content layout', () => {
   it('bottom-aligns short content and tracks growth, scrolling, and shrinkage', async () => {
-    const { container, component } = render(Harness);
+    const { container, component } = await render(Harness);
     const { viewport, content, fades } = layout(container);
     expect(viewport.clientHeight).toBe(200);
     expect(content.getBoundingClientRect().bottom).toBe(viewport.getBoundingClientRect().bottom);
@@ -33,7 +33,7 @@ describe('ScrollFader content layout', () => {
   });
 
   it('updates fades when only the viewport size changes', async () => {
-    const { container, component } = render(Harness);
+    const { container, component } = await render(Harness);
     const { fades } = layout(container);
     component.resizeContent(300);
     flushSync();
@@ -44,7 +44,7 @@ describe('ScrollFader content layout', () => {
   });
 
   it('measures intrinsic content and caps taller previews', async () => {
-    const { container, component } = render(Harness, { intrinsic: true });
+    const { container, component } = await render(Harness, { intrinsic: true });
     const { viewport, fades } = layout(container);
     expect(viewport.clientHeight).toBe(60);
     component.resizeContent(500);
@@ -54,7 +54,7 @@ describe('ScrollFader content layout', () => {
   });
 
   it('updates fades after an image gains its natural height', async () => {
-    const { container, component } = render(Harness);
+    const { container, component } = await render(Harness);
     const { viewport, fades } = layout(container);
     component.loadImage();
     flushSync();

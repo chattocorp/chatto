@@ -16,7 +16,7 @@ describe('TopOverlayNotice', () => {
   it('renders title, message, and action callbacks', async () => {
     const primary = vi.fn();
     const secondary = vi.fn();
-    const { container } = render(TopOverlayNotice, {
+    const { container } = await render(TopOverlayNotice, {
       props: {
         title: 'Enable push notifications',
         message: 'Get notified when Chatto is closed.',

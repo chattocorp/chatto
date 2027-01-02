@@ -18,7 +18,7 @@ it('settles diagram rows in a thread', async () => {
     store: { realtimeSync: { isRecoveringSnapshot: false } },
     serverInfo: { messageEditWindowSeconds: 300 }
   });
-  const view = render(EventListTestHarness, {
+  const view = await render(EventListTestHarness, {
     eventIds: Array.from({ length: 30 }, (_, i) => `msg-${i}`),
     scrollToEventId: null,
     hasReachedStart: true,

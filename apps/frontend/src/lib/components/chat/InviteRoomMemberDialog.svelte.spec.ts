@@ -59,7 +59,7 @@ beforeEach(() => {
 
 describe('Invite room member dialog', () => {
   it('hides and restores cached candidates on account status changes', async () => {
-    render(InviteRoomMemberDialog, { room, onclose: vi.fn() });
+    await render(InviteRoomMemberDialog, { room, onclose: vi.fn() });
     await page.getByRole('combobox', { name: 'Members' }).fill('bob');
     await expect.element(page.getByRole('option')).toBeVisible();
     profiles.set('recipient-1', new DirectoryMember({ user: { id: 'recipient-1', login: 'bob' } }));
@@ -70,14 +70,14 @@ describe('Invite room member dialog', () => {
   });
   it('retains a deactivated recipient until removed or retried', async () => {
     const onclose = vi.fn();
-    render(InviteRoomMemberDialog, { room, onclose });
+    await render(InviteRoomMemberDialog, { room, onclose });
     await page.getByRole('combobox').fill('bob');
     await page.getByRole('option').click();
     profiles.set('recipient-1', new DirectoryMember({ user: { id: 'recipient-1', login: 'bob' } }));
     profiles.setDeactivated('recipient-1', true);
     const send = page.getByRole('button', { name: 'Send invitations' });
     await send.click();
-    await expect.element(page.getByRole('alert')).toHaveTextContent('Bob');
+    await expect.element(page.getByRole('alert')).toMatchTextContent('Bob');
     expect(invitations.createRoomInvitation).not.toHaveBeenCalled();
     expect(onclose).not.toHaveBeenCalled();
     profiles.setDeactivated('recipient-1', false);
@@ -87,7 +87,7 @@ describe('Invite room member dialog', () => {
 
   it('searches existing members and submits the selected recipient', async () => {
     const onclose = vi.fn();
-    render(InviteRoomMemberDialog, { room, onclose });
+    await render(InviteRoomMemberDialog, { room, onclose });
     const submit = page.getByRole('button', { name: 'Send invitations', exact: true });
     await expect.element(submit).toBeDisabled();
     await page.getByRole('combobox', { name: 'Members' }).fill('bob');
@@ -106,7 +106,7 @@ describe('Invite room member dialog', () => {
   it.each([false, true])(
     'sends a private invitation with includeHistory %s',
     async (includeHistory) => {
-      render(InviteRoomMemberDialog, {
+      await render(InviteRoomMemberDialog, {
         room: { ...room, isPrivate: true, viewerCanShareHistory: true },
         onclose: vi.fn()
       });
@@ -138,7 +138,7 @@ describe('Invite room member dialog', () => {
     async (includeHistory) => {
       rooms.addMember.mockReturnValue({});
       const onclose = vi.fn();
-      render(InviteRoomMemberDialog, {
+      await render(InviteRoomMemberDialog, {
         room: { ...room, isConversation: true, isPrivate: true, viewerCanShareHistory: true },
         onclose
       });
@@ -167,7 +167,7 @@ describe('Invite room member dialog', () => {
   );
 
   it('explains invitation history when the sender cannot share earlier conversations', async () => {
-    render(InviteRoomMemberDialog, {
+    await render(InviteRoomMemberDialog, {
       room: { ...room, isPrivate: true, viewerCanShareHistory: false },
       onclose: vi.fn()
     });
@@ -181,13 +181,13 @@ describe('Invite room member dialog', () => {
       rooms.batchGetMembers.mockReturnValue({
         members: [{ user: { id: 'recipient-1', login: 'bob', displayName: 'Bob' } }]
       });
-      render(InviteRoomMemberDialog, { room: { ...room, isConversation }, onclose: vi.fn() });
+      await render(InviteRoomMemberDialog, { room: { ...room, isConversation }, onclose: vi.fn() });
       await page.getByRole('combobox', { name: 'Members' }).fill('bob');
       const option = page.getByRole('option');
       await expect.element(option).toBeDisabled();
       await expect
         .element(option)
-        .toHaveTextContent(
+        .toMatchTextContent(
           isConversation ? 'Already in this conversation' : 'Already in this room'
         );
       await expect
@@ -213,7 +213,7 @@ describe('Invite room member dialog', () => {
         throw new ConnectError('Please try again', Code.Unavailable);
       return { invitation: { id: 'invite-bob' } };
     });
-    render(InviteRoomMemberDialog, { room, onclose });
+    await render(InviteRoomMemberDialog, { room, onclose });
     await expect
       .element(page.getByRole('dialog', { name: 'Invite members to #Project' }))
       .toBeVisible();
@@ -226,7 +226,7 @@ describe('Invite room member dialog', () => {
     await search.fill('c');
     await page.getByRole('option', { name: 'Carol', exact: false }).click();
     await page.getByRole('button', { name: 'Send invitations' }).click();
-    await expect.element(page.getByRole('alert')).toHaveTextContent('Could not invite Carol');
+    await expect.element(page.getByRole('alert')).toMatchTextContent('Could not invite Carol');
     await expect.element(page.getByRole('button', { name: 'Remove Bob' })).not.toBeInTheDocument();
     await expect.element(page.getByRole('button', { name: 'Remove Carol' })).toBeVisible();
     expect(onclose).not.toHaveBeenCalled();
@@ -256,7 +256,7 @@ describe('Invite room member dialog', () => {
           finish = () => resolve({ invitation: { id: 'invite-bob' } });
         })
     );
-    render(InviteRoomMemberDialog, { room, onclose });
+    await render(InviteRoomMemberDialog, { room, onclose });
     const search = page.getByRole('combobox', { name: 'Members' });
     await search.fill('b');
     await page.getByRole('option', { name: 'Bob', exact: false }).click();

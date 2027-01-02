@@ -70,7 +70,7 @@ describe('origin sign-in page', () => {
 
   it('links to public server information outside compact sign-in windows', async () => {
     const data = { ...standaloneData, serverInfo };
-    const screen = render(LoginPage, { props: { data } });
+    const screen = await render(LoginPage, { props: { data } });
     const link = screen.getByRole('link', { name: 'Server information' });
     await expect.element(link).toHaveAttribute('href', '/chat/-/info');
     await screen.rerender({ data: { ...data, redirectUrl: '/oauth/authorize' } });
@@ -78,7 +78,7 @@ describe('origin sign-in page', () => {
   });
 
   it('shows provider errors without password controls when password login is disabled', async () => {
-    const { getByRole, getByLabelText, getByText } = render(LoginPage, {
+    const { getByRole, getByLabelText, getByText } = await render(LoginPage, {
       props: {
         data: {
           ...standaloneData,
@@ -154,7 +154,7 @@ describe('origin sign-in page', () => {
   ] as const)(
     'uses the provider directly without an email link ($autoProvision, $accountCreationPolicy, password login: $directLoginEnabled)',
     async ({ autoProvision, accountCreationPolicy, directLoginEnabled }) => {
-      const { getByRole, getByText } = render(LoginPage, {
+      const { getByRole, getByText } = await render(LoginPage, {
         props: {
           data: {
             ...standaloneData,
@@ -199,7 +199,7 @@ describe('origin sign-in page', () => {
   );
 
   it('describes only the sign-in-only provider when another provider can create accounts', async () => {
-    const { getByRole } = render(LoginPage, {
+    const { getByRole } = await render(LoginPage, {
       props: {
         data: {
           ...standaloneData,
@@ -232,7 +232,7 @@ describe('origin sign-in page', () => {
   });
 
   it('offers direct registration and preserves the return URL when enabled', async () => {
-    const { getByRole } = render(LoginPage, {
+    const { getByRole } = await render(LoginPage, {
       props: {
         data: {
           ...standaloneData,
@@ -250,7 +250,7 @@ describe('origin sign-in page', () => {
   it('offers provider, password, and registration links when SSO and direct login are enabled', async ({
     onTestFinished
   }) => {
-    const { getByRole, getByLabelText } = render(LoginPage, {
+    const { getByRole, getByLabelText } = await render(LoginPage, {
       props: {
         data: {
           ...standaloneData,
@@ -302,7 +302,7 @@ describe('origin sign-in page', () => {
   });
 
   it('explains provider restriction denials without naming the rule', async () => {
-    const { getByText } = render(LoginPage, {
+    const { getByText } = await render(LoginPage, {
       props: { data: { ...standaloneData, loginErrorCode: 'provider_access_denied' } }
     });
 

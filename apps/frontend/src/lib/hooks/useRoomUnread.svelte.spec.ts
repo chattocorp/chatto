@@ -58,7 +58,7 @@ describe('useRoomUnread', () => {
     roomUnread.setRoomUnread('room-1', true);
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { roomId: 'room-1', onReady: () => {} }
     });
     flushSync();
@@ -68,7 +68,7 @@ describe('useRoomUnread', () => {
 
     request.reject(new Error('network down'));
     await vi.waitFor(() => expect(roomUnread.roomIsUnread('room-1')).toBe(true));
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('keeps the unread state until the server confirms a partial read', async () => {
@@ -76,7 +76,7 @@ describe('useRoomUnread', () => {
     mocks.markRoomAsRead.mockReturnValue(request.promise);
     roomUnread.setRoomUnread('room-1', true);
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { roomId: 'room-1', lifecycleUpToEventId: 'event-3', onReady: () => {} }
     });
     flushSync();
@@ -92,7 +92,7 @@ describe('useRoomUnread', () => {
     request.resolve({ lastReadAt: '', previousLastReadAt: '' });
     await request.promise;
     expect(roomUnread.roomIsUnread('room-1')).toBe(true);
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('aborts an in-flight room read and rolls back on unmount', async () => {
@@ -108,7 +108,7 @@ describe('useRoomUnread', () => {
     );
     roomUnread.setRoomUnread('room-1', true);
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { roomId: 'room-1', onReady: () => {} }
     });
     flushSync();
@@ -117,7 +117,7 @@ describe('useRoomUnread', () => {
     expect(requestSignal?.aborted).toBe(false);
     expect(roomUnread.roomIsUnread('room-1')).toBe(false);
 
-    rendered.unmount();
+    await rendered.unmount();
 
     await vi.waitFor(() => expect(requestSignal?.aborted).toBe(true));
     await vi.waitFor(() => expect(roomUnread.roomIsUnread('room-1')).toBe(true));
@@ -134,7 +134,7 @@ describe('useRoomUnread', () => {
     roomUnread.setRoomUnread('room-1', true);
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { roomId: 'room-1', onReady: () => {} }
     });
     flushSync();
@@ -147,13 +147,13 @@ describe('useRoomUnread', () => {
 
     expect(mocks.markRoomAsRead).toHaveBeenCalledTimes(2);
     expect(roomUnread.roomIsUnread('room-1')).toBe(false);
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('does not update read state without permission to read messages', async () => {
     roomUnread.setRoomUnread('room-1', true);
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { roomId: 'room-1', canReadMessages: false, onReady: () => {} }
     });
     flushSync();
@@ -161,14 +161,14 @@ describe('useRoomUnread', () => {
 
     expect(mocks.markRoomAsRead).not.toHaveBeenCalled();
     expect(roomUnread.roomIsUnread('room-1')).toBe(true);
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('does not mark a saved room as read before viewer verification', async () => {
     server.currentUser.invalidateVerification();
     roomUnread.setRoomUnread('room-1', true);
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { roomId: 'room-1', onReady: () => {} }
     });
     flushSync();
@@ -176,7 +176,7 @@ describe('useRoomUnread', () => {
 
     expect(mocks.markRoomAsRead).not.toHaveBeenCalled();
     expect(roomUnread.roomIsUnread('room-1')).toBe(true);
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('places the separator at the first event from another user', async () => {
@@ -187,7 +187,7 @@ describe('useRoomUnread', () => {
     });
     let api: ReturnType<typeof import('./useRoomUnread.svelte').useRoomUnread> | undefined;
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         roomId: 'room-1',
         events: [
@@ -202,7 +202,7 @@ describe('useRoomUnread', () => {
     flushSync();
 
     await vi.waitFor(() => expect(api?.unreadMarkerEventId).toBe('other-event'));
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('preserves a newer unread message when the earlier read succeeds', async () => {
@@ -210,7 +210,7 @@ describe('useRoomUnread', () => {
     mocks.markRoomAsRead.mockReturnValue(request.promise);
     roomUnread.setRoomUnread('room-1', true);
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { roomId: 'room-1', onReady: () => {} }
     });
     flushSync();
@@ -223,6 +223,6 @@ describe('useRoomUnread', () => {
     flushSync();
 
     expect(roomUnread.roomIsUnread('room-1')).toBe(true);
-    rendered.unmount();
+    await rendered.unmount();
   });
 });

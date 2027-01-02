@@ -36,7 +36,7 @@ describe('MarkdownEditorField mention lifecycle', () => {
     'mounts a loaded %s editor without a pending frame and keeps drafts separate',
     async (editorKind) => {
       await loadEditor(editorKind);
-      const first = render(MarkdownEditorField, {
+      const first = await render(MarkdownEditorField, {
         editorKind,
         label: 'First',
         value: 'First draft'
@@ -51,7 +51,7 @@ describe('MarkdownEditorField mention lifecycle', () => {
         'First draft'
       );
       await first.unmount();
-      const second = render(MarkdownEditorField, {
+      const second = await render(MarkdownEditorField, {
         editorKind,
         label: 'Second',
         value: 'Second draft'
@@ -72,7 +72,7 @@ describe('MarkdownEditorField mention lifecycle', () => {
 
   it('finds suggestions for bare @ without a loaded member list', async () => {
     const searchMembers = vi.fn(async () => [bob]);
-    render(MarkdownEditorField, {
+    await render(MarkdownEditorField, {
       editorKind: 'markdown',
       label: 'Notice',
       placeholder: 'Write a notice',
@@ -81,14 +81,16 @@ describe('MarkdownEditorField mention lifecycle', () => {
     await page.getByRole('textbox', { name: 'Write a notice', exact: true }).fill('@');
     await expect.poll(() => searchMembers.mock.calls.length).toBe(1);
     expect(searchMembers).toHaveBeenCalledWith('');
-    await expect.element(page.getByTestId('mention-autocomplete')).toHaveTextContent('Bob Example');
+    await expect
+      .element(page.getByTestId('mention-autocomplete'))
+      .toMatchTextContent('Bob Example');
   });
 
   it.each(['markdown', 'visual'] as const)(
     'closes the picker and discards pending search when the %s draft is replaced',
     async (editorKind) => {
       const { requests, searchMembers } = directory();
-      const view = render(MarkdownEditorField, {
+      const view = await render(MarkdownEditorField, {
         editorKind,
         label: 'Notice',
         placeholder: 'Write a notice',
@@ -100,16 +102,16 @@ describe('MarkdownEditorField mention lifecycle', () => {
       await expect.element(page.getByTestId('mention-autocomplete')).toBeVisible();
       await view.rerender({ value: 'Replacement draft' });
       requests.get('bo')!([bob]);
-      await expect.element(editor).toHaveTextContent('Replacement draft');
+      await expect.element(editor).toMatchTextContent('Replacement draft');
       await expect.element(page.getByTestId('mention-autocomplete')).not.toBeInTheDocument();
       await userEvent.keyboard('{Enter}');
-      await expect.element(editor).not.toHaveTextContent('@bob');
+      await expect.element(editor).not.toMatchTextContent('@bob');
     }
   );
 
   it('ignores an older search response and keeps the picker closed after Escape', async () => {
     const { requests, searchMembers } = directory();
-    render(MarkdownEditorField, {
+    await render(MarkdownEditorField, {
       editorKind: 'markdown',
       label: 'Notice',
       placeholder: 'Write a notice',
@@ -121,11 +123,13 @@ describe('MarkdownEditorField mention lifecycle', () => {
     await editor.fill('@bo');
     await expect.poll(() => searchMembers.mock.calls.length).toBe(2);
     requests.get('bo')!([bob]);
-    await expect.element(page.getByTestId('mention-autocomplete')).toHaveTextContent('Bob Example');
+    await expect
+      .element(page.getByTestId('mention-autocomplete'))
+      .toMatchTextContent('Bob Example');
     requests.get('b')!([{ ...bob, id: 'old', displayName: 'Old result' }]);
     await expect
       .element(page.getByTestId('mention-autocomplete'))
-      .not.toHaveTextContent('Old result');
+      .not.toMatchTextContent('Old result');
     await userEvent.keyboard('{Escape}');
     await expect.element(page.getByTestId('mention-autocomplete')).not.toBeInTheDocument();
   });
@@ -140,7 +144,7 @@ describe('Strikethrough toolbar', () => {
   it.each(['markdown', 'visual'] as const)(
     'toggles selected text and retains formatting across editor modes in %s',
     async (editorKind) => {
-      const view = render(MarkdownEditorField, { editorKind, label: 'Message' });
+      const view = await render(MarkdownEditorField, { editorKind, label: 'Message' });
       const editor = page.getByRole('textbox', { name: 'Message', exact: true });
       const button = page.getByRole('button', { name: 'Strikethrough', exact: true });
       await editor.fill('hello');
@@ -150,19 +154,19 @@ describe('Strikethrough toolbar', () => {
       await expect.element(button).toHaveAttribute('aria-pressed', 'true');
       await expect
         .element(editor)
-        .toHaveTextContent(editorKind === 'markdown' ? '~~hello~~' : 'hello');
+        .toMatchTextContent(editorKind === 'markdown' ? '~~hello~~' : 'hello');
       if (editorKind === 'visual')
         expect(view.container.querySelector('s')?.textContent).toBe('hello');
       await button.click();
       await expect.element(button).toHaveAttribute('aria-pressed', 'false');
-      await expect.element(editor).toHaveTextContent('hello');
+      await expect.element(editor).toMatchTextContent('hello');
       expect(view.container.querySelector('s')).toBeNull();
       await button.click();
       await expect.element(button).toHaveAttribute('aria-pressed', 'true');
       await view.rerender({ editorKind: editorKind === 'markdown' ? 'visual' : 'markdown' });
       await expect
         .element(editor)
-        .toHaveTextContent(editorKind === 'visual' ? '~~hello~~' : 'hello');
+        .toMatchTextContent(editorKind === 'visual' ? '~~hello~~' : 'hello');
       if (editorKind === 'markdown') {
         await expect.poll(() => view.container.querySelector('s')?.textContent).toBe('hello');
       }

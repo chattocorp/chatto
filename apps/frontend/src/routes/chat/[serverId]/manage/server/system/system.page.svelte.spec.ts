@@ -135,7 +135,7 @@ describe('server admin system diagnostics', () => {
   afterEach(() => queryClient.clear());
 
   it('passes query cancellation through and reuses a fresh cached snapshot', async () => {
-    const first = renderSystem();
+    const first = await renderSystem();
     await settle();
 
     expect(mocks.getAdminSystemInfo).toHaveBeenCalledWith(
@@ -144,8 +144,8 @@ describe('server admin system diagnostics', () => {
     );
     expect(first.container.textContent).toContain('test-server');
 
-    first.unmount();
-    const second = renderSystem();
+    await first.unmount();
+    const second = await renderSystem();
     await settle();
 
     expect(second.container.textContent).toContain('test-server');
@@ -157,7 +157,7 @@ describe('server admin system diagnostics', () => {
     mocks.getAdminSystemInfo
       .mockResolvedValueOnce(systemInfo)
       .mockReturnValueOnce(refreshed.promise);
-    const { container } = renderSystem();
+    const { container } = await renderSystem();
     await settle();
     expect(container.textContent).toContain('test-server');
 
@@ -177,7 +177,7 @@ describe('server admin system diagnostics', () => {
       ...systemInfo,
       account: { ...systemInfo.account, storageUsed: 1600 }
     });
-    const { container } = renderSystem();
+    const { container } = await renderSystem();
     await settle();
 
     expect(container.textContent).toContain('Needs attention');
@@ -188,7 +188,7 @@ describe('server admin system diagnostics', () => {
   });
 
   it('respects folded Storage until a refresh reports a new limit warning', async () => {
-    const screen = renderSystem();
+    const screen = await renderSystem();
     await settle();
     const storage = screen.getByRole('button', { name: 'Storage' });
     const refresh = screen.getByRole('button', { name: 'Refresh' });
@@ -229,7 +229,7 @@ describe('server admin system diagnostics', () => {
       ...systemInfo,
       nats: { ...systemInfo.nats, streams }
     });
-    const { container } = renderSystem();
+    const { container } = await renderSystem();
     await settle();
     expect(container.querySelector('[role="meter"][aria-label="File storage"]')).not.toBeNull();
     await settle();
@@ -244,7 +244,7 @@ describe('server admin system diagnostics', () => {
       ...systemInfo,
       connection: { ...systemInfo.connection, connected: false }
     });
-    const { container } = renderSystem();
+    const { container } = await renderSystem();
     await settle();
 
     expect(container.textContent).toContain('Problems found');
@@ -255,7 +255,7 @@ describe('server admin system diagnostics', () => {
   });
 
   it('reads a new snapshot when the refresh action is used', async () => {
-    const screen = renderSystem();
+    const screen = await renderSystem();
     await settle();
     expect(mocks.getAdminSystemInfo).toHaveBeenCalledOnce();
 
@@ -272,7 +272,7 @@ describe('server admin system diagnostics', () => {
         consumers: [{ name: 'internal-consumer', stream: 'EVT' }]
       }
     });
-    const screen = renderSystem();
+    const screen = await renderSystem();
     await settle();
     expect(screen.container.querySelector('#system-storage')?.textContent).toContain('Events');
     expect(screen.container.querySelector('#system-diagnostics')?.textContent).not.toMatch(
@@ -281,7 +281,7 @@ describe('server admin system diagnostics', () => {
   });
 
   it('preserves expanded sections during an outage but clears them on access loss', async () => {
-    const screen = renderSystem();
+    const screen = await renderSystem();
     await settle();
     const toggle = screen.getByRole('button', { name: 'NATS broker' });
     await toggle.click();
@@ -299,19 +299,19 @@ describe('server admin system diagnostics', () => {
   it('leaves refresh to the header action', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     try {
-      const screen = renderSystem();
+      const screen = await renderSystem();
       await settle();
       expect(screen.container.textContent).not.toMatch(/Updated |Auto-refresh/);
       await vi.advanceTimersByTimeAsync(60_000);
       expect(mocks.getAdminSystemInfo).toHaveBeenCalledOnce();
-      screen.unmount();
+      await screen.unmount();
     } finally {
       vi.useRealTimers();
     }
   });
 
   it('shows only the current resource values after a refresh', async () => {
-    const screen = renderSystem();
+    const screen = await renderSystem();
     await settle();
     mocks.getAdminSystemInfo.mockResolvedValue({
       ...systemInfo,
@@ -339,7 +339,7 @@ describe('server admin system diagnostics', () => {
         }
       ]
     });
-    const screen = renderSystem();
+    const screen = await renderSystem();
     await settle();
     await expect
       .element(screen.getByRole('button', { name: 'Projections' }))
@@ -375,7 +375,7 @@ describe('server admin system diagnostics', () => {
         }
       ]
     });
-    const { container } = renderSystem();
+    const { container } = await renderSystem();
     await settle();
     const rows = container.querySelectorAll('article');
     expect(rows[0].textContent).toMatch(/Slow.*Stalled.*1m 30s/s);
@@ -397,7 +397,7 @@ describe('server admin system diagnostics', () => {
         { ...base, key: 'stuck', health: 'stalled', pendingCount: '1' }
       ]
     });
-    const { container } = renderSystem();
+    const { container } = await renderSystem();
     await settle();
     expect(container.querySelector('article')?.textContent).toContain('stuck');
 
@@ -407,7 +407,7 @@ describe('server admin system diagnostics', () => {
 
   it('keeps unrelated diagnostics visible when JetStream telemetry is unavailable', async () => {
     mocks.getAdminSystemInfo.mockResolvedValue({ ...systemInfo, natsAvailable: false });
-    const overview = renderSystem();
+    const overview = await renderSystem();
     await settle();
 
     expect(overview.container.textContent).toContain('Users');
@@ -421,7 +421,7 @@ describe('server admin system diagnostics', () => {
   });
 
   it('shows health, resources and diagnostics together without duplicate storage totals', async () => {
-    const screen = renderSystem();
+    const screen = await renderSystem();
     await settle();
     expect(screen.container.querySelector('nav')).toBeNull();
     expect(screen.container.querySelector('[data-panel]')).toBeNull();
@@ -442,7 +442,7 @@ describe('server admin system diagnostics', () => {
       ...systemInfo,
       livekit: { ...systemInfo.livekit, connectionState: 'unavailable' }
     });
-    const screen = renderSystem();
+    const screen = await renderSystem();
     await settle();
     expect(screen.container.textContent).not.toContain('LiveKit');
     const broker = screen.getByText('test-server');
@@ -461,7 +461,7 @@ describe('server admin system diagnostics', () => {
       ...systemInfo,
       durableWorkers: [{ key: 'jobs', health: 'healthy', pendingCount: '0', redeliveredCount: '0' }]
     });
-    const screen = renderSystem();
+    const screen = await renderSystem();
     await settle();
     const workers = screen.getByRole('button', { name: 'Workers' });
     await workers.click();
@@ -475,7 +475,7 @@ describe('server admin system diagnostics', () => {
   });
 
   it('opens the broker on Diagnostics when a refresh reports a failure', async () => {
-    const screen = renderSystem();
+    const screen = await renderSystem();
     await settle();
     const toggle = screen.getByRole('button', { name: 'NATS broker' });
     await expect.element(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -512,7 +512,7 @@ describe('server admin system diagnostics', () => {
         }
       ]
     });
-    const screen = renderSystem();
+    const screen = await renderSystem();
     await settle();
 
     await expect
@@ -526,7 +526,7 @@ describe('server admin system diagnostics', () => {
   });
 
   it('keeps healthy infrastructure collapsed and missing checks visible', async () => {
-    const screen = renderSystem();
+    const screen = await renderSystem();
     await settle();
     expect(
       screen.container.querySelector('[data-health="unknown"]')?.closest('[inert]')
@@ -538,7 +538,7 @@ describe('server admin system diagnostics', () => {
   });
 
   it('shows that LiveKit is not configured without setup details', async () => {
-    const overview = renderSystem();
+    const overview = await renderSystem();
     await settle();
 
     expect(overview.container.querySelectorAll('[data-health]')).toHaveLength(4);
@@ -563,7 +563,7 @@ describe('server admin system diagnostics', () => {
         webhookUrl: 'https://chat.example/webhooks/livekit'
       }
     });
-    const overview = renderSystem();
+    const overview = await renderSystem();
     await settle();
 
     expect(overview.container.textContent).toContain('Problems found');
@@ -587,7 +587,7 @@ describe('server admin system diagnostics', () => {
         insecureUrl: true
       }
     });
-    const { container } = renderSystem();
+    const { container } = await renderSystem();
     await settle();
     expect(
       container.querySelector('[data-testid="livekit-panel"] li [aria-label="Problem"]')
@@ -608,7 +608,7 @@ describe('server admin system diagnostics', () => {
         lastRejectedWebhookAt: new Date('2026-07-10T12:00:00Z')
       }
     });
-    const overview = renderSystem();
+    const overview = await renderSystem();
     await settle();
 
     expect(overview.container.textContent).toContain('Needs attention');

@@ -88,7 +88,7 @@ describe('Account settings page', () => {
   });
 
   it('shows the current user ID in account information', async () => {
-    const { container, getByText } = render(AccountPage);
+    const { container, getByText } = await render(AccountPage);
     await settle();
 
     expect(container.querySelectorAll('.panel-shell')).toHaveLength(4);
@@ -106,7 +106,7 @@ describe('Account settings page', () => {
       server.currentUser.user!.actions = {
         changePassword: reason
       };
-      const { getByLabelText, getByText } = render(AccountPage);
+      const { getByLabelText, getByText } = await render(AccountPage);
       await settle();
       await expect.element(getByLabelText('Current password', { exact: true })).toBeDisabled();
       await expect.element(getByText('This action is currently unavailable.')).toBeVisible();
@@ -115,7 +115,7 @@ describe('Account settings page', () => {
 
   it('keeps password controls visible but disabled on SSO-only servers', async () => {
     server.scope.store.serverInfo.directLoginEnabled = false;
-    const { getByRole, getByLabelText, getByText } = render(AccountPage);
+    const { getByRole, getByLabelText, getByText } = await render(AccountPage);
     await settle();
 
     await expect.element(getByText(/You cannot add or change a password/)).toBeVisible();
@@ -131,7 +131,7 @@ describe('Account settings page', () => {
     async (deleteAccount) => {
       server.currentUser.user!.viewerCanDeleteAccount = true;
       server.currentUser.user!.actions = { deleteAccount };
-      const { getByRole } = render(AccountPage);
+      const { getByRole } = await render(AccountPage);
       await settle();
       await expect
         .element(getByRole('button', { name: 'Delete account', exact: true }))
@@ -147,7 +147,7 @@ describe('Account settings page', () => {
     async ({ deleteAccount, legacy }) => {
       server.currentUser.user!.viewerCanDeleteAccount = legacy;
       server.currentUser.user!.actions = { deleteAccount };
-      const { getByRole } = render(AccountPage);
+      const { getByRole } = await render(AccountPage);
       await settle();
       await expect
         .element(getByRole('button', { name: 'Delete account', exact: true }))
@@ -156,7 +156,7 @@ describe('Account settings page', () => {
   );
 
   it('allows password input when direct login is enabled', async () => {
-    const { getByLabelText, getByText } = render(AccountPage);
+    const { getByLabelText, getByText } = await render(AccountPage);
     await settle();
 
     await expect.element(getByLabelText('Current password', { exact: true })).toBeEnabled();
@@ -166,7 +166,7 @@ describe('Account settings page', () => {
   it('keeps the add-password controls disabled for passwordless SSO accounts', async () => {
     server.scope.store.serverInfo.directLoginEnabled = false;
     server.currentUser.user = { ...server.currentUser.user!, hasPassword: false };
-    const { getByRole, getByLabelText, getByText } = render(AccountPage);
+    const { getByRole, getByLabelText, getByText } = await render(AccountPage);
     await settle();
 
     await expect.element(getByText(/You cannot add or change a password/)).toBeVisible();
@@ -180,7 +180,7 @@ describe('Account settings page', () => {
       { email: 'alice.secondary@example.com', primary: false }
     ]);
 
-    const { container, getByRole, getByText } = render(AccountPage);
+    const { container, getByRole, getByText } = await render(AccountPage);
     await settle();
 
     expect(container.querySelector('table')).not.toBeNull();
@@ -209,10 +209,10 @@ describe('Account settings page', () => {
         () => new Promise<typeof bobEmails>((resolve) => (resolveBobEmails = resolve))
       );
 
-    const aliceView = render(AccountPage);
+    const aliceView = await render(AccountPage);
     await settle();
     await expect.element(aliceView.getByText('alice.private@example.com')).toBeVisible();
-    aliceView.unmount();
+    await aliceView.unmount();
 
     server.currentUser.user = {
       ...server.currentUser.user!,
@@ -220,7 +220,7 @@ describe('Account settings page', () => {
       login: 'bob',
       displayName: 'Bob'
     };
-    const bobView = render(AccountPage);
+    const bobView = await render(AccountPage);
     await settle();
 
     expect(bobView.container.textContent).not.toContain('alice.private@example.com');
@@ -242,7 +242,7 @@ describe('Account settings page', () => {
     mocks.setPrimaryEmail.mockResolvedValue(emails);
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
 
-    const { getByRole } = render(AccountPage);
+    const { getByRole } = await render(AccountPage);
     await settle();
     await getByRole('button', { name: 'Make primary' }).click();
     await settle();
@@ -277,7 +277,7 @@ describe('Account settings page', () => {
     );
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
 
-    const { getByRole } = render(AccountPage);
+    const { getByRole } = await render(AccountPage);
     await settle();
     await getByRole('button', { name: 'Make primary' }).click();
     const navigationGuard = mocks.beforeNavigate.mock.calls.at(-1)?.[0] as (() => void) | undefined;
@@ -295,7 +295,7 @@ describe('Account settings page', () => {
   });
 
   it('requires matching email addresses before requesting verification', async () => {
-    const { getByRole } = render(AccountPage);
+    const { getByRole } = await render(AccountPage);
     await settle();
 
     await getByRole('button', { name: 'Add email address' }).click();
@@ -308,7 +308,7 @@ describe('Account settings page', () => {
     await confirmationInput.fill('alice.typo@example.com');
 
     await expect.element(confirmationInput).toHaveAttribute('aria-invalid', 'true');
-    await expect.element(getByRole('alert')).toHaveTextContent('Email addresses do not match');
+    await expect.element(getByRole('alert')).toMatchTextContent('Email addresses do not match');
     await expect.element(submitButton).toBeDisabled();
     expect(mocks.requestEmailVerification).not.toHaveBeenCalled();
 
@@ -331,7 +331,7 @@ describe('Account settings page', () => {
       () => new Promise<void>((resolve) => (resolveRequest = resolve))
     );
 
-    const { getByRole } = render(AccountPage);
+    const { getByRole } = await render(AccountPage);
     await settle();
     await getByRole('button', { name: 'Add email address' }).click();
     await getByRole('textbox', { name: 'Email address', exact: true }).fill(
@@ -354,7 +354,7 @@ describe('Account settings page', () => {
       () => new Promise<void>((resolve) => (resolveRequest = resolve))
     );
 
-    const { getByRole } = render(AccountPage);
+    const { getByRole } = await render(AccountPage);
     await settle();
     await getByRole('button', { name: 'Add email address' }).click();
     await getByRole('textbox', { name: 'Email address', exact: true }).fill(

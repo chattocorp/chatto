@@ -15,9 +15,9 @@ function animationName(container: HTMLElement): string {
 
 describe('ActivityIndicator', () => {
   // Chatto's motion setting decides, not only the operating system preference.
-  it('animates with full motion and stops with reduced motion', () => {
+  it('animates with full motion and stops with reduced motion', async () => {
     document.documentElement.dataset.motion = 'full';
-    const animated = render(ActivityIndicator);
+    const animated = await render(ActivityIndicator);
     expect(animationName(animated.container)).toBe('braille-spinner');
     document.documentElement.dataset.motion = 'reduced';
     expect(animationName(animated.container)).toBe('none');

@@ -11,7 +11,7 @@ import DurableWorkers from './DurableWorkers.svelte';
 
 describe('DurableWorkers', () => {
   it('shows broker-derived worker health and updates large counts with the app locale', async () => {
-    const { container } = render(DurableWorkers, {
+    const { container } = await render(DurableWorkers, {
       props: {
         workers: [
           {
@@ -31,17 +31,17 @@ describe('DurableWorkers', () => {
     expect(container.textContent).toContain('In progress');
     expect(container.textContent).toContain('user_key_shredding');
     const pending = container.querySelector<HTMLElement>('bdi[dir=ltr]')!;
-    await expect.element(pending).toHaveTextContent('9,007,199,254,740,993');
+    await expect.element(pending).toMatchTextContent('9,007,199,254,740,993');
     try {
       setReactiveLocale('de-DE');
-      await expect.element(pending).toHaveTextContent('9.007.199.254.740.993');
+      await expect.element(pending).toMatchTextContent('9.007.199.254.740.993');
     } finally {
       setReactiveLocale('en-GB');
     }
   });
 
-  it('ranks adjacent queue sizes above the safe integer range exactly', () => {
-    const { container } = render(DurableWorkers, {
+  it('ranks adjacent queue sizes above the safe integer range exactly', async () => {
+    const { container } = await render(DurableWorkers, {
       props: {
         workers: ['9007199254740992', '9007199254740993'].map((pendingCount, i) => ({
           key: i ? 'larger' : 'smaller',
@@ -58,8 +58,8 @@ describe('DurableWorkers', () => {
     expect(container.querySelector('article')?.textContent).toContain('larger');
   });
 
-  it('names the job pools without repeating broker keys', () => {
-    const { container } = render(DurableWorkers, {
+  it('names the job pools without repeating broker keys', async () => {
+    const { container } = await render(DurableWorkers, {
       props: {
         workers: ['webhook_jobs', 'media_jobs', 'notification_alert_jobs', 'future_type_jobs'].map(
           (key) => ({
@@ -87,7 +87,7 @@ describe('DurableWorkers', () => {
 
   it.each([true, false])(
     'excludes disabled workers from the idle count (enabled pools: %s)',
-    (enabled) => {
+    async (enabled) => {
       const worker = {
         health: 'healthy' as const,
         pendingCount: '0',
@@ -97,7 +97,7 @@ describe('DurableWorkers', () => {
         lastDeliveredSequence: '0',
         ackFloorSequence: '0'
       };
-      const { container } = render(DurableWorkers, {
+      const { container } = await render(DurableWorkers, {
         props: {
           workers: [
             { ...worker, key: 'media_jobs', health: 'inactive' },
@@ -113,13 +113,13 @@ describe('DurableWorkers', () => {
     }
   );
 
-  it('explains when an older server reports no worker diagnostics', () => {
-    const { container } = render(DurableWorkers, { props: { workers: [] } });
+  it('explains when an older server reports no worker diagnostics', async () => {
+    const { container } = await render(DurableWorkers, { props: { workers: [] } });
     expect(container.textContent).toContain('No background workers are reported.');
   });
 
-  it('labels ambiguous handler liveness as unconfirmed', () => {
-    const { container } = render(DurableWorkers, {
+  it('labels ambiguous handler liveness as unconfirmed', async () => {
+    const { container } = await render(DurableWorkers, {
       props: {
         workers: [
           {

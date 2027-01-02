@@ -53,17 +53,17 @@ describe('ScreenWakeLock', () => {
   });
 
   it('holds a screen wake lock for its mounted lifetime', async () => {
-    const rendered = render(ScreenWakeLock);
+    const rendered = await render(ScreenWakeLock);
 
     await vi.waitFor(() => expect(request).toHaveBeenCalledWith('screen'));
     expect(sentinels[0].released).toBe(false);
 
-    rendered.unmount();
+    await rendered.unmount();
     await vi.waitFor(() => expect(sentinels[0].released).toBe(true));
   });
 
   it('reacquires the lock after the document becomes visible again', async () => {
-    const rendered = render(ScreenWakeLock);
+    const rendered = await render(ScreenWakeLock);
     await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1));
 
     visibilityState = 'hidden';
@@ -75,7 +75,7 @@ describe('ScreenWakeLock', () => {
     await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
     expect(sentinels[1].released).toBe(false);
 
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('releases an in-flight lock when unmounted before acquisition completes', async () => {
@@ -86,10 +86,10 @@ describe('ScreenWakeLock', () => {
           resolveRequest = resolve;
         })
     );
-    const rendered = render(ScreenWakeLock);
+    const rendered = await render(ScreenWakeLock);
     await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1));
 
-    rendered.unmount();
+    await rendered.unmount();
     const sentinel = new MockWakeLockSentinel();
     resolveRequest?.(sentinel);
 

@@ -33,7 +33,7 @@ let originalClipboard: PropertyDescriptor | undefined;
 
 it('renders adjacent custom emoji without the global image outline', async () => {
   const html = await renderMarkdown('💩:Bird::Bird:', { customEmojis: true });
-  const { container } = render(MarkdownHtml, {
+  const { container } = await render(MarkdownHtml, {
     html,
     emojiImage: () => ({
       name: 'Bird',
@@ -70,7 +70,7 @@ describe('Sanitized SVG previews', () => {
         });
       const source =
         '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><circle r="8"><animate attributeName="cx" values="10;190" dur="60s" repeatCount="indefinite"/></circle></svg>';
-      const view = render(MarkdownHtml, {
+      const view = await render(MarkdownHtml, {
         html: await renderMarkdown('```svg rendered\n' + source + '\n```')
       });
       try {
@@ -97,7 +97,7 @@ describe('Sanitized SVG previews', () => {
       '```svg rendered\n<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><circle r="8"><animate attributeName="cx" values="10;190" dur="60s" repeatCount="indefinite"/></circle></svg>\n```'
     );
     const artifactOwner = {};
-    const view = render(MarkdownHtml, { html, artifactOwner });
+    const view = await render(MarkdownHtml, { html, artifactOwner });
     try {
       await expect
         .poll(() => view.container.querySelector('iframe')?.contentDocument?.querySelector('svg'))
@@ -117,7 +117,7 @@ describe('Sanitized SVG previews', () => {
     const source =
       '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><circle cx="10" cy="50" r="8"><animate attributeName="cx" values="10;190;10" dur="4s" repeatCount="indefinite"/></circle><script>alert(1)</script></svg>';
     const html = await renderMarkdown('```svg rendered\n' + source + '\n```');
-    const view = render(MarkdownHtml, { html });
+    const view = await render(MarkdownHtml, { html });
     await expect
       .poll(() => view.container.querySelector('iframe')?.contentDocument?.querySelector('svg'))
       .toBeTruthy();
@@ -141,7 +141,7 @@ describe('Sanitized SVG previews', () => {
     const source =
       '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><script>alert(1)</script><rect width="20" height="20" fill="red" onload="alert(1)"/></svg>';
     const html = await renderMarkdown('```svg rendered\n' + source + '\n```');
-    const { container } = render(MarkdownHtml, { html });
+    const { container } = await render(MarkdownHtml, { html });
     await expect
       .poll(() => container.querySelector<HTMLImageElement>('img')?.naturalWidth)
       .toBe(20);
@@ -168,7 +168,7 @@ describe('Sanitized SVG previews', () => {
     const html = await renderMarkdown(
       '```svg rendered\n<!DOCTYPE svg><svg xmlns="http://www.w3.org/2000/svg"/>\n```'
     );
-    const { container } = render(MarkdownHtml, { html });
+    const { container } = await render(MarkdownHtml, { html });
     await expect
       .poll(() => container.querySelector<HTMLButtonElement>('[data-code-tab="render"]')?.disabled)
       .toBe(true);
@@ -198,14 +198,14 @@ describe('Mermaid previews', () => {
       // Give the virtualizer known geometry. This test covers remounts, not
       // cold rows growing while native wheel scrolling is still in progress.
       for (const value of html) {
-        const preview = render(MarkdownHtml, { html: value });
+        const preview = await render(MarkdownHtml, { html: value });
         await expect
           .poll(() => preview.container.querySelector<HTMLImageElement>('img')?.naturalWidth)
           .toBeGreaterThan(0);
         await preview.unmount();
       }
       jobs.mockClear();
-      const { container } = render(DiagramTimelineTestHarness, { html });
+      const { container } = await render(DiagramTimelineTestHarness, { html });
       const scroller = container.querySelector<HTMLElement>('[data-testid="diagram-timeline"]')!;
       const firstImage = () =>
         scroller.querySelector<HTMLImageElement>('[data-diagram-row="0"] img');
@@ -252,13 +252,13 @@ describe('Mermaid previews', () => {
         .toBeGreaterThan(0);
       return container.querySelector('img')!;
     };
-    const first = render(MarkdownHtml, { html, artifactOwner });
+    const first = await render(MarkdownHtml, { html, artifactOwner });
     const firstImage = await loaded(first.container);
     expect(jobs).toHaveBeenCalledOnce();
     await first.unmount();
     jobs.mockClear();
 
-    const second = render(MarkdownHtml, { html, artifactOwner });
+    const second = await render(MarkdownHtml, { html, artifactOwner });
     const secondImage = await loaded(second.container);
     expect(secondImage).toBe(firstImage);
     expect(secondImage.src).toBe(firstImage.src);
@@ -273,7 +273,7 @@ describe('Mermaid previews', () => {
     await second.unmount();
 
     jobs.mockClear();
-    const fresh = render(MarkdownHtml, { html, artifactOwner: {} });
+    const fresh = await render(MarkdownHtml, { html, artifactOwner: {} });
     await loaded(fresh.container);
     expect(jobs).toHaveBeenCalledOnce();
   });
@@ -293,7 +293,7 @@ describe('Mermaid previews', () => {
             '\n```'
         );
       const html = await markup('Original');
-      const first = render(MarkdownHtml, { html, artifactOwner });
+      const first = await render(MarkdownHtml, { html, artifactOwner });
       await expect
         .poll(() => first.container.querySelector<HTMLImageElement>('img')?.naturalWidth)
         .toBeGreaterThan(0);
@@ -301,11 +301,11 @@ describe('Mermaid previews', () => {
       await first.unmount();
       const loads = vi.fn();
       original.addEventListener('load', loads);
-      const second = render(MarkdownHtml, { html, artifactOwner });
+      const second = await render(MarkdownHtml, { html, artifactOwner });
       // Cached SVG mounting is synchronous; no empty intersection-observer frame.
       if (language === 'svg') expect(second.container.querySelector('img')).toBe(original);
       await expect.poll(() => second.container.querySelector('img')).toBe(original);
-      const simultaneous = render(MarkdownHtml, { html, artifactOwner });
+      const simultaneous = await render(MarkdownHtml, { html, artifactOwner });
       await expect
         .poll(() => simultaneous.container.querySelector<HTMLImageElement>('img')?.naturalWidth)
         .toBeGreaterThan(0);
@@ -318,7 +318,7 @@ describe('Mermaid previews', () => {
         .poll(() => second.container.querySelector<HTMLImageElement>('img')?.naturalWidth)
         .toBeGreaterThan(0);
       expect(second.container.querySelector('img')).not.toBe(original);
-      const fresh = render(MarkdownHtml, { html, artifactOwner: {} });
+      const fresh = await render(MarkdownHtml, { html, artifactOwner: {} });
       await expect
         .poll(() => fresh.container.querySelector<HTMLImageElement>('img')?.naturalWidth)
         .toBeGreaterThan(0);
@@ -345,7 +345,7 @@ describe('Mermaid previews', () => {
     );
     // Load the shared diagram geometry before testing remounts. Cold rows can
     // finish loading only on the return trip and legitimately change height.
-    const preview = render(MarkdownHtml, { html: html[0] });
+    const preview = await render(MarkdownHtml, { html: html[0] });
     await expect
       .poll(
         () =>
@@ -355,7 +355,7 @@ describe('Mermaid previews', () => {
       )
       .toBe(3);
     await preview.unmount();
-    const { container } = render(DiagramTimelineTestHarness, { html });
+    const { container } = await render(DiagramTimelineTestHarness, { html });
     const scroller = container.querySelector<HTMLElement>('[data-testid="diagram-timeline"]')!;
     await expect.poll(() => scroller.querySelectorAll('img').length).toBeGreaterThanOrEqual(3);
     // Scroll through loaded rows, then revisit them continuously. Jumping once
@@ -391,7 +391,7 @@ describe('Mermaid previews', () => {
             : 'flowchart TB\nA[Retained geometry]-->B[Remounted preview]-->C[Stable scroll]';
       const html = await renderMarkdown('```' + language + ' rendered\n' + source + '\n```');
       for (const availableWidth of [900, 240]) {
-        const first = render(MarkdownHtml, { html });
+        const first = await render(MarkdownHtml, { html });
         first.container.classList.add('prose');
         first.container.style.width = `${availableWidth}px`;
         await expect
@@ -400,7 +400,7 @@ describe('Mermaid previews', () => {
         const bounds = first.container.querySelector('[data-artifact]')!.getBoundingClientRect();
         await first.unmount();
 
-        const second = render(MarkdownHtml, { html });
+        const second = await render(MarkdownHtml, { html });
         second.container.classList.add('prose');
         second.container.style.width = `${availableWidth}px`;
         // This check precedes the intersection callback, worker job and image load.
@@ -429,7 +429,7 @@ describe('Mermaid previews', () => {
   ])(
     'scales a %s × %s visual frame to the message width within the height limit',
     async (width, height) => {
-      const { container } = render(MarkdownHtml, {
+      const { container } = await render(MarkdownHtml, {
         html: await renderMarkdown(
           `\u0060\u0060\u0060svg rendered\n<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>\n\u0060\u0060\u0060`
         )
@@ -468,7 +468,7 @@ describe('Mermaid previews', () => {
   );
 
   it('enlarges a small Mermaid diagram within the message width and height limit', async () => {
-    const { container } = render(MarkdownHtml, {
+    const { container } = await render(MarkdownHtml, {
       html: await renderMarkdown('```mermaid rendered\nflowchart LR\nA-->B\n```')
     });
     container.classList.add('prose');
@@ -497,7 +497,7 @@ describe('Mermaid previews', () => {
           : language === 'mermaid'
             ? 'flowchart LR\nA-->B'
             : 'ART';
-      const { container } = render(MarkdownHtml, {
+      const { container } = await render(MarkdownHtml, {
         html: await renderMarkdown(
           '```' +
             language +
@@ -537,8 +537,8 @@ describe('Mermaid previews', () => {
             ? 'flowchart LR\nA-->B\n'
             : '\x1b[31mART\n';
       const html = await renderMarkdown('```' + language + '\n' + source + '```');
-      const first = render(MarkdownHtml, { html }).container;
-      const second = render(MarkdownHtml, { html }).container;
+      const first = (await render(MarkdownHtml, { html })).container;
+      const second = (await render(MarkdownHtml, { html })).container;
       const tabs = first.querySelectorAll<HTMLButtonElement>('[role="tab"]');
       expect(first.querySelector('img')).toBeNull();
       expect(tabs[0].getAttribute('aria-selected')).toBe('true');
@@ -577,7 +577,7 @@ describe('Mermaid previews', () => {
   );
 
   it('does not switch back to Render when a pending image finishes', async () => {
-    const { container } = render(MarkdownHtml, {
+    const { container } = await render(MarkdownHtml, {
       html: await renderMarkdown('```mermaid\nflowchart LR\nA-->B\n```')
     });
     await userEvent.click(container.querySelector('[data-code-tab="render"]')!);
@@ -600,7 +600,7 @@ describe('Mermaid previews', () => {
           { length: 10 },
           (_, i) => `A${i}[Checkpoint ${i}] --> A${i + 1}[Checkpoint ${i + 1}]`
         ).join('\n');
-      const { container } = render(MarkdownHtml, {
+      const { container } = await render(MarkdownHtml, {
         html: await renderMarkdown('```mermaid rendered\n' + source + '\n```')
       });
       container.classList.add('prose');
@@ -625,7 +625,7 @@ describe('Mermaid previews', () => {
     }
   );
   it('loads a real worker result as an image with accessible text and updates its theme', async () => {
-    const { container } = render(MarkdownHtml, {
+    const { container } = await render(MarkdownHtml, {
       html: await renderMarkdown(
         '```mermaid\nflowchart LR\naccTitle: Flight plan\naccDescr: Launch then orbit\nA[Launch] --> B[Orbit]\n```'
       )
@@ -657,7 +657,7 @@ describe('Mermaid previews', () => {
   });
 
   it('keeps invalid source copyable without blocking a valid sibling', async () => {
-    const { container } = render(MarkdownHtml, {
+    const { container } = await render(MarkdownHtml, {
       html: await renderMarkdown(
         '```mermaid rendered\nnot a diagram\n```\n\n```mermaid rendered\nflowchart LR\nA-->B\n```'
       )
@@ -671,16 +671,16 @@ describe('Mermaid previews', () => {
   });
 
   it('cancels old work when the HTML changes', async () => {
-    const view = render(MarkdownHtml, {
+    const view = await render(MarkdownHtml, {
       html: await renderMarkdown('```mermaid rendered\nflowchart LR\nOld-->Diagram\n```')
     });
     await view.rerender({ html: await renderMarkdown('Replacement message') });
-    await expect.element(view.container).toHaveTextContent('Replacement message');
+    await expect.element(view.container).toMatchTextContent('Replacement message');
     expect(view.container.querySelector('img')).toBeNull();
   });
 
   it('defers offscreen diagrams until they approach the viewport', async () => {
-    const view = render(MarkdownHtml, {
+    const view = await render(MarkdownHtml, {
       html: await renderMarkdown('```mermaid rendered\nflowchart LR\nA-->B\n```')
     });
     const block = view.container.querySelector<HTMLElement>('[data-artifact="mermaid"]')!;
@@ -729,7 +729,7 @@ describe('MarkdownHtml link navigation', () => {
   it.each(['overview', 'search?q=hello#results', 'threads', 'settings/appearance', 'manage/rooms'])(
     'rewrites general Chatto routes: %s',
     async (suffix) => {
-      const { container } = render(MarkdownHtml, {
+      const { container } = await render(MarkdownHtml, {
         html: await renderMarkdown(`[Go](https://bar.com/chat/-/${suffix})`)
       });
       await userEvent.click(container.querySelector('a')!);
@@ -742,7 +742,9 @@ describe('MarkdownHtml link navigation', () => {
     async (registered) => {
       navigationMocks.registered = registered;
       const url = 'https://bar.com/chat/-/overview';
-      const { container } = render(MarkdownHtml, { html: await renderMarkdown(`[Go](${url})`) });
+      const { container } = await render(MarkdownHtml, {
+        html: await renderMarkdown(`[Go](${url})`)
+      });
       navigationMocks.registered = !registered;
       const open = vi.spyOn(window, 'open').mockReturnValue(null);
       const anchor = container.querySelector('a')!;
@@ -760,7 +762,9 @@ describe('MarkdownHtml link navigation', () => {
     ]
   ])('rewrites and navigates registered conversation links: %s', async (url, path) => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    const { container } = render(MarkdownHtml, { html: await renderMarkdown(`[Go](${url})`) });
+    const { container } = await render(MarkdownHtml, {
+      html: await renderMarkdown(`[Go](${url})`)
+    });
     const anchor = container.querySelector('a')!;
     expect(anchor.getAttribute('href')).toBe(path);
     await userEvent.click(anchor);
@@ -774,7 +778,9 @@ describe('MarkdownHtml link navigation', () => {
     'https://bar.com/chat/unknown.com/R123456789abcde'
   ])('opens other destinations externally: %s', async (url) => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    const { container } = render(MarkdownHtml, { html: await renderMarkdown(`[Go](${url})`) });
+    const { container } = await render(MarkdownHtml, {
+      html: await renderMarkdown(`[Go](${url})`)
+    });
     const anchor = container.querySelector('a')!;
     expectNativeClick(anchor);
     expect(anchor.href).toBe(url);
@@ -796,8 +802,8 @@ afterEach(() => {
 describe('MarkdownHtml footnotes', () => {
   it('scopes targets to each instance even when rendered HTML is reused', async () => {
     const html = await renderMarkdown('Text[^note], repeated[^note].\n\n[^note]: Note.');
-    const first = render(MarkdownHtml, { html }).container;
-    const second = render(MarkdownHtml, { html }).container;
+    const first = (await render(MarkdownHtml, { html })).container;
+    const second = (await render(MarkdownHtml, { html })).container;
     const ids = [...first.querySelectorAll('[id]'), ...second.querySelectorAll('[id]')].map(
       (element) => element.id
     );
@@ -816,7 +822,7 @@ describe('MarkdownHtml footnotes', () => {
 
   it('navigates and returns by mouse and keyboard without reaching message link handlers', async () => {
     const html = await renderMarkdown('Text[^note], repeated[^note].\n\n[^note]: Note.');
-    const { container } = render(MarkdownHtml, { html });
+    const { container } = await render(MarkdownHtml, { html });
     const references = container.querySelectorAll<HTMLAnchorElement>('.footnote-ref > a');
     const note = container.querySelector<HTMLElement>('.footnote-item')!;
     const backlinks = container.querySelectorAll<HTMLAnchorElement>('.footnote-backref');
@@ -854,7 +860,7 @@ describe('MarkdownHtml code copy', () => {
     const html = await Promise.all(
       Array.from({ length: 20 }, (_, index) => renderMarkdown(`Source row ${index}\n\n${source}`))
     );
-    const view = render(DiagramTimelineTestHarness, { html });
+    const view = await render(DiagramTimelineTestHarness, { html });
     await document.fonts.ready;
     const scroller = view.container.querySelector<HTMLElement>('[data-testid="diagram-timeline"]')!;
     const row = (index: number) =>
@@ -912,7 +918,7 @@ describe('MarkdownHtml code copy', () => {
     await expect.poll(() => scroller.scrollTop).toBe(0);
     expect(row(0)!.getBoundingClientRect().height).toBe(height);
     await view.unmount();
-    const remounted = render(DiagramTimelineTestHarness, { html });
+    const remounted = await render(DiagramTimelineTestHarness, { html });
     await expect
       .poll(
         () =>
@@ -925,7 +931,7 @@ describe('MarkdownHtml code copy', () => {
 
   it('shows scroll fades only at overflowing edges and refreshes them after resize and replacement', async () => {
     const source = Array.from({ length: 60 }, () => 'wide '.repeat(40)).join('\n');
-    const view = render(MarkdownHtml, {
+    const view = await render(MarkdownHtml, {
       html: await renderMarkdown('```text\n' + source + '\n```')
     });
     const { container } = view;
@@ -954,7 +960,7 @@ describe('MarkdownHtml code copy', () => {
   });
 
   it('updates source and ANSI fades when switching tabs', async () => {
-    const { container } = render(MarkdownHtml, {
+    const { container } = await render(MarkdownHtml, {
       html: await renderMarkdown('```ansi\n' + 'X'.repeat(70) + '\n```')
     });
     container.classList.add('prose');
@@ -975,11 +981,11 @@ describe('MarkdownHtml code copy', () => {
   it.each(['source', 'render', 'copy'])(
     'dismisses an open popover when pressing %s',
     async (control) => {
-      const { container } = render(MarkdownHtml, {
+      const { container } = await render(MarkdownHtml, {
         html: await renderMarkdown('```ansi\nART\n```')
       });
       const onclose = vi.fn();
-      const popover = render(FloatingPopover, {
+      const popover = await render(FloatingPopover, {
         position: { x: 400, y: 300 },
         onclose,
         children: testSnippet('<div>Open menu</div>')
@@ -995,7 +1001,7 @@ describe('MarkdownHtml code copy', () => {
 
   it('numbers source lines without a background or changing copied text', async () => {
     const source = 'first\n\n' + 'long '.repeat(80) + '\nlast\n';
-    const { container } = render(MarkdownHtml, {
+    const { container } = await render(MarkdownHtml, {
       html: await renderMarkdown('```text\n' + source + '```\n\n```ansi rendered\nART\n```')
     });
     container.classList.add('prose');
@@ -1039,7 +1045,7 @@ describe('MarkdownHtml code copy', () => {
         await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: touch });
         root.style.transition = 'none';
         root.dataset.theme = theme;
-        const { container } = render(MarkdownHtml, {
+        const { container } = await render(MarkdownHtml, {
           html: await renderMarkdown('```ruby\nputs "Hello"\n```')
         });
         container.classList.add('prose', 'message-row');
@@ -1082,7 +1088,7 @@ describe('MarkdownHtml code copy', () => {
   );
 
   it('consumes header control gestures and labels the source, preview and copy icons', async () => {
-    const { container } = render(MarkdownHtml, {
+    const { container } = await render(MarkdownHtml, {
       html: await renderMarkdown('```ansi\nART\n```')
     });
     const parentGesture = vi.fn();
@@ -1126,7 +1132,7 @@ describe('MarkdownHtml code copy', () => {
   it('renders visual SVG without source or copy controls over the image', async () => {
     const source =
       '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40" fill="red"/></svg>\n';
-    const { container } = render(MarkdownHtml, {
+    const { container } = await render(MarkdownHtml, {
       html: await renderMarkdown('```svg rendered\n' + source + '```')
     });
     await expect
@@ -1144,7 +1150,7 @@ describe('MarkdownHtml code copy', () => {
   });
 
   it('reveals malformed SVG source instead of a broken image', async () => {
-    const { container } = render(MarkdownHtml, {
+    const { container } = await render(MarkdownHtml, {
       html: await renderMarkdown('```svg rendered\n<svg broken\n```')
     });
     container.classList.add('prose');
@@ -1163,7 +1169,7 @@ describe('MarkdownHtml code copy', () => {
       '<script>parent.document.body.dataset.svgExecuted=1</script>' +
       '<image href="https://svg-preview.invalid/probe.png" width="80" height="40"/>' +
       '<rect width="80" height="40" fill="red"/></svg>';
-    const { container } = render(MarkdownHtml, {
+    const { container } = await render(MarkdownHtml, {
       html: await renderMarkdown('```svg rendered\n' + source + '\n```')
     });
     await expect
@@ -1179,7 +1185,7 @@ describe('MarkdownHtml code copy', () => {
   });
 
   it('handles SVG failures after the message HTML changes', async () => {
-    const rendered = render(MarkdownHtml, { html: await renderMarkdown('Original message') });
+    const rendered = await render(MarkdownHtml, { html: await renderMarkdown('Original message') });
     await rendered.rerender({ html: await renderMarkdown('```svg rendered\n<svg broken\n```') });
     await expect.poll(() => rendered.container.querySelector('code')).not.toBeNull();
     await expect.element(rendered.container.querySelector('code')!).toBeVisible();
@@ -1188,7 +1194,7 @@ describe('MarkdownHtml code copy', () => {
   });
 
   it('dims the foreground without fading the background of ANSI cells', async () => {
-    const { container } = render(MarkdownHtml, {
+    const { container } = await render(MarkdownHtml, {
       html: await renderMarkdown('```ansi rendered\n\x1b[2;44mDIM\n```')
     });
     const span = container.querySelector('.markdown-ansi code span[style]')!;
@@ -1206,7 +1212,7 @@ describe('MarkdownHtml code copy', () => {
 
   it('renders ANSI screen cells in the browser and copies the original escape codes', async () => {
     const source = '\x1b[31mwrong\rART\x1b[K\r\n';
-    const { container } = render(MarkdownHtml, {
+    const { container } = await render(MarkdownHtml, {
       html: await renderMarkdown('```ansi\n' + source + '```')
     });
     container.classList.add('prose');
@@ -1222,7 +1228,7 @@ describe('MarkdownHtml code copy', () => {
 
   it('copies the original code from each block by mouse and keyboard', async () => {
     const html = await renderMarkdown('```text\n\tfirst\n```\n\n    second\n\n`inline`');
-    const { container } = render(MarkdownHtml, { html });
+    const { container } = await render(MarkdownHtml, { html });
     const buttons = container.querySelectorAll<HTMLButtonElement>('button[data-markdown-copy]');
 
     expect(buttons).toHaveLength(2);
@@ -1244,7 +1250,7 @@ describe('MarkdownHtml code copy', () => {
   it('shows a failure toast when clipboard access fails', async () => {
     writeText.mockRejectedValueOnce(new Error('Clipboard denied'));
     const html = await renderMarkdown('```\nsecret\n```');
-    const { container } = render(MarkdownHtml, { html });
+    const { container } = await render(MarkdownHtml, { html });
 
     await userEvent.click(container.querySelector('button[data-markdown-copy]')!);
     expect(toastMocks.error).toHaveBeenCalledExactlyOnceWith(

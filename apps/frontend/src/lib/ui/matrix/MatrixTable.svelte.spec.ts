@@ -17,7 +17,7 @@ describe('MatrixTable', () => {
       host.dir = direction;
       document.body.append(host);
       try {
-        const { container } = render(MatrixTableTestHarness, {
+        const { container } = await render(MatrixTableTestHarness, {
           target: host,
           props: {
             rows: [
@@ -61,14 +61,14 @@ describe('MatrixTable', () => {
     }
   );
 
-  it('uses the pane width before the first resize callback in a scaled preview', () => {
+  it('uses the pane width before the first resize callback in a scaled preview', async () => {
     const host = document.createElement('div');
     host.style.width = '600px';
     host.style.transform = 'scale(1.25)';
     host.style.transformOrigin = 'top left';
     document.body.append(host);
     try {
-      const { container } = render(MatrixTableTestHarness, { target: host });
+      const { container } = await render(MatrixTableTestHarness, { target: host });
       flushSync();
 
       expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
@@ -92,7 +92,7 @@ describe('MatrixTable', () => {
       host.dir = direction;
       document.body.append(host);
       try {
-        const { container } = render(MatrixTableTestHarness, {
+        const { container } = await render(MatrixTableTestHarness, {
           target: host,
           props: {
             rows: [
@@ -158,8 +158,8 @@ describe('MatrixTable', () => {
     }
   );
 
-  it('renders domain-neutral rows, columns, attributes, and rotated headings', () => {
-    const { container } = render(MatrixTableTestHarness);
+  it('renders domain-neutral rows, columns, attributes, and rotated headings', async () => {
+    const { container } = await render(MatrixTableTestHarness);
 
     expect(container.querySelector('thead')?.textContent).toContain('Activity');
     expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
@@ -178,15 +178,15 @@ describe('MatrixTable', () => {
     expect(rowHeading.className).toContain('font-normal');
   });
 
-  it('places the top fade below the default sticky header', () => {
-    const { container } = render(MatrixTableTestHarness, { props: { stickyHeader: true } });
+  it('places the top fade below the default sticky header', async () => {
+    const { container } = await render(MatrixTableTestHarness, { props: { stickyHeader: true } });
     const header = container.querySelector('thead')!;
     const fade = container.querySelector('.scroll-edge-fade')!;
     expect(fade.getBoundingClientRect().top).toBeCloseTo(header.getBoundingClientRect().bottom);
   });
 
-  it('coordinates hover highlighting across the row, column, and intersection', () => {
-    const { container } = render(MatrixTableTestHarness);
+  it('coordinates hover highlighting across the row, column, and intersection', async () => {
+    const { container } = await render(MatrixTableTestHarness);
     const intersection = container.querySelector(
       '[data-test-cell="mentions:general"]'
     ) as HTMLTableCellElement;
@@ -226,8 +226,8 @@ describe('MatrixTable', () => {
     expect(intersection.className).toContain('bg-surface-emphasized/20');
   });
 
-  it('retains hover during an inert check but clears it when the pointer moves away', () => {
-    const { container } = render(MatrixTableTestHarness);
+  it('retains hover during an inert check but clears it when the pointer moves away', async () => {
+    const { container } = await render(MatrixTableTestHarness);
     const cell = container.querySelector<HTMLElement>('[data-test-cell="mentions:general"]')!;
     cell.dispatchEvent(new MouseEvent('mouseenter'));
     flushSync();
@@ -249,8 +249,8 @@ describe('MatrixTable', () => {
     container.inert = false;
   });
 
-  it('retains keyboard highlighting through inert blur until focus moves elsewhere', () => {
-    const { container } = render(MatrixTableTestHarness);
+  it('retains keyboard highlighting through inert blur until focus moves elsewhere', async () => {
+    const { container } = await render(MatrixTableTestHarness);
     const cell = container.querySelector<HTMLElement>('[data-test-cell="replies:server"]')!;
     cell.querySelector('button')!.focus();
     flushSync();
@@ -266,8 +266,8 @@ describe('MatrixTable', () => {
     expect(cell.className).not.toContain('bg-action/15');
   });
 
-  it('retains coordinated highlighting while a cell control has keyboard focus', () => {
-    const { container } = render(MatrixTableTestHarness);
+  it('retains coordinated highlighting while a cell control has keyboard focus', async () => {
+    const { container } = await render(MatrixTableTestHarness);
     const cell = container.querySelector(
       '[data-test-cell="replies:server"]'
     ) as HTMLTableCellElement;
@@ -292,7 +292,7 @@ describe('MatrixTable', () => {
   });
 
   it('does not retain coordinated highlighting after pointer activation', async () => {
-    const { container } = render(MatrixTableTestHarness);
+    const { container } = await render(MatrixTableTestHarness);
     const cell = container.querySelector(
       '[data-test-cell="mentions:general"]'
     ) as HTMLTableCellElement;
@@ -322,8 +322,8 @@ describe('MatrixTable', () => {
     );
   });
 
-  it('does not highlight cells that the adapter marks as non-interactive', () => {
-    const { container } = render(MatrixTableTestHarness, {
+  it('does not highlight cells that the adapter marks as non-interactive', async () => {
+    const { container } = await render(MatrixTableTestHarness, {
       props: { interactive: false }
     });
     const cell = container.querySelector(
@@ -342,8 +342,8 @@ describe('MatrixTable', () => {
     ).toBe('false');
   });
 
-  it('shows the consumer-provided empty state', () => {
-    const { container } = render(MatrixTableTestHarness, { props: { rows: [] } });
+  it('shows the consumer-provided empty state', async () => {
+    const { container } = await render(MatrixTableTestHarness, { props: { rows: [] } });
 
     expect(container.querySelector('tbody')?.textContent).toContain('No matrix rows');
   });
@@ -357,7 +357,7 @@ describe('MatrixTable', () => {
       { id: 'server', label: 'Example server', kind: 'server' as const },
       { id: 'general', label: 'General', kind: 'group' as const }
     ];
-    const rendered = render(MatrixTableTestHarness, { props: { rows, columns } });
+    const rendered = await render(MatrixTableTestHarness, { props: { rows, columns } });
     const originalCell = rendered.container.querySelector('[data-test-cell="mentions:server"]');
     const originalHeading = rendered.container.querySelector('[data-test-column="server"]');
 

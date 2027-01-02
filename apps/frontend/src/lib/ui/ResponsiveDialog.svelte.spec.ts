@@ -24,7 +24,7 @@ describe('responsive task dialogs', () => {
     async (width) => {
       await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
       await page.viewport(width, 844);
-      const { container } = render(ResponsiveDialogHarness, { longBody: true });
+      const { container } = await render(ResponsiveDialogHarness, { longBody: true });
       const dialog = container.querySelector('dialog')!;
       expect(dialog.classList.contains('bottom-sheet')).toBe(false);
       const frame = dialog.querySelector('.dialog-frame')!;
@@ -42,7 +42,7 @@ describe('responsive task dialogs', () => {
 
   it('preserves the draft and focus when touch capability changes', async () => {
     await page.viewport(390, 844);
-    const { container } = render(ResponsiveDialogHarness);
+    const { container } = await render(ResponsiveDialogHarness);
     const dialog = container.querySelector('dialog')!;
     const field = dialog.querySelector('textarea')!;
     field.value = 'Keep this draft';
@@ -67,13 +67,13 @@ describe('responsive task dialogs', () => {
         (distance) => Math.round(distance)
       );
     }
-    const task = render(ResponsiveDialogHarness);
+    const task = await render(ResponsiveDialogHarness);
     const taskSurround = surround(
       task.container.querySelector('.sheet-frame')!,
       task.container.querySelector('.dialog-work-plane')!
     );
     await task.unmount();
-    const menu = render(BottomSheet, {
+    const menu = await render(BottomSheet, {
       visible: true,
       children: testSnippet('<div class="menu-section">Menu actions</div>')
     });
@@ -88,7 +88,7 @@ describe('responsive task dialogs', () => {
 
   it.each([320, 390])('shows full-width, complete actions at %i px', async (width) => {
     await page.viewport(width, 844);
-    const { container } = render(ResponsiveDialogHarness, { loading: true });
+    const { container } = await render(ResponsiveDialogHarness, { loading: true });
     const dialog = container.querySelector('dialog')!;
     const footer = dialog.querySelector('footer')!;
     const buttons = [...footer.querySelectorAll('button')];
@@ -108,7 +108,7 @@ describe('responsive task dialogs', () => {
 
   it('reorders mounted actions at md without replacing the form draft or focus', async () => {
     await page.viewport(390, 844);
-    const { container } = render(ResponsiveDialogHarness);
+    const { container } = await render(ResponsiveDialogHarness);
     const dialog = container.querySelector('dialog')!;
     const field = dialog.querySelector('textarea')!;
     const primary = dialog.querySelector('[data-dialog-default]')!;
@@ -131,7 +131,7 @@ describe('responsive task dialogs', () => {
 
   it('keeps actions visible while long body content scrolls', async () => {
     await page.viewport(390, 844);
-    const { container } = render(ResponsiveDialogHarness, { longBody: true });
+    const { container } = await render(ResponsiveDialogHarness, { longBody: true });
     const content = container.querySelector<HTMLElement>('.sheet-content')!;
     const body = container.querySelector<HTMLElement>('.dialog-body')!;
     await expect.poll(() => body.scrollHeight > body.clientHeight).toBe(true);
@@ -142,7 +142,7 @@ describe('responsive task dialogs', () => {
 
   it('preserves focus on an action when its reading order changes', async () => {
     await page.viewport(390, 844);
-    const { container } = render(ResponsiveDialogHarness);
+    const { container } = await render(ResponsiveDialogHarness);
     const primary = container.querySelector<HTMLButtonElement>('[data-dialog-default]')!;
     await tick();
     primary.focus();
@@ -155,7 +155,7 @@ describe('responsive task dialogs', () => {
     await page.viewport(568, 320);
     document.documentElement.style.fontSize = '32px';
     document.documentElement.dir = 'rtl';
-    const { container } = render(ResponsiveDialogHarness, { longBody: true });
+    const { container } = await render(ResponsiveDialogHarness, { longBody: true });
     const content = container.querySelector<HTMLElement>('.sheet-content')!;
     await expect.poll(() => content.scrollHeight > content.clientHeight).toBe(true);
     content.scrollTop = content.scrollHeight;
@@ -171,7 +171,7 @@ describe('responsive task dialogs', () => {
     const trigger = document.createElement('button');
     document.body.append(trigger);
     trigger.focus();
-    const { container, unmount } = render(ResponsiveDialogHarness);
+    const { container, unmount } = await render(ResponsiveDialogHarness);
     const dialog = container.querySelector('dialog')!;
     viewport.height = 400;
     viewport.dispatchEvent(new Event('resize'));
@@ -186,7 +186,7 @@ describe('responsive task dialogs', () => {
     'ignores clicks after a short handle drag, then closes with %s',
     async (dismissal) => {
       await page.viewport(390, 844);
-      const { container } = render(ResponsiveDialogHarness);
+      const { container } = await render(ResponsiveDialogHarness);
       const dialog = container.querySelector('dialog')!;
       const handle = dialog.querySelector('button')!;
       vi.spyOn(handle, 'setPointerCapture').mockImplementation(() => {});
@@ -230,7 +230,7 @@ describe('responsive task dialogs', () => {
   it('ignores mobile keyboard cancel while editing, but explicit Close still works without animation', async () => {
     await page.viewport(390, 844);
     const onclose = vi.fn();
-    const { container } = render(ResponsiveDialogHarness, { onclose });
+    const { container } = await render(ResponsiveDialogHarness, { onclose });
     const dialog = container.querySelector('dialog')!;
     dialog.querySelector('textarea')!.focus();
     dialog.dispatchEvent(new Event('cancel', { cancelable: true }));

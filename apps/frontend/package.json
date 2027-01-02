@@ -69,8 +69,8 @@
     "@tiptap/starter-kit": "^3.31.3",
     "@types/markdown-it": "^14.2.0",
     "@types/node": "^24.19.2",
-    "@vitest/browser": "^4.1.12",
-    "@vitest/browser-playwright": "^4.1.12",
+    "@vitest/browser": "^5.1.1",
+    "@vitest/browser-playwright": "^5.1.1",
     "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-storybook": "^11.1.2",
@@ -102,8 +102,8 @@
     "virtua": "^0.54.1",
     "vite": "^8.3.5",
     "vite-plugin-devtools-json": "^1.1.2",
-    "vitest": "^4.1.12",
-    "vitest-browser-svelte": "^2.2.1",
+    "vitest": "^5.1.1",
+    "vitest-browser-svelte": "^3.1.0",
     "zod": "^4.6.7"
   },
   "dependencies": {

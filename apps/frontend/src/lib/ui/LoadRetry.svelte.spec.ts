@@ -16,10 +16,10 @@ afterEach(() => {
 });
 
 describe('LoadRetry', () => {
-  it('retries at an interval and when the browser goes online', () => {
+  it('retries at an interval and when the browser goes online', async () => {
     vi.useFakeTimers();
     const onretry = vi.fn();
-    render(LoadRetry, { props: { onretry } });
+    await render(LoadRetry, { props: { onretry } });
 
     vi.advanceTimersByTime(4_999);
     expect(onretry).not.toHaveBeenCalled();
@@ -32,19 +32,19 @@ describe('LoadRetry', () => {
 
   it('shows progress and ignores clicks during an attempt', async () => {
     const onretry = vi.fn();
-    render(LoadRetry, { props: { onretry, autoRetry: false, retrying: true } });
+    await render(LoadRetry, { props: { onretry, autoRetry: false, retrying: true } });
     const button = page.getByRole('button').element() as HTMLElement;
     button.click();
     expect(onretry).not.toHaveBeenCalled();
     await expect.element(page.getByRole('alert')).toBeVisible();
   });
 
-  it('waits while the tab is hidden and retries when it becomes visible', () => {
+  it('waits while the tab is hidden and retries when it becomes visible', async () => {
     vi.useFakeTimers();
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     try {
       const onretry = vi.fn();
-      render(LoadRetry, { props: { onretry } });
+      await render(LoadRetry, { props: { onretry } });
 
       vi.advanceTimersByTime(5_000);
       window.dispatchEvent(new Event('online'));
@@ -61,7 +61,7 @@ describe('LoadRetry', () => {
   it('leaves the retry to the user when another attempt cannot help', async () => {
     vi.useFakeTimers();
     const onretry = vi.fn();
-    render(LoadRetry, { props: { onretry, autoRetry: false } });
+    await render(LoadRetry, { props: { onretry, autoRetry: false } });
 
     vi.advanceTimersByTime(60_000);
     window.dispatchEvent(new Event('online'));
@@ -75,10 +75,10 @@ describe('LoadRetry', () => {
 
   it('announces the network error and retries', async () => {
     const onretry = vi.fn();
-    render(LoadRetry, { props: { onretry } });
+    await render(LoadRetry, { props: { onretry } });
 
     const alert = page.getByRole('alert');
-    await expect.element(alert).toHaveTextContent('Network error');
+    await expect.element(alert).toMatchTextContent('Network error');
     await page.getByRole('button', { name: 'Try again' }).click();
 
     expect(onretry).toHaveBeenCalledOnce();
@@ -86,7 +86,7 @@ describe('LoadRetry', () => {
 
   it('shows a custom message and a secondary action after Retry', async () => {
     const onclose = vi.fn();
-    render(LoadRetry, {
+    await render(LoadRetry, {
       props: {
         onretry: vi.fn(),
         message: 'Thread unavailable',
@@ -94,7 +94,7 @@ describe('LoadRetry', () => {
       }
     });
 
-    await expect.element(page.getByRole('alert')).toHaveTextContent('Thread unavailable');
+    await expect.element(page.getByRole('alert')).toMatchTextContent('Thread unavailable');
     const buttons = page.getByRole('button').elements();
     expect(buttons.map((button) => button.textContent?.trim())).toEqual([
       'Try again',

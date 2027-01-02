@@ -9,7 +9,7 @@ it('shows the check only after the clipboard accepts the text', async () => {
   const write = vi
     .spyOn(navigator.clipboard, 'writeText')
     .mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)));
-  const { container } = render(CopyButton, { value: 'sample' });
+  const { container } = await render(CopyButton, { value: 'sample' });
   const button = container.querySelector('button')!;
   button.click();
   expect(write).toHaveBeenCalledWith('sample');
@@ -20,7 +20,7 @@ it('shows the check only after the clipboard accepts the text', async () => {
 
 it('does not show a success check when copying fails', async () => {
   vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('Denied'));
-  const { container } = render(CopyButton, { value: 'sample' });
+  const { container } = await render(CopyButton, { value: 'sample' });
   const button = container.querySelector('button')!;
   button.click();
   await Promise.resolve();

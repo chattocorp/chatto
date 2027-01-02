@@ -14,8 +14,8 @@ function inputValues(container: Element): string[] {
 }
 
 describe('VerificationCodeInput', () => {
-  it('keeps later digits in place while a middle digit is replaced', () => {
-    const { container } = render(VerificationCodeInput, {
+  it('keeps later digits in place while a middle digit is replaced', async () => {
+    const { container } = await render(VerificationCodeInput, {
       props: { ...props, value: '123456' }
     });
     const inputs = [...container.querySelectorAll<HTMLInputElement>('input')];
@@ -41,7 +41,7 @@ describe('VerificationCodeInput', () => {
   });
 
   it('accepts an external reset after editing', async () => {
-    const rendered = render(VerificationCodeInput, {
+    const rendered = await render(VerificationCodeInput, {
       props: { ...props, value: '123456' }
     });
 

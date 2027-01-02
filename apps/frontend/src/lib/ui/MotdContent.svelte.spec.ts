@@ -5,7 +5,7 @@ import '../../app.css';
 
 describe('MOTD preview', () => {
   it('updates rendered Markdown when the active server or message changes', async () => {
-    const rendered = render(MotdContent, { motd: '**First server**', onclick: vi.fn() });
+    const rendered = await render(MotdContent, { motd: '**First server**', onclick: vi.fn() });
     await expect.element(rendered.getByText('First server', { exact: true })).toBeVisible();
     await rendered.rerender({ motd: '**Second server**' });
     await expect.element(rendered.getByText('Second server', { exact: true })).toBeVisible();
@@ -14,12 +14,12 @@ describe('MOTD preview', () => {
 
   it('keeps links separate from the modal trigger and preserves the content selector', async () => {
     const onclick = vi.fn();
-    const rendered = render(MotdContent, { motd: '[Details](https://example.com)', onclick });
+    const rendered = await render(MotdContent, { motd: '[Details](https://example.com)', onclick });
     // Match the padded header around its controls' negative margins.
     rendered.container.style.padding = '16px';
     const link = rendered.getByRole('link', { name: 'Details' });
     await expect.element(link).toBeVisible();
-    await expect.element(rendered.getByTestId('motd-content')).toHaveTextContent('Details');
+    await expect.element(rendered.getByTestId('motd-content')).toMatchTextContent('Details');
     const anchor = rendered.container.querySelector('a')!;
     expect(anchor.closest('button')).toBeNull();
     // Exercise the real link hit target without contacting an external site.
@@ -33,13 +33,13 @@ describe('MOTD preview', () => {
   });
 
   it('shows only the first line of a multi-line message', async () => {
-    const rendered = render(MotdContent, {
+    const rendered = await render(MotdContent, {
       motd: '\n**Meetup** on Friday\n\nDetails in the second paragraph',
       onclick: vi.fn()
     });
     await expect.element(rendered.getByText('Meetup')).toBeVisible();
     await expect
       .element(rendered.getByTestId('motd-content'))
-      .not.toHaveTextContent('second paragraph');
+      .not.toMatchTextContent('second paragraph');
   });
 });

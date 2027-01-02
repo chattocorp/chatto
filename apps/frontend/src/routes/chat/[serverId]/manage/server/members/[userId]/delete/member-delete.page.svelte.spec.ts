@@ -119,7 +119,7 @@ describe('server member delete modal', () => {
   });
 
   async function renderPage() {
-    const rendered = render(MemberDetailTestHarness, { props: { section: 'account' } });
+    const rendered = await render(MemberDetailTestHarness, { props: { section: 'account' } });
     await settle();
     const button = [...rendered.container.querySelectorAll('button')].find(
       (candidate) => candidate.textContent?.trim() === 'Delete account'

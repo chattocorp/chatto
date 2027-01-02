@@ -185,14 +185,14 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
   const browserOptions = () => ({
     enabled: true,
     headless: !process.env.SHOW_BROWSER,
-    // Do not inherit `server.host`. On macOS, a server on all addresses can
-    // share its port with a server of another checkout on `::1`. The browser
-    // then opens the page of that server, and the run stops without tests.
-    api: { host: 'localhost' },
     instances: [{ browser: 'chromium' as const }]
   });
 
   return {
+    // Do not inherit `server.host`. On macOS, a server on all addresses can
+    // share its port with a server of another checkout on `::1`. The browser
+    // then opens the page of that server, and the run stops without tests.
+    api: { host: 'localhost' },
     expect: { requireAssertions: true },
     projects: [
       {
@@ -209,14 +209,7 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
           // Some components load modules on demand. The default of 1 second is
           // too short when the full suite runs in parallel. Keep this below the
           // test timeout, so a failed wait still reports its own error.
-          expect: { poll: { timeout: 10_000 } },
-          deps: {
-            optimizer: {
-              web: {
-                include: [...tiptapDeps, 'pele']
-              }
-            }
-          }
+          expect: { poll: { timeout: 10_000 } }
         }
       },
       {

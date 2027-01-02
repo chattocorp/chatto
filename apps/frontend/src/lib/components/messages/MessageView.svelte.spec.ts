@@ -24,7 +24,7 @@ it('shows the login between the display name and timestamp when the experiment i
   const headerMeta = createRawSnippet(() => ({
     render: () => '<time class="text-xs">12:34</time>'
   }));
-  const view = render(MessageViewTestHarness, { ...props, headerMeta });
+  const view = await render(MessageViewTestHarness, { ...props, headerMeta });
   const author = view.getByText(props.displayName, { exact: true });
   const time = view.getByText('12:34');
   await expect.element(author).toBeVisible();
@@ -57,7 +57,7 @@ it('truncates the username first and keeps the timestamp on the header line', as
   const headerMeta = createRawSnippet(() => ({
     render: () => '<time class="text-muted">12:11 PM</time>'
   }));
-  const view = render(MessageViewTestHarness, {
+  const view = await render(MessageViewTestHarness, {
     ...props,
     actor: { ...actor, login, displayName, customStatus: undefined },
     timelineClock: true,
@@ -115,21 +115,21 @@ describe('message author custom status', () => {
   it.each([false, true])(
     'shows an emoji with accessible hover text (clickable: %s)',
     async (clickable) => {
-      const view = render(MessageViewTestHarness, {
+      const view = await render(MessageViewTestHarness, {
         ...props,
         onActorClick: clickable ? vi.fn() : undefined
       });
       const badge = view.getByRole('img', { name: '🌴 On holiday' });
       await expect.element(badge).toBeVisible();
       await expect.element(badge).toHaveAttribute('title', '🌴 On holiday');
-      await expect.element(badge).toHaveTextContent('🌴');
+      await expect.element(badge).toMatchTextContent('🌴');
       await expect.element(view.getByText('On holiday', { exact: true })).not.toBeInTheDocument();
     }
   );
 
   it('follows live profile set, replacement, clear, and deletion without changing the message', async () => {
     const users = new UserStore();
-    const view = render(MessageViewTestHarness, { ...props, users });
+    const view = await render(MessageViewTestHarness, { ...props, users });
     const holiday = view.getByRole('img', { name: '🌴 On holiday' });
     const lunch = view.getByRole('img', { name: '🍜 Out for lunch' });
     const focus = view.getByRole('img', { name: '🎯 Focusing' });
@@ -173,7 +173,7 @@ describe('message author custom status', () => {
   it('hides a fallback status when it expires without a profile update', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     vi.setSystemTime(new Date('2026-10-02T12:00:00Z'));
-    const view = render(MessageViewTestHarness, {
+    const view = await render(MessageViewTestHarness, {
       ...props,
       actor: {
         ...actor,
@@ -197,12 +197,12 @@ describe('message author custom status', () => {
     { actor: null, authorLoading: true },
     { actor: { ...actor, customStatus: null } }
   ])('omits status for a header without a visible active author status: %j', async (overrides) => {
-    const view = render(MessageViewTestHarness, { ...props, ...overrides });
+    const view = await render(MessageViewTestHarness, { ...props, ...overrides });
     await expect.element(view.getByRole('img', { name: '🌴 On holiday' })).not.toBeInTheDocument();
   });
 
   it('uses the next author status when a message row is reused', async () => {
-    const view = render(MessageViewTestHarness, props);
+    const view = await render(MessageViewTestHarness, props);
     await expect.element(view.getByRole('img', { name: '🌴 On holiday' })).toBeVisible();
     await view.rerender({
       eventId: 'next-message',

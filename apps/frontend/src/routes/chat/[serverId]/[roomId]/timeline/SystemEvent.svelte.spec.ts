@@ -61,8 +61,8 @@ describe('SystemEvent', () => {
     [TimelineEventKind.UserLeftRoom, 'left the conversation'],
     [TimelineEventKind.RoomArchived, 'archived the conversation'],
     [TimelineEventKind.CallStarted, 'started a call in this conversation']
-  ] as const)('uses conversation wording for %s', (kind, text) => {
-    const { container } = render(
+  ] as const)('uses conversation wording for %s', async (kind, text) => {
+    const { container } = await render(
       SystemEvent,
       {
         props: { event: systemEvent(kind) }
@@ -72,41 +72,41 @@ describe('SystemEvent', () => {
     expect(container.textContent).toContain(text);
   });
 
-  it('renders member join copy with the actor name', () => {
-    const { container } = render(SystemEvent, {
+  it('renders member join copy with the actor name', async () => {
+    const { container } = await render(SystemEvent, {
       props: { event: systemEvent(TimelineEventKind.UserJoinedRoom, 'Alice') }
     });
 
     expect(container.textContent).toContain('Alice joined the room');
   });
 
-  it('renders member leave copy with the actor name', () => {
-    const { container } = render(SystemEvent, {
+  it('renders member leave copy with the actor name', async () => {
+    const { container } = await render(SystemEvent, {
       props: { event: systemEvent(TimelineEventKind.UserLeftRoom, 'Alice') }
     });
 
     expect(container.textContent).toContain('Alice left the room');
   });
 
-  it('shows both names in a separate invitation row', () => {
+  it('shows both names in a separate invitation row', async () => {
     const event = systemEvent(TimelineEventKind.UserJoinedRoom);
     event.event = {
       kind: TimelineEventKind.RoomInvitationCreated,
       roomId: 'room-1',
       recipient: { ...event.actor!, id: 'user-2', login: 'bob', displayName: 'Bob' }
     };
-    const { container } = render(SystemEvent, { props: { event } });
+    const { container } = await render(SystemEvent, { props: { event } });
     expect(container.textContent).toContain('Alice invited Bob to this room');
   });
 
-  it('shows who added whom in a conversation', () => {
+  it('shows who added whom in a conversation', async () => {
     const event = systemEvent(TimelineEventKind.UserJoinedRoom, 'Alice');
     event.event = {
       kind: TimelineEventKind.UserJoinedRoom,
       roomId: 'room-1',
       addedBy: { ...event.actor!, id: 'user-2', login: 'bob', displayName: 'Bob' }
     };
-    const { container } = render(SystemEvent, { props: { event } });
+    const { container } = await render(SystemEvent, { props: { event } });
     expect(container.textContent).toContain('Bob added Alice');
   });
 
@@ -119,11 +119,11 @@ describe('SystemEvent', () => {
       roomId: 'room-1',
       removedBy: { ...event.actor!, id: 'user-2', login: 'bob', displayName: 'Bob' }
     };
-    const { container } = render(SystemEvent, { props: { event } });
+    const { container } = await render(SystemEvent, { props: { event } });
     expect(container.textContent).toContain('Bob hat Alice entfernt');
   });
 
-  it('renders an actor-attributed threading mode change', () => {
+  it('renders an actor-attributed threading mode change', async () => {
     const event = systemEvent(TimelineEventKind.RoomArchived, 'Alice');
     event.event = {
       kind: TimelineEventKind.RoomThreadingModeChanged,
@@ -131,12 +131,12 @@ describe('SystemEvent', () => {
       threadingMode: RoomThreadingMode.ENCOURAGED
     };
 
-    const { container } = render(SystemEvent, { props: { event } });
+    const { container } = await render(SystemEvent, { props: { event } });
 
     expect(container.textContent).toContain('Alice changed threading mode to Encouraged');
   });
 
-  it('renders an unknown threading mode as Disabled', () => {
+  it('renders an unknown threading mode as Disabled', async () => {
     const event = systemEvent(TimelineEventKind.RoomArchived, 'Alice');
     event.event = {
       kind: TimelineEventKind.RoomThreadingModeChanged,
@@ -144,14 +144,14 @@ describe('SystemEvent', () => {
       threadingMode: 99 as RoomThreadingMode
     };
 
-    const { container } = render(SystemEvent, { props: { event } });
+    const { container } = await render(SystemEvent, { props: { event } });
 
     expect(container.textContent).toContain('Alice changed threading mode to Disabled');
   });
 
   it('renders an actionable call-start event while its call is active', async () => {
     const onOpenCall = vi.fn();
-    const { container } = render(SystemEvent, {
+    const { container } = await render(SystemEvent, {
       props: {
         event: systemEvent(TimelineEventKind.CallStarted, 'Alice'),
         activeCallId: 'call-1',
@@ -167,8 +167,8 @@ describe('SystemEvent', () => {
     expect(onOpenCall).toHaveBeenCalledOnce();
   });
 
-  it('removes the obsolete call action after the call ends', () => {
-    const { container } = render(SystemEvent, {
+  it('removes the obsolete call action after the call ends', async () => {
+    const { container } = await render(SystemEvent, {
       props: {
         event: systemEvent(TimelineEventKind.CallStarted, 'Alice'),
         activeCallId: null,
@@ -180,41 +180,41 @@ describe('SystemEvent', () => {
     expect(container.querySelector('button')).toBeNull();
   });
 
-  it('renders call-end copy without relying on the event actor', () => {
+  it('renders call-end copy without relying on the event actor', async () => {
     const event = systemEvent(TimelineEventKind.CallEnded);
     event.actor = null;
 
-    const { container } = render(SystemEvent, { props: { event } });
+    const { container } = await render(SystemEvent, { props: { event } });
 
     expect(container.textContent).toContain('The active call has ended');
   });
 
   it.each([TimelineEventKind.UserJoinedRoom, TimelineEventKind.UserLeftRoom])(
     'does not render a missing actor for %s events',
-    (kind) => {
+    async (kind) => {
       const event = systemEvent(kind);
       event.actor = null;
 
-      const { container } = render(SystemEvent, { props: { event } });
+      const { container } = await render(SystemEvent, { props: { event } });
 
       expect(container.querySelector('[data-event-id]')).toBeNull();
     }
   );
 
-  it('does not render an actor marked as deleted', () => {
+  it('does not render an actor marked as deleted', async () => {
     const event = systemEvent(TimelineEventKind.UserJoinedRoom);
     if (event.actor) event.actor.deleted = true;
 
-    const { container } = render(SystemEvent, { props: { event } });
+    const { container } = await render(SystemEvent, { props: { event } });
 
     expect(container.querySelector('[data-event-id]')).toBeNull();
   });
 
-  it('preserves deleted-user placeholders for other system event types', () => {
+  it('preserves deleted-user placeholders for other system event types', async () => {
     const event = systemEvent(TimelineEventKind.RoomArchived);
     if (event.actor) event.actor.deleted = true;
 
-    const { container } = render(SystemEvent, { props: { event } });
+    const { container } = await render(SystemEvent, { props: { event } });
 
     expect(container.textContent).toContain('[deleted user] archived the room');
   });
@@ -222,7 +222,7 @@ describe('SystemEvent', () => {
   it('opens the user menu from the actor name on click and right-click', async () => {
     const onOpenUser = vi.fn();
     const event = systemEvent(TimelineEventKind.UserJoinedRoom, 'Alice');
-    render(SystemEvent, { props: { event, onOpenUser } });
+    await render(SystemEvent, { props: { event, onOpenUser } });
 
     const name = page.getByRole('button', { name: 'Alice', exact: true });
     await name.click();
@@ -248,10 +248,10 @@ describe('SystemEvent', () => {
     expect(onOpenUser).toHaveBeenLastCalledWith(event.actor, name.element());
   });
 
-  it('waits for the native context menu on touch instead of starting a separate timer', () => {
+  it('waits for the native context menu on touch instead of starting a separate timer', async () => {
     const onOpenUser = vi.fn();
     const event = systemEvent(TimelineEventKind.UserJoinedRoom, 'Alice');
-    render(SystemEvent, { props: { event, onOpenUser } });
+    await render(SystemEvent, { props: { event, onOpenUser } });
     const name = page.getByRole('button', { name: 'Alice', exact: true }).element();
     vi.useFakeTimers();
     try {
@@ -270,25 +270,25 @@ describe('SystemEvent', () => {
   it('opens the user menu from the actor avatar', async () => {
     const onOpenUser = vi.fn();
     const event = systemEvent(TimelineEventKind.CallStarted, 'Alice');
-    render(SystemEvent, { props: { event, onOpenUser } });
+    await render(SystemEvent, { props: { event, onOpenUser } });
 
     await page.getByRole('button', { name: 'alice', exact: true }).click();
     expect(onOpenUser).toHaveBeenCalledExactlyOnceWith(event.actor, expect.any(HTMLElement));
   });
 
-  it('keeps the actor name and avatar static without a user menu handler', () => {
-    const { container } = render(SystemEvent, {
+  it('keeps the actor name and avatar static without a user menu handler', async () => {
+    const { container } = await render(SystemEvent, {
       props: { event: systemEvent(TimelineEventKind.UserJoinedRoom, 'Alice') }
     });
 
     expect(container.querySelector('button')).toBeNull();
   });
 
-  it('keeps the deleted-user placeholder static', () => {
+  it('keeps the deleted-user placeholder static', async () => {
     const event = systemEvent(TimelineEventKind.RoomArchived);
     if (event.actor) event.actor.deleted = true;
 
-    const { container } = render(SystemEvent, { props: { event, onOpenUser: vi.fn() } });
+    const { container } = await render(SystemEvent, { props: { event, onOpenUser: vi.fn() } });
 
     expect(container.querySelector('button')).toBeNull();
   });
@@ -298,7 +298,7 @@ describe('SystemEvent', () => {
     setReactiveLocale('de-DE');
     const event = systemEvent(TimelineEventKind.UserJoinedRoom, 'Alice');
 
-    const { container } = render(SystemEvent, { props: { event } });
+    const { container } = await render(SystemEvent, { props: { event } });
 
     expect(container.textContent).toContain('Alice ist dem Raum beigetreten');
   });

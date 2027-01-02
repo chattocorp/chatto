@@ -168,7 +168,7 @@ describe('room-group management query lifecycle', () => {
   });
 
   it('renders routed tabs and mounts only the selected section', async () => {
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
     const selected = () => container.querySelector('nav a[aria-current="page"]');
     expect(selected()?.textContent).toContain('General');
@@ -187,7 +187,7 @@ describe('room-group management query lifecycle', () => {
 
   it('opens Layout for group managers without loading the server-wide layout', async () => {
     routeId += '/layout';
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
     expect(container.querySelector('nav [aria-current]')?.textContent).toContain('Layout');
     expect(container.textContent).toContain('New link');
@@ -220,7 +220,7 @@ describe('room-group management query lifecycle', () => {
         }
       ]
     });
-    const view = render(RoomGroupPage);
+    const view = await render(RoomGroupPage);
     await expect.element(view.getByRole('button', { name: 'Unarchive room #Old' })).toBeVisible();
     expect(view.container.textContent).toContain('Denied');
     expect(view.container.textContent).toContain('Private');
@@ -254,7 +254,7 @@ describe('room-group management query lifecycle', () => {
       }
     ]);
     mocks.listRooms.mockResolvedValue([{ id: 'known', groupId: 'group-a', canManageRoom: true }]);
-    const view = render(RoomGroupPage);
+    const view = await render(RoomGroupPage);
     await expect.element(view.getByRole('button', { name: 'Unarchive room #Known' })).toBeVisible();
     expect(view.container.textContent).toContain('Archived private');
     expect(
@@ -266,7 +266,7 @@ describe('room-group management query lifecycle', () => {
 
   it('does not replace a successful empty layout with the directory', async () => {
     mocks.getLayout.mockResolvedValue(managedGroup('Lobby').group);
-    const { view } = openLayout();
+    const { view } = await openLayout();
     await expect.element(view.getByRole('button', { name: 'New link' })).toBeVisible();
     expect(view.container.textContent).not.toContain('Docs');
     expect(mocks.listRooms).not.toHaveBeenCalled();
@@ -276,7 +276,7 @@ describe('room-group management query lifecycle', () => {
     'does not fall back on error %s',
     async (code) => {
       mocks.getLayout.mockRejectedValue(new ConnectError('layout unavailable', code));
-      const { view } = openLayout();
+      const { view } = await openLayout();
       await vi.waitFor(() => expect(view.container.textContent).toContain('Try again'), {
         timeout: 3000
       });
@@ -293,7 +293,7 @@ describe('room-group management query lifecycle', () => {
       items: [{ kind: 'link', id: 'link:docs', link: { id: 'docs', label, url: '/docs' } }]
     });
     mocks.getLayout.mockReturnValueOnce(pending.promise).mockResolvedValue(row('Current'));
-    const { view } = openLayout();
+    const { view } = await openLayout();
     await vi.waitFor(() => expect(mocks.getLayout).toHaveBeenCalledOnce());
     const { queryCaches } = await import('$lib/query/cacheRegistry');
     queryCaches.server!.refreshRoomLayouts('server-a');
@@ -303,7 +303,7 @@ describe('room-group management query lifecycle', () => {
     expect(view.container.textContent).not.toContain('Stale');
   });
 
-  function openLayout() {
+  async function openLayout() {
     routeId += '/layout';
     const items = [
       { id: 'room:one', type: 'room', roomId: 'one' },
@@ -320,7 +320,7 @@ describe('room-group management query lifecycle', () => {
         adminRoomLayout: { refresh: mocks.refreshLayout, pendingMoves: new Map() }
       }
     });
-    const view = render(RoomGroupPage);
+    const view = await render(RoomGroupPage);
     return {
       view,
       scope,
@@ -332,7 +332,7 @@ describe('room-group management query lifecycle', () => {
   }
 
   it('validates new links before submission and counts UTF-8 bytes after normalisation', async () => {
-    const { view } = openLayout();
+    const { view } = await openLayout();
     await view.getByRole('button', { name: 'New link' }).click();
     const label = view.getByLabelText('Label');
     const url = view.getByLabelText('URL');
@@ -382,7 +382,7 @@ describe('room-group management query lifecycle', () => {
   });
 
   it.each(['create', 'edit'])('rejects links the browser cannot open in %s mode', async (mode) => {
-    const { view } = openLayout();
+    const { view } = await openLayout();
     if (mode === 'edit') {
       await view.getByRole('button', { name: 'Actions for Docs' }).click();
       await view.getByRole('menuitem', { name: 'Edit link' }).click();
@@ -410,7 +410,7 @@ describe('room-group management query lifecycle', () => {
     mocks.updateLink.mockRejectedValueOnce(
       new ConnectError('raw validation error', Code.InvalidArgument)
     );
-    const { view } = openLayout();
+    const { view } = await openLayout();
     await view.getByRole('button', { name: 'Actions for Docs' }).click();
     await view.getByRole('menuitem', { name: 'Edit link' }).click();
     const url = view.getByLabelText('URL');
@@ -433,7 +433,7 @@ describe('room-group management query lifecycle', () => {
   });
 
   it('keeps both link fields while a live room update replaces the rows', async () => {
-    const { view, refresh } = openLayout();
+    const { view, refresh } = await openLayout();
     await view.getByRole('button', { name: 'Actions for Docs' }).click();
     await view.getByRole('menuitem', { name: 'Edit link' }).click();
     await view.getByLabelText('Label').fill('Guide');
@@ -471,7 +471,7 @@ describe('room-group management query lifecycle', () => {
       items: [first, docs, old]
     });
     mocks.move.mockResolvedValueOnce([old.id, docs.id, first.id]);
-    const { view, scope } = openLayout();
+    const { view, scope } = await openLayout();
     await view.getByRole('button', { name: 'Actions for Docs' }).click();
     await view.getByRole('menuitem', { name: 'Move up' }).click();
     await vi.waitFor(() =>
@@ -486,7 +486,7 @@ describe('room-group management query lifecycle', () => {
 
   it('bridges the saved relative order until the next live group snapshot', async () => {
     mocks.getOrder.mockResolvedValueOnce({ items: [{ id: 'link:docs' }, { id: 'room:one' }] });
-    const { view, refresh } = openLayout();
+    const { view, refresh } = await openLayout();
     await view.getByRole('button', { name: 'Actions for Docs' }).click();
     await view.getByRole('menuitem', { name: 'Move up' }).click();
     await expect
@@ -516,7 +516,7 @@ describe('room-group management query lifecycle', () => {
       .mockResolvedValueOnce({ items: [{ id: 'link:docs' }, { id: 'room:one' }] })
       .mockResolvedValueOnce({ items: [{ id: 'room:one' }, { id: 'link:docs' }] })
       .mockResolvedValueOnce({ items: [{ id: 'link:docs' }, { id: 'room:one' }] });
-    const { view } = openLayout();
+    const { view } = await openLayout();
     const actions = view.getByRole('button', { name: 'Actions for Docs' });
     const move = async (name: string) => {
       await actions.click();
@@ -546,7 +546,7 @@ describe('room-group management query lifecycle', () => {
 
   it('does not report a saved move as failed when only the follow-up read fails', async () => {
     mocks.getOrder.mockRejectedValueOnce(new Error('offline'));
-    const { view } = openLayout();
+    const { view } = await openLayout();
     await view.getByRole('button', { name: 'Actions for Docs' }).click();
     await view.getByRole('menuitem', { name: 'Move up' }).click();
     await expect
@@ -557,7 +557,7 @@ describe('room-group management query lifecycle', () => {
   });
 
   it('removes an open link editor when group management is revoked', async () => {
-    const { view } = openLayout();
+    const { view } = await openLayout();
     await view.getByRole('button', { name: 'Actions for Docs' }).click();
     await view.getByRole('menuitem', { name: 'Edit link' }).click();
     await expect.element(view.getByRole('dialog')).toBeVisible();
@@ -574,7 +574,7 @@ describe('room-group management query lifecycle', () => {
       { id: 'denied', name: 'Read only', groupId: 'group-a', canManageRoom: false },
       { id: 'allowed', name: 'Manageable', groupId: 'group-a', canManageRoom: true }
     ]);
-    const { getByRole, container } = render(RoomGroupPage);
+    const { getByRole, container } = await render(RoomGroupPage);
     await expect.element(getByRole('button', { name: 'Unarchive room #Manageable' })).toBeVisible();
     expect(container.textContent).not.toContain('Other group');
     expect(container.textContent).toContain('Read only');
@@ -587,7 +587,7 @@ describe('room-group management query lifecycle', () => {
     mocks.listRooms.mockResolvedValue([
       { id: 'private', name: '', isPrivate: true, groupId: 'group-a', canManageRoom: true }
     ]);
-    const view = render(RoomGroupPage);
+    const view = await render(RoomGroupPage);
     await expect
       .element(view.getByRole('button', { name: 'Unarchive room Group conversation', exact: true }))
       .toBeVisible();
@@ -598,7 +598,7 @@ describe('room-group management query lifecycle', () => {
     mocks.listRooms.mockResolvedValue([
       { id: 'old', name: 'Old', groupId: 'group-a', canManageRoom: true }
     ]);
-    const view = render(RoomGroupPage);
+    const view = await render(RoomGroupPage);
     const action = view.getByRole('button', { name: 'Unarchive room #Old' });
     await expect.element(action).toBeVisible();
     mocks.listRooms.mockRejectedValueOnce(new ConnectError('not ready', Code.FailedPrecondition));
@@ -615,7 +615,7 @@ describe('room-group management query lifecycle', () => {
   it('explains a rejected deletion when the complete layout has no remaining rooms', async () => {
     mocks.getLayout.mockResolvedValue(managedGroup('Lobby').group);
     mocks.deleteGroup.mockRejectedValueOnce(new ConnectError('not empty', Code.FailedPrecondition));
-    const view = render(RoomGroupPage);
+    const view = await render(RoomGroupPage);
     await view.getByRole('button', { name: 'Delete group' }).click();
     await view.getByRole('dialog').getByRole('button', { name: 'Delete group' }).click();
     expect(mocks.error).toHaveBeenCalledWith(
@@ -633,7 +633,7 @@ describe('room-group management query lifecycle', () => {
         adminRoomLayout: { refresh: mocks.refreshLayout, pendingMoves: new Map() }
       }
     });
-    const view = render(RoomGroupPage);
+    const view = await render(RoomGroupPage);
     await view.getByRole('button', { name: 'Delete group' }).click();
     await expect.element(view.getByRole('dialog')).toBeVisible();
     navigation.isInitialLoading = true;
@@ -664,7 +664,7 @@ describe('room-group management query lifecycle', () => {
         adminRoomLayout: { refresh: mocks.refreshLayout, pendingMoves: new Map() }
       }
     });
-    const view = render(RoomGroupPage);
+    const view = await render(RoomGroupPage);
     const button = view.getByRole('button', { name: 'Delete group' });
     await button.click();
     await expect.element(view.getByRole('dialog')).toBeVisible();
@@ -689,7 +689,7 @@ describe('room-group management query lifecycle', () => {
   it('redirects a permission manager away from Layout', async () => {
     routeId += '/layout';
     mocks.getRoomGroup.mockResolvedValue({ ...managedGroup('Lobby'), canManageGroup: false });
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
     expect(container.textContent).not.toContain('Layout');
     expect(mocks.goto).toHaveBeenCalledWith(expect.stringContaining('/permissions'), {
@@ -699,14 +699,14 @@ describe('room-group management query lifecycle', () => {
   it('denies Layout without group access', async () => {
     routeId += '/layout';
     mocks.getRoomGroup.mockResolvedValue(null);
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
     expect(container.textContent).not.toContain('New link');
     expect(container.querySelector('nav')).toBeNull();
   });
   it('opens the permissions section directly', async () => {
     routeId += '/permissions';
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
     expect(container.querySelector('[data-testid="permission-matrix"]')).not.toBeNull();
     expect(container.querySelector('#room-group-settings-name')).toBeNull();
@@ -715,7 +715,7 @@ describe('room-group management query lifecycle', () => {
 
   it('redirects permissions-only viewers and hides General', async () => {
     mocks.getRoomGroup.mockResolvedValue({ ...managedGroup('Lobby'), canManageGroup: false });
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
     expect(container.querySelector('#room-group-settings-name')).toBeNull();
     expect(
@@ -728,7 +728,7 @@ describe('room-group management query lifecycle', () => {
   });
 
   it('keeps a draft on cancellation and resumes the confirmed tab destination', async () => {
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
     const guard = mocks.beforeNavigate.mock.calls.at(-1)![0];
     const cancel = vi.fn();
@@ -770,7 +770,7 @@ describe('room-group management query lifecycle', () => {
   });
 
   it('resumes a confirmed Back navigation without adding a history entry', async () => {
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
     const input = container.querySelector('#room-group-settings-name') as HTMLInputElement;
     input.value = 'Local draft';
@@ -796,7 +796,7 @@ describe('room-group management query lifecycle', () => {
   });
 
   it('allows permission loss to remove a dirty editor and redirect', async () => {
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
     const input = container.querySelector('#room-group-settings-name') as HTMLInputElement;
     input.value = 'Private draft';
@@ -820,7 +820,7 @@ describe('room-group management query lifecycle', () => {
   });
 
   it('passes cancellation through and revalidates a cached group snapshot on remount', async () => {
-    const first = render(RoomGroupPage);
+    const first = await render(RoomGroupPage);
     await settle();
 
     expect(mocks.getRoomGroup).toHaveBeenCalledWith(
@@ -829,9 +829,9 @@ describe('room-group management query lifecycle', () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
     expect(first.container.textContent).toContain('Lobby');
-    first.unmount();
+    await first.unmount();
 
-    const second = render(RoomGroupPage);
+    const second = await render(RoomGroupPage);
     await settle();
     expect(second.container.textContent).toContain('Lobby');
     expect(mocks.getRoomGroup).toHaveBeenCalledTimes(2);
@@ -841,7 +841,7 @@ describe('room-group management query lifecycle', () => {
     mocks.getRoomGroup.mockImplementation((_serverId: string, groupId: string) =>
       Promise.resolve(managedGroup(groupId === 'group-a' ? 'Lobby' : 'Projects', groupId))
     );
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
 
     routeGroupId = 'group-b';
@@ -858,7 +858,7 @@ describe('room-group management query lifecycle', () => {
     mocks.getRoomGroup
       .mockResolvedValueOnce(managedGroup('Lobby'))
       .mockResolvedValueOnce(managedGroup('Remote name'));
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
 
     const input = container.querySelector('#room-group-settings-name') as HTMLInputElement;
@@ -880,7 +880,7 @@ describe('room-group management query lifecycle', () => {
     mocks.getRoomGroup
       .mockResolvedValueOnce(managedGroup('Lobby'))
       .mockResolvedValueOnce(managedGroup('Remote name'));
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
 
     dispatchGroups(['group-a']);
@@ -893,7 +893,7 @@ describe('room-group management query lifecycle', () => {
   });
 
   it('updates the exact snapshot after a settings mutation', async () => {
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
     mocks.getRoomGroup.mockResolvedValue(managedGroup('Projects'));
 
@@ -913,7 +913,7 @@ describe('room-group management query lifecycle', () => {
   });
 
   it('discards a draft, including one that cannot be saved', async () => {
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
     const input = container.querySelector('#room-group-settings-name') as HTMLInputElement;
     const original = input.value;
@@ -934,7 +934,7 @@ describe('room-group management query lifecycle', () => {
   it('acknowledges a save without overwriting a newer projected snapshot', async () => {
     const pendingSave = deferred<ReturnType<typeof managedGroup>['group']>();
     mocks.updateRoomGroup.mockReturnValueOnce(pendingSave.promise);
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
 
     const input = container.querySelector('#room-group-settings-name') as HTMLInputElement;
@@ -959,7 +959,7 @@ describe('room-group management query lifecycle', () => {
   it('fences a late save response after projected group removal', async () => {
     const pendingSave = deferred<ReturnType<typeof managedGroup>['group']>();
     mocks.updateRoomGroup.mockReturnValueOnce(pendingSave.promise);
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
 
     const input = container.querySelector('#room-group-settings-name') as HTMLInputElement;
@@ -979,7 +979,7 @@ describe('room-group management query lifecycle', () => {
   });
 
   it('purges the visible group immediately when projection access disappears', async () => {
-    const { container } = render(RoomGroupPage);
+    const { container } = await render(RoomGroupPage);
     await settle();
     expect(container.textContent).toContain('Lobby');
     mocks.getRoomGroup.mockResolvedValueOnce(null);

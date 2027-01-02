@@ -25,7 +25,7 @@ describe('App Preferences language page', () => {
   });
 
   it('changes and persists the app language', async () => {
-    const { container, getByRole } = render(LanguagePage);
+    const { container, getByRole } = await render(LanguagePage);
     await settle();
 
     expect(container.querySelectorAll('.panel-shell')).toHaveLength(1);
@@ -37,7 +37,7 @@ describe('App Preferences language page', () => {
   });
 
   it('keeps the last choice when the user goes back before the catalog loads', async () => {
-    const { container } = render(LanguagePage);
+    const { container } = await render(LanguagePage);
     await settle();
     const rows = [...container.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
     const current = rows.findIndex((row) => row.ariaChecked === 'true');

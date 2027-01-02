@@ -32,8 +32,8 @@ function toastSection(container: Element): HTMLElement {
 }
 
 describe('Toast', () => {
-  it('shows an account badge inside a notification sentence', () => {
-    const { container } = render(Toast, {
+  it('shows an account badge inside a notification sentence', async () => {
+    const { container } = await render(Toast, {
       props: {
         tone: 'success',
         message: `${accountNameToken(0)} was added to the room`,
@@ -53,25 +53,28 @@ describe('Toast', () => {
     ['success', 'text-success'],
     ['info', 'text-action'],
     ['warning', 'text-warning']
-  ] satisfies Array<[ToastTone, string]>)('renders %s with semantic tone color', (tone, color) => {
-    const { container } = render(Toast, {
-      props: {
-        tone,
-        message: `${tone} message`,
-        onDismiss: vi.fn()
-      }
-    });
+  ] satisfies Array<[ToastTone, string]>)(
+    'renders %s with semantic tone color',
+    async (tone, color) => {
+      const { container } = await render(Toast, {
+        props: {
+          tone,
+          message: `${tone} message`,
+          onDismiss: vi.fn()
+        }
+      });
 
-    const icon = container.querySelector('.iconify');
-    expect(icon).not.toBeNull();
-    expect(icon?.classList.contains(color)).toBe(true);
-    expect(toastShell(container).classList.contains('menu')).toBe(true);
-    expect(toastSection(container).classList.contains('menu-section')).toBe(true);
-  });
+      const icon = container.querySelector('.iconify');
+      expect(icon).not.toBeNull();
+      expect(icon?.classList.contains(color)).toBe(true);
+      expect(toastShell(container).classList.contains('menu')).toBe(true);
+      expect(toastSection(container).classList.contains('menu-section')).toBe(true);
+    }
+  );
 
   it('renders message and compact action styling', async () => {
     const onClick = vi.fn();
-    const { container } = render(Toast, {
+    const { container } = await render(Toast, {
       props: {
         tone: 'info',
         message: 'A new version is available',
@@ -80,7 +83,7 @@ describe('Toast', () => {
       }
     });
 
-    await expect.element(toastShell(container)).toHaveTextContent('A new version is available');
+    await expect.element(toastShell(container)).toMatchTextContent('A new version is available');
     await expect.element(actionButton(container, 'Reload')).toHaveClass('btn-secondary');
     await expect.element(actionButton(container, 'Reload')).toHaveClass('btn-xs');
     expect(actionButton(container, 'Reload').getBoundingClientRect().height).toBeGreaterThanOrEqual(
@@ -89,9 +92,9 @@ describe('Toast', () => {
     expect(dismissButton(container).getBoundingClientRect().height).toBeGreaterThanOrEqual(32);
   });
 
-  it('dismisses when clicked', () => {
+  it('dismisses when clicked', async () => {
     const onDismiss = vi.fn();
-    const { container } = render(Toast, {
+    const { container } = await render(Toast, {
       props: {
         tone: 'success',
         message: 'Saved',
@@ -104,8 +107,8 @@ describe('Toast', () => {
     expect(onDismiss).toHaveBeenCalledOnce();
   });
 
-  it('renders dismissal as a native button', () => {
-    const { container } = render(Toast, {
+  it('renders dismissal as a native button', async () => {
+    const { container } = await render(Toast, {
       props: {
         tone: 'warning',
         message: 'Check your input',
@@ -117,10 +120,10 @@ describe('Toast', () => {
     expect(dismissButton(container).type).toBe('button');
   });
 
-  it('runs action and dismisses once when action is clicked', () => {
+  it('runs action and dismisses once when action is clicked', async () => {
     const onClick = vi.fn();
     const onDismiss = vi.fn();
-    const { container } = render(Toast, {
+    const { container } = await render(Toast, {
       props: {
         tone: 'info',
         message: 'A new version is available',

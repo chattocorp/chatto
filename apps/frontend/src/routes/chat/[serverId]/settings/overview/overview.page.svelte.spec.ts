@@ -49,7 +49,7 @@ beforeEach(() => {
 
 describe('settings Overview', () => {
   it('groups links and updates server pages when effective permissions change', async () => {
-    const view = render(Overview);
+    const view = await render(Overview);
     expect(view.container.querySelectorAll('h2')).toHaveLength(3);
     for (const link of view.container.querySelectorAll('nav a')) {
       const description = document.getElementById(link.getAttribute('aria-describedby')!);
@@ -79,7 +79,7 @@ describe('settings Overview', () => {
   });
 
   it('shows beta maturity only when the custom emoji card is available', async () => {
-    const view = render(Overview);
+    const view = await render(Overview);
     await expect.element(view.getByText('Beta', { exact: true })).not.toBeInTheDocument();
     scope.permissions = { ...scope.permissions, canManageEmojis: true };
     await expect
@@ -94,7 +94,7 @@ describe('settings Overview', () => {
       permissions: { canManageEmojis: true, canManageNeighbors: true },
       serverInfo: { featureMaturity: (id: string) => reported.get(id) }
     });
-    const first = render(Overview);
+    const first = await render(Overview);
     const emoji = first.getByRole('link', { name: 'Custom emoji', exact: true });
     await expect.element(emoji).toHaveAccessibleDescription(/Beta/);
     const neighbors = first.getByRole('link', { name: 'Neighbors', exact: true });
@@ -107,9 +107,9 @@ describe('settings Overview', () => {
     await expect.element(emoji).toHaveAccessibleDescription(/Beta/);
     reported.set('customEmoji', 'deprecated');
     await expect.element(emoji).toHaveAccessibleDescription(/Deprecated/);
-    first.unmount();
+    await first.unmount();
     createTestServerScope({ serverId: 'two.example.com', permissions: { canManageEmojis: true } });
-    const second = render(Overview);
+    const second = await render(Overview);
     await expect
       .element(second.getByRole('link', { name: 'Custom emoji', exact: true }))
       .toHaveAccessibleDescription(/Beta/);
@@ -117,18 +117,18 @@ describe('settings Overview', () => {
 
   it('omits the Jobs card on a server version without a job queue', async () => {
     scope.permissions = { ...scope.permissions, canManageServer: true };
-    const supported = render(Overview);
+    const supported = await render(Overview);
     await expect
       .element(supported.getByRole('link', { name: 'Jobs', exact: true }))
       .toHaveAccessibleDescription(/Deprecated/);
-    supported.unmount();
+    await supported.unmount();
 
     createTestServerScope({
       serverId: 'remote.example.com',
       permissions: { canManageServer: true },
       serverInfo: { limitedFeatures: ['backgroundJobs'] }
     });
-    const limited = render(Overview);
+    const limited = await render(Overview);
     await expect.element(limited.getByRole('link', { name: 'General', exact: true })).toBeVisible();
     await expect
       .element(limited.getByRole('link', { name: 'Jobs', exact: true }))
@@ -136,7 +136,7 @@ describe('settings Overview', () => {
   });
 
   it('shows the notice in Server only for available inactive privileged mode, including state changes', async () => {
-    const view = render(Overview);
+    const view = await render(Overview);
     const notice = view.getByText(/To use your additional permissions/);
     await expect.element(notice).not.toBeInTheDocument();
     mode.set('available', false);
@@ -145,7 +145,7 @@ describe('settings Overview', () => {
     await expect.element(notice).toBeVisible();
     await expect
       .element(view.getByRole('region', { name: 'Server', exact: true }))
-      .toHaveTextContent('To use your additional permissions');
+      .toMatchTextContent('To use your additional permissions');
     mode.set('active', true);
     await expect.element(notice).not.toBeInTheDocument();
     mode.set('active', false);
@@ -156,7 +156,7 @@ describe('settings Overview', () => {
 
   it('keeps personal settings available while server permissions load', async () => {
     scope.permissions = { ...scope.permissions, loaded: false };
-    const view = render(Overview);
+    const view = await render(Overview);
     await expect.element(view.getByRole('link', { name: 'Appearance' })).toBeVisible();
     await expect
       .element(view.getByRole('heading', { name: 'Server', exact: true }))
@@ -177,7 +177,7 @@ it('keeps desktop Updates in server settings', async () => {
     automatic: false,
     channel: 'stable'
   };
-  const view = render(Overview);
+  const view = await render(Overview);
   await expect
     .element(view.getByRole('link', { name: 'Updates' }))
     .toHaveAttribute('href', '/chat/remote.example.com/settings/desktop');

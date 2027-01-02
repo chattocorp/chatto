@@ -33,7 +33,7 @@ function grant(
     ...overrides
   };
 }
-let view: ReturnType<typeof render> | undefined;
+let view: Awaited<ReturnType<typeof render>> | undefined;
 beforeEach(() => {
   vi.resetAllMocks();
   server = createTestServerScope({
@@ -65,7 +65,7 @@ it('groups effective grants without issuing an admin read for ordinary members',
     grant('room.list'),
     grant('room.join')
   ]);
-  view = render(BotPermissionSummary, { botId: 'bot', botOwnerId: 'owner' });
+  view = await render(BotPermissionSummary, { botId: 'bot', botOwnerId: 'owner' });
   await expect.element(page.getByText('Browse and join rooms')).toBeVisible();
   await expect.element(page.getByText('Rooms it has joined', { exact: true })).toBeVisible();
   await expect.element(page.getByText('Its direct messages', { exact: true })).toBeVisible();
@@ -75,12 +75,12 @@ it('groups effective grants without issuing an admin read for ordinary members',
 
 it('keeps the disclosure collapsed across profile mounts', async () => {
   mocks.listEffectivePermissions.mockResolvedValue([grant('message.read')]);
-  view = render(BotPermissionSummary, { botId: 'bot' });
+  view = await render(BotPermissionSummary, { botId: 'bot' });
   await expect.element(page.getByText('Read all messages')).toBeVisible();
   await page.getByRole('button', { name: 'What it can do' }).click();
   await expect.element(page.getByText('Read all messages')).not.toBeInTheDocument();
   await view.unmount();
-  view = render(BotPermissionSummary, { botId: 'bot' });
+  view = await render(BotPermissionSummary, { botId: 'bot' });
   await expect
     .element(page.getByRole('button', { name: 'What it can do' }))
     .toHaveAttribute('aria-expanded', 'false');
@@ -88,7 +88,7 @@ it('keeps the disclosure collapsed across profile mounts', async () => {
 
 it('hides stale effective grants after a read error and permits retry', async () => {
   mocks.listEffectivePermissions.mockResolvedValue([grant('message.read')]);
-  view = render(BotPermissionSummary, { botId: 'bot' });
+  view = await render(BotPermissionSummary, { botId: 'bot' });
   await expect.element(page.getByText('Read all messages')).toBeVisible();
   mocks.listEffectivePermissions.mockRejectedValue(new Error('offline'));
   await queryClient.invalidateQueries({ queryKey: ['server', server.serverId] });
@@ -101,7 +101,7 @@ it('hides stale effective grants after a read error and permits retry', async ()
 
 it('shows the complete result from one request without a load-more control', async () => {
   mocks.listEffectivePermissions.mockResolvedValue([grant('message.read'), grant('message.post')]);
-  view = render(BotPermissionSummary, { botId: 'bot' });
+  view = await render(BotPermissionSummary, { botId: 'bot' });
   await expect.element(page.getByText('Read all messages')).toBeVisible();
   await expect.element(page.getByText('Post new messages')).toBeVisible();
   expect(mocks.listEffectivePermissions).toHaveBeenCalledExactlyOnceWith(
@@ -120,7 +120,7 @@ it('reads unavailable grants separately for the owner and hides them on ownershi
     scopes: [{ id: 'dm', kind: 'DM', label: 'Direct messages', parentGroupId: '' }],
     cells: [{ permission: 'message.manage', scopeId: 'dm', override: 'ALLOW', effective: 'NONE' }]
   });
-  view = render(BotPermissionSummary, { botId: 'bot', botOwnerId: 'viewer' });
+  view = await render(BotPermissionSummary, { botId: 'bot', botOwnerId: 'viewer' });
   await expect.element(page.getByText('Inactive grants')).toBeVisible();
   await page.getByText('Inactive grants').click();
   await expect.element(page.getByText('Manage messages')).toBeVisible();

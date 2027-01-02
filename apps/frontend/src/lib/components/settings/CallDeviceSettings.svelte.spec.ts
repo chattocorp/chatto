@@ -62,7 +62,7 @@ describe('Call device settings', () => {
         { kind: 'audiooutput', deviceId: 'speaker', label: 'Speaker' } as MediaDeviceInfo
       ]);
       const preferences = new CallPreferencesState('pointer-device-selection');
-      const screen = render(CallDeviceSettings, { preferences });
+      const screen = await render(CallDeviceSettings, { preferences });
       const control = screen.getByRole('combobox', { name: label, exact: true });
       await control.click();
       await control.getByRole('option', { name: label, exact: true }).click();
@@ -88,7 +88,7 @@ describe('Call device settings', () => {
       .mockResolvedValue([visibleCamera, visibleMicrophone, speaker]);
     vi.spyOn(HTMLMediaElement.prototype, 'setSinkId').mockResolvedValue();
     const preferences = new CallPreferencesState('select-devices');
-    const screen = render(CallDeviceSettings, { preferences });
+    const screen = await render(CallDeviceSettings, { preferences });
     await screen
       .getByRole('combobox', { name: 'Microphone', exact: true })
       .selectOptions('microphone');
@@ -114,7 +114,7 @@ describe('Call device settings', () => {
   it('shows the applied in-call device and restores it after a failed switch', async () => {
     vi.spyOn(navigator.mediaDevices, 'enumerateDevices').mockResolvedValue([visibleMicrophone]);
     const preferences = new CallPreferencesState('committed-device');
-    const screen = render(CallDeviceSettings, {
+    const screen = await render(CallDeviceSettings, {
       preferences,
       inCall: true,
       onDeviceChange: async (kind, value) => {
@@ -140,7 +140,7 @@ describe('Call device settings', () => {
     const audioSink = Object.getOwnPropertyDescriptor(AudioContext.prototype, 'setSinkId');
     Reflect.deleteProperty(HTMLMediaElement.prototype, 'setSinkId');
     Reflect.deleteProperty(AudioContext.prototype, 'setSinkId');
-    const screen = render(CallDeviceSettings, {
+    const screen = await render(CallDeviceSettings, {
       preferences: new CallPreferencesState('no-output-routing')
     });
     try {
@@ -160,7 +160,7 @@ describe('Call device settings', () => {
       visibleMicrophone
     ]);
     const preferences = new CallPreferencesState('threshold-control');
-    const screen = render(CallDeviceSettings, { preferences });
+    const screen = await render(CallDeviceSettings, { preferences });
     const slider = screen.container.querySelector<HTMLInputElement>('input[type=range]')!;
     slider.focus();
     await userEvent.keyboard('{Home}{ArrowRight}');
@@ -171,7 +171,7 @@ describe('Call device settings', () => {
     vi.spyOn(navigator.mediaDevices, 'enumerateDevices').mockResolvedValue([visibleMicrophone]);
     const preferences = new CallPreferencesState('active-device-switch');
     const change = vi.fn(async () => {});
-    const screen = render(CallDeviceSettings, {
+    const screen = await render(CallDeviceSettings, {
       preferences,
       inCall: true,
       onDeviceChange: change
@@ -195,7 +195,7 @@ describe('Call device settings', () => {
     const capture = vi.spyOn(navigator.mediaDevices, 'getUserMedia');
     const preferences = new CallPreferencesState('settings-test');
     preferences.setDevice('audioinput', 'missing');
-    const screen = render(CallDeviceSettings, { preferences });
+    const screen = await render(CallDeviceSettings, { preferences });
     await expect
       .element(screen.getByRole('option', { name: 'System default (Saved device unavailable)' }))
       .toBeInTheDocument();
@@ -218,12 +218,12 @@ describe('Call device settings', () => {
     preferences.setDevice('audioinput', 'missing-mic');
     preferences.setDevice('audiooutput', 'missing-speaker');
     preferences.setMicrophoneMode('standard');
-    const screen = render(CallDeviceSettings, { preferences });
+    const screen = await render(CallDeviceSettings, { preferences });
     try {
       const microphone = screen.getByRole('combobox', { name: 'Microphone', exact: true });
       await expect
         .element(microphone)
-        .toHaveTextContent('System default (Saved device unavailable)');
+        .toMatchTextContent('System default (Saved device unavailable)');
       await screen.getByRole('button', { name: 'Start microphone test' }).click();
       await expect
         .element(screen.getByRole('button', { name: 'Stop and play' }))
@@ -271,7 +271,7 @@ describe('Call device settings', () => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:microphone-test');
     const preferences = new CallPreferencesState('playback-refresh');
     preferences.setMicrophoneMode('boost');
-    const screen = render(CallDeviceSettings, { preferences });
+    const screen = await render(CallDeviceSettings, { preferences });
     try {
       await screen.getByRole('button', { name: 'Start microphone test' }).click();
       await expect
@@ -301,7 +301,7 @@ describe('Call device settings', () => {
     const capture = vi
       .spyOn(navigator.mediaDevices, 'getUserMedia')
       .mockResolvedValue({ getTracks: () => [{ stop }] } as unknown as MediaStream);
-    const screen = render(CallDeviceSettings, {
+    const screen = await render(CallDeviceSettings, {
       preferences: new CallPreferencesState('discover')
     });
     await vi.waitFor(() => expect(capture).toHaveBeenCalledWith({ video: true, audio: false }));
@@ -322,7 +322,7 @@ describe('Call device settings', () => {
     const capture = vi
       .spyOn(navigator.mediaDevices, 'getUserMedia')
       .mockResolvedValue({ getTracks: () => [{ stop }] } as unknown as MediaStream);
-    const screen = render(CallDeviceSettings, {
+    const screen = await render(CallDeviceSettings, {
       preferences: new CallPreferencesState('audio-discovery')
     });
     await expect
@@ -350,7 +350,7 @@ describe('Call device settings', () => {
         .spyOn(navigator.mediaDevices, 'getUserMedia')
         .mockResolvedValueOnce({ getTracks: () => [{ stop }] } as unknown as MediaStream)
         .mockRejectedValueOnce(new DOMException('Camera unavailable', name));
-      const screen = render(CallDeviceSettings, {
+      const screen = await render(CallDeviceSettings, {
         preferences: new CallPreferencesState('no-camera')
       });
       await vi.waitFor(() => expect(capture).toHaveBeenCalledTimes(2));
@@ -370,7 +370,7 @@ describe('Call device settings', () => {
       .spyOn(navigator.mediaDevices, 'getUserMedia')
       .mockRejectedValueOnce(new DOMException('Permission denied', 'NotAllowedError'))
       .mockResolvedValueOnce({ getTracks: () => [{ stop }] } as unknown as MediaStream);
-    const screen = render(CallDeviceSettings, {
+    const screen = await render(CallDeviceSettings, {
       preferences: new CallPreferencesState('denied-mic')
     });
     await expect
@@ -390,7 +390,7 @@ describe('Call device settings', () => {
           resolve = done;
         })
     );
-    const screen = render(CallDeviceSettings, {
+    const screen = await render(CallDeviceSettings, {
       preferences: new CallPreferencesState('late-discovery')
     });
     await vi.waitFor(() => expect(capture).toHaveBeenCalledOnce());
@@ -404,7 +404,7 @@ describe('Call device settings', () => {
   it('does not request discovery access during a call', async () => {
     vi.spyOn(navigator.mediaDevices, 'enumerateDevices').mockResolvedValue([]);
     const capture = vi.spyOn(navigator.mediaDevices, 'getUserMedia');
-    render(CallDeviceSettings, {
+    await render(CallDeviceSettings, {
       preferences: new CallPreferencesState('busy-discovery'),
       inCall: true
     });
@@ -417,7 +417,7 @@ describe('Call device settings', () => {
       visibleCamera,
       visibleMicrophone
     ]);
-    const screen = render(CallDeviceSettings, {
+    const screen = await render(CallDeviceSettings, {
       preferences: new CallPreferencesState('busy'),
       inCall: true
     });
@@ -439,7 +439,9 @@ describe('Call device settings', () => {
         })
     );
     const stop = vi.fn();
-    const screen = render(CallDeviceSettings, { preferences: new CallPreferencesState('close') });
+    const screen = await render(CallDeviceSettings, {
+      preferences: new CallPreferencesState('close')
+    });
     await screen.getByRole('button', { name: 'Start microphone test' }).click();
     await screen.unmount();
     resolve({ getTracks: () => [{ stop }] } as unknown as MediaStream);
@@ -454,7 +456,7 @@ it('keeps the noise gate visible and independent of default-off voice boosting',
   ]);
   const preferences = new CallPreferencesState('voice-ui');
   preferences.setMicrophoneThreshold(-30);
-  const screen = render(CallDeviceSettings, { preferences });
+  const screen = await render(CallDeviceSettings, { preferences });
   const standard = screen.getByRole('radio', { name: /^Standard/ });
   await expect.element(standard).toHaveAttribute('aria-checked', 'true');
   standard.element().focus();
@@ -478,7 +480,7 @@ it('disables voice boosting when processing is unavailable', async () => {
     visibleCamera,
     visibleMicrophone
   ]);
-  const screen = render(CallDeviceSettings, {
+  const screen = await render(CallDeviceSettings, {
     preferences: new CallPreferencesState('unavailable-voice'),
     inCall: true,
     gateUnavailable: true
@@ -498,7 +500,7 @@ it('switches the selected test output without stopping capture or requiring anot
     visibleMicrophone,
     { kind: 'audiooutput', deviceId: 'headphones', label: 'Headphones' } as MediaDeviceInfo
   ]);
-  const screen = render(CallDeviceSettings, { preferences });
+  const screen = await render(CallDeviceSettings, { preferences });
   try {
     await screen.getByRole('button', { name: 'Start microphone test' }).click();
     await expect.element(screen.getByRole('button', { name: 'Stop and play' })).toBeInTheDocument();
@@ -529,7 +531,7 @@ it('lets the call own Boost changes and allows disabling a failed processor', as
   const change = vi.fn(async (mode: typeof preferences.microphoneMode) =>
     preferences.setMicrophoneMode(mode)
   );
-  const screen = render(CallDeviceSettings, {
+  const screen = await render(CallDeviceSettings, {
     preferences,
     inCall: true,
     gateUnavailable: true,
@@ -548,7 +550,7 @@ it('routes independent gate changes through the active call and keeps Off availa
   const preferences = new CallPreferencesState('active-gate');
   preferences.setMicrophoneThreshold(-30);
   const change = vi.fn(async (value: number) => preferences.setMicrophoneThreshold(value));
-  const screen = render(CallDeviceSettings, {
+  const screen = await render(CallDeviceSettings, {
     preferences,
     inCall: true,
     gateUnavailable: true,
@@ -576,7 +578,7 @@ it('restarts an active test with browser processing off when switching to Unproc
     .mockResolvedValueOnce(first)
     .mockResolvedValueOnce(second);
   const preferences = new CallPreferencesState('switch-test-mode');
-  const screen = render(CallDeviceSettings, { preferences });
+  const screen = await render(CallDeviceSettings, { preferences });
   try {
     await screen.getByRole('button', { name: 'Start microphone test' }).click();
     await expect.element(screen.getByRole('button', { name: 'Stop and play' })).toBeInTheDocument();
@@ -631,7 +633,9 @@ describe('Local camera preview', () => {
       .spyOn(navigator.mediaDevices, 'getUserMedia')
       .mockResolvedValueOnce(first.stream)
       .mockResolvedValueOnce(next.stream);
-    const screen = render(CallDeviceSettings, { preferences: new CallPreferencesState('preview') });
+    const screen = await render(CallDeviceSettings, {
+      preferences: new CallPreferencesState('preview')
+    });
     const picker = screen.getByRole('combobox', { name: 'Camera', exact: true });
     await picker.selectOptions('camera');
     expect(capture).not.toHaveBeenCalled();
@@ -670,7 +674,7 @@ describe('Local camera preview', () => {
           })
       );
       const props = { preferences: new CallPreferencesState('pending-preview'), inCall: true };
-      const screen = render(CallDeviceSettings, props);
+      const screen = await render(CallDeviceSettings, props);
       await screen.getByRole('button', { name: 'Preview camera' }).click();
       await vi.waitFor(() => expect(capture).toHaveBeenCalledOnce());
       if (action === 'stop') await screen.getByRole('button', { name: 'Stop preview' }).click();
@@ -687,7 +691,7 @@ describe('Local camera preview', () => {
     vi.spyOn(navigator.mediaDevices, 'getUserMedia')
       .mockRejectedValueOnce(new DOMException('', 'NotAllowedError'))
       .mockResolvedValueOnce(stream);
-    const screen = render(CallDeviceSettings, {
+    const screen = await render(CallDeviceSettings, {
       preferences: new CallPreferencesState('retry-preview')
     });
     const start = screen.getByRole('button', { name: 'Preview camera' });

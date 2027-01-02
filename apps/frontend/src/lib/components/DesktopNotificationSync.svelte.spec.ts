@@ -139,7 +139,7 @@ describe('DesktopNotificationSync', () => {
 
   it('alerts from a polled resource update without a bus or a transport, then clears read alerts', async () => {
     const f = fixture();
-    const view = render(DesktopNotificationSync, { store: f.store });
+    const view = await render(DesktopNotificationSync, { store: f.store });
     await vi.waitFor(() => expect(f.resetListeners.size).toBe(1));
     expect(mocks.show).not.toHaveBeenCalled();
     f.rows.set([row('new', 101), row('old', 100)]);
@@ -160,7 +160,7 @@ describe('DesktopNotificationSync', () => {
     'suppresses %s arrivals without replaying them later',
     async (reason) => {
       const f = fixture();
-      render(DesktopNotificationSync, { store: f.store });
+      await render(DesktopNotificationSync, { store: f.store });
       await vi.waitFor(() => expect(f.resetListeners.size).toBe(1));
       if (reason === 'disabled') desktopNotifications.enabled = false;
       if (reason === 'dnd') mocks.presence.status = PresenceStatus.DO_NOT_DISTURB;
@@ -189,7 +189,7 @@ describe('DesktopNotificationSync', () => {
 
   it('keeps a call recovered by a poll silent until a live call hint arrives', async () => {
     const f = fixture();
-    const view = render(DesktopNotificationSync, { store: f.store });
+    const view = await render(DesktopNotificationSync, { store: f.store });
     await vi.waitFor(() => expect(f.resetListeners.size).toBe(1));
     f.rows.set([
       row('call', 101, {
@@ -210,7 +210,7 @@ describe('DesktopNotificationSync', () => {
 
   it('does not lose its baseline during an ordinary reconnect snapshot', async () => {
     const f = fixture();
-    render(DesktopNotificationSync, { store: f.store });
+    await render(DesktopNotificationSync, { store: f.store });
     await vi.waitFor(() => expect(f.resetListeners.size).toBe(1));
     for (const reset of f.resetListeners) reset({ privacy: false });
     f.rows.set([row('new', 101), row('old', 100)]);
@@ -298,7 +298,7 @@ describe('DesktopNotificationSync', () => {
       }
     } satisfies TimelineEventView;
     f.getEventById.mockReturnValue(message);
-    render(DesktopNotificationSync, { store: f.store });
+    await render(DesktopNotificationSync, { store: f.store });
     await vi.waitFor(() => expect(f.resetListeners.size).toBe(1));
     f.rows.set([row('new', 101)]);
     await vi.waitFor(() => expect(mocks.show).toHaveBeenCalledOnce());
@@ -324,7 +324,7 @@ describe('DesktopNotificationSync', () => {
 
   it('retains and opens an alert that falls outside the loaded page', async () => {
     const f = fixture();
-    render(DesktopNotificationSync, { store: f.store });
+    await render(DesktopNotificationSync, { store: f.store });
     await vi.waitFor(() => expect(f.resetListeners.size).toBe(1));
     f.rows.set([row('new', 101)]);
     await vi.waitFor(() => expect(mocks.show).toHaveBeenCalledOnce());
@@ -340,7 +340,7 @@ describe('DesktopNotificationSync', () => {
 
   it('clears a missing alert when a complete page confirms removal', async () => {
     const f = fixture();
-    render(DesktopNotificationSync, { store: f.store });
+    await render(DesktopNotificationSync, { store: f.store });
     await vi.waitFor(() => expect(f.resetListeners.size).toBe(1));
     f.rows.set([row('new', 101)]);
     await vi.waitFor(() => expect(mocks.show).toHaveBeenCalledOnce());

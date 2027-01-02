@@ -10,7 +10,7 @@ import '../../../app.css';
 import RoleForm from './RoleForm.svelte';
 
 // Type helper - vitest-browser-svelte handles target internally but types don't reflect this
-function renderRoleForm(
+async function renderRoleForm(
   props: Partial<{
     name: string;
     displayName: string;
@@ -42,34 +42,34 @@ import { q } from '$lib/test-utils';
 describe('RoleForm', () => {
   describe('form rendering', () => {
     it('renders name input', async () => {
-      const { container } = renderRoleForm({});
+      const { container } = await renderRoleForm({});
       await expect.element(q(container, '#name')).toBeInTheDocument();
     });
 
     it('renders display name input', async () => {
-      const { container } = renderRoleForm({});
+      const { container } = await renderRoleForm({});
       await expect.element(q(container, '#displayName')).toBeInTheDocument();
     });
 
     it('renders description textarea', async () => {
-      const { container } = renderRoleForm({});
+      const { container } = await renderRoleForm({});
       await expect.element(q(container, '#description')).toBeInTheDocument();
     });
 
     it('renders pingable checkbox', async () => {
-      const { container } = renderRoleForm({});
+      const { container } = await renderRoleForm({});
       await expect.element(q(container, '#pingable')).toBeInTheDocument();
     });
 
     it('renders submit button with custom label', async () => {
-      const { container } = renderRoleForm({ submitLabel: 'Create role' });
+      const { container } = await renderRoleForm({ submitLabel: 'Create role' });
       const button = q(container, 'button[type="submit"]');
-      await expect.element(button).toHaveTextContent('Create role');
+      await expect.element(button).toMatchTextContent('Create role');
       await expect.element(button).toHaveClass('btn-action');
     });
 
     it('puts the hint above the submit button at the end edge', async () => {
-      const { container, getByText } = renderRoleForm({ hint: 'Assign permissions later' });
+      const { container, getByText } = await renderRoleForm({ hint: 'Assign permissions later' });
       const button = q(container, 'button[type="submit"]')!.getBoundingClientRect();
       const form = q(container, 'form')!.getBoundingClientRect();
       expect(
@@ -81,41 +81,41 @@ describe('RoleForm', () => {
 
   describe('form validation', () => {
     it('submit button is disabled when name is empty', async () => {
-      const { container } = renderRoleForm({ name: '', displayName: 'Test' });
+      const { container } = await renderRoleForm({ name: '', displayName: 'Test' });
       await expect.element(q(container, 'button[type="submit"]')).toBeDisabled();
     });
 
     it('submit button is disabled when displayName is empty', async () => {
-      const { container } = renderRoleForm({ name: 'test', displayName: '' });
+      const { container } = await renderRoleForm({ name: 'test', displayName: '' });
       await expect.element(q(container, 'button[type="submit"]')).toBeDisabled();
     });
 
     it('submit button is enabled when both name and displayName are filled', async () => {
-      const { container } = renderRoleForm({ name: 'test', displayName: 'Test Role' });
+      const { container } = await renderRoleForm({ name: 'test', displayName: 'Test Role' });
       await expect.element(q(container, 'button[type="submit"]')).toBeEnabled();
     });
 
     it('shows error for invalid name format', async () => {
-      const { container } = renderRoleForm({ name: 'InvalidName', displayName: 'Test' });
+      const { container } = await renderRoleForm({ name: 'InvalidName', displayName: 'Test' });
       await expect.element(q(container, 'p.text-error')).toBeInTheDocument();
       expect(container.textContent).toContain('lowercase');
     });
 
     it('shows error for name starting with number', async () => {
-      const { container } = renderRoleForm({ name: '1invalid', displayName: 'Test' });
+      const { container } = await renderRoleForm({ name: '1invalid', displayName: 'Test' });
       await expect.element(q(container, 'p.text-error')).toBeInTheDocument();
       expect(container.textContent).toContain('start with a letter');
     });
 
     it('accepts valid name format', async () => {
-      const { container } = renderRoleForm({ name: 'validrole', displayName: 'Test' });
+      const { container } = await renderRoleForm({ name: 'validrole', displayName: 'Test' });
       // Should not have error text
       const error = q(container, 'p.text-error');
       expect(error).toBeNull();
     });
 
     it('accepts name with dashes and numbers', async () => {
-      const { container } = renderRoleForm({ name: 'self-hosters-2', displayName: 'Test' });
+      const { container } = await renderRoleForm({ name: 'self-hosters-2', displayName: 'Test' });
       const error = q(container, 'p.text-error');
       expect(error).toBeNull();
     });
@@ -123,7 +123,7 @@ describe('RoleForm', () => {
 
   describe('saving state', () => {
     it('disables inputs when saving', async () => {
-      const { container } = renderRoleForm({
+      const { container } = await renderRoleForm({
         name: 'test',
         displayName: 'Test',
         saving: true
@@ -135,7 +135,7 @@ describe('RoleForm', () => {
     });
 
     it('disables submit button when saving', async () => {
-      const { container } = renderRoleForm({
+      const { container } = await renderRoleForm({
         name: 'test',
         displayName: 'Test',
         saving: true

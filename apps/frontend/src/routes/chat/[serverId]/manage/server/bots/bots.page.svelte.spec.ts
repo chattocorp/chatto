@@ -45,8 +45,8 @@ describe('Bot administration page', () => {
     users.batchGetUsers.mockReturnValue({ users: [] });
   });
 
-  it('explains why creation is unavailable while preserving the bot-management page', () => {
-    const { container } = render(BotsPage);
+  it('explains why creation is unavailable while preserving the bot-management page', async () => {
+    const { container } = await render(BotsPage);
 
     expect(createButton(container)).toBeUndefined();
     expect(container.textContent).toContain(
@@ -55,9 +55,9 @@ describe('Bot administration page', () => {
     expect(container.textContent).toContain('Bot accounts');
   });
 
-  it('offers creation when the viewer has bot.create', () => {
+  it('offers creation when the viewer has bot.create', async () => {
     server.permissions.canCreateBots = true;
-    const { container } = render(BotsPage);
+    const { container } = await render(BotsPage);
 
     expect(createButton(container)).toBeDefined();
     expect(container.textContent).not.toContain(
@@ -65,9 +65,9 @@ describe('Bot administration page', () => {
     );
   });
 
-  it('does not ask for the initial API key name', () => {
+  it('does not ask for the initial API key name', async () => {
     server.permissions.canCreateBots = true;
-    const { container } = render(BotsPage);
+    const { container } = await render(BotsPage);
 
     createButton(container)?.click();
 
@@ -77,7 +77,7 @@ describe('Bot administration page', () => {
 
   it('rejects consecutive periods and accepts a username without a suffix', async () => {
     server.permissions.canCreateBots = true;
-    const { container } = render(BotsPage);
+    const { container } = await render(BotsPage);
 
     await userEvent.click(createButton(container)!);
     await vi.waitFor(() => expect(document.querySelector('#bot-login')).not.toBeNull());
@@ -117,7 +117,7 @@ describe('Bot administration page', () => {
     });
     users.batchGetUsers.mockReturnValue({ users: [] });
 
-    const { container } = render(BotsPage);
+    const { container } = await render(BotsPage);
     await vi.waitFor(() => {
       expect(container.textContent).toContain('Helper Bot');
     });
@@ -144,7 +144,7 @@ describe('Bot administration page', () => {
       users: [{ user: { id: 'owner-user-id', login: 'alice', displayName: 'Alice Example' } }]
     });
 
-    const { container } = render(BotsPage);
+    const { container } = await render(BotsPage);
     await vi.waitFor(() => {
       expect(container.textContent).toContain('Alice Example');
     });

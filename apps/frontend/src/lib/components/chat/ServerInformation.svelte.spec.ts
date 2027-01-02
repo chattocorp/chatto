@@ -30,13 +30,13 @@ describe('ServerInformation', () => {
   it('copies the hostname with its non-default port', async () => {
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
     const success = vi.spyOn(toast, 'success').mockReturnValue('toast-id');
-    const screen = show('0.5.0-beta.16');
+    const screen = await show('0.5.0-beta.16');
     await screen.getByRole('button', { name: 'Copy server hostname' }).click();
     expect(writeText).toHaveBeenCalledWith('chat.example.test:8443');
     expect(success).toHaveBeenCalled();
   });
   it('shows the server profile and renders welcome text as Markdown', async () => {
-    const screen = render(ServerInformation, {
+    const screen = await render(ServerInformation, {
       name: 'Makers community',
       host: 'chat.example.test',
       version: '0.5.0-beta.16',
@@ -59,12 +59,12 @@ describe('ServerInformation', () => {
   it('explains clipboard failures', async () => {
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
     const error = vi.spyOn(toast, 'error').mockReturnValue('toast-id');
-    const screen = show('0.5.0-beta.16');
+    const screen = await show('0.5.0-beta.16');
     await screen.getByRole('button', { name: 'Copy server hostname' }).click();
     expect(error).toHaveBeenCalled();
   });
   it('shows one upgrade recommendation and a linkable feature explanation', async () => {
-    const screen = show('0.5.0-beta.11');
+    const screen = await show('0.5.0-beta.11');
     await expect.element(screen.getByText('Version 0.5.0-beta.11')).toBeVisible();
     await expect.element(screen.getByText('Requires 0.5.0-beta.16 or newer')).toBeVisible();
     expect(screen.container.querySelector('#threadViews')).not.toBeNull();
@@ -82,7 +82,7 @@ describe('ServerInformation', () => {
     expect(screen.container.textContent?.match(/ask the server administrator/g)).toHaveLength(1);
   });
   it('explains the personal status limitation on a 0.6 server', async () => {
-    const screen = show('0.6.1');
+    const screen = await show('0.6.1');
     await expect.element(screen.getByRole('heading', { name: 'Personal status' })).toBeVisible();
     expect(
       screen.container.querySelector('#customStatus')?.closest('section')?.textContent
@@ -94,12 +94,12 @@ describe('ServerInformation', () => {
       .toBeVisible();
   });
   it('shows a supported state without upgrade advice', async () => {
-    const screen = show('0.7.0-beta.0');
+    const screen = await show('0.7.0-beta.0');
     await expect.element(screen.getByText('No known compatibility issues')).toBeVisible();
     expect(screen.container.querySelector('#threadViews')).toBeNull();
   });
   it('does not treat an unknown version as supported', async () => {
-    const screen = show('dev');
+    const screen = await show('dev');
     await expect
       .element(screen.getByText('This app cannot determine compatibility from the server version.'))
       .toBeVisible();
@@ -108,7 +108,7 @@ describe('ServerInformation', () => {
 
   it('withholds the success notice when the catalog fails and offers retry', async () => {
     const retry = vi.fn();
-    const screen = render(ServerInformation, {
+    const screen = await render(ServerInformation, {
       name: 'Example',
       host: 'chat.example.test',
       version: '0.7.0',
@@ -140,7 +140,7 @@ describe('ServerInformation', () => {
         }
       ]
     };
-    const screen = render(ServerInformation, props);
+    const screen = await render(ServerInformation, props);
     await expect
       .element(screen.getByText('Your app does not support all features on this server'))
       .toBeVisible();
@@ -175,7 +175,7 @@ describe('ServerInformation', () => {
         }
       ]
     };
-    const screen = render(ServerInformation, props);
+    const screen = await render(ServerInformation, props);
     await expect
       .element(screen.getByRole('heading', { name: 'Affected features (6)' }))
       .toBeVisible();
@@ -194,7 +194,7 @@ describe('ServerInformation', () => {
     expect(screen.container.textContent).not.toContain('Your app does not support');
   });
   it('groups capabilities with their product and searches the whole group', async () => {
-    const screen = render(ServerInformation, {
+    const screen = await render(ServerInformation, {
       name: 'Example',
       host: 'chat.example.test',
       version: '1.0.0',
@@ -339,7 +339,7 @@ describe('ServerInformation', () => {
         introducedVersion: ''
       })
     );
-    const screen = render(ServerFeatureCatalog, { entries });
+    const screen = await render(ServerFeatureCatalog, { entries });
     const pane = screen.container;
     pane.style.cssText = 'height: 20rem; width: 20rem; overflow: auto; overflow-anchor: none';
     await screen.getByRole('combobox', { name: 'Category' }).selectOptions('Apps');
@@ -361,7 +361,7 @@ describe('ServerInformation', () => {
       description: 'Short description',
       introducedVersion: ''
     }));
-    const screen = render(ServerFeatureCatalog, {
+    const screen = await render(ServerFeatureCatalog, {
       entries: [
         ...entries,
         {
@@ -393,7 +393,7 @@ describe('ServerInformation', () => {
       expect(bounds(second).top).toBeGreaterThan(bounds(first).bottom);
     });
   });
-  it('keeps legacy upgrade advice without presenting it as a product catalog', () => {
+  it('keeps legacy upgrade advice without presenting it as a product catalog', async () => {
     const catalog = [
       {
         id: 'legacy',
@@ -402,7 +402,7 @@ describe('ServerInformation', () => {
         introducedVersion: '1.0.0'
       }
     ];
-    const screen = render(ServerInformation, {
+    const screen = await render(ServerInformation, {
       name: 'Example',
       host: 'chat.example.test',
       version: '1.0.0',

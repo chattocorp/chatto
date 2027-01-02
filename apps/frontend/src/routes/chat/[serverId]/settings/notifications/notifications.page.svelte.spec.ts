@@ -121,7 +121,7 @@ describe('Notification settings page', () => {
   });
 
   it('selects and persists a non-silent notification sound', async () => {
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     await settle();
 
     expect(container.querySelectorAll('.panel-shell')).toHaveLength(4);
@@ -143,15 +143,15 @@ describe('Notification settings page', () => {
   });
 
   it('keeps sound storage separate for each server', async () => {
-    const origin = render(NotificationsPage);
+    const origin = await render(NotificationsPage);
     await settle();
     buttonWithText(origin.container, 'Soft Pop').click();
     flushSync();
-    origin.unmount();
+    await origin.unmount();
 
     // The server layout remounts the page with a new scope for another server.
     server = createServerScope('remote');
-    const remote = render(NotificationsPage);
+    const remote = await render(NotificationsPage);
     await settle();
     buttonWithText(remote.container, 'Falling Chime').click();
     flushSync();
@@ -167,7 +167,7 @@ describe('Notification settings page', () => {
   });
 
   it('selects silent mode without previewing a sound', async () => {
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     await settle();
 
     const silentButton = buttonWithText(container, 'Silent');
@@ -183,7 +183,7 @@ describe('Notification settings page', () => {
     mocks.serverInfo.pushNotificationsEnabled = true;
     mocks.serverInfo.vapidPublicKey = 'vapid-key';
 
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     await settle();
 
     const pushSettings = q(container, '[data-testid="push-notification-settings"]');
@@ -192,7 +192,7 @@ describe('Notification settings page', () => {
   });
 
   it('shows the server push notice first when the server has no push configuration', async () => {
-    const screen = render(NotificationsPage);
+    const screen = await render(NotificationsPage);
     await settle();
 
     const pushSettings = q(screen.container, '[data-testid="push-notification-settings"]');
@@ -209,7 +209,7 @@ describe('Notification settings page', () => {
   });
 
   it('updates and persists notification sound filter sliders', async () => {
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     await settle();
 
     setRangeValue(
@@ -271,7 +271,7 @@ describe('Notification settings page', () => {
   });
 
   it('previews the selected sound with the current filters', async () => {
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     await settle();
 
     setRangeValue(
@@ -290,7 +290,7 @@ describe('Notification settings page', () => {
   });
 
   it('previews a filter change only when the slider change is committed', async () => {
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     await settle();
 
     const volumeInput = q(
@@ -313,7 +313,7 @@ describe('Notification settings page', () => {
   });
 
   it('does not preview committed filter changes while Silent is selected', async () => {
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     await settle();
 
     buttonWithText(container, 'Silent').click();
@@ -329,7 +329,7 @@ describe('Notification settings page', () => {
   });
 
   it('disables preview when silent is selected', async () => {
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     await settle();
 
     buttonWithText(container, 'Silent').click();
@@ -345,7 +345,7 @@ describe('Notification settings page', () => {
   });
 
   it('resets notification sound filters to defaults', async () => {
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     await settle();
 
     setRangeValue(

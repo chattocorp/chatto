@@ -11,7 +11,7 @@ import type {
 } from './editorTypes';
 
 async function renderEditor(props: Record<string, unknown> = {}) {
-  const rendered = render(MarkdownEditor, {
+  const rendered = await render(MarkdownEditor, {
     props: {
       placeholder: 'Write Markdown',
       ...props
@@ -67,7 +67,7 @@ describe('MarkdownEditor', () => {
         dataTransfer
       })
     );
-    await expect.element(textbox).toHaveTextContent('Dragged text');
+    await expect.element(textbox).toMatchTextContent('Dragged text');
   });
 
   it('passes dropped files to the attachment zone without reading them as text', async () => {
@@ -459,7 +459,7 @@ describe('MarkdownEditor', () => {
     });
     await vi.waitFor(() => expect(readyApis).toHaveLength(1));
     const api = readyApis[0]!;
-    rendered.unmount();
+    await rendered.unmount();
 
     expect(onDestroy).toHaveBeenCalledWith(api);
     api.insertText('ignored');

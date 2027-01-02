@@ -124,7 +124,7 @@ describe('MessageEvent action model integration', () => {
   it('copies the exact selected text above full-message copy after focus loss and row unmount', async () => {
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
     const event = messageEvent({ body: 'Before  selected text  after' });
-    const rendered = render(MessageEventTestHarness, { props: { event } });
+    const rendered = await render(MessageEventTestHarness, { props: { event } });
     const body = q(rendered.container, '[data-testid="message-body"]')!;
     const range = document.createRange();
     range.setStart(body.firstChild!, 6);
@@ -157,8 +157,8 @@ describe('MessageEvent action model integration', () => {
   it.each(['none', 'collapsed', 'other message', 'cross-message', 'metadata', 'changed selection'])(
     'hides selected-text copy for a %s selection',
     async (kind) => {
-      const rendered = render(MessageEventTestHarness, { props: { event: messageEvent() } });
-      const other = render(MessageEventTestHarness, {
+      const rendered = await render(MessageEventTestHarness, { props: { event: messageEvent() } });
+      const other = await render(MessageEventTestHarness, {
         props: { event: messageEvent({ id: 'other-message', body: 'Other message' }) }
       });
       const body = q(rendered.container, '[data-testid="message-body"]')!;
@@ -194,7 +194,7 @@ describe('MessageEvent action model integration', () => {
   it('reports a selected-text clipboard failure and closes the menu', async () => {
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('Clipboard denied'));
     const showError = vi.spyOn(toast, 'error');
-    const rendered = render(MessageEventTestHarness, { props: { event: messageEvent() } });
+    const rendered = await render(MessageEventTestHarness, { props: { event: messageEvent() } });
     const range = document.createRange();
     range.selectNodeContents(q(rendered.container, '[data-testid="message-body"]')!);
     window.getSelection()!.addRange(range);
@@ -209,7 +209,7 @@ describe('MessageEvent action model integration', () => {
 
   it('copies a selection from the touch action sheet', async () => {
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
-    const { container } = render(MessageEventTestHarness, {
+    const { container } = await render(MessageEventTestHarness, {
       props: { event: messageEvent({ body: 'Touch selection' }) }
     });
     const range = document.createRange();
@@ -228,7 +228,9 @@ describe('MessageEvent action model integration', () => {
   });
 
   it('keeps the message menu on timeline scroll but dismisses it on an outside wheel', async () => {
-    const { container } = render(MessageEventTestHarness, { props: { event: messageEvent() } });
+    const { container } = await render(MessageEventTestHarness, {
+      props: { event: messageEvent() }
+    });
     await openContextMenu(container);
     // FloatingPopover installs its outside listeners on the next frame.
     await new Promise(requestAnimationFrame);
@@ -242,7 +244,7 @@ describe('MessageEvent action model integration', () => {
   });
 
   it('does not reuse a selected-text snapshot when the menu reopens', async () => {
-    const rendered = render(MessageEventTestHarness, { props: { event: messageEvent() } });
+    const rendered = await render(MessageEventTestHarness, { props: { event: messageEvent() } });
     const range = document.createRange();
     range.selectNodeContents(q(rendered.container, '[data-testid="message-body"]')!);
     window.getSelection()!.addRange(range);
@@ -259,7 +261,9 @@ describe('MessageEvent action model integration', () => {
 
   it('preserves full-message copy when text is selected', async () => {
     const body = '**Full message** with a selection';
-    const rendered = render(MessageEventTestHarness, { props: { event: messageEvent({ body }) } });
+    const rendered = await render(MessageEventTestHarness, {
+      props: { event: messageEvent({ body }) }
+    });
     const range = document.createRange();
     range.selectNodeContents(q(rendered.container, '[data-testid="message-body"]')!);
     window.getSelection()!.addRange(range);
@@ -273,7 +277,7 @@ describe('MessageEvent action model integration', () => {
 
   it('keeps selected-text copy available from the toolbar after selection collapse', async () => {
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
-    const rendered = render(MessageEventTestHarness, {
+    const rendered = await render(MessageEventTestHarness, {
       props: { event: messageEvent({ body: 'Toolbar selection' }) }
     });
     const range = document.createRange();
@@ -321,14 +325,16 @@ describe('MessageEvent action model integration', () => {
     const reply = messageEvent({ id: 'image-reply' });
     if (reply.event.kind !== TimelineEventKind.MessagePosted) throw new Error('Expected a message');
     reply.event.inReplyTo = 'image-target';
-    const rendered = render(MessageEventTestHarness, { props: { event: reply, messageStore } });
+    const rendered = await render(MessageEventTestHarness, {
+      props: { event: reply, messageStore }
+    });
     try {
       await expect
         .element(rendered.getByRole('button', { name: 'in reply to Image', exact: true }))
         .toBeInTheDocument();
       await expect
         .element(q(rendered.container, '[data-testid="reply-attribution"]'))
-        .toHaveTextContent('Isotopp');
+        .toMatchTextContent('Isotopp');
       expect(messages.getMessage).toHaveBeenCalledOnce();
       expect(receivedRequest(messages.getMessage)).toMatchObject({
         roomId: 'room-1',
@@ -385,7 +391,7 @@ describe('MessageEvent action model integration', () => {
     if (echo.event.kind !== TimelineEventKind.MessagePosted) throw new Error('Expected a message');
     echo.event.inReplyTo = 'thread-target';
     const onOpenThread = vi.fn();
-    const rendered = render(MessageEventTestHarness, {
+    const rendered = await render(MessageEventTestHarness, {
       props: { event: echo, messageStore, onOpenThread }
     });
     try {
@@ -396,10 +402,10 @@ describe('MessageEvent action model integration', () => {
       finishRead();
       await expect
         .element(q(rendered.container, '[data-testid="reply-attribution"]'))
-        .toHaveTextContent('The original thread reply');
+        .toMatchTextContent('The original thread reply');
       await expect
         .element(q(rendered.container, '[data-testid="reply-attribution"]'))
-        .toHaveTextContent('Target User');
+        .toMatchTextContent('Target User');
       expect(receivedRequest(messages.getMessage)).toMatchObject({
         roomId: 'room-1',
         eventId: 'thread-target'
@@ -444,14 +450,16 @@ describe('MessageEvent action model integration', () => {
       echoFromThreadRootEventId: 'thread-root'
     });
     const onOpenThread = vi.fn();
-    const rendered = render(MessageEventTestHarness, {
+    const rendered = await render(MessageEventTestHarness, {
       props: { event: echo, messageStore, onOpenThread }
     });
     try {
       const attribution = '[data-testid="reply-attribution"][data-kind="thread"]';
-      await expect.element(q(rendered.container, attribution)).toHaveTextContent('From thread');
-      await expect.element(q(rendered.container, attribution)).toHaveTextContent('Root User');
-      await expect.element(q(rendered.container, attribution)).toHaveTextContent('The thread root');
+      await expect.element(q(rendered.container, attribution)).toMatchTextContent('From thread');
+      await expect.element(q(rendered.container, attribution)).toMatchTextContent('Root User');
+      await expect
+        .element(q(rendered.container, attribution))
+        .toMatchTextContent('The thread root');
       q(rendered.container, '[aria-label="From thread The thread root"]')!.click();
       expect(onOpenThread).toHaveBeenCalledWith('thread-root', {
         highlightEventId: 'echoed-reply'
@@ -463,7 +471,7 @@ describe('MessageEvent action model integration', () => {
   });
 
   it('opens the target user menu on a mention right-click', async () => {
-    const rendered = render(MessageEventTestHarness, { props: { event: messageEvent() } });
+    const rendered = await render(MessageEventTestHarness, { props: { event: messageEvent() } });
     const body = q(rendered.container, '[data-testid="message-body"]')!;
     body.innerHTML =
       '<span class="mention" data-user-id="target-user"><bdi>@Target User</bdi></span>';
@@ -483,7 +491,7 @@ describe('MessageEvent action model integration', () => {
     async (source) => {
       const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
       const event = messageEvent({ actorId: 'target-user' });
-      const rendered = render(MessageEventTestHarness, { props: { event } });
+      const rendered = await render(MessageEventTestHarness, { props: { event } });
       const body = q(rendered.container, '[data-testid="message-body"]')!;
       body.innerHTML = '<span class="mention" data-user-id="target-user">@Target User</span>';
       const trigger = q(
@@ -514,7 +522,7 @@ describe('MessageEvent action model integration', () => {
 
   it('closes a clicked user menu when its source message unmounts', async () => {
     const event = messageEvent({ actorId: 'target-user' });
-    const rendered = render(MessageEventTestHarness, { props: { event } });
+    const rendered = await render(MessageEventTestHarness, { props: { event } });
     await rendered.getByTestId('author').click();
     await expect.element(rendered.getByTestId('copy-user-id')).toBeVisible();
     await rendered.rerender({ event, showMessage: false });
@@ -522,7 +530,9 @@ describe('MessageEvent action model integration', () => {
   });
 
   it('keeps message actions available on a mention long press', async () => {
-    const { container } = render(MessageEventTestHarness, { props: { event: messageEvent() } });
+    const { container } = await render(MessageEventTestHarness, {
+      props: { event: messageEvent() }
+    });
     const body = q(container, '[data-testid="message-body"]')!;
     body.innerHTML = '<span class="mention" data-user-id="target-user">@Target User</span>';
     const mention = q(body, '.mention')!;
@@ -544,7 +554,7 @@ describe('MessageEvent action model integration', () => {
 
   it('keeps the emoji picker open when its row unmounts', async () => {
     const event = messageEvent();
-    const rendered = render(MessageEventTestHarness, { props: { event } });
+    const rendered = await render(MessageEventTestHarness, { props: { event } });
 
     (q(rendered.container, 'button[aria-label="Add reaction"]') as HTMLButtonElement).click();
     await vi.waitFor(() =>
@@ -566,7 +576,7 @@ describe('MessageEvent action model integration', () => {
   });
 
   it('opens reaction details from the message menu', async () => {
-    const rendered = render(MessageEventTestHarness, { props: { event: messageEvent() } });
+    const rendered = await render(MessageEventTestHarness, { props: { event: messageEvent() } });
 
     await openContextMenu(rendered.container);
     menuButton(rendered.container, 'View reactions')!.click();
@@ -580,7 +590,7 @@ describe('MessageEvent action model integration', () => {
   it('quotes the selection captured at open after the row unmounts', async () => {
     const onOpenThread = vi.fn();
     const event = messageEvent({ body: 'Quote this selection' });
-    const rendered = render(MessageEventTestHarness, { props: { event, onOpenThread } });
+    const rendered = await render(MessageEventTestHarness, { props: { event, onOpenThread } });
     const range = document.createRange();
     range.selectNodeContents(q(rendered.container, '[data-testid="message-body"]')!);
     window.getSelection()!.addRange(range);
@@ -599,7 +609,7 @@ describe('MessageEvent action model integration', () => {
   });
 
   it('clears the selected text when the message menu closes', async () => {
-    const rendered = render(MessageEventTestHarness, { props: { event: messageEvent() } });
+    const rendered = await render(MessageEventTestHarness, { props: { event: messageEvent() } });
     const range = document.createRange();
     range.selectNodeContents(q(rendered.container, '[data-testid="message-body"]')!);
     window.getSelection()!.addRange(range);
@@ -616,7 +626,9 @@ describe('MessageEvent action model integration', () => {
   it.each(['row', 'radio'])(
     'ignores the context menu event of a touch long press on a %s',
     async (target) => {
-      const { container } = render(MessageEventTestHarness, { props: { event: messageEvent() } });
+      const { container } = await render(MessageEventTestHarness, {
+        props: { event: messageEvent() }
+      });
       const row = q(container, '[data-testid="message-row"]')!;
 
       const control = target === 'radio' ? document.createElement('button') : row;
@@ -651,7 +663,7 @@ describe('MessageEvent action model integration', () => {
   ])('keeps message gestures out of child-owned surfaces: %s', async (html) => {
     mocks.touchPrimary = true;
     const actionOverlays = new MessageActionOverlayState();
-    const { container } = render(MessageEventTestHarness, {
+    const { container } = await render(MessageEventTestHarness, {
       props: { event: messageEvent(), actionOverlays }
     });
     const body = q(container, '[data-testid="message-body"]')!;
@@ -679,7 +691,7 @@ describe('MessageEvent action model integration', () => {
 
   it('closes the touch sheet when it is dismissed natively', async () => {
     const actionOverlays = new MessageActionOverlayState();
-    const { container } = render(MessageEventTestHarness, {
+    const { container } = await render(MessageEventTestHarness, {
       props: { event: messageEvent(), actionOverlays }
     });
 
@@ -700,7 +712,7 @@ describe('MessageEvent action model integration', () => {
     'ignores context menus retargeted into a child %s',
     async (surface) => {
       const actionOverlays = new MessageActionOverlayState();
-      const { container } = render(MessageEventTestHarness, {
+      const { container } = await render(MessageEventTestHarness, {
         props: { event: messageEvent(), actionOverlays }
       });
       const body = q(container, '[data-testid="message-body"]')!;
@@ -715,7 +727,7 @@ describe('MessageEvent action model integration', () => {
   );
 
   it('keeps the message menu for a mention without a current member', async () => {
-    const rendered = render(MessageEventTestHarness, { props: { event: messageEvent() } });
+    const rendered = await render(MessageEventTestHarness, { props: { event: messageEvent() } });
     const body = q(rendered.container, '[data-testid="message-body"]')!;
     body.innerHTML = '<span class="mention" data-user-id="missing">@Missing</span>';
 
@@ -742,7 +754,7 @@ describe('MessageEvent action model integration', () => {
       videoProcessing: null
     };
     const firstMessage = messageEvent({ attachments: [image] });
-    const rendered = render(MessageEventTestHarness, { props: { event: firstMessage } });
+    const rendered = await render(MessageEventTestHarness, { props: { event: firstMessage } });
     const imageElement = q(rendered.container, '[data-message-image-attachment] img')!;
     const click = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
 
@@ -776,7 +788,7 @@ describe('MessageEvent action model integration', () => {
 
   it('shows Copy Link only for a right-clicked message-body link', async () => {
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
-    const rendered = render(MessageEventTestHarness, { props: { event: messageEvent() } });
+    const rendered = await render(MessageEventTestHarness, { props: { event: messageEvent() } });
     const body = q(rendered.container, '[data-testid="message-body"]')!;
     body.innerHTML = '<a href="/linked/path"><strong>Linked text</strong></a>';
     const link = q(body, 'a') as HTMLAnchorElement;
@@ -820,7 +832,7 @@ describe('MessageEvent action model integration', () => {
 
   it('closes a menu when its message leaves and does not carry its link to another message', async () => {
     const firstMessage = messageEvent();
-    const rendered = render(MessageEventTestHarness, { props: { event: firstMessage } });
+    const rendered = await render(MessageEventTestHarness, { props: { event: firstMessage } });
     const body = q(rendered.container, '[data-testid="message-body"]')!;
     body.innerHTML = '<a href="https://example.com"><span>Link</span></a>';
     q(body, 'span')!.dispatchEvent(
@@ -848,12 +860,12 @@ describe('MessageEvent action model integration', () => {
       threadRootEventId: 'thread-root',
       channelEchoEventId: 'echo-wrapper'
     });
-    const rendered = render(MessageEventTestHarness, {
+    const rendered = await render(MessageEventTestHarness, {
       props: { event: reply, permalinkThreadRootEventId: 'thread-root' }
     });
 
     const echoLinkSelector = 'a[href$="/room-1/m/echo-wrapper"]';
-    await expect.element(q(rendered.container, echoLinkSelector)).toHaveTextContent('Echo');
+    await expect.element(q(rendered.container, echoLinkSelector)).toMatchTextContent('Echo');
 
     await rendered.rerender({
       event: messageEvent({ id: 'thread-reply', threadRootEventId: 'thread-root' }),
@@ -873,7 +885,7 @@ describe('MessageEvent action model integration', () => {
   it('orders and constrains reply actions for each threading mode', async () => {
     const onOpenThread = vi.fn();
     const event = messageEvent({ threadExists: true });
-    const rendered = render(MessageEventTestHarness, {
+    const rendered = await render(MessageEventTestHarness, {
       props: { event, onOpenThread, threadingMode: RoomThreadingMode.REQUIRED }
     });
 
@@ -909,7 +921,7 @@ describe('MessageEvent action model integration', () => {
     menuButton(rendered.container, 'Reply in room')!.click();
     await expect
       .element(q(rendered.container, '[data-testid="active-reply-target"]'))
-      .toHaveTextContent(event.id);
+      .toMatchTextContent(event.id);
 
     await rendered.rerender({
       event,
@@ -939,7 +951,7 @@ describe('MessageEvent action model integration', () => {
     async (threadingMode) => {
       const onOpenThread = vi.fn();
       const event = messageEvent({ threadExists: true, replyCount: 0 });
-      const rendered = render(MessageEventTestHarness, {
+      const rendered = await render(MessageEventTestHarness, {
         props: { event, onOpenThread, threadingMode }
       });
       (q(rendered.container, 'button[aria-label="Reply"]') as HTMLButtonElement).click();
@@ -961,7 +973,7 @@ describe('MessageEvent action model integration', () => {
   it('keeps Reply in room available for an existing thread in Enabled mode', async () => {
     const onOpenThread = vi.fn();
     const event = messageEvent({ threadExists: true });
-    const rendered = render(MessageEventTestHarness, {
+    const rendered = await render(MessageEventTestHarness, {
       props: { event, onOpenThread, threadingMode: RoomThreadingMode.ENABLED }
     });
     await openContextMenu(rendered.container);
@@ -969,7 +981,7 @@ describe('MessageEvent action model integration', () => {
     expect(onOpenThread).not.toHaveBeenCalled();
     await expect
       .element(q(rendered.container, '[data-testid="active-reply-target"]'))
-      .toHaveTextContent(event.id);
+      .toMatchTextContent(event.id);
   });
 
   it.each([
@@ -980,14 +992,14 @@ describe('MessageEvent action model integration', () => {
     async ({ threadingMode, threadExists }) => {
       const onOpenThread = vi.fn();
       const event = messageEvent({ threadExists, replyCount: 0 });
-      const rendered = render(MessageEventTestHarness, {
+      const rendered = await render(MessageEventTestHarness, {
         props: { event, onOpenThread, threadingMode }
       });
       (q(rendered.container, 'button[aria-label="Reply"]') as HTMLButtonElement).click();
       expect(onOpenThread).not.toHaveBeenCalled();
       await expect
         .element(q(rendered.container, '[data-testid="active-reply-target"]'))
-        .toHaveTextContent(event.id);
+        .toMatchTextContent(event.id);
     }
   );
 
@@ -996,7 +1008,7 @@ describe('MessageEvent action model integration', () => {
     async (threadingMode) => {
       const onOpenThread = vi.fn();
       const event = messageEvent({ id: 'reply-target', body: 'Selected thread quote' });
-      const { container } = render(MessageEventTestHarness, {
+      const { container } = await render(MessageEventTestHarness, {
         props: { event, onOpenThread, threadingMode }
       });
       const range = document.createRange();
@@ -1018,7 +1030,7 @@ describe('MessageEvent action model integration', () => {
 
   it('keeps the full reply excerpt for CSS truncation in the room composer', async () => {
     const body = 'A reply preview should use all available space. '.repeat(5);
-    const { container } = render(MessageEventTestHarness, {
+    const { container } = await render(MessageEventTestHarness, {
       props: { event: messageEvent({ body }) }
     });
 
@@ -1026,13 +1038,13 @@ describe('MessageEvent action model integration', () => {
 
     await expect
       .element(q(container, '[data-testid="active-reply-excerpt"]'))
-      .toHaveTextContent(body.trim());
+      .toMatchTextContent(body.trim());
   });
 
   it('keeps the full reply excerpt for CSS truncation when replying to an echo', async () => {
     const body = 'A reply preview should use all available space. '.repeat(5);
     const onOpenThread = vi.fn();
-    const { container } = render(MessageEventTestHarness, {
+    const { container } = await render(MessageEventTestHarness, {
       props: {
         event: messageEvent({ body, echoOfEventId: 'reply', echoFromThreadRootEventId: 'root' }),
         onOpenThread
@@ -1048,10 +1060,10 @@ describe('MessageEvent action model integration', () => {
     );
   });
 
-  it('opens and focuses the thread without root attribution from the hover toolbar', () => {
+  it('opens and focuses the thread without root attribution from the hover toolbar', async () => {
     const onOpenThread = vi.fn();
     const event = messageEvent({ id: 'toolbar-target' });
-    const { container } = render(MessageEventTestHarness, { props: { event, onOpenThread } });
+    const { container } = await render(MessageEventTestHarness, { props: { event, onOpenThread } });
 
     (q(container, 'button[aria-label="Reply in thread"]') as HTMLButtonElement).click();
 
@@ -1061,7 +1073,7 @@ describe('MessageEvent action model integration', () => {
   it('opens and focuses the thread without root attribution from the touch sheet', async () => {
     const onOpenThread = vi.fn();
     const event = messageEvent({ id: 'touch-target' });
-    const { container } = render(MessageEventTestHarness, { props: { event, onOpenThread } });
+    const { container } = await render(MessageEventTestHarness, { props: { event, onOpenThread } });
 
     vi.useFakeTimers();
     q(container, '[data-testid="message-row"]')!.dispatchEvent(
@@ -1079,7 +1091,7 @@ describe('MessageEvent action model integration', () => {
   it('opens Disabled threads, thread badges, and echoes without a reply target', async () => {
     const onOpenThread = vi.fn();
     const event = messageEvent({ id: 'thread-root', threadExists: true });
-    const rendered = render(MessageEventTestHarness, {
+    const rendered = await render(MessageEventTestHarness, {
       props: { event, onOpenThread, threadingMode: RoomThreadingMode.DISABLED }
     });
 
@@ -1107,7 +1119,7 @@ describe('MessageEvent action model integration', () => {
 
   it('keeps reply attribution available inside Required threads with thread-only permission', async () => {
     const event = messageEvent({ id: 'thread-reply', threadRootEventId: 'thread-root' });
-    const { container } = render(MessageEventTestHarness, {
+    const { container } = await render(MessageEventTestHarness, {
       props: {
         event,
         permalinkThreadRootEventId: 'thread-root',
@@ -1122,7 +1134,7 @@ describe('MessageEvent action model integration', () => {
     reply.click();
     await expect
       .element(q(container, '[data-testid="active-reply-target"]'))
-      .toHaveTextContent(event.id);
+      .toMatchTextContent(event.id);
   });
 
   it.each([RoomThreadingMode.ENABLED, RoomThreadingMode.ENCOURAGED])(
@@ -1130,7 +1142,7 @@ describe('MessageEvent action model integration', () => {
     async (threadingMode) => {
       const event = messageEvent({ threadExists: true });
       const onOpenThread = vi.fn();
-      const { container } = render(MessageEventTestHarness, {
+      const { container } = await render(MessageEventTestHarness, {
         props: {
           event,
           onOpenThread,
@@ -1146,15 +1158,15 @@ describe('MessageEvent action model integration', () => {
       expect(onOpenThread).not.toHaveBeenCalled();
       await expect
         .element(q(container, '[data-testid="active-reply-target"]'))
-        .toHaveTextContent(event.id);
+        .toMatchTextContent(event.id);
     }
   );
 
-  it.each([true, false])('uses resolved interaction reply authority: %s', (allowed) => {
+  it.each([true, false])('uses resolved interaction reply authority: %s', async (allowed) => {
     const event = messageEvent();
     if (event.event.kind !== TimelineEventKind.MessagePosted) throw new Error('Expected message');
     event.event.canReplyInThread = allowed;
-    const { container } = render(MessageEventTestHarness, {
+    const { container } = await render(MessageEventTestHarness, {
       props: {
         event,
         onOpenThread: vi.fn(),
@@ -1174,7 +1186,7 @@ describe('MessageEvent action model integration', () => {
       threadRootEventId: 'thread-root',
       channelEchoEventId: 'echo'
     });
-    const rendered = render(MessageEventTestHarness, {
+    const rendered = await render(MessageEventTestHarness, {
       props: {
         event,
         canManageOthersMessage: true,
@@ -1209,7 +1221,7 @@ describe('MessageEvent action model integration', () => {
 
   it('rebinds every action surface when a virtualized row changes message shape', async () => {
     const regular = messageEvent();
-    const rendered = render(MessageEventTestHarness, { props: { event: regular } });
+    const rendered = await render(MessageEventTestHarness, { props: { event: regular } });
 
     (q(rendered.container, 'button[aria-label="👍 1"]') as HTMLButtonElement).click();
     await vi.waitFor(() =>
@@ -1327,7 +1339,9 @@ describe('MessageEvent action model integration', () => {
       echoOfEventId: 'original-thread-message',
       echoFromThreadRootEventId: 'thread-root'
     });
-    const rendered = render(MessageEventTestHarness, { props: { event: echo, onOpenThread } });
+    const rendered = await render(MessageEventTestHarness, {
+      props: { event: echo, onOpenThread }
+    });
     const body = q(rendered.container, '[data-testid="message-body"]')!;
     const range = document.createRange();
     range.selectNodeContents(body);
@@ -1372,7 +1386,7 @@ describe('MessageEvent action model integration', () => {
 
   it('updates the pin indicator for viewers who can view but cannot manage room pins', async () => {
     const event = messageEvent({ id: 'remotely-pinned-message' });
-    const rendered = render(MessageEventTestHarness, {
+    const rendered = await render(MessageEventTestHarness, {
       props: { event, canViewPinnedMessages: true, canPinMessages: false, pinStatus: false }
     });
 
@@ -1462,12 +1476,12 @@ it('renders a UI-only echo and reloads the original on reconnect with the real c
     echoFromThreadRootEventId: 'thread'
   });
   try {
-    const rendered = render(MessageEventTestHarness, {
+    const rendered = await render(MessageEventTestHarness, {
       props: { liveServer: server, serverId: 'genui', event }
     });
     await expect.element(rendered.getByRole('button', { name: 'first' })).toBeEnabled();
     expect(messages.batchGetMessageUIs.mock.calls[0]?.[0].eventIds).toEqual(['original']);
-    const original = render(MessageEventTestHarness, {
+    const original = await render(MessageEventTestHarness, {
       props: {
         liveServer: server,
         serverId: 'genui',

@@ -49,7 +49,7 @@ describe('UpdateNotifier', () => {
   it('waits for the user to choose Reload after an update', async () => {
     const reloadApp = vi.fn();
 
-    render(UpdateNotifier, { props: { reloadApp } });
+    await render(UpdateNotifier, { props: { reloadApp } });
     await tick();
 
     expect(reloadApp).not.toHaveBeenCalled();

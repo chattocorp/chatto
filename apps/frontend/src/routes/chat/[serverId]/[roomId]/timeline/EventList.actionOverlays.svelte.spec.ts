@@ -54,7 +54,7 @@ describe('EventList message action overlays', () => {
   });
 
   it('closes the overlay of the message that the user opened last', async () => {
-    render(EventListTestHarness, {
+    await render(EventListTestHarness, {
       props: { eventIds: ['msg-0', 'msg-1'], scrollToEventId: null, hasReachedStart: true }
     });
     await vi.waitFor(() => expect(row('msg-1')).not.toBeNull());
@@ -75,7 +75,7 @@ describe('EventList message action overlays', () => {
   it.each(['join', 'leave'] as const)(
     'keeps focus when a %s group grows at either end',
     async (eventKind) => {
-      const rendered = render(EventListTestHarness, {
+      const rendered = await render(EventListTestHarness, {
         props: { eventIds: ['a', 'b'], eventKind, scrollToEventId: null }
       });
       rendered.container.style.cssText = 'display: flex; flex-direction: column; height: 200px;';
@@ -100,7 +100,7 @@ describe('EventList message action overlays', () => {
   );
 
   async function revealFifthName() {
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: { eventIds: ['a', 'b', 'c', 'd'], eventKind: 'join', scrollToEventId: null }
     });
     rendered.container.style.cssText = 'display: flex; flex-direction: column; height: 200px;';
@@ -148,7 +148,7 @@ describe('EventList message action overlays', () => {
   });
 
   async function focusOffscreenButton() {
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: { eventIds: ['first', 'second'], scrollToEventId: null, hasReachedStart: true }
     });
     rendered.container.style.cssText = 'display: flex; flex-direction: column; height: 200px;';
@@ -193,7 +193,7 @@ describe('EventList message action overlays', () => {
   });
 
   it('keeps the opener mounted while focus is in the action sheet', async () => {
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: { eventIds: ['first', 'second'], scrollToEventId: null, hasReachedStart: true }
     });
     rendered.container.style.cssText = 'display: flex; flex-direction: column; height: 200px;';
@@ -219,7 +219,7 @@ describe('EventList message action overlays', () => {
 
   it('keeps an overlay open after its row unmounts and closes it when the message leaves', async () => {
     const eventIds = Array.from({ length: 60 }, (_, i) => `msg-${i}`);
-    const rendered = render(EventListTestHarness, {
+    const rendered = await render(EventListTestHarness, {
       props: { eventIds, scrollToEventId: null, hasReachedStart: true }
     });
     rendered.container.style.cssText = 'display: flex; flex-direction: column; height: 200px;';

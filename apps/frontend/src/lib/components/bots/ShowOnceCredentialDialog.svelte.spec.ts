@@ -49,7 +49,7 @@ describe('ShowOnceCredentialDialog', () => {
       .spyOn(navigator.clipboard, 'writeText')
       .mockRejectedValueOnce(new Error('private browser detail'))
       .mockResolvedValue(undefined);
-    const { container } = render(ShowOnceCredentialDialog, {
+    const { container } = await render(ShowOnceCredentialDialog, {
       ...requiredProps,
       visible: true,
       value: 'show-once-secret'
@@ -77,8 +77,8 @@ describe('ShowOnceCredentialDialog', () => {
     expect(container.querySelector('dialog')?.open).toBe(true);
   });
 
-  it('prevents navigation while credential issuance is pending', () => {
-    render(ShowOnceCredentialDialog, { ...requiredProps, pending: true });
+  it('prevents navigation while credential issuance is pending', async () => {
+    await render(ShowOnceCredentialDialog, { ...requiredProps, pending: true });
 
     expect(attemptNavigation()).toHaveBeenCalledOnce();
   });
@@ -86,7 +86,7 @@ describe('ShowOnceCredentialDialog', () => {
   it('ignores a clipboard failure that arrives after the dialog closes', async () => {
     const pending = Promise.withResolvers<void>();
     vi.spyOn(navigator.clipboard, 'writeText').mockReturnValue(pending.promise);
-    const { container, rerender } = render(ShowOnceCredentialDialog, {
+    const { container, rerender } = await render(ShowOnceCredentialDialog, {
       ...requiredProps,
       visible: true,
       value: 'show-once-secret'
@@ -111,8 +111,8 @@ describe('ShowOnceCredentialDialog', () => {
     expect(container.querySelector('[role="alert"]')).toBeNull();
   });
 
-  it('prevents navigation while a show-once credential is visible', () => {
-    render(ShowOnceCredentialDialog, {
+  it('prevents navigation while a show-once credential is visible', async () => {
+    await render(ShowOnceCredentialDialog, {
       ...requiredProps,
       visible: true,
       value: 'show-once-secret'
@@ -121,8 +121,8 @@ describe('ShowOnceCredentialDialog', () => {
     expect(attemptNavigation()).toHaveBeenCalledOnce();
   });
 
-  it('permits navigation after the credential is acknowledged', () => {
-    const { container } = render(ShowOnceCredentialDialog, {
+  it('permits navigation after the credential is acknowledged', async () => {
+    const { container } = await render(ShowOnceCredentialDialog, {
       ...requiredProps,
       visible: true,
       value: 'show-once-secret'

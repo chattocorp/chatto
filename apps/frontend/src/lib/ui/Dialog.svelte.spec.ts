@@ -40,7 +40,7 @@ describe('Dialog', () => {
 
   it('does not report a close to its owner when the owner unmounts it', async () => {
     const onclose = vi.fn();
-    const view = renderDialog({
+    const view = await renderDialog({
       visible: true,
       title: 'Loading failed',
       children: testSnippet('<p>Try again.</p>'),
@@ -48,7 +48,7 @@ describe('Dialog', () => {
     });
     await vi.waitFor(() => expect(view.container.querySelector('dialog')?.open).toBe(true));
 
-    view.unmount();
+    await view.unmount();
     // Closing a detached dialog queues a native close event.
     await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -57,7 +57,7 @@ describe('Dialog', () => {
 
   describe('dialog element', () => {
     it('renders a dialog element', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: false,
         children: testSnippet('<span>Content</span>')
       });
@@ -66,7 +66,7 @@ describe('Dialog', () => {
     });
 
     it('does not render contents when closed', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: false,
         children: testSnippet('<span>Content</span>')
       });
@@ -78,7 +78,7 @@ describe('Dialog', () => {
 
   describe('title', () => {
     it('renders title when provided', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         title: 'Test Dialog Title',
         children: testSnippet('<span>Content</span>')
@@ -86,11 +86,11 @@ describe('Dialog', () => {
 
       const title = q(container, 'h2');
       await expect.element(title).toBeInTheDocument();
-      await expect.element(title).toHaveTextContent('Test Dialog Title');
+      await expect.element(title).toMatchTextContent('Test Dialog Title');
     });
 
     it('does not render title when not provided', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span>Content</span>')
       });
@@ -101,7 +101,7 @@ describe('Dialog', () => {
 
   describe('size classes', () => {
     it('uses the medium size as its default baseline', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span>Content</span>')
       });
@@ -110,7 +110,7 @@ describe('Dialog', () => {
     });
 
     it('uses the small size as its baseline when size is sm', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         size: 'sm',
         children: testSnippet('<span>Content</span>')
@@ -121,7 +121,7 @@ describe('Dialog', () => {
     });
 
     it('uses the large size as its baseline when size is lg', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         size: 'lg',
         children: testSnippet('<span>Content</span>')
@@ -130,8 +130,8 @@ describe('Dialog', () => {
       expect(q(container, FRAME)?.style.getPropertyValue('--dialog-baseline-width')).toBe('800px');
     });
 
-    it('keeps a short-action medium dialog at its baseline width', () => {
-      const { container } = renderDialog({
+    it('keeps a short-action medium dialog at its baseline width', async () => {
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span>Content</span>'),
         footer: testSnippet('<button>Continue</button>')
@@ -140,8 +140,8 @@ describe('Dialog', () => {
       expect(q(container, FRAME)?.offsetWidth).toBe(600);
     });
 
-    it('expands beyond its baseline to show long footer actions', () => {
-      const { container } = renderDialog({
+    it('expands beyond its baseline to show long footer actions', async () => {
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span>Content</span>'),
         footer: testSnippet(
@@ -160,7 +160,7 @@ describe('Dialog', () => {
     it('fills narrow touch screens and wraps complete action labels', async () => {
       await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true });
       await page.viewport(425, 720);
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span>Content</span>'),
         primaryAction: testSnippet(
@@ -181,7 +181,7 @@ describe('Dialog', () => {
 
   describe('content area', () => {
     it('has content wrapper div', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span>Test Content</span>')
       });
@@ -192,7 +192,7 @@ describe('Dialog', () => {
 
   describe('frame styling', () => {
     it('outer frame uses surface with subtle border and shadow', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span>Content</span>')
       });
@@ -207,7 +207,7 @@ describe('Dialog', () => {
 
   describe('inset work-plane styling', () => {
     it('nests one background work plane inside the surface tray', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span>Content</span>')
       });
@@ -218,7 +218,7 @@ describe('Dialog', () => {
     });
 
     it('uses separate tray and work-plane padding', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span>Content</span>')
       });
@@ -230,7 +230,7 @@ describe('Dialog', () => {
 
   describe('overflow handling', () => {
     it('keeps dialog chrome fixed while the content area scrolls', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span>Content</span>')
       });
@@ -243,7 +243,7 @@ describe('Dialog', () => {
 
   describe('footer', () => {
     it('owns the single-line end-aligned action layout', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span>Content</span>'),
         footer: testSnippet('<button>Continue</button>')
@@ -264,7 +264,7 @@ describe('Dialog', () => {
 
   describe('centering', () => {
     it('is centered with margin auto', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span>Content</span>')
       });
@@ -275,7 +275,7 @@ describe('Dialog', () => {
 
   describe('close button', () => {
     it('has a close button with aria-label', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span>Content</span>')
       });
@@ -287,8 +287,8 @@ describe('Dialog', () => {
   });
 
   describe('default action', () => {
-    it('clicks the marked default action when Enter is pressed outside a form', () => {
-      const { container } = render(Dialog, {
+    it('clicks the marked default action when Enter is pressed outside a form', async () => {
+      const { container } = await render(Dialog, {
         props: {
           visible: true,
           children: testSnippet('<button data-dialog-default>Confirm</button>')
@@ -305,8 +305,8 @@ describe('Dialog', () => {
       expect(defaultAction).toHaveBeenCalledOnce();
     });
 
-    it('leaves Enter in a textarea alone', () => {
-      const { container } = render(Dialog, {
+    it('leaves Enter in a textarea alone', async () => {
+      const { container } = await render(Dialog, {
         props: {
           visible: true,
           children: testSnippet(
@@ -325,8 +325,8 @@ describe('Dialog', () => {
       expect(defaultAction).not.toHaveBeenCalled();
     });
 
-    it('does not click a disabled marked action', () => {
-      const { container } = render(Dialog, {
+    it('does not click a disabled marked action', async () => {
+      const { container } = await render(Dialog, {
         props: {
           visible: true,
           children: testSnippet('<button data-dialog-default disabled>Confirm</button>')
@@ -352,7 +352,7 @@ describe('Dialog', () => {
       // <dialog>, and the coordinate-based backdrop check would otherwise
       // misread (0,0) as a backdrop click and close the dialog. Keep this
       // regression coverage for asynchronous form-dialog submissions.
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<button type="button" data-testid="inside">Inside</button>')
       });
@@ -391,7 +391,7 @@ describe('Dialog', () => {
       // (e.g. starting a selection on a label), drags out, and releases on
       // the backdrop. The native `click` fires on mouseup with backdrop
       // coordinates — but it should not close the dialog.
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span data-testid="label">Hello there</span>')
       });
@@ -431,7 +431,7 @@ describe('Dialog', () => {
       // a click event reaches the dialog right after `showModal()` without a
       // pointerdown ever hitting the dialog. Default `pressStartedInside =
       // true` means we treat it as "not a backdrop click" and stay open.
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span>Content</span>')
       });
@@ -462,7 +462,7 @@ describe('Dialog', () => {
     });
 
     it('closes when both pointerdown and click are on the backdrop', async () => {
-      const { container } = renderDialog({
+      const { container } = await renderDialog({
         visible: true,
         children: testSnippet('<span>Content</span>')
       });

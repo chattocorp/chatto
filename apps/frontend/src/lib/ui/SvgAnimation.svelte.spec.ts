@@ -21,7 +21,7 @@ describe('SVG animation playback', () => {
   it.each(['none', 'xMidYMid slice'])(
     'fits the artwork viewport before applying preserveAspectRatio="%s"',
     async (preserveAspectRatio) => {
-      const view = render(SvgAnimation, {
+      const view = await render(SvgAnimation, {
         source: source.replace('<svg ', `<svg preserveAspectRatio="${preserveAspectRatio}" `),
         alt: 'Moving circle',
         width: 200,
@@ -44,7 +44,12 @@ describe('SVG animation playback', () => {
 
   it('pauses the actual timeline and resumes at the same position', async () => {
     applyAnimationPreference('enabled');
-    const view = render(SvgAnimation, { source, alt: 'Moving circle', width: 200, height: 100 });
+    const view = await render(SvgAnimation, {
+      source,
+      alt: 'Moving circle',
+      width: 200,
+      height: 100
+    });
     view.container.style.cssText = 'width:200px;height:100px';
     try {
       const frame = view.container.querySelector('iframe')!;
@@ -77,7 +82,12 @@ describe('SVG animation playback', () => {
 
   it('pauses hidden artwork and replaces its source without replacing the frame', async () => {
     applyAnimationPreference('enabled');
-    const view = render(SvgAnimation, { source, alt: 'Moving circle', width: 200, height: 100 });
+    const view = await render(SvgAnimation, {
+      source,
+      alt: 'Moving circle',
+      width: 200,
+      height: 100
+    });
     view.container.style.cssText = 'width:200px;height:100px';
     let lastRoot: SVGSVGElement | undefined;
     try {
@@ -102,7 +112,12 @@ describe('SVG animation playback', () => {
   });
 
   it('blocks scripts and resource loads even when inserted after sanitization', async () => {
-    const view = render(SvgAnimation, { source, alt: 'Moving circle', width: 200, height: 100 });
+    const view = await render(SvgAnimation, {
+      source,
+      alt: 'Moving circle',
+      width: 200,
+      height: 100
+    });
     try {
       const frame = view.container.querySelector('iframe')!;
       await expect.poll(() => frame.contentDocument?.querySelector('svg')).toBeTruthy();
@@ -126,7 +141,12 @@ describe('SVG animation playback', () => {
 
   it('starts paused for reduced motion and permits explicit playback', async () => {
     applyAnimationPreference('disabled');
-    const view = render(SvgAnimation, { source, alt: 'Moving circle', width: 200, height: 100 });
+    const view = await render(SvgAnimation, {
+      source,
+      alt: 'Moving circle',
+      width: 200,
+      height: 100
+    });
     view.container.style.cssText = 'width:200px;height:100px';
     try {
       const frame = view.container.querySelector('iframe')!;
