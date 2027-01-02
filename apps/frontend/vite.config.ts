@@ -171,9 +171,10 @@ function releaseHighlights(): Plugin {
 }
 
 async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
-  const [{ playwright }, { storybookTest }] = await Promise.all([
+  const [{ playwright }, { storybookTest }, { ClientTestSequencer }] = await Promise.all([
     import('@vitest/browser-playwright'),
-    import('@storybook/addon-vitest/vitest-plugin')
+    import('@storybook/addon-vitest/vitest-plugin'),
+    import('./scripts/client-test-sequencer.ts')
   ]);
 
   // A real audio device can take seconds to open or close under load, so tests
@@ -201,6 +202,7 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
   });
 
   return {
+    sequence: { sequencer: ClientTestSequencer },
     expect: { requireAssertions: true },
     projects: [
       {
