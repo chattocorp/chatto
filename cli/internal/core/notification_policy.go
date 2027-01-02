@@ -309,24 +309,11 @@ func (c *ChattoCore) GetEffectiveNotificationModeForSignal(userID, roomID string
 	), kind, signal)
 }
 
-// waitForCurrentNotificationPolicy makes policy reads observe every fact
-// committed before this attempt captured the config boundary.
+// The same content projector applies policy overrides, group layout and
+// scope access changes. One wait covers every scope in a read.
 func (c *ChattoCore) waitForCurrentNotificationPolicy(ctx context.Context) error {
-	position, err := c.EventPublisher.LastSubjectPosition(ctx, evtstream.ConfigSubjectFilter())
-	if err != nil {
-		return fmt.Errorf("capture notification policy boundary: %w", err)
-	}
-	if !position.IsZero() {
-		if err := c.configModel.waitFor(ctx, position); err != nil {
-			return fmt.Errorf("wait for notification policy boundary: %w", err)
-		}
-	}
-	groupPosition, err := c.EventPublisher.LastSubjectPosition(ctx, evtstream.GroupSubjectFilter())
-	if err != nil {
-		return fmt.Errorf("capture notification policy room-group boundary: %w", err)
-	}
-	if err := c.roomModel.waitForGroupLayout(ctx, groupPosition); err != nil {
-		return fmt.Errorf("wait for notification policy room-group boundary: %w", err)
+	if err := c.roomModel.waitForContentCurrent(ctx); err != nil {
+		return fmt.Errorf("wait for notification policy: %w", err)
 	}
 	return nil
 }
@@ -356,8 +343,11 @@ func (s *NotificationPolicyModel) GetScopedNotificationPolicy(ctx context.Contex
 }
 
 // getScopedNotificationPolicyCurrent resolves one validated scope after the
-// caller has crossed the shared configuration and room-group read boundary.
+// caller has waited for current content.
 func (s *NotificationPolicyModel) getScopedNotificationPolicyCurrent(ctx context.Context, actorID string, scope NotificationPolicyScope) (*NotificationPolicy, error) {
+	if err := s.checkScopeAccessCurrent(ctx, actorID, scope); err != nil {
+		return nil, err
+	}
 	server := s.core.configModel.notificationServerModes(actorID)
 	group := &evtv1.NotificationDeliveryModes{}
 	room := &evtv1.NotificationDeliveryModes{}
@@ -366,15 +356,9 @@ func (s *NotificationPolicyModel) getScopedNotificationPolicyCurrent(ctx context
 	switch scope.Kind {
 	case NotificationPolicyScopeServer:
 	case NotificationPolicyScopeRoomGroup:
-		if err := s.checkRoomGroupAccess(ctx, scope.ID); err != nil {
-			return nil, err
-		}
 		group = s.core.configModel.notificationRoomGroupModes(actorID, scope.ID)
 		overrides = group
 	case NotificationPolicyScopeRoom:
-		if err := s.checkRoomAccess(ctx, actorID, scope.ID); err != nil {
-			return nil, err
-		}
 		groupID := s.core.roomModel.roomGroupForRoom(scope.ID)
 		group = s.core.configModel.notificationRoomGroupModes(actorID, groupID)
 		room = s.core.configModel.notificationRoomModes(actorID, scope.ID)
@@ -481,7 +465,11 @@ func (s *NotificationPolicyModel) updateScopedNotificationPolicy(ctx context.Con
 	}
 
 	err := s.core.configModel.updateSubject(ctx, actorID, func(_ evtstream.Aggregate, _ string, _ uint64) ([]*evtv1.Event, error) {
-		if err := s.checkScopedResourceAccess(ctx, actorID, scope); err != nil {
+		// Recheck access on each attempt, including after a config conflict.
+		if err := s.core.waitForCurrentNotificationPolicy(ctx); err != nil {
+			return nil, err
+		}
+		if err := s.checkScopeAccessCurrent(ctx, actorID, scope); err != nil {
 			return nil, err
 		}
 		current := s.notificationModesForScope(actorID, scope)
@@ -550,79 +538,21 @@ func scopedNotificationPolicyChangedEvent(actorID string, scope NotificationPoli
 	}})
 }
 
-func (s *NotificationPolicyModel) checkScopedResourceAccess(ctx context.Context, actorID string, scope NotificationPolicyScope) error {
-	if scope.Kind == NotificationPolicyScopeRoomGroup {
-		return s.checkRoomGroupAccess(ctx, scope.ID)
-	}
-	return s.checkRoomAccess(ctx, actorID, scope.ID)
-}
-
-// checkRoomGroupAccess waits for the group aggregate and confirms current
-// existence. Policy changes use request-time scope validation because they can
-// change only the authenticated user's preferences; a preference that races a
-// group deletion is harmless and becomes inert.
-func (s *NotificationPolicyModel) checkRoomGroupAccess(ctx context.Context, groupID string) error {
-	position, err := s.core.EventPublisher.LastSubjectPosition(ctx, evtstream.GroupAggregate(groupID).AllEventsFilter())
-	if err != nil {
-		return fmt.Errorf("capture notification policy room-group boundary: %w", err)
-	}
-	if err := s.core.roomModel.waitForGroupLayout(ctx, position); err != nil {
-		return fmt.Errorf("wait for notification policy room-group boundary: %w", err)
-	}
-	if _, err := s.core.GetRoomGroup(ctx, groupID); err != nil {
-		return err
-	}
-	return nil
-}
-
-// checkRoomAccess waits for current room and invitation projections, then
-// requires membership or a pending invitation for the authenticated user.
-// Request-time access is sufficient because changes affect only their preferences.
-func (s *NotificationPolicyModel) checkRoomAccess(ctx context.Context, actorID, roomID string) error {
-	roomPosition, err := s.core.EventPublisher.LastSubjectPosition(ctx, evtstream.RoomAggregate(roomID).AllEventsFilter())
-	if err != nil {
-		return fmt.Errorf("capture notification policy room boundary: %w", err)
-	}
-	groupPosition, err := s.core.EventPublisher.LastSubjectPosition(ctx, evtstream.GroupSubjectFilter())
-	if err != nil {
-		return fmt.Errorf("capture notification policy group boundary: %w", err)
-	}
-	rbacPosition, err := s.core.EventPublisher.LastSubjectPosition(ctx, evtstream.RBACSubjectFilter())
-	if err != nil {
-		return fmt.Errorf("capture notification policy RBAC boundary: %w", err)
-	}
-	userPosition, err := s.core.EventPublisher.LastSubjectPosition(ctx, evtstream.UserAggregate(actorID).AllEventsFilter())
-	if err != nil {
-		return fmt.Errorf("capture notification policy user boundary: %w", err)
-	}
-	if err := s.core.roomModel.waitForDirectory(ctx, roomPosition); err != nil {
-		return fmt.Errorf("wait for notification policy room boundary: %w", err)
-	}
-	if err := s.core.roomModel.waitForGroupLayout(ctx, groupPosition); err != nil {
-		return fmt.Errorf("wait for notification policy group boundary: %w", err)
-	}
-	if err := s.core.rbacModel.waitFor(ctx, rbacPosition); err != nil {
-		return fmt.Errorf("wait for notification policy RBAC boundary: %w", err)
-	}
-	if err := s.core.userModel.waitForUsers(ctx, userPosition); err != nil {
-		return fmt.Errorf("wait for notification policy user boundary: %w", err)
-	}
-	if err := s.core.roomInvitations.projection.Projector().WaitFor(ctx, roomPosition); err != nil {
-		return err
-	}
-	if _, pending := s.core.roomInvitations.projection.Projection().pending(roomID, actorID, time.Now()); pending && s.core.roomInvitations.invitationsEnabled(ctx, roomID) {
-		if _, err := s.core.GetUser(ctx, actorID); err != nil {
-			return err
-		}
+// Call after waiting for current content. Request-time access suffices
+// because a user can change only their own notification preferences.
+func (s *NotificationPolicyModel) checkScopeAccessCurrent(ctx context.Context, actorID string, scope NotificationPolicyScope) error {
+	switch scope.Kind {
+	case NotificationPolicyScopeServer:
 		return nil
-	}
-	if err := s.requireRoomMember(ctx, actorID, roomID); err != nil {
+	case NotificationPolicyScopeRoomGroup:
+		_, err := s.core.GetRoomGroup(ctx, scope.ID)
 		return err
 	}
-	return nil
-}
-
-func (s *NotificationPolicyModel) requireRoomMember(ctx context.Context, actorID, roomID string) error {
+	roomID := scope.ID
+	if _, pending := s.core.roomInvitations.projection.Projection().pending(roomID, actorID, time.Now()); pending && s.core.roomInvitations.invitationsEnabled(ctx, roomID) {
+		_, err := s.core.GetUser(ctx, actorID)
+		return err
+	}
 	room, err := s.core.FindRoomByID(ctx, roomID)
 	if err != nil {
 		return err

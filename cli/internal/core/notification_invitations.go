@@ -21,9 +21,7 @@ func invitationNotificationSubjects() []string {
 }
 
 func (m *NotificationMaterializer) processInvitation(ctx context.Context, source *evtv1.Event, streamSequence uint64) error {
-	if err := m.core.roomInvitations.projection.Projector().WaitForCurrent(ctx); err != nil {
-		return err
-	}
+	// Invitations and policy overrides share the content projector.
 	if err := m.core.waitForCurrentNotificationPolicy(ctx); err != nil {
 		return err
 	}
