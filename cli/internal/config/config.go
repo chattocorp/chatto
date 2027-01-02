@@ -287,14 +287,15 @@ func (c *ChattoConfig) validate(requireServerURL bool) error {
 			registerOrigin("webserver.url", c.Webserver.URL)
 		}
 	}
-	for _, origin := range c.Webserver.AllowedOrigins {
+	for i, origin := range c.Webserver.AllowedOrigins {
 		if origin == "*" {
 			continue
 		}
-		if err := validateHTTPOrigin("webserver.allowed_origins", origin); err != nil {
+		name := fmt.Sprintf("webserver.allowed_origins[%d]", i)
+		if err := validateHTTPOrigin(name, origin); err != nil {
 			errs = append(errs, safeProblem(err))
 		} else {
-			registerOrigin("webserver.allowed_origins", origin)
+			registerOrigin(name, origin)
 		}
 	}
 	if c.NATS.Client.URL != "" {

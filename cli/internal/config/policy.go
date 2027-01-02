@@ -70,9 +70,9 @@ var ownerDIDPattern = regexp.MustCompile(`^did:(plc:[a-z2-7]{24}|web:[a-zA-Z0-9.
 
 // Validate rejects handles and malformed DID entries without disclosing values.
 func (c *OwnersConfig) Validate() error {
-	for _, did := range c.DIDs {
+	for i, did := range c.DIDs {
 		if !ownerDIDPattern.MatchString(did) {
-			return problem("owners.dids contains an invalid AT Protocol DID")
+			return problemf("owners.dids[%d] must be a valid AT Protocol DID", i)
 		}
 	}
 	return nil

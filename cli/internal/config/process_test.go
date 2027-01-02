@@ -1073,21 +1073,21 @@ func TestChattoConfig_Validate_URLsAndOrigins(t *testing.T) {
 			modify: func(c *ChattoConfig) {
 				c.Webserver.AllowedOrigins = []string{"https://alias.example/chatto"}
 			},
-			wantError: "webserver.allowed_origins must not include a path, query, or fragment",
+			wantError: "webserver.allowed_origins[0] must not include a path, query, or fragment",
 		},
 		{
 			name: "allowed origin rejects a query",
 			modify: func(c *ChattoConfig) {
 				c.Webserver.AllowedOrigins = []string{"https://alias.example?mode=frontend"}
 			},
-			wantError: "webserver.allowed_origins must not include a path, query, or fragment",
+			wantError: "webserver.allowed_origins[0] must not include a path, query, or fragment",
 		},
 		{
 			name: "allowed origin rejects a fragment",
 			modify: func(c *ChattoConfig) {
 				c.Webserver.AllowedOrigins = []string{"https://alias.example#frontend"}
 			},
-			wantError: "webserver.allowed_origins must not include a path, query, or fragment",
+			wantError: "webserver.allowed_origins[0] must not include a path, query, or fragment",
 		},
 		{
 			name: "allowed origin rejects an ambiguous request scheme",
@@ -1095,7 +1095,7 @@ func TestChattoConfig_Validate_URLsAndOrigins(t *testing.T) {
 				c.Webserver.URL = "https://shared.example"
 				c.Webserver.AllowedOrigins = []string{"http://shared.example"}
 			},
-			wantError: "webserver.allowed_origins must not use both HTTP and HTTPS for the same request host",
+			wantError: "webserver.allowed_origins[0] must not use both HTTP and HTTPS for the same request host",
 		},
 	}
 

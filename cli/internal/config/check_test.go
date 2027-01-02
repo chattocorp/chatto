@@ -218,6 +218,13 @@ request_email = "private-sentinel"
 [core.assets]
 max_upload_size = "private-sentinel"
 `, nil, []string{"auth.token_ttl", "duration", "auth.providers[0].request_email", "boolean", "core.assets.max_upload_size", "size"}},
+		{"decimal duration", "auth.token_ttl = 3.5", nil, []string{"auth.token_ttl must be a duration"}},
+		{"boolean duration", "auth.token_ttl = true", nil, []string{"auth.token_ttl must be a duration"}},
+		{"mixed types", `auth.token_ttl = 3.5
+webserver.port = "private-sentinel"
+core.assets.max_upload_size = true`, nil, []string{"auth.token_ttl must be a duration", "webserver.port must be an integer", "core.assets.max_upload_size", "byte size"}},
+		{"list positions", `webserver.allowed_origins = ["private-sentinel", "https://private-sentinel/path"]
+owners.dids = ["did:web:example.org", "private-sentinel"]`, nil, []string{"webserver.allowed_origins[0]", "webserver.allowed_origins[1]", "owners.dids[1]"}},
 		{"decode ENV", "", map[string]string{"CHATTO_WEBSERVER_PORT": private, "CHATTO_AUTH_TOKEN_TTL": private}, []string{"CHATTO_WEBSERVER_PORT", "integer", "CHATTO_AUTH_TOKEN_TTL", "duration"}},
 		{"indexed ENV", "", map[string]string{"CHATTO_AUTH_PROVIDERS_0_AUTO_PROVISION": private}, []string{"CHATTO_AUTH_PROVIDERS_0_AUTO_PROVISION", "boolean"}},
 		{"secrets", "", map[string]string{"CHATTO_CORE_SECRET_KEY": private, "CHATTO_WEBSERVER_COOKIE_ENCRYPTION_SECRET": private}, []string{"core.secret_key", "webserver.cookie_encryption_secret", "hex-encoded"}},

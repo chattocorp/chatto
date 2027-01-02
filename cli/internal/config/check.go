@@ -46,17 +46,11 @@ func CheckConfig(path string) error {
 		return nil
 	}
 	if p, ok := err.(problem); ok {
-		return fmt.Errorf("%s (values omitted)", p)
+		return fmt.Errorf("%s\n(values omitted)", p)
 	}
 	// Ask the same decoders about isolated settings only on failure. Their
 	// messages may contain values, and ENV field names like Port are ambiguous.
-	if decode, ok := errors.AsType[*toml.DecodeError](err); ok {
-		checkTOMLTypes(document, reflect.TypeFor[ChattoConfig](), "", &diagnostics)
-		if len(diagnostics) == 0 {
-			line, column := decode.Position()
-			return fmt.Errorf("invalid TOML type or format at line %d, column %d (values omitted)", line, column)
-		}
-	} else if _, ok := errors.AsType[env.AggregateError](err); ok {
+	if _, ok := errors.AsType[env.AggregateError](err); ok {
 		for _, entry := range os.Environ() {
 			name, value, _ := strings.Cut(entry, "=")
 			if !strings.HasPrefix(name, "CHATTO_") {
@@ -68,10 +62,17 @@ func CheckConfig(path string) error {
 				diagnostics = append(diagnostics, name+" "+typeRequirement(parse.Type))
 			}
 		}
+	} else {
+		// Custom TOML text parsers can return plain errors without a position.
+		checkTOMLTypes(document, reflect.TypeFor[ChattoConfig](), "", &diagnostics)
 	}
 	if len(diagnostics) > 0 {
 		sort.Strings(diagnostics)
-		return errors.New(strings.Join(diagnostics, "\n") + " (values omitted)")
+		return errors.New(strings.Join(diagnostics, "\n") + "\n(values omitted)")
+	}
+	if decode, ok := errors.AsType[*toml.DecodeError](err); ok {
+		line, column := decode.Position()
+		return fmt.Errorf("invalid TOML type or format at line %d, column %d (values omitted)", line, column)
 	}
 	return errors.New("configuration decoding failed; check the configuration reference (values omitted)")
 }
