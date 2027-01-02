@@ -155,8 +155,29 @@ func TestNotificationPolicyReadsWaitForSharedContent(t *testing.T) {
 	assertNotificationPolicyIntensity(t, policy, notificationTestSignalReaction, push,
 		evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_UNSPECIFIED, push)
 
-	// The batch must also see a membership change on the other replica.
-	require.NoError(t, writer.LeaveRoom(ctx, user.Id, KindChannel, user.Id, scopes[2].ID))
+	// Hold the membership change until the update has asked for both the
+	// config sequence and the content position. Exercise the update directly
+	// so the preliminary Badge read cannot hide a missing wait.
+	release = holdProjector(t, projector)
+	left := scopes[2]
+	require.NoError(t, writer.LeaveRoom(ctx, user.Id, KindChannel, user.Id, left.ID))
+	before = nc.Stats().OutMsgs
+	result := make(chan error, 1)
+	go func() {
+		_, err := model.updateScopedNotificationPolicy(ctx, user.Id, left,
+			&evtv1.NotificationDeliveryModes{Reactions: push.Enum()},
+			&fieldmaskpb.FieldMask{Paths: []string{"reactions"}})
+		result <- err
+	}()
+	require.Eventually(t, func() bool { return nc.Stats().OutMsgs-before >= 2 }, 5*time.Second, time.Millisecond)
+	release()
+	select {
+	case err := <-result:
+		require.ErrorIs(t, err, ErrPermissionDenied)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+
 	policies, err = model.BatchGetNotificationPolicies(ctx, user.Id, scopes)
 	require.NoError(t, err)
 	require.Len(t, policies, 3)
