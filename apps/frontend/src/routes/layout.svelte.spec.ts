@@ -65,7 +65,8 @@ vi.mock('$app/navigation', () => ({
   pushState: vi.fn()
 }));
 
-vi.mock('$app/paths', () => ({
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string) => path
 }));
 

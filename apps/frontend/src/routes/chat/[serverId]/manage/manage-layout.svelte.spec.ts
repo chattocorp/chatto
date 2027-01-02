@@ -15,9 +15,8 @@ const { page } = vi.hoisted(() => ({
   page: { url: new URL('https://example.test/chat/origin/manage/server/permissions') }
 }));
 vi.mock('$app/state', () => ({ page }));
-vi.mock('$app/paths', () => ({
-  base: '',
-  assets: '',
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string) => path.replace('[serverId]', 'origin')
 }));
 vi.mock('$lib/navigation', () => ({

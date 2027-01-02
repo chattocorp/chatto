@@ -16,9 +16,8 @@ vi.mock('$app/navigation', () => ({
   beforeNavigate: vi.fn(),
   afterNavigate: vi.fn()
 }));
-vi.mock('$app/paths', () => ({
-  base: '',
-  assets: '',
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     Object.entries(params ?? {}).reduce(
       (resolved, [key, value]) => resolved.replace(`[${key}]`, value),

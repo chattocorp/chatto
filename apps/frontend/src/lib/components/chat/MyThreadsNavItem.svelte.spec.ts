@@ -20,9 +20,8 @@ const mocks = {
   threadFollowStates: new Map<string, boolean>()
 };
 
-vi.mock('$app/paths', () => ({
-  assets: '',
-  base: '',
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string) => path
 }));
 

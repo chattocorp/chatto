@@ -108,7 +108,8 @@ vi.mock('$app/navigation', () => ({
   invalidateAll: vi.fn()
 }));
 
-vi.mock('$app/paths', () => ({
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     path.replace('[serverId]', params?.serverId ?? '').replace('[sequence]', params?.sequence ?? '')
 }));

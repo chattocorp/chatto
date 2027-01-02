@@ -29,9 +29,8 @@ vi.mock('$lib/navigation', () => ({
     serverId === 'remote-server' ? 'chat.example.test' : '-'
 }));
 
-vi.mock('$app/paths', () => ({
-  assets: '',
-  base: '',
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     path
       .replace('[serverId]', params?.serverId ?? '')
