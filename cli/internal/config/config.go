@@ -363,6 +363,20 @@ func (c *ChattoConfig) Validate() error {
 			errs = append(errs, prefix+".allowed_groups, groups_claim, and group_roles are only supported for OIDC")
 		}
 		groupRoles, err := ParseGroupRoles(provider.GroupRoles)
+		if provider.MatchByVerifiedEmail && (provider.Type == AuthProviderTypeATProto || provider.Type == AuthProviderTypeGitLab) {
+			errs = append(errs, prefix+".match_by_verified_email requires a provider that verifies email addresses")
+		}
+		if provider.MatchEmailDomains != nil {
+			if !provider.MatchByVerifiedEmail {
+				errs = append(errs, prefix+".match_email_domains requires match_by_verified_email")
+			}
+			if len(provider.MatchEmailDomains) == 0 || slices.ContainsFunc(provider.MatchEmailDomains, func(domain string) bool {
+				address, err := mail.ParseAddress("user@" + domain)
+				return err != nil || address.Address != "user@"+domain || strings.ContainsAny(domain, "*@[]")
+			}) {
+				errs = append(errs, prefix+".match_email_domains must list exact domains")
+			}
+		}
 		if provider.UpdateUsernames && !provider.ManageUsernames {
 			errs = append(errs, prefix+".update_usernames requires manage_usernames")
 		}

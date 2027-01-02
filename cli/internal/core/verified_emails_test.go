@@ -689,3 +689,59 @@ func TestRemoveVerifiedEmailKeepsGrantedOwnerRole(t *testing.T) {
 	require.False(t, configured)
 	require.True(t, c.rbacModel.hasRole(u.Id, RoleOwner))
 }
+
+func TestProviderEmailMatchGuards(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	first := mustCreateUser(t, ctx, c, SystemActorID, "first", "First", "password123")
+	second := mustCreateUser(t, ctx, c, SystemActorID, "second", "Second", "password123")
+	const email = "shared@example.org"
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, first.Id, "primary@example.org"))
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, first.Id, email))
+	provider := config.AuthProviderConfig{ID: "company", Type: "oidc", IssuerURL: "https://issuer.example", MatchByVerifiedEmail: true, MatchEmailDomains: []string{"Example.ORG"}}
+	require.NoError(t, c.checkProviderEmailMatch(provider, email, first.Id))
+	require.NoError(t, c.RemoveVerifiedEmail(ctx, first.Id, email))
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, second.Id, email))
+	require.ErrorIs(t, c.checkProviderEmailMatch(provider, email, first.Id), ErrNotAuthenticated)
+	require.NoError(t, c.LinkExternalIdentity(ctx, provider.ID, provider.Type, provider.IssuerURL, "known", first.Id))
+	user, _, err := c.ResolveProviderLogin(ctx, provider, provider.IssuerURL, "known", email)
+	require.NoError(t, err)
+	require.Equal(t, first.Id, user.Id)
+	require.NoError(t, c.GrantUserPermission(ctx, SystemActorID, first.Id, PermUserManageAccounts))
+	require.NoError(t, c.SetUserDeactivated(ctx, first.Id, second.Id, true))
+	_, _, err = c.ResolveProviderLogin(ctx, provider, provider.IssuerURL, "new", email)
+	require.ErrorIs(t, err, ErrNotAuthenticated)
+	linked, err := c.GetUserByExternalIdentity(ctx, provider.IssuerURL, "new")
+	require.NoError(t, err)
+	require.Nil(t, linked)
+}
+
+func TestProviderEmailMatchConcurrentSubjects(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	first := startReplica(t, ns, testCoreConfig())
+	second := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	user := mustCreateUser(t, ctx, first, SystemActorID, "existing", "Existing", "password123")
+	const email = "member@example.org"
+	require.NoError(t, first.AddVerifiedEmailDirect(ctx, user.Id, email))
+	provider := config.AuthProviderConfig{ID: "company", Type: "oidc", IssuerURL: "https://issuer.example", MatchByVerifiedEmail: true}
+	results := make(chan error, 2)
+	start := make(chan struct{})
+	for subject, replica := range map[string]*ChattoCore{"one": first, "two": second} {
+		go func() {
+			<-start
+			matched, _, err := replica.ResolveProviderLogin(ctx, provider, provider.IssuerURL, subject, email)
+			if err == nil && (matched == nil || matched.Id != user.Id) {
+				err = errors.New("wrong email match")
+			}
+			results <- err
+		}()
+	}
+	close(start)
+	a, b := <-results, <-results
+	if a != nil {
+		a, b = b, a
+	}
+	require.NoError(t, a)
+	require.ErrorIs(t, b, ErrProviderEmailConflict)
+}
