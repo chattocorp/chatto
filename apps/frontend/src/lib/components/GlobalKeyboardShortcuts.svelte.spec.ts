@@ -29,7 +29,7 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
   stores: new Map<string, ReturnType<typeof makeStore>>()
 }));
-vi.mock('$app/environment', () => ({
+vi.mock('$app/env', () => ({
   browser: true,
   building: false,
   version: 'test',
@@ -43,9 +43,8 @@ vi.mock('$app/navigation', () => ({
   beforeNavigate: vi.fn()
 }));
 vi.mock('$lib/ui/toast', () => ({ toast: { info: mocks.info } }));
-vi.mock('$app/paths', () => ({
-  base: '',
-  assets: '',
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     Object.entries(params ?? {}).reduce(
       (resolved, [key, value]) => resolved.replace(`[${key}]`, value),
@@ -54,7 +53,7 @@ vi.mock('$app/paths', () => ({
 }));
 vi.mock('$lib/utils/errorMessage', () => ({ toastError: mocks.error }));
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 vi.mock('$lib/client', async () => ({

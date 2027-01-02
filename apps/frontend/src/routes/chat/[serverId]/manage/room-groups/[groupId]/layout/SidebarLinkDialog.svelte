@@ -7,7 +7,7 @@
     MAX_SIDEBAR_LINK_LABEL_BYTES,
     MAX_SIDEBAR_LINK_URL_BYTES
   } from '@chatto/client/room/sidebarLink';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { createAdminRoomLayoutAPI, type AdminSidebarLinkInfo } from '$lib/api/adminRoomLayout';
   import { normalizeSidebarLinkURL, sidebarLinkTarget } from '$lib/navigation/sidebarLinkTarget';
   import { m } from '$lib/i18n/messages';

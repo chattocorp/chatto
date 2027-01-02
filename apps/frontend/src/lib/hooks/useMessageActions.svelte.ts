@@ -1,4 +1,4 @@
-import { useServerScope } from '$lib/state/server/scope.svelte';
+import { useServerScope } from '$lib/state/servers/scope.svelte';
 import { toast } from '$lib/ui/toast';
 import { copyToClipboard } from '$lib/utils/copyToClipboard';
 import { pushState } from '$app/navigation';

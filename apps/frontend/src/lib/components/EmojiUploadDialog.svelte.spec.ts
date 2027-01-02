@@ -10,7 +10,7 @@ import EmojiUploadDialog from './EmojiUploadDialog.svelte';
 import ServerEmoji from './ServerEmoji.svelte';
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 beforeAll(() => loadLocaleMessages('en-GB'));

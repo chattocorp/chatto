@@ -2,7 +2,7 @@
 <script lang="ts">
   import { m } from '$lib/i18n/messages';
   import { getFormattingLocale } from '$lib/i18n/runtime';
-  import { getVoiceCallMediaDeviceErrorMessage } from '$lib/state/server/voiceCall.svelte';
+  import { getVoiceCallMediaDeviceErrorMessage } from '$lib/state/servers/voiceCall.svelte';
   import { Hint, LoadingFog } from '$lib/ui';
   import { Button, Checkbox } from '$lib/ui/form';
 

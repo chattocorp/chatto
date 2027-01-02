@@ -7,7 +7,33 @@ import { checkBootstrap } from './check-bootstrap.mjs';
 
 // These identifiers come from the local build that failed before rendering:
 // a concurrent check used the package version instead of the local build ID.
-const html = '<script>__sveltekit_l1jnnl = { base: "" };</script>';
+const html = `<script>
+  __sveltekit_l1jnnl = { base: "" };
+  const kit = await import("/_app/immutable/entry/start.abc.js");
+  kit.init(__sveltekit_l1jnnl);
+  const app = await import("/_app/immutable/entry/app.def.js");
+</script>`;
+const entries = [
+  { file: 'entry/start.abc.js', source: 'export { init, start };' },
+  { file: 'entry/app.def.js', source: 'export { nodes };' }
+];
+
+test('checks the initializer and both entry files without a global client reference', () => {
+  checkBootstrap(html, entries);
+  assert.throws(
+    () =>
+      checkBootstrap(html.replace('init(__sveltekit_l1jnnl)', 'init(__sveltekit_other)'), entries),
+    /kit.init requires/
+  );
+  assert.throws(
+    () => checkBootstrap(html.replace('kit.init', 'kit.other'), entries),
+    /no SvelteKit initializer/
+  );
+  assert.throws(
+    () => checkBootstrap(html, entries.slice(1)),
+    /Missing client entries: entry\/start/
+  );
+});
 
 test('rejects the HTML/client mismatch that prevents SvelteKit startup', () => {
   assert.throws(
@@ -22,7 +48,7 @@ test('rejects the HTML/client mismatch that prevents SvelteKit startup', () => {
 test('accepts matching payload references across client chunks', () => {
   assert.doesNotThrow(() =>
     checkBootstrap(html, [
-      { file: 'entry/start.js', source: 'export { start } from "../chunks/client.js";' },
+      ...entries,
       { file: 'chunks/client.js', source: 'if(globalThis.__sveltekit_l1jnnl.data){}' },
       { file: 'chunks/remote.js', source: 'const remote=globalThis.__sveltekit_l1jnnl.remote;' }
     ])
@@ -31,5 +57,5 @@ test('accepts matching payload references across client chunks', () => {
 
 test('rejects missing HTML payloads and missing client references', () => {
   assert.throws(() => checkBootstrap('<script></script>', []), /HTML has no/);
-  assert.throws(() => checkBootstrap(html, []), /Client scripts have no/);
+  assert.throws(() => checkBootstrap(html, []), /Missing client entries/);
 });

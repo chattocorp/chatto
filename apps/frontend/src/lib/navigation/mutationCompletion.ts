@@ -1,5 +1,5 @@
 import { StaleResponseError } from '@chatto/client/api/connect';
-import type { ServerScope } from '$lib/state/server/scope.svelte';
+import type { ServerScope } from '$lib/state/servers/scope.svelte';
 
 /** A real navigation ends the visit; rebuilding private UI does not. */
 export class NavigationVisits {

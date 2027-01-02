@@ -2,7 +2,7 @@
 import { QueryObserver } from '@tanstack/svelte-query';
 import { createLinkPreviewAPI } from '@chatto/client/api/linkPreviews';
 import type { LinkPreviewView } from '@chatto/client/timeline/linkPreviews';
-import type { ServerScope } from '$lib/state/server/scope.svelte';
+import type { ServerScope } from '$lib/state/servers/scope.svelte';
 import { queryClient } from './queryClient';
 import { serverSessionQueryRoot } from './keys';
 

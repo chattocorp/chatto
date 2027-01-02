@@ -29,9 +29,8 @@ vi.mock('$lib/navigation', () => ({
     serverId === 'remote-server' ? 'chat.example.test' : '-'
 }));
 
-vi.mock('$app/paths', () => ({
-  assets: '',
-  base: '',
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     path
       .replace('[serverId]', params?.serverId ?? '')
@@ -40,7 +39,7 @@ vi.mock('$app/paths', () => ({
       .replace('[messageId]', params?.messageId ?? '')
 }));
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   hasServerScope: () => true,
   useServerScope: () => ({
     serverId: 'server-1',

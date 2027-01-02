@@ -8,13 +8,13 @@
   import { page } from '$app/state';
   import { gutterEnabled as configuredGutterEnabled } from '$lib/frontendConfig';
   import { pushState } from '$app/navigation';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { resolve } from '$app/paths';
   import { serverRegistry, serverConnectionManager } from '$lib/client';
   import { firstAuthenticatedServerId } from '$lib/serverCatalogue';
   import { getActiveServer } from '$lib/state/activeServer.svelte';
   import { serverIdToSegment } from '$lib/navigation';
-  import { version } from '$app/environment';
+  import { version } from '$app/env';
   import { sidebarNav, quickSwitcher } from '$lib/state/globals.svelte';
   import { m } from '$lib/i18n/messages';
   import UnreadDot from '$lib/ui/UnreadDot.svelte';

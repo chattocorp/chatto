@@ -4,13 +4,13 @@
   import { captureMutationCompletion, completeMutation } from '$lib/navigation/mutationCompletion';
   import { resolve } from '$app/paths';
   import { serverIdToSegment } from '$lib/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import {
     roleCatalogSupportsProtection,
     createRoleAPI,
     type CreateRoleInput
   } from '@chatto/client/api/roles';
-  import { createSessionGuard, type SessionSnapshot } from '$lib/state/server/sessionGuard.svelte';
+  import { createSessionGuard, type SessionSnapshot } from '$lib/state/servers/sessionGuard.svelte';
   import { Panel, Hint, PaneContent, LoadingDots, PaneHeader, PageTitle } from '$lib/ui';
   import { FormError } from '$lib/ui/form';
   import { RoleForm } from '$lib/components/rbac';

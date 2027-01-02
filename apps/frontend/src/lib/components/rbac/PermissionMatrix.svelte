@@ -19,7 +19,7 @@ filter, the permission rows and the help dialog.
   import { onDestroy, type Snippet } from 'svelte';
   import { Hint } from '$lib/ui';
   import { MatrixColumnHeading } from '$lib/ui/matrix';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { createPermissionAPI } from '@chatto/client/api/permissions';
   import { toast } from '$lib/ui/toast';
   import { buildInclusionChains, sortPermissionIds } from './permissionMatrixRows';

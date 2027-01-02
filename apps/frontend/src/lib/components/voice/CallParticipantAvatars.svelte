@@ -5,7 +5,7 @@
   import {
     callParticipantAvatarUser,
     type CallRoomParticipant
-  } from '$lib/state/server/activeCallRooms';
+  } from '$lib/state/servers/activeCallRooms';
 
   let {
     participants,

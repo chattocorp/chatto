@@ -4,7 +4,7 @@
   import type { NotificationOccurrenceItem } from '@chatto/client/api/notifications';
   import { notificationTarget } from '@chatto/client/server/notifications';
   import { goto } from '$app/navigation';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import {
     eligibleNotificationAlerts,
     playNotificationAlertSound

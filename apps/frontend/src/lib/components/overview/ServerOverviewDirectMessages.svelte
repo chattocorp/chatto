@@ -15,7 +15,7 @@ actions, so this component does not depend on app-shell state.
   import DirectMessageName from '$lib/components/users/DirectMessageName.svelte';
   import { m } from '$lib/i18n/messages';
   import { directMessageLabels } from '$lib/render/directMessageLabels';
-  import type { RoomsListItem } from '$lib/state/server/navigation';
+  import type { RoomsListItem } from '$lib/state/servers/navigation';
   import { Panel } from '$lib/ui';
   import ServerOverviewRoomRow from './ServerOverviewRoomRow.svelte';
 

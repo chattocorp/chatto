@@ -6,8 +6,8 @@
 import type { ServerPublicProfile } from '@chatto/api-types/api/v1/server_pb';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
 import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
-import type { DirectoryRoom } from '$lib/state/server/roomDirectory';
-import type { RoomsListItem } from '$lib/state/server/navigation';
+import type { DirectoryRoom } from '$lib/state/servers/roomDirectory';
+import type { RoomsListItem } from '$lib/state/servers/navigation';
 
 /** A public profile field that a server without it shows as a setup step. */
 export type ProfileSetupItem = 'logo' | 'banner' | 'description' | 'welcome_message';

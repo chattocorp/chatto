@@ -20,14 +20,13 @@ const mocks = {
   threadFollowStates: new Map<string, boolean>()
 };
 
-vi.mock('$app/paths', () => ({
-  assets: '',
-  base: '',
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string) => path
 }));
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 

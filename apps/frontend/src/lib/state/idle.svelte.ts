@@ -1,5 +1,5 @@
 import { serverRegistry } from '$lib/client';
-import { serverUi } from '$lib/state/server/serverUi';
+import { serverUi } from '$lib/state/servers/serverUi';
 
 /** Provides cross-server activity state for browser integrations. */
 class IdleState {

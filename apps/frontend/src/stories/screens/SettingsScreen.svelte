@@ -7,8 +7,8 @@ example data comes from `settingsServer.ts`.
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { TimeFormat } from '@chatto/api-types/api/v1/viewer_pb';
-  import { provideShieldMode } from '$lib/state/server/shieldMode';
-  import { CallPreferencesState } from '$lib/state/server/callPreferences.svelte';
+  import { provideShieldMode } from '$lib/state/servers/shieldMode';
+  import { CallPreferencesState } from '$lib/state/servers/callPreferences.svelte';
   import { navigation, ownerPermissions, people } from './fixtures';
   import ServerScreen from './ServerScreen.svelte';
   import { createUserStore, settingsRoutes } from './settingsServer';

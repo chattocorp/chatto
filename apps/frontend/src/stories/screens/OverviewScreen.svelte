@@ -5,8 +5,8 @@
   import { RoomKind } from '@chatto/client/api/roomDirectory';
   import { UserStore } from '@chatto/client/server/users';
   import { queryClient } from '$lib/query/client';
-  import { ActiveCallRoomsState } from '$lib/state/server/activeCallRooms';
-  import { RoomUnreadStore } from '$lib/state/server/roomUnread';
+  import { ActiveCallRoomsState } from '$lib/state/servers/activeCallRooms';
+  import { RoomUnreadStore } from '$lib/state/servers/roomUnread';
   import { createTestRoomDirectory } from '$lib/test-utils/roomDirectory';
   import OverviewPage from '../../routes/chat/[serverId]/overview/+page.svelte';
   import { navigation, people, room, rooms } from './fixtures';

@@ -10,7 +10,7 @@ import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
 import { getReactionDisplay } from '$lib/emoji';
 import { notificationActivitySummary } from '$lib/notifications/activitySummary';
 import { listedRoom, roomNameById } from '$lib/render/roomName';
-import { serverUi } from '$lib/state/server/serverUi';
+import { serverUi } from '$lib/state/servers/serverUi';
 
 /** Format the activity immediately, adding message text only if it is already loaded. */
 export function desktopNotificationContent(

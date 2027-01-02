@@ -54,6 +54,9 @@
   spread `clientMockDefaults` from `$lib/test-utils/clientMock` first, so the
   mocked module keeps every export. Do not import the original module in the
   mock factory: in browser specs, that import can hang.
+- In browser specs, mock the required `$app/navigation` exports explicitly.
+  With SvelteKit 3, calling `importOriginal()` in this mock can stop Vitest
+  before it collects any tests. Include exports used by child components.
 - Mock the `/chat/[serverId]` scope with `createTestServerScope` from
   `$lib/test-utils/serverScope.svelte`. Replace the scope module with the
   `serverScopeModule` of that file, call `createTestServerScope` in
@@ -61,7 +64,7 @@
   `useServerScope` mock by hand. The fixture's store also serves as its
   `serverUi` state; add fake UI members, such as `voiceCall`, with the `ui`
   option. A spec with a hand-written store mock replaces
-  `$lib/state/server/serverUi` with `serverUiIsStore` from
+  `$lib/state/servers/serverUi` with `serverUiIsStore` from
   `$lib/test-utils/serverUiMock`.
 - `vitest-setup-server.ts` replaces `fetch` in the Node specs. A request that
   a spec does not stub fails immediately, so no spec reaches the network.

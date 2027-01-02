@@ -2,7 +2,7 @@ import { RealtimeProjectionUpdate } from '@chatto/client/realtime/eventBus';
 import { MessagePostedEvent } from '@chatto/api-types/realtime/v1/events_pb';
 import { RealtimeEvent } from '@chatto/api-types/realtime/v1/realtime_pb';
 import { ServerProjectionStore } from '@chatto/client/server/projection';
-import { NavigationStore } from '$lib/state/server/navigation';
+import { NavigationStore } from '$lib/state/servers/navigation';
 import { RoomListView } from '@chatto/client/server/rooms';
 import { PermissionGrant } from '@chatto/api-types/api/v1/permissions_pb';
 import { Room, RoomKind, RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
@@ -28,7 +28,7 @@ import {
   NotificationSignalKind,
   type NotificationPolicyScope
 } from '@chatto/client/api/notifications';
-import type { RoomsListGroup, RoomsListItem } from '$lib/state/server/navigation';
+import type { RoomsListGroup, RoomsListItem } from '$lib/state/servers/navigation';
 import { getToasts, toast } from '$lib/ui/toast';
 import { getTextDirection } from '$lib/i18n/runtime';
 import { selectableLocales } from '$lib/i18n/locales';
@@ -142,7 +142,7 @@ const activeRoomRoute = new SvelteMap<string, string>();
 
 // The store mock also carries the frontend UI state of its server.
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 
@@ -178,7 +178,8 @@ vi.mock('$app/navigation', () => ({
   pushState: mocks.pushState
 }));
 
-vi.mock('$app/paths', () => ({
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     path
       .replace('[serverId]', params?.serverId ?? '')
@@ -194,7 +195,7 @@ vi.mock('$lib/navigation', () => ({
     segment === 'remote.example.test' ? 'remote' : segment === '-' ? 'origin' : null
 }));
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   hasServerScope: () => true,
   useServerScope: () => ({
     serverId: 'origin',

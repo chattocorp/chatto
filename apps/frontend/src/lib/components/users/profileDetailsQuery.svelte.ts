@@ -1,7 +1,7 @@
 import { createUserAPI } from '@chatto/client/api/users';
 import { createQuery } from '$lib/query/client';
 import { profileDetailsKey } from '$lib/query/keys';
-import { useServerScope } from '$lib/state/server/scope.svelte';
+import { useServerScope } from '$lib/state/servers/scope.svelte';
 
 /**
  * Shared read of a profile's roles, account age, and verified identities. The

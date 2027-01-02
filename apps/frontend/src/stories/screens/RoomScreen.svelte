@@ -1,7 +1,7 @@
 <!-- @component Story-only screen around the real room page: timeline, composer, and members. -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import ServerScopeProvider from '$lib/state/server/ServerScopeProvider.svelte';
+  import ServerScopeProvider from '$lib/state/servers/ServerScopeProvider.svelte';
   import { AppUiState, provideAppUiState } from '$lib/state/appUi.svelte';
   import Room from '../../routes/chat/[serverId]/[roomId]/Room.svelte';
   import ScreenFrame from './ScreenFrame.svelte';

@@ -4,7 +4,7 @@
   import { getLocale } from '$lib/i18n/runtime';
   import SettingsForm from '$lib/components/settings/SettingsForm.svelte';
   import UnsavedChangesGuard from '$lib/components/UnsavedChangesGuard.svelte';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { createAccountAPI, type UpdateSettingsInput } from '@chatto/client/api/account';
   import {
     Panel,

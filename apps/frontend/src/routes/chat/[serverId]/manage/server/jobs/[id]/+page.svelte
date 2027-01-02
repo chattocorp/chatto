@@ -8,7 +8,7 @@
   import DeleteJobDialog from '../DeleteJobDialog.svelte';
   import { getLocale } from '$lib/i18n/runtime';
   import { serverIdToSegment } from '$lib/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { adminQueryKeys } from '$lib/query/admin';
   import { createQuery } from '$lib/query/client';
   import {
@@ -57,7 +57,7 @@
   const jobActions = createJobActions(scope, {
     onDeleted: (deletedId) => {
       // Replace the entry, so Back does not return to the deleted job.
-      if (deletedId === id) void goto(backHref, { replaceState: true });
+      if (deletedId === id) void goto(backHref, { replace: true });
     }
   });
   let confirmingDelete = $state(false);

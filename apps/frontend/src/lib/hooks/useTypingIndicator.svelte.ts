@@ -1,6 +1,6 @@
 import { onDestroy } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
-import { useServerScope } from '$lib/state/server/scope.svelte';
+import { useServerScope } from '$lib/state/servers/scope.svelte';
 import { createRoomCommandAPI } from '@chatto/client/api/rooms';
 import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
 import { useTypingEvent, type TypingEventData } from './useEvent.svelte';

@@ -9,14 +9,14 @@
     matchRoom,
     directoryCandidates
   } from './roomSearch';
-  import type { DirectoryVisit } from './state/server/roomDirectory';
+  import type { DirectoryVisit } from './state/servers/roomDirectory';
   import { roomNameValidationError } from '@chatto/client/util/roomName';
   import IsolatedText from '$lib/i18n/IsolatedText.svelte';
   import { shouldAutoFocus } from '$lib/utils/shouldAutoFocus';
   import { focusIfLost } from '$lib/utils/focusIfLost';
   import RoomDirectoryRow from './RoomDirectoryRow.svelte';
   import { getLocale } from '$lib/i18n/runtime';
-  import type { ActiveCallRoomsState } from '$lib/state/server/activeCallRooms';
+  import type { ActiveCallRoomsState } from '$lib/state/servers/activeCallRooms';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { toast } from '$lib/ui/toast';
@@ -35,7 +35,7 @@
   } from '$lib/ui';
 
   import { Button, TextInput } from '$lib/ui/form';
-  import type { RoomDirectoryStore, DirectoryRoom } from '$lib/state/server/roomDirectory';
+  import type { RoomDirectoryStore, DirectoryRoom } from '$lib/state/servers/roomDirectory';
 
   let {
     directory,

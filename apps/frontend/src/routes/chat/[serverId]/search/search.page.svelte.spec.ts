@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { tick } from 'svelte';
 import type { MessageSearchResult } from '@chatto/client/api/messageSearch';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
-import { MessageSearchOrder, MessageSearchState } from '$lib/state/server/messageSearch';
+import { MessageSearchOrder, MessageSearchState } from '$lib/state/servers/messageSearch';
 import SearchPageTestHarness from './SearchPageTestHarness.svelte';
 
 const { mocks } = vi.hoisted(() => ({
@@ -23,7 +23,7 @@ const { mocks } = vi.hoisted(() => ({
 // Page titles are tested separately from this page's partial route/server fixtures.
 // The store mock also carries the frontend UI state of its server.
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 
@@ -44,9 +44,8 @@ vi.mock('$app/navigation', () => ({
   pushState: vi.fn(),
   replaceState: vi.fn()
 }));
-vi.mock('$app/paths', () => ({
-  base: '',
-  assets: '',
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     Object.entries(params ?? {}).reduce(
       (resolved, [key, value]) => resolved.replace(`[${key}]`, value),
@@ -58,7 +57,7 @@ vi.mock('$lib/navigation', () => ({
   segmentToServerId: (serverId: string) => serverId
 }));
 vi.mock('$lib/state/activeServer.svelte', () => ({ getActiveServer: mocks.activeServer }));
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   hasServerScope: () => true,
   useServerScope: () => ({
     get serverId() {

@@ -838,7 +838,7 @@ describe('origin server reauthentication', () => {
 
     expect(clearOriginAuthenticationMock).toHaveBeenCalledOnce();
     expect(gotoMock).toHaveBeenCalledWith('/login?redirect=%2Fchat%2Forigin%3Froom%3Dgeneral', {
-      invalidateAll: true
+      refreshAll: true
     });
     expect(sessionStorage.getItem('returnUrl')).toBe('/chat/origin?room=general');
   });

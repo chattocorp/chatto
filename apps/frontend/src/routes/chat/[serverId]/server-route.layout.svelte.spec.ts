@@ -75,7 +75,7 @@ const { mocks } = vi.hoisted(() => ({
   }
 }));
 
-vi.mock('$app/environment', () => ({ browser: true, dev: true, building: false, version: 'test' }));
+vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version: 'test' }));
 
 vi.mock('$app/navigation', () => ({
   invalidateAll: vi.fn(),
@@ -84,7 +84,8 @@ vi.mock('$app/navigation', () => ({
   replaceState: vi.fn()
 }));
 
-vi.mock('$app/paths', () => ({
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string) => path
 }));
 
@@ -113,7 +114,7 @@ vi.mock('$lib/state/activeServer.svelte', () => ({
   getActiveServer: () => mocks.activeServerId
 }));
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   provideServerScope: vi.fn(),
   useServerScope: () => ({ serverId: 'origin', store: mocks.store })
 }));

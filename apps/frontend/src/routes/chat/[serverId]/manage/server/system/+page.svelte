@@ -4,7 +4,7 @@
   import { m } from '$lib/i18n/messages';
   import { adminQueryKeys } from '$lib/query/admin';
   import { createQuery } from '$lib/query/client';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { IconButton, Hint, LoadingDots, PageTitle, PaneContent, PaneHeader } from '$lib/ui';
   import { errorMessage } from '$lib/utils/errorMessage';
   import SystemContent from './SystemContent.svelte';

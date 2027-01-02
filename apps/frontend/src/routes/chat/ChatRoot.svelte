@@ -15,7 +15,7 @@
   import {
     initPresenceTracking,
     refreshPresencePreference
-  } from '$lib/state/server/presenceTracking';
+  } from '$lib/state/servers/presenceTracking';
   import { serverIdToSegment } from '$lib/navigation';
   import { idleState } from '$lib/state/idle.svelte';
   import { scheduleCustomStatusExpiry } from '@chatto/client/util/customStatusExpiry';

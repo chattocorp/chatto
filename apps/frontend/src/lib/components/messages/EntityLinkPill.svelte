@@ -91,7 +91,7 @@
   >
   {#if context}<span class="inline-pill-meta"><bdi class="truncate">{context}</bdi></span>{/if}
 </a>{#if menu && store}
-  {#await Promise.all( [import('./EntityLinkMenu.svelte'), import('$lib/state/server/ServerScopeProvider.svelte')] ) then [actions, scope]}
+  {#await Promise.all( [import('./EntityLinkMenu.svelte'), import('$lib/state/servers/ServerScopeProvider.svelte')] ) then [actions, scope]}
     <scope.default serverId={target.serverId} {store} connection={store.connection}>
       <actions.default
         {target}

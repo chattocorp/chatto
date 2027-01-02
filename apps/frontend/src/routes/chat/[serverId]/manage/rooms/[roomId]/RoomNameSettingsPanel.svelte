@@ -7,7 +7,7 @@ one form with Save and Discard actions. A successful save resets only this form.
 <script lang="ts">
   import { DraftField } from '$lib/components/settings/DraftField.svelte';
   import type { AdminManagedRoom } from '$lib/api/adminRoomLayout';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { Hint, Panel } from '$lib/ui';
   import { TextArea, TextInput } from '$lib/ui/form';
   import SettingsForm from '$lib/components/settings/SettingsForm.svelte';

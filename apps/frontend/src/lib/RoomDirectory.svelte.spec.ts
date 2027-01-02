@@ -11,15 +11,15 @@ import { previewDirectory, previewRoom } from '$lib/test-utils/roomDirectory';
 import RoomDirectory from './RoomDirectory.svelte';
 import Harness from './RoomDirectoryTestHarness.svelte';
 import { loadLocaleMessages } from '$lib/i18n/messages';
-import { RoomDirectoryStore, type DirectoryRoom } from '$lib/state/server/roomDirectory';
-import type { RoomsListItem } from '$lib/state/server/navigation';
+import { RoomDirectoryStore, type DirectoryRoom } from '$lib/state/servers/roomDirectory';
+import type { RoomsListItem } from '$lib/state/servers/navigation';
 
-vi.mock('$app/navigation', async (original) => ({
-  ...(await original<typeof import('$app/navigation')>()),
+vi.mock('$app/navigation', () => ({
+  pushState: vi.fn(),
   goto: vi.fn()
 }));
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 

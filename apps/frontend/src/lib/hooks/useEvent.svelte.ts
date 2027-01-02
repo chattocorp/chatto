@@ -1,6 +1,6 @@
 import type { ProjectionHandler } from '@chatto/client/realtime/eventBus';
 import { eventBusManager } from '$lib/client';
-import { useServerScope } from '$lib/state/server/scope.svelte';
+import { useServerScope } from '$lib/state/servers/scope.svelte';
 
 type ServerIdSelector = () => string;
 

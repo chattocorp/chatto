@@ -8,10 +8,10 @@ import '../../app.css';
 import { q } from '$lib/test-utils';
 import { toast } from '$lib/ui/toast';
 
-import { presencePreferences } from '$lib/state/server/presencePreference';
+import { presencePreferences } from '$lib/state/servers/presencePreference';
 import { ServerPresence } from '@chatto/client/server/presence';
 import { UserStore } from '@chatto/client/server/users';
-import { setPresenceStatus } from '$lib/state/server/presenceTracking';
+import { setPresenceStatus } from '$lib/state/servers/presenceTracking';
 import { deleteCustomStatus, setCustomStatus } from '@chatto/client/api/userStatus';
 import type { AppUiState } from '$lib/state/appUi.svelte';
 import { getRoomSidebarPanelState } from '$lib/storage/roomSidebarPanel';
@@ -27,7 +27,7 @@ vi.mock('@chatto/client/api/userStatus', async (importOriginal) => ({
   setCustomStatus: vi.fn(async (_config, status) => ({ ...status }))
 }));
 
-vi.mock('$lib/state/server/presenceTracking', () => ({
+vi.mock('$lib/state/servers/presenceTracking', () => ({
   refreshPresencePreference: vi.fn(),
   setPresenceStatus: vi.fn(async (scope, mode) => {
     presencePreferences.get(scope).accept(mode, 'saved');
@@ -133,7 +133,7 @@ vi.mock('$lib/state/activeServer.svelte', () => ({
 }));
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 

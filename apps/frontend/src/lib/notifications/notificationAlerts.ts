@@ -5,8 +5,8 @@ import {
   type NotificationOccurrenceItem
 } from '@chatto/client/api/notifications';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
-import { presencePreferences } from '$lib/state/server/presencePreference';
-import { serverUi } from '$lib/state/server/serverUi';
+import { presencePreferences } from '$lib/state/servers/presencePreference';
+import { serverUi } from '$lib/state/servers/serverUi';
 import { getServerNotificationPreferences } from '$lib/state/serverNotificationPreferences.svelte';
 import { playNotificationSound } from '$lib/audio/notificationSounds';
 

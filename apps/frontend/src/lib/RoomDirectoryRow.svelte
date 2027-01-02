@@ -14,7 +14,7 @@
   import { isNewRoom } from '$lib/serverOverview';
   import { HelpTooltip, Pill, PulseIcon, UnreadDot } from '$lib/ui';
   import { Button } from '$lib/ui/form';
-  import type { RoomDirectoryStore, DirectoryRoom } from '$lib/state/server/roomDirectory';
+  import type { RoomDirectoryStore, DirectoryRoom } from '$lib/state/servers/roomDirectory';
 
   let {
     room,

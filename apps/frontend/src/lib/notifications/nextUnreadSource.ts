@@ -10,7 +10,7 @@ import { m } from '$lib/i18n/messages';
 import { notificationPath } from '$lib/notificationPath';
 import { conversationPath } from '$lib/navigation/conversationPath';
 import type { AppUiState } from '$lib/state/appUi.svelte';
-import { serverUi } from '$lib/state/server/serverUi';
+import { serverUi } from '$lib/state/servers/serverUi';
 import { toast } from '$lib/ui/toast';
 import { toastError } from '$lib/utils/errorMessage';
 import { navigateNotification, prepareUiForNotificationTarget } from './notificationNavigationUi';

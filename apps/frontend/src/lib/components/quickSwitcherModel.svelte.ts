@@ -1,5 +1,5 @@
 import { toastError } from '$lib/utils/errorMessage';
-import { serverUi } from '$lib/state/server/serverUi';
+import { serverUi } from '$lib/state/servers/serverUi';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { accountNameToken } from '@chatto/client/timeline/accountName';
 import { goto } from '$app/navigation';
@@ -29,7 +29,7 @@ import { roomDisplayName } from '@chatto/client/server/rooms';
 import { quickSwitcher } from '$lib/state/globals.svelte';
 import { recentQuickSwitcher } from '$lib/state/recentQuickSwitcher.svelte';
 import { serverRegistry, serverConnectionManager } from '$lib/client';
-import { isNavigationVisibleRoom } from '$lib/state/server/navigation';
+import { isNavigationVisibleRoom } from '$lib/state/servers/navigation';
 import { page } from '$app/state';
 import { getLocale } from '$lib/i18n/runtime';
 import { searchName, type RoomMatch } from '$lib/roomSearch';

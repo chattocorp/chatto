@@ -30,7 +30,7 @@ const mocks = vi.hoisted(() => ({
 // Page titles are tested separately from this page's partial route/server fixtures.
 // The store mock also carries the frontend UI state of its server.
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 
@@ -57,8 +57,8 @@ vi.mock('$app/state', () => ({
   }
 }));
 
-vi.mock('$app/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$app/navigation')>()),
+vi.mock('$app/navigation', () => ({
+  pushState: vi.fn(),
   goto: mocks.goto,
   beforeNavigate: mocks.beforeNavigate
 }));
@@ -74,7 +74,7 @@ vi.mock('$lib/hooks', () => ({
 }));
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 
@@ -846,7 +846,7 @@ describe('room management page identity and realtime authority', () => {
       expect(mocks.goto).toHaveBeenCalledWith(
         '/chat/server-a.example.test/manage/rooms/shared-room/members',
         {
-          replaceState: true
+          replace: true
         }
       )
     );

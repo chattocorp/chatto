@@ -5,9 +5,9 @@
   import { conversationPath, conversationUserId, userPath } from '$lib/navigation/conversationPath';
   import { createRoomTimelineAPI } from '@chatto/client/api/roomTimeline';
   import { resolveAndRedirect } from '$lib/navigation/resolveMessageDestination';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { roomRouteAccess } from '$lib/navigation/roomLinkAccess';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { captureMutationCompletion } from '$lib/navigation/mutationCompletion';
   import Room from './Room.svelte';
   import RoomInvitationScreen from './RoomInvitationScreen.svelte';
@@ -74,7 +74,7 @@
     if (userId) {
       const destination =
         `${userPath(activeServerId, userId, { threadId: page.params.threadId, messageId: page.params.messageId })}${page.url.search}${page.url.hash}` as ResolvedPathname;
-      void goto(destination, { replaceState: true });
+      void goto(destination, { replace: true });
     }
   });
 </script>

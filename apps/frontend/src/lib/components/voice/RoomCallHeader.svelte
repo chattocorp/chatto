@@ -6,9 +6,9 @@
   import SwitchCallDialog from './SwitchCallDialog.svelte';
   import { getReactiveLocale } from '$lib/i18n/state.svelte';
   import { idleState } from '$lib/state/idle.svelte';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
-  import { getVoiceCallJoinErrorMessage } from '$lib/state/server/voiceCall.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { serverUi } from '$lib/state/servers/serverUi';
+  import { getVoiceCallJoinErrorMessage } from '$lib/state/servers/voiceCall.svelte';
   import { PulseIcon } from '$lib/ui';
   import { Button } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';

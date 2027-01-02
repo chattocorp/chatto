@@ -1,5 +1,5 @@
 import type { MessageSearchInput } from '@chatto/client/api/messageSearch';
-import type { MessageSearchStore } from '$lib/state/server/messageSearch';
+import type { MessageSearchStore } from '$lib/state/servers/messageSearch';
 import { useDebounce } from './useDebounce.svelte';
 
 type SearchInput = Omit<MessageSearchInput, 'cursor'>;

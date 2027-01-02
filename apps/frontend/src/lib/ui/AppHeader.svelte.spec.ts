@@ -41,7 +41,7 @@ const { mocks } = vi.hoisted(() => ({
 
 // The store mock also carries the frontend UI state of its server.
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 
@@ -94,13 +94,12 @@ vi.mock('$app/state', () => ({
 }));
 
 vi.mock('$app/navigation', () => ({ pushState: mocks.pushState, goto: vi.fn() }));
-vi.mock('$app/paths', () => ({
-  base: '',
-  assets: '',
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     params?.serverId ? path.replace('[serverId]', params.serverId) : path
 }));
-vi.mock('$app/environment', () => ({ version: '0.5.0-dev+f7b4e515c998' }));
+vi.mock('$app/env', () => ({ version: '0.5.0-dev+f7b4e515c998' }));
 vi.mock('$lib/state/activeServer.svelte', () => ({
   getActiveServer: () => mocks.activeServer
 }));

@@ -6,7 +6,7 @@
     UsernameChoiceAvailability
   } from '@chatto/client/api/actionAvailability';
   import { displayNameChoiceHint, usernameChoiceHint } from '$lib/actionAvailability';
-  import { goto } from '$app/navigation';
+  import { navigateAfterAuthentication } from '$lib/auth/returnNavigation';
   import { resolve } from '$app/paths';
   import { completeOriginAuthentication } from '$lib/auth/originAuthentication';
   import { providerIcon } from '$lib/auth/providerIcon';
@@ -105,7 +105,7 @@
       });
       const resumedReturnNavigation = await completeOriginAuthentication();
       if (!resumedReturnNavigation) {
-        goto(resolve(redirectPath as '/'), { replaceState: true });
+        await navigateAfterAuthentication(redirectPath, { replace: true });
       }
     } catch (err) {
       actionError = errorMessage(err, m('auth.sso.create_failed'));
@@ -139,7 +139,7 @@
         return;
       }
       await flowAPI.confirmLink(data.token);
-      goto(resolve(redirectPath as '/'), { replaceState: true });
+      await navigateAfterAuthentication(redirectPath, { replace: true });
     } catch (err) {
       actionError = errorMessage(err, m('auth.sso.link_failed'));
     } finally {
@@ -155,10 +155,7 @@
         // Cancelling is best-effort; leaving the page is enough for the user.
       }
     }
-    const returnURL = new URL(pending?.redirectPath || '/login', window.location.origin);
-    goto(resolve((returnURL.pathname + returnURL.search + returnURL.hash) as '/login'), {
-      replaceState: true
-    });
+    await navigateAfterAuthentication(pending?.redirectPath || '/login', { replace: true });
   }
 </script>
 

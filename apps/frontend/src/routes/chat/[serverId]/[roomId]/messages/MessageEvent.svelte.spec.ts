@@ -58,8 +58,8 @@ vi.mock('$lib/utils/inputCapabilities', async (importOriginal) => {
   };
 });
 
-vi.mock('$app/paths', () => ({
-  assets: '',
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   base: '',
   resolve: (path: string, params?: Record<string, string>) =>
     path

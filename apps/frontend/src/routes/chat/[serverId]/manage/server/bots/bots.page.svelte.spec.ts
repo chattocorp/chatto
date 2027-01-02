@@ -14,7 +14,7 @@ import { BotService } from '@chatto/api-types/api/v1/bots_connect';
 import { UserService } from '@chatto/api-types/api/v1/user_service_connect';
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 

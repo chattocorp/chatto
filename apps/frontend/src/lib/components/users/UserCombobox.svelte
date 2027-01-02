@@ -10,7 +10,7 @@
   import { useDebounce } from '$lib/hooks/useDebounce.svelte';
   import { createQuery } from '$lib/query/client';
   import { directoryQueryKeys } from '$lib/query/directory';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { Combobox } from '$lib/ui/form';
   import { m } from '$lib/i18n/messages';
 

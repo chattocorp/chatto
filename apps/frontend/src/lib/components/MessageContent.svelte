@@ -20,7 +20,7 @@
   import { getAllContexts } from 'svelte';
   import { enhanceEntityLinks } from './messages/enhanceEntityLinks';
 
-  import { hasServerScope, useServerScope } from '$lib/state/server/scope.svelte';
+  import { hasServerScope, useServerScope } from '$lib/state/servers/scope.svelte';
   import { userPreferences } from '$lib/state/userPreferences.svelte';
   import { emojiImages, type EmojiSource } from '$lib/markdownCustomEmojis';
   const scope = hasServerScope() ? useServerScope() : undefined;

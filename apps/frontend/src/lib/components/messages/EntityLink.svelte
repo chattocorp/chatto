@@ -14,7 +14,7 @@
   import EntityLinkPill from './EntityLinkPill.svelte';
   import UrlLink from './UrlLink.svelte';
   import LinkHover from './LinkHover.svelte';
-  import { hasServerScope, useServerScope } from '$lib/state/server/scope.svelte';
+  import { hasServerScope, useServerScope } from '$lib/state/servers/scope.svelte';
   import { roomListName } from '$lib/render/roomName';
 
   let {

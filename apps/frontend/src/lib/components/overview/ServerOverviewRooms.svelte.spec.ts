@@ -2,7 +2,7 @@ import '../../../app.css';
 import { describe, it, expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import type { RoomsListItem } from '$lib/state/server/navigation';
+import type { RoomsListItem } from '$lib/state/servers/navigation';
 import { previewDirectory, previewRoom as room } from '$lib/test-utils/roomDirectory';
 import ServerOverviewRooms from './ServerOverviewRooms.svelte';
 

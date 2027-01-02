@@ -18,8 +18,8 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn()
 }));
 
-vi.mock('$app/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$app/navigation')>()),
+vi.mock('$app/navigation', () => ({
+  pushState: vi.fn(),
   beforeNavigate: mocks.beforeNavigate,
   goto: mocks.goto
 }));
@@ -36,7 +36,7 @@ vi.mock('$app/state', () => ({
 }));
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 

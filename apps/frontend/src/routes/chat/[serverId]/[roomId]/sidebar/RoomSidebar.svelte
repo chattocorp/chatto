@@ -8,7 +8,7 @@ calls, and similar room-specific panels can plug into the same shell. See the
 -->
 <script module lang="ts">
   import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
 
   export const PRESENCE_GROUPING_DEBOUNCE_MS = 1_000;
   export type RoomSidebarPanel = 'members' | 'search' | 'files' | 'pins' | 'call';
@@ -36,8 +36,8 @@ calls, and similar room-specific panels can plug into the same shell. See the
     RoomMembersStore,
     RoomPinsStore
   } from '$lib/state/room';
-  import type { MessageSearchStore } from '$lib/state/server/messageSearch';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import type { MessageSearchStore } from '$lib/state/servers/messageSearch';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import VirtualGroupedList from '$lib/components/chat/VirtualGroupedList.svelte';
   import type { VirtualListGroup } from '$lib/components/chat/groupedListItems';
   import ChatSearchInput from '$lib/components/chat/ChatSearchInput.svelte';

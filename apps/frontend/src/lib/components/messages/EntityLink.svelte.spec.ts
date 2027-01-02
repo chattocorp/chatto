@@ -12,7 +12,7 @@ import UrlLink from './UrlLink.svelte';
 import TipTapEditor from '../composer/TipTapEditor.svelte';
 import MarkdownEditor from '../composer/MarkdownEditor.svelte';
 import type { ComposerEditorApi } from '../composer/editorTypes';
-import type { ServerScope } from '$lib/state/server/scope.svelte';
+import type { ServerScope } from '$lib/state/servers/scope.svelte';
 import { ServerInfoState } from '@chatto/client/server/state';
 import { TimelineEventKind } from '@chatto/client/timeline/timelineEvents';
 import { createRoomTimelineAPI } from '@chatto/client/api/roomTimeline';
@@ -23,8 +23,8 @@ const mocks = vi.hoisted(() => ({
   scope: undefined as ServerScope | undefined,
   goto: vi.fn()
 }));
-vi.mock('$lib/state/server/scope.svelte', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('$lib/state/server/scope.svelte')>();
+vi.mock('$lib/state/servers/scope.svelte', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('$lib/state/servers/scope.svelte')>();
   return {
     ...actual,
     hasServerScope: () => actual.hasServerScope() || !!mocks.scope,

@@ -7,7 +7,7 @@ the `api` or `routes` fixtures answer them, so nothing reaches a server.
 -->
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
-  import ServerScopeProvider from '$lib/state/server/ServerScopeProvider.svelte';
+  import ServerScopeProvider from '$lib/state/servers/ServerScopeProvider.svelte';
   import { provideAppUiState } from '$lib/state/appUi.svelte';
   import {
     createTestServerScope,

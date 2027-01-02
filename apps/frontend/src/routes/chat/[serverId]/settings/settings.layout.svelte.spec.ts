@@ -5,7 +5,7 @@ import { testSnippet } from '$lib/test-utils';
 import { CurrentUserState, type CurrentUser } from '@chatto/client/auth/currentUser';
 
 const mocks = vi.hoisted(() => ({ currentUser: null as unknown as CurrentUserState }));
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   useServerScope: () => ({ store: { currentUser: mocks.currentUser } })
 }));
 import Layout from './+layout.svelte';

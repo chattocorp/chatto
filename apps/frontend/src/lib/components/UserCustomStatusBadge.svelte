@@ -9,7 +9,7 @@ independent of presence and hides itself after its expiry timestamp.
 - `showText` - Whether to show the status text next to the emoji.
 -->
 <script lang="ts">
-  import { hasServerScope, useServerScope } from '$lib/state/server/scope.svelte';
+  import { hasServerScope, useServerScope } from '$lib/state/servers/scope.svelte';
   import ServerEmoji from '$lib/components/ServerEmoji.svelte';
   import type { CustomUserStatus } from '@chatto/client/api/userSummary';
   import { formatCustomStatusText } from '$lib/customStatusTemplates';

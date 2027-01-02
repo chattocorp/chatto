@@ -36,7 +36,7 @@ vi.mock('$lib/components/chat/VideoPlayer.svelte', async () => {
   };
 });
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   useServerScope: () => ({
     serverId: 'server_1',
     store: {},

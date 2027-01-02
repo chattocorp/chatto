@@ -27,15 +27,15 @@ both modes.
 -->
 <script lang="ts">
   import RoomMenuActions from './RoomMenuActions.svelte';
-  import type { RoomsListItem } from '$lib/state/server/navigation';
+  import type { RoomsListItem } from '$lib/state/servers/navigation';
   import ProfileHeader from '$lib/components/users/ProfileHeader.svelte';
   import UserCommands from './UserCommands.svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 
   import ParticipantAudioControls from '$lib/components/voice/ParticipantAudioControls.svelte';
-  import type { ParticipantVolumeControl } from '$lib/state/server/callPreferences.svelte';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import type { ParticipantVolumeControl } from '$lib/state/servers/callPreferences.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { ContextMenu, MenuSection } from '$lib/ui';
   import {
     getLiveDisplayName,

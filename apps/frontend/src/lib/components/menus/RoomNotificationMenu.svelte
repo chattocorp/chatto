@@ -7,8 +7,8 @@ Room-local delivery choices. The room header opens this menu directly.
   import { resolve } from '$app/paths';
   import { serverIdToSegment } from '$lib/navigation';
   import { m } from '$lib/i18n/messages';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import type { RoomsListGroup, RoomsListItem } from '$lib/state/server/navigation';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import type { RoomsListGroup, RoomsListItem } from '$lib/state/servers/navigation';
   import { getLiveDisplayName } from '$lib/state/userProfiles.svelte';
   import { roomListName } from '$lib/render/roomName';
   import {

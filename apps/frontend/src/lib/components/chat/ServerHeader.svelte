@@ -8,7 +8,7 @@ actions such as Sign out stay available when the Server Gutter is hidden.
   import { tick } from 'svelte';
   import ServerActionsMenu from '$lib/components/ServerActionsMenu.svelte';
   import { m } from '$lib/i18n/messages';
-  import { serverStatus } from '$lib/state/server/serverStatus.svelte';
+  import { serverStatus } from '$lib/state/servers/serverStatus.svelte';
   import { IconButton, PaneHeader } from '$lib/ui';
 
   let { serverId, serverName }: { serverId: string; serverName: string } = $props();

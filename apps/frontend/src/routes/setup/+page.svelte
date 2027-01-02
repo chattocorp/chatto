@@ -39,7 +39,7 @@
       if (await completeOriginAuthentication({ resumeReturnNavigation: false })) return;
       await goto(resolve('/chat'));
     } catch {
-      await goto(resolve('/login'), { invalidateAll: true });
+      await goto(resolve('/login'), { refreshAll: true });
     }
   }
 

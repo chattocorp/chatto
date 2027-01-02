@@ -9,7 +9,7 @@
   import DeleteJobDialog from './DeleteJobDialog.svelte';
   import { getLocale } from '$lib/i18n/runtime';
   import { serverIdToSegment } from '$lib/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { adminQueryKeys } from '$lib/query/admin';
   import { createInfiniteQuery } from '$lib/query/client';
   import { flattenUniquePages } from '$lib/query/pagination';
@@ -56,7 +56,7 @@
   const filter = $derived(statusFilterFromUrl(page.url));
   const status = $derived(filter === 'all' ? JobStatus.UNSPECIFIED : statusFilters[filter]);
 
-  function statusFilterFromUrl(url: URL): StatusFilter {
+  function statusFilterFromUrl(url: typeof page.url): StatusFilter {
     const value = url.searchParams.get('status');
     return value !== null && Object.hasOwn(statusFilters, value)
       ? (value as keyof typeof statusFilters)
@@ -71,7 +71,7 @@
           : `/chat/[serverId]/manage/server/jobs?status=${next}`,
         { serverId: serverSegment }
       ),
-      { replaceState: true, keepFocus: true, noScroll: true }
+      { replace: true, reset: false }
     );
   }
 

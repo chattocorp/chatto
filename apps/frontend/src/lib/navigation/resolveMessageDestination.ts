@@ -3,7 +3,7 @@ import { goto } from '$app/navigation';
 import type { ResolvedPathname } from '$app/types';
 import type { RoomTimelineAPI } from '@chatto/client/api/roomTimeline';
 import { TimelineEventKind } from '@chatto/client/timeline/timelineEvents';
-import type { PendingHighlightStore } from '$lib/state/server/pendingHighlight';
+import type { PendingHighlightStore } from '$lib/state/servers/pendingHighlight';
 
 /**
  * Open the message's thread when present, and deliver its highlight intent.
@@ -27,9 +27,9 @@ export async function resolveAndRedirect(
         ? target.event.threadRootEventId || (target.event.threadExists ? target.id : null)
         : null;
     pendingHighlights.set(roomId, threadId, messageId);
-    void goto(destination(threadId ?? undefined), { replaceState: true });
+    void goto(destination(threadId ?? undefined), { replace: true });
   } catch {
     if (!isCurrent()) return;
-    void goto(destination(), { replaceState: true });
+    void goto(destination(), { replace: true });
   }
 }

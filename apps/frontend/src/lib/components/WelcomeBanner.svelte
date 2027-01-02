@@ -11,7 +11,7 @@ Consumes both flags and preserves other URL and page state values.
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { replaceState } from '$app/navigation';
-  import { base, resolve } from '$app/paths';
+  import { resolve } from '$app/paths';
   import Deadline from '$lib/lifecycle/Deadline.svelte';
   import { page } from '$app/state';
   import { m } from '$lib/i18n/messages';
@@ -30,13 +30,13 @@ Consumes both flags and preserves other URL and page state values.
     // Let SvelteKit finish its initial render before replacing router state.
     void tick().then(() => {
       if (!mounted) return;
-      const url = new URL(page.url);
+      const url = new URL(page.url.href);
       url.searchParams.delete('welcome');
       const state = { ...page.state };
       delete state.welcome;
       // This is the current route; the assertion permits its dynamic pathname.
       replaceState(
-        resolve((url.pathname.slice(base.length) + url.search + url.hash) as '/'),
+        resolve((url.pathname.slice(resolve('/').length - 1) + url.search + url.hash) as '/'),
         state
       );
     });

@@ -5,7 +5,7 @@
     createMessageReportAPI,
     MessageReportAction as Action
   } from '@chatto/client/api/messageReports';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { adminQueryKeys } from '$lib/query/admin';
   import { createQuery } from '$lib/query/client';
   import { m } from '$lib/i18n/messages';

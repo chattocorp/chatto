@@ -1,8 +1,8 @@
 <!-- @component Owns the privileged mode dialog and deadline for one server session. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { provideShieldMode } from '$lib/state/server/shieldMode';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { provideShieldMode } from '$lib/state/servers/shieldMode';
   import { m } from '$lib/i18n/messages';
   import Deadline from '$lib/lifecycle/Deadline.svelte';
   import { FormDialog } from '$lib/ui';

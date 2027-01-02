@@ -24,7 +24,7 @@ Room sidebar panel for voice/video calls.
 -->
 <script lang="ts">
   import { Button } from '$lib/ui/form';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import AccountName from '$lib/components/users/AccountName.svelte';
   import { formatAccountName } from '@chatto/client/timeline/accountName';
   import {
@@ -36,7 +36,7 @@ Room sidebar panel for voice/video calls.
     MenuSection
   } from '$lib/ui';
   import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { m } from '$lib/i18n/messages';
   import SwitchCallDialog from './SwitchCallDialog.svelte';
 
@@ -59,7 +59,10 @@ Room sidebar panel for voice/video calls.
   import VoiceCallMediaControls from './VoiceCallMediaControls.svelte';
   import UserMenu from '$lib/components/users/UserMenu.svelte';
   import { UserMenuState } from '$lib/components/users/UserMenuState.svelte';
-  import { voiceActivityLevel, type CallParticipantInfo } from '$lib/state/server/voiceCall.svelte';
+  import {
+    voiceActivityLevel,
+    type CallParticipantInfo
+  } from '$lib/state/servers/voiceCall.svelte';
   import type { Track } from 'livekit-client';
   import { startDMWith } from '$lib/dm/startDM';
   import { joinRoomCall } from '$lib/navigation/joinRoomCall';

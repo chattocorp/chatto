@@ -31,7 +31,7 @@ vi.mock('$app/state', () => ({
   }
 }));
 vi.mock('$app/navigation', () => ({ goto: mocks.goto }));
-vi.mock('$lib/state/server/serverUi', () => ({
+vi.mock('$lib/state/servers/serverUi', () => ({
   serverUi: () => ({ pendingHighlights: { set: vi.fn() } })
 }));
 vi.mock('$lib/client', async () => ({
@@ -207,7 +207,7 @@ describe('message destination load', () => {
       parent: async () => ({ conversationRoomId: Promise.resolve('dm') })
     } as never);
     await vi.waitFor(() =>
-      expect(mocks.goto).toHaveBeenCalledWith('/chat/-/user/recipient', { replaceState: true })
+      expect(mocks.goto).toHaveBeenCalledWith('/chat/-/user/recipient', { replace: true })
     );
   });
 });

@@ -1,10 +1,10 @@
 <script lang="ts">
   import { sidebarNav } from '$lib/state/globals.svelte';
   import type { Snippet } from 'svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { serverIdToSegment } from '$lib/navigation';
   import ServerSidebar from '$lib/components/ServerSidebar.svelte';
   import { LoadingDots, ScrollFader } from '$lib/ui';
@@ -31,10 +31,9 @@
   const activeStore = serverScope.store;
 
   // All server- and resource-scoped management screens share one shell.
-  const serverManagementPrefix = $derived(
-    resolve('/chat/[serverId]/manage/server', { serverId: serverSegment })
+  const managementPrefix = $derived(
+    `${resolve('/chat/[serverId]', { serverId: serverSegment })}/manage`
   );
-  const managementPrefix = $derived(serverManagementPrefix.slice(0, -'/server'.length));
   const isManageMode = $derived(
     page.url.pathname === managementPrefix || page.url.pathname.startsWith(`${managementPrefix}/`)
   );

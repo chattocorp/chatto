@@ -94,7 +94,7 @@
       if (accepted.externalIdentityToken) {
         await goto(
           resolve(`/sso/confirm?token=${encodeURIComponent(accepted.externalIdentityToken)}`),
-          { replaceState: true }
+          { replace: true }
         );
       } else {
         admissionId = accepted.admissionId;

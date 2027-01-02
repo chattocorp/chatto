@@ -22,11 +22,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock('$lib/ui/toast', () => ({
   toast: { success: mocks.successToast, error: mocks.errorToast }
 }));
-vi.mock('$app/navigation', async (original) => ({
-  ...(await original<typeof import('$app/navigation')>()),
+vi.mock('$app/navigation', () => ({
+  pushState: vi.fn(),
+  goto: vi.fn(),
   beforeNavigate: mocks.beforeNavigate
 }));
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   useServerScope: () => ({
     serverId: 'webhook-test',
     store: {

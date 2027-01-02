@@ -9,7 +9,7 @@
 import { createOnDemandClient } from '@chatto/client';
 import { createIndexedDbUserDirectoryStorage } from '$lib/storage/userDirectoryStorage';
 import { connectQueryCaches } from '$lib/query/cacheRegistry';
-import { serverUi } from '$lib/state/server/serverUi';
+import { serverUi } from '$lib/state/servers/serverUi';
 
 export const client = createOnDemandClient({
   storage: 'device',

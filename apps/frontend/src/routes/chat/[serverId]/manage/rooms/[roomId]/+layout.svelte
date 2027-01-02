@@ -7,8 +7,8 @@ tabs, and provides the room to the General, Members, and Permissions pages
 through `roomManagementContext`.
 -->
 <script lang="ts">
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { createSessionGuard } from '$lib/state/server/sessionGuard.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { createSessionGuard } from '$lib/state/servers/sessionGuard.svelte';
   import { onDestroy, type Snippet } from 'svelte';
   import { page } from '$app/state';
   import { resolve } from '$app/paths';

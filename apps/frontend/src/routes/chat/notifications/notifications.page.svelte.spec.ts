@@ -16,11 +16,16 @@ import { TimeFormat } from '@chatto/api-types/api/v1/viewer_pb';
 import { getToasts, toast } from '$lib/ui/toast';
 import { NotificationStore } from '@chatto/client/server/notifications';
 import { page as routePage } from '$app/state';
+import { SvelteURL } from 'svelte/reactivity';
 
 vi.mock('$app/state', async () => {
   const { SvelteURL } = await import('svelte/reactivity');
   return { page: { url: new SvelteURL('https://chat.example.test/chat/notifications') } };
 });
+
+// Mutate only the reactive URL owned by this mock.
+const routeUrl = routePage.url;
+if (!(routeUrl instanceof SvelteURL)) throw new Error('Expected the mock route URL');
 
 const { mocks } = vi.hoisted(() => ({
   mocks: {
@@ -81,7 +86,7 @@ const { mocks } = vi.hoisted(() => ({
 // Page titles are tested separately from this page's partial route/server fixtures.
 // The store mock also carries the frontend UI state of its server.
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 
@@ -163,9 +168,9 @@ function retainProjection(
 describe('notifications page', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    routePage.url.href = 'https://chat.example.test/chat/notifications';
+    routeUrl.href = 'https://chat.example.test/chat/notifications';
     mocks.goto.mockImplementation(async (target: string) => {
-      routePage.url.href = new URL(target, routePage.url).href;
+      routeUrl.href = new URL(target, routeUrl).href;
     });
     toast.clear();
     await loadLocaleMessages('en-GB');
@@ -243,7 +248,7 @@ describe('notifications page', () => {
   });
 
   it('reads direct-entry filters and preserves unrelated query parameters when changing them', async () => {
-    routePage.url.href =
+    routeUrl.href =
       'https://chat.example.test/chat/-/notifications?status=unread&type=mentions&other=keep';
     const screen = render(NotificationsPage);
     await expect.element(screen.getByRole('radio', { name: 'Unread', exact: true })).toBeChecked();
@@ -255,11 +260,10 @@ describe('notifications page', () => {
       .getByRole('radio', { name: 'All', exact: true })
       .click();
     expect(mocks.goto).toHaveBeenLastCalledWith('/chat/-/notifications?type=mentions&other=keep', {
-      replaceState: true,
-      keepFocus: true,
-      noScroll: true
+      replace: true,
+      reset: false
     });
-    routePage.url.search = '?status=unknown&type=unknown';
+    routeUrl.search = '?status=unknown&type=unknown';
     await expect
       .element(
         screen

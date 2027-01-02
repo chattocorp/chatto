@@ -1,6 +1,6 @@
 import type { MarkRoomAsReadResult } from '@chatto/client/api/readState';
-import { serverUi } from '$lib/state/server/serverUi';
-import { useServerScope } from '$lib/state/server/scope.svelte';
+import { serverUi } from '$lib/state/servers/serverUi';
+import { useServerScope } from '$lib/state/servers/scope.svelte';
 import { useUnreadMarker, type UnreadMarkerEvent } from './useUnreadMarker.svelte';
 
 /**

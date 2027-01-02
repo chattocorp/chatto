@@ -10,7 +10,7 @@ import { mockService, receivedRequest } from '$lib/test-utils';
 import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 

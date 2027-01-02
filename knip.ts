@@ -45,6 +45,7 @@ export default {
     },
     'apps/frontend': {
       entry: [
+        'svelte.config.options.js',
         'playwright.compat.config.ts',
         'e2e/remote-compatibility.compat.ts',
         'scripts/*.mjs',

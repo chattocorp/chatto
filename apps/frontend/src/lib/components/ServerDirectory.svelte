@@ -225,14 +225,14 @@ single directory surface for every host and the standalone start page. See FDR-0
   async function openOrJoin(origin: string, profile: ServerVersionProfile) {
     // Clear the shallow dialog state before a full navigation. Replacing a
     // shallow entry with goto would make Back change only the URL, not the page.
-    if (lookupRequested) replaceState('', {});
+    if (lookupRequested) await replaceState('', {});
     const joined = findServerByUrl(origin);
     if (!joined && !canJoin(profile)) return;
     pendingOrigin = origin;
     try {
       if (joined) {
         await goto(resolve('/chat/[serverId]', { serverId: serverIdToSegment(joined.id) }), {
-          replaceState: false
+          replace: false
         });
         return;
       }
@@ -254,7 +254,7 @@ single directory surface for every host and the standalone start page. See FDR-0
         iconUrl: current.iconUrl ?? null
       });
       await goto(resolve('/chat/[serverId]', { serverId: serverIdToSegment(serverId) }), {
-        replaceState: false
+        replace: false
       });
     } catch {
       toast.error(m('common.error.generic'));

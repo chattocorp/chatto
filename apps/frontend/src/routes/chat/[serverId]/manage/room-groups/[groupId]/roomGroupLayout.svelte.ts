@@ -16,9 +16,9 @@ import {
 import { createQuery, queryClient } from '$lib/query/client';
 import { adminQueryKeys } from '$lib/query/admin';
 import { useProjectionEvent } from '$lib/hooks';
-import { serverUi } from '$lib/state/server/serverUi';
-import type { ServerScope } from '$lib/state/server/scope.svelte';
-import { createSessionGuard } from '$lib/state/server/sessionGuard.svelte';
+import { serverUi } from '$lib/state/servers/serverUi';
+import type { ServerScope } from '$lib/state/servers/scope.svelte';
+import { createSessionGuard } from '$lib/state/servers/sessionGuard.svelte';
 
 type LayoutRoom = Pick<
   AdminRoomInfo,

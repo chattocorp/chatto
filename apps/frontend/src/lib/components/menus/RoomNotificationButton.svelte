@@ -5,7 +5,7 @@ Open the same picker directly from the room header, including the compact toolba
 <script lang="ts">
   import { m } from '$lib/i18n/messages';
   import { ContextMenu, IconButton } from '$lib/ui';
-  import type { RoomsListItem } from '$lib/state/server/navigation';
+  import type { RoomsListItem } from '$lib/state/servers/navigation';
   import RoomMenuActions from './RoomMenuActions.svelte';
 
   let { room }: { room: RoomsListItem } = $props();

@@ -18,11 +18,11 @@ import { RealtimeEvent as PublicRealtimeEvent } from '@chatto/api-types/realtime
 import type { RoomTimelineAPI } from '@chatto/client/api/roomTimeline';
 import { TimelineEventKind } from '@chatto/client/timeline/timelineEvents';
 import { MessagesStore, RoomMembersStore } from '$lib/state/room';
-import { MessageSearchState } from '$lib/state/server/messageSearch';
+import { MessageSearchState } from '$lib/state/servers/messageSearch';
 import { userPreferences } from '$lib/state/userPreferences.svelte';
 import { getToasts, toast } from '$lib/ui/toast';
 import { createTestServerScope, type TestServerScope } from '$lib/test-utils/serverScope.svelte';
-import { PendingHighlightStore } from '$lib/state/server/pendingHighlight';
+import { PendingHighlightStore } from '$lib/state/servers/pendingHighlight';
 import { signal } from '@chatto/client/reactivity';
 import { Timestamp } from '@bufbuild/protobuf';
 import { ReadThroughTracker } from './timeline/readThroughTracker';
@@ -78,7 +78,7 @@ const mocks = vi.hoisted(() => ({
 
 // The store mock also carries the frontend UI state of its server.
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 
@@ -111,7 +111,8 @@ vi.mock('$app/navigation', () => ({
   replaceState: mocks.replaceState
 }));
 
-vi.mock('$app/paths', () => ({
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     path
       .replace('[serverId]', params?.serverId ?? '')
@@ -198,7 +199,7 @@ vi.mock('$lib/hooks', () => ({
 }));
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 
@@ -1193,9 +1194,7 @@ describe('Room local message echo', () => {
     it('highlights the target when the router rejects the early URL update', async () => {
       // A cold load runs this before SvelteKit's router starts.
       mocks.pageUrl = new URL('https://chat.example.test/chat/-/room-1?highlight=msg-linked');
-      mocks.replaceState.mockImplementation(() => {
-        throw new Error('Cannot call replaceState(...) before router is initialized');
-      });
+      mocks.replaceState.mockRejectedValueOnce(new Error('Router is not initialized'));
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       try {
@@ -1205,10 +1204,7 @@ describe('Room local message echo', () => {
           .element(q(container, '[data-testid="pending-highlight-id"]'))
           .toHaveTextContent('msg-linked');
         await vi.waitFor(() => {
-          expect(warn).toHaveBeenCalledWith(
-            'Failed to remove the highlight parameter:',
-            expect.any(Error)
-          );
+          expect(warn).toHaveBeenCalledWith('Failed to remove the highlight parameter');
         });
       } finally {
         warn.mockRestore();

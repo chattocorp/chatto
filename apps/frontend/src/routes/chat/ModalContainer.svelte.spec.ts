@@ -110,9 +110,10 @@ vi.mock('$app/navigation', () => ({
   pushState: vi.fn()
 }));
 
-vi.mock('$app/environment', () => ({ version: '0.5.0-test' }));
+vi.mock('$app/env', () => ({ version: '0.5.0-test' }));
 
-vi.mock('$app/paths', () => ({
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     path.replace('[serverId]', params?.serverId ?? '').replace('[roomId]', params?.roomId ?? '')
 }));

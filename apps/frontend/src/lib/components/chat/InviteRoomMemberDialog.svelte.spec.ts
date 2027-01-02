@@ -9,7 +9,7 @@ import { RoomService } from '@chatto/api-types/api/v1/rooms_connect';
 import { RoomKind } from '@chatto/api-types/api/v1/rooms_pb';
 import { mockService, receivedRequest } from '$lib/test-utils';
 import { createTestServerScope } from '$lib/test-utils/serverScope.svelte';
-import type { RoomsListItem } from '$lib/state/server/navigation';
+import type { RoomsListItem } from '$lib/state/servers/navigation';
 import InviteRoomMemberDialog from './InviteRoomMemberDialog.svelte';
 import { UserStore } from '@chatto/client/server/users';
 import { DirectoryMember } from '@chatto/api-types/api/v1/member_directory_pb';
@@ -17,7 +17,7 @@ import { DirectoryMember } from '@chatto/api-types/api/v1/member_directory_pb';
 let profiles: UserStore;
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 const invitations = mockService(RoomInvitationService);

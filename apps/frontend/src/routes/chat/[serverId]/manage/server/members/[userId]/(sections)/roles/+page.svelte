@@ -9,7 +9,7 @@ Roles section of a human member: the server role assignments.
   import { m } from '$lib/i18n/messages';
   import { adminQueryKeys } from '$lib/query/admin';
   import { createMutation, queryClient } from '$lib/query/client';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { Hint } from '$lib/ui';
   import { FormError } from '$lib/ui/form';
   import MemberRoleAssignments from '../../MemberRoleAssignments.svelte';

@@ -4,7 +4,7 @@ import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { MicrophoneProcessor } from '$lib/audio/microphoneProcessor';
-import { CallPreferencesState } from '$lib/state/server/callPreferences.svelte';
+import { CallPreferencesState } from '$lib/state/servers/callPreferences.svelte';
 import CallDeviceSettings from './CallDeviceSettings.svelte';
 
 const visibleCamera = {

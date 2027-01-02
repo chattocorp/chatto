@@ -33,14 +33,13 @@ vi.mock('$app/navigation', () => ({
   invalidate: vi.fn(),
   invalidateAll: vi.fn()
 }));
-vi.mock('$app/paths', () => ({
-  base: '',
-  assets: '',
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     path.replace('[serverId]', params?.serverId ?? '').replace('[id]', params?.id ?? '')
 }));
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 
@@ -266,9 +265,8 @@ describe('job queue list', () => {
     expect(mocks.listJobs.mock.calls[0][0]).toMatchObject({ status: JobStatus.UNSPECIFIED });
     await screen.getByRole('radio', { name: 'Failed' }).click();
     expect(mocks.goto).toHaveBeenCalledExactlyOnceWith('/chat/-/manage/server/jobs?status=failed', {
-      replaceState: true,
-      keepFocus: true,
-      noScroll: true
+      replace: true,
+      reset: false
     });
   });
 
@@ -280,9 +278,8 @@ describe('job queue list', () => {
     expect(mocks.listJobs.mock.calls[0][0]).toMatchObject({ status: JobStatus.FAILED });
     await screen.getByRole('radio', { name: 'All' }).click();
     expect(mocks.goto).toHaveBeenCalledExactlyOnceWith('/chat/-/manage/server/jobs', {
-      replaceState: true,
-      keepFocus: true,
-      noScroll: true
+      replace: true,
+      reset: false
     });
   });
 

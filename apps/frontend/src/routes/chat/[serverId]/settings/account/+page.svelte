@@ -8,7 +8,7 @@
   import AccountName from '$lib/components/users/AccountName.svelte';
   import { createAccountAPI } from '@chatto/client/api/account';
   import { DetailItem, DetailList, PageTitle, PaneContent, PaneHeader, Panel } from '$lib/ui';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { m } from '$lib/i18n/messages';
   import DeleteAccountSection from './DeleteAccountSection.svelte';
   import ExternalIdentitySettings from './ExternalIdentitySettings.svelte';

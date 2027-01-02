@@ -1,13 +1,13 @@
 <script lang="ts">
   import { useRoomWording } from '$lib/render/roomWording';
   import { untrack } from 'svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { sidebarNav } from '$lib/state/globals.svelte';
   import { threadDismissSwipe } from '$lib/hooks/useSidebarSwipe.svelte';
   import { fly } from 'svelte/transition';
   import { createPanelReveal } from '$lib/dom/panelReveal';
   import { fromInlineEndOffset } from '$lib/i18n/direction';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { isDeniedOrMissing } from '@chatto/client/api/connect';
   import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
   import { m } from '$lib/i18n/messages';

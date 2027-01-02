@@ -2,7 +2,7 @@
 import { createRoomInvitationAPI } from '@chatto/client/api/roomInvitations';
 import { createRoomCommandAPI } from '@chatto/client/api/rooms';
 import type { RoomMemberCandidate } from '$lib/query/roomMembers';
-import type { ServerScope } from '$lib/state/server/scope.svelte';
+import type { ServerScope } from '$lib/state/servers/scope.svelte';
 import { StaleResponseError } from '@chatto/client/api/connect';
 import { ConnectError } from '@connectrpc/connect';
 import { m } from '$lib/i18n/messages';

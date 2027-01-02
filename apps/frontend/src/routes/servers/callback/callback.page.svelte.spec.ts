@@ -25,7 +25,10 @@ vi.mock('$app/navigation', () => ({
   pushState: vi.fn(),
   goto: gotoMock
 }));
-vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
+  resolve: (path: string) => path
+}));
 vi.mock('$lib/auth/reauth', () => ({
   completeServerOAuthFlow: completeServerOAuthFlowMock
 }));

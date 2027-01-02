@@ -15,7 +15,7 @@ discovery has a result; see `ServerInfoState.blockingCompatibilityProblem`.
     MINIMUM_CONNECTABLE_SERVER_VERSION,
     type ServerCompatibilityProblem
   } from '@chatto/client/server/compatibility';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { Button } from '$lib/ui/form';
 
   let {

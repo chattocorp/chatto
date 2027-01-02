@@ -4,12 +4,12 @@
   import { RoomWithViewerState } from '@chatto/api-types/api/v1/room_directory_pb';
   import type { Component } from 'svelte';
   import type { Track } from 'livekit-client';
-  import type { CallParticipantInfo } from '$lib/state/server/voiceCall.svelte';
+  import type { CallParticipantInfo } from '$lib/state/servers/voiceCall.svelte';
   import { provideUserProfiles } from '$lib/state/userProfiles.svelte';
   import { serverRegistry, serverConnectionManager } from '$lib/client';
   import { type RegisteredServer } from '@chatto/client/server/registry';
-  import { provideServerScope } from '$lib/state/server/scope.svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { provideServerScope } from '$lib/state/servers/scope.svelte';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { provideAppUiState } from '$lib/state/appUi.svelte';
   import { AppHeader } from '$lib/ui';
   import AppCallControls from './AppCallControls.svelte';

@@ -17,7 +17,7 @@ import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import DesktopNotificationSync from './DesktopNotificationSync.svelte';
 import type { TimelineEventView } from '@chatto/client/timeline/timelineEvents';
 import { desktopNotificationContent } from '$lib/desktop/notificationContent';
-import type { RoomsListItem } from '$lib/state/server/navigation';
+import type { RoomsListItem } from '$lib/state/servers/navigation';
 vi.mock('$lib/state/appUi.svelte', () => ({
   getAppUiState: () => ({ disableRoomCallWideFor: vi.fn() })
 }));
@@ -33,7 +33,7 @@ const mocks = vi.hoisted(() => ({
   navigationRooms: [] as RoomsListItem[]
 }));
 vi.mock('$app/navigation', () => ({ goto: mocks.goto }));
-vi.mock('$lib/state/server/serverUi', () => ({
+vi.mock('$lib/state/servers/serverUi', () => ({
   serverUi: () => ({
     attention: { needsAttention: mocks.attention },
     pendingHighlights: { set: mocks.highlight },
@@ -45,7 +45,7 @@ vi.mock('$lib/state/server/serverUi', () => ({
     }
   })
 }));
-vi.mock('$lib/state/server/presencePreference', () => ({
+vi.mock('$lib/state/servers/presencePreference', () => ({
   presencePreferences: { get: () => mocks.presence }
 }));
 vi.mock('$lib/state/serverNotificationPreferences.svelte', () => ({

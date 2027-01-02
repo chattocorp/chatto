@@ -1,9 +1,9 @@
 <script lang="ts">
   import CallDeviceSettings from '$lib/components/settings/CallDeviceSettings.svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { PageTitle } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   const scope = useServerScope();
   // The scope, and so its store and call, stays the same while this page is mounted.
   const voiceCall = serverUi(scope.store).voiceCall;

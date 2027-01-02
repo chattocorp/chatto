@@ -5,7 +5,7 @@
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { createInfiniteQuery } from '$lib/query/client';
   import { settingsQueryKeys } from '$lib/query/settings';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import BotWebhookFailureDetails from './BotWebhookFailureDetails.svelte';
   import { Button } from '$lib/ui/form';
   import { LoadingDots } from '$lib/ui';

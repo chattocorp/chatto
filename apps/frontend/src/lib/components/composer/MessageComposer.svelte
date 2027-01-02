@@ -14,11 +14,11 @@
   import ComposerShortcutHints from './ComposerShortcutHints.svelte';
   import SlowModeBadge from './SlowModeBadge.svelte';
   import { createMessageAPI } from '@chatto/client/api/messages';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { createLinkPreviewAPI } from '@chatto/client/api/linkPreviews';
   import { m } from '$lib/i18n/messages';
   import AttachmentDescriptionDialog from '$lib/components/AttachmentDescriptionDialog.svelte';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { ConfirmDialog, CompactActionButton } from '$lib/ui';
   import { toast } from '$lib/ui/toast';
   import { useRoomMembersStore, getComposerContext } from '$lib/state/room';
@@ -210,7 +210,7 @@
       if (!current()) return;
       toast.error(m('common.action_unavailable'));
     }
-    await goto(resolve('/share'), { replaceState: true, state: { incomingShare: id } });
+    await goto(resolve('/share'), { replace: true, state: { incomingShare: id } });
   }
 
   let expandedDraft = $state(false);

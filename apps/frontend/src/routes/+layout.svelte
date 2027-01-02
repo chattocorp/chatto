@@ -39,7 +39,7 @@
   import { getActiveServer } from '$lib/state/activeServer.svelte';
   import { sidebarNav } from '$lib/state/globals.svelte';
   import { AppUiState, provideAppUiState } from '$lib/state/appUi.svelte';
-  import ServerRuntimeCoordinator from '$lib/state/server/ServerRuntimeCoordinator.svelte';
+  import ServerRuntimeCoordinator from '$lib/state/servers/ServerRuntimeCoordinator.svelte';
   import { ToastContainer } from '$lib/ui/toast';
   import { AppHeader, dismissFloatingMenus, Frame } from '$lib/ui';
   import AppCallControls from '$lib/components/voice/AppCallControls.svelte';
@@ -129,7 +129,7 @@
       return false;
     const redirect = page.url.searchParams.get('redirect');
     if (!isSafeInternalPath(redirect)) return false;
-    const target = new URL(redirect, page.url).pathname;
+    const target = new URL(redirect, page.url.href).pathname;
     return (
       target === '/oauth/authorize' || target === '/oauth/consent' || isIdentityLinkPath(target)
     );
@@ -147,14 +147,14 @@
   // instead of letting the SW do a full document navigation. Same-URL
   // clicks become a no-op; cross-URL clicks just update the route.
   $effect(() =>
-    onNotificationClick((url) => {
+    onNotificationClick(async (url) => {
       try {
         const target = new URL(url);
         if (target.origin !== window.location.origin) return;
         prepareUiForNotificationPath(appUi, target.pathname);
-        return goto(resolve((target.pathname + target.search + target.hash) as '/'));
+        await goto(resolve((target.pathname + target.search + target.hash) as '/'));
       } catch {
-        // Ignore malformed URLs from the SW.
+        // Ignore invalid or obsolete notification routes.
       }
     })
   );

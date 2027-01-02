@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({ pushState: vi.fn() }));
 vi.mock('$app/navigation', () => ({ pushState: mocks.pushState, goto: vi.fn() }));
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 

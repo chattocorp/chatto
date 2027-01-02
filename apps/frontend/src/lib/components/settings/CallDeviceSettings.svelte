@@ -11,8 +11,8 @@
   import {
     availableCallDevice,
     type CallPreferencesState
-  } from '$lib/state/server/callPreferences.svelte';
-  import { CallDeviceTest } from '$lib/state/server/callDeviceTest.svelte';
+  } from '$lib/state/servers/callPreferences.svelte';
+  import { CallDeviceTest } from '$lib/state/servers/callDeviceTest.svelte';
 
   let {
     preferences,

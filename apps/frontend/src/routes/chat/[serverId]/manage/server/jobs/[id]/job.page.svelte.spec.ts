@@ -34,14 +34,13 @@ vi.mock('$app/navigation', () => ({
   invalidate: vi.fn(),
   invalidateAll: vi.fn()
 }));
-vi.mock('$app/paths', () => ({
-  base: '',
-  assets: '',
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     path.replace('[serverId]', params?.serverId ?? '')
 }));
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 
@@ -156,7 +155,7 @@ describe('job details', () => {
     await dialog.getByRole('button', { name: 'Delete' }).click();
     await expect
       .poll(() => mocks.goto.mock.calls)
-      .toEqual([['/chat/-/manage/server/jobs', { replaceState: true }]]);
+      .toEqual([['/chat/-/manage/server/jobs', { replace: true }]]);
     expect(mocks.deleteJob).toHaveBeenCalledExactlyOnceWith('job-1', 'a'.repeat(64));
   });
 

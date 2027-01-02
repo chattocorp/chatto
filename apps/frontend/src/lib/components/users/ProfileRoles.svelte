@@ -10,7 +10,7 @@ The row renders nothing for a user without roles.
   import { untrack } from 'svelte';
   import { InfoRow } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { useProfileDetails } from './profileDetailsQuery.svelte';
 
   let {

@@ -33,7 +33,7 @@ const mocks = vi.hoisted(() => ({
 // Page titles are tested separately from this page's partial route/server fixtures.
 // The store mock also carries the frontend UI state of its server.
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 
@@ -50,8 +50,8 @@ vi.mock('$app/state', () => ({
   }
 }));
 
-vi.mock('$app/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$app/navigation')>()),
+vi.mock('$app/navigation', () => ({
+  pushState: vi.fn(),
   goto: mocks.goto,
   beforeNavigate: mocks.beforeNavigate
 }));
@@ -63,7 +63,7 @@ vi.mock('$lib/hooks', () => ({
 }));
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 
@@ -693,7 +693,7 @@ describe('room-group management query lifecycle', () => {
     await settle();
     expect(container.textContent).not.toContain('Layout');
     expect(mocks.goto).toHaveBeenCalledWith(expect.stringContaining('/permissions'), {
-      replaceState: true
+      replace: true
     });
   });
   it('denies Layout without group access', async () => {
@@ -723,7 +723,7 @@ describe('room-group management query lifecycle', () => {
     ).toBe(false);
     expect(mocks.goto).toHaveBeenCalledWith(
       expect.stringContaining('/room-groups/group-a/permissions'),
-      { replaceState: true }
+      { replace: true }
     );
   });
 
@@ -814,7 +814,7 @@ describe('room-group management query lifecycle', () => {
     await vi.waitFor(() => expect(container.querySelector('#room-group-settings-name')).toBeNull());
     // The guard unmounts with General. Its old beforeNavigate callback is no longer registered.
     expect(mocks.goto).toHaveBeenCalledWith(expect.stringContaining('/permissions'), {
-      replaceState: true
+      replace: true
     });
     expect(document.querySelector('dialog[open]')).toBeNull();
   });

@@ -3,7 +3,7 @@ import { RoomKind, RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 // Title composition has separate coverage; these fixtures model route access only.
 // The store mock also carries the frontend UI state of its server.
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 
@@ -81,7 +81,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { q, testSnippet } from '$lib/test-utils';
 
-import type { RoomsListItem } from '$lib/state/server/navigation';
+import type { RoomsListItem } from '$lib/state/servers/navigation';
 import { RealtimeProjectionSyncState } from '@chatto/client/server/realtimeSync';
 import { navigationVisits } from '$lib/navigation/mutationCompletion';
 
@@ -122,7 +122,8 @@ vi.mock('$app/navigation', () => ({
   goto: mocks.goto
 }));
 
-vi.mock('$app/paths', () => ({
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     path
       .replace('[serverId]', params?.serverId ?? '')
@@ -148,7 +149,7 @@ vi.mock('$lib/state/userProfiles.svelte', () => ({
   getLiveCustomStatus: (_userId: string, fallback: unknown) => fallback
 }));
 
-vi.mock('$lib/state/server/scope.svelte', async () => {
+vi.mock('$lib/state/servers/scope.svelte', async () => {
   const { serverRegistry } = await import('$lib/client');
   return {
     hasServerScope: () => true,
@@ -285,7 +286,7 @@ describe('room route layout access handling', () => {
     await tick();
     expect(mocks.getMessage).toHaveBeenCalledOnce();
     await vi.waitFor(() =>
-      expect(mocks.goto).toHaveBeenCalledWith('/chat/-/room-1', { replaceState: true })
+      expect(mocks.goto).toHaveBeenCalledWith('/chat/-/room-1', { replace: true })
     );
   });
 
@@ -298,7 +299,7 @@ describe('room route layout access handling', () => {
     expect(mocks.getMessage).toHaveBeenCalledOnce();
     await vi.waitFor(() =>
       expect(mocks.goto).toHaveBeenCalledExactlyOnceWith('/chat/-/user/peer', {
-        replaceState: true
+        replace: true
       })
     );
   });
@@ -317,7 +318,7 @@ describe('room route layout access handling', () => {
       mocks.realtimeSync!.markCaughtUp('later');
       await tick();
       if (leave) expect(mocks.goto).not.toHaveBeenCalled();
-      else expect(mocks.goto).toHaveBeenCalledWith('/chat/-/user/peer', { replaceState: true });
+      else expect(mocks.goto).toHaveBeenCalledWith('/chat/-/user/peer', { replace: true });
     }
   );
   it('redirects a DM message link with query and fragment to its partner page', async () => {
@@ -356,7 +357,7 @@ describe('room route layout access handling', () => {
     await vi.waitFor(() =>
       expect(mocks.goto).toHaveBeenCalledWith(
         '/chat/-/user/deleted-peer/thread/m/message?from=bookmark#fragment',
-        { replaceState: true }
+        { replace: true }
       )
     );
   });

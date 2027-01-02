@@ -4,9 +4,9 @@
   import { resolve } from '$app/paths';
   import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
   import { createRoomInvitationAPI } from '@chatto/client/api/roomInvitations';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { createSessionGuard } from '$lib/state/server/sessionGuard.svelte';
-  import type { RoomsListItem } from '$lib/state/server/navigation';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { createSessionGuard } from '$lib/state/servers/sessionGuard.svelte';
+  import type { RoomsListItem } from '$lib/state/servers/navigation';
   import { createQuery } from '$lib/query/client';
   import { serverSessionQueryRoot } from '$lib/query/keys';
   import { PageTitle, ConfirmDialog, Dialog } from '$lib/ui';

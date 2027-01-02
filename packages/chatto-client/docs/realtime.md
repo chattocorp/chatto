@@ -11,7 +11,7 @@ the same update to the listeners, in the order that they subscribed. The store
 reports its privacy and authorization boundaries through
 [Store boundary events](../src/server/storeEvents.ts).
 The frontend's per-server UI state
-([`serverUi`](../../../apps/frontend/src/lib/state/server/serverUi.ts)) and query
+([`serverUi`](../../../apps/frontend/src/lib/state/servers/serverUi.ts)) and query
 cache ([`cacheRegistry`](../../../apps/frontend/src/lib/query/cacheRegistry.ts))
 clear their copies of server data at these events. A semantic
 event, such as a typing or presence change, is the update's `event` field.
@@ -212,7 +212,7 @@ state. Ambient, unknown, and legacy unclassified pushes do not set a badge.
 Outgoing push payloads omit numeric app badge values.
 
 The frontend keeps a RAM-only
-[`ReadViewRegistry`](../../../apps/frontend/src/lib/state/server/readViews.ts)
+[`ReadViewRegistry`](../../../apps/frontend/src/lib/state/servers/readViews.ts)
 for each server store.
 Mounted thread panes register independently and remove their own registration
 when they unmount. Exact room and thread targets permit concurrent views;

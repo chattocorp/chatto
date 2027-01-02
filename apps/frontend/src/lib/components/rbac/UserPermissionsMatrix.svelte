@@ -11,7 +11,7 @@ rendering to `SubjectPermissionsMatrix`.
   import { onDestroy } from 'svelte';
   import { Button } from '$lib/ui/form';
   import { ConfirmDialog, Hint } from '$lib/ui';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { loadAccountMemberships } from './accountMemberships';
   import { createRoomCommandAPI } from '@chatto/client/api/rooms';
   import { createPermissionAPI } from '@chatto/client/api/permissions';

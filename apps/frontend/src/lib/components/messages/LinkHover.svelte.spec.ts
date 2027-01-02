@@ -15,7 +15,7 @@ import {
 } from '$lib/query/cacheRegistry';
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 const fetchLinkPreview = vi.fn();

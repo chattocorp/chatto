@@ -9,14 +9,14 @@ Rows are notification causes. Columns follow the current navigation layout.
   import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
   import RoomName from '$lib/components/chat/RoomName.svelte';
   import { errorMessage } from '$lib/utils/errorMessage';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { onDestroy } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { Panel, HelpTooltip, Hint, UnreadDot } from '$lib/ui';
   import { MatrixCellButton, MatrixTable } from '$lib/ui/matrix';
   import { ShortcutTextInput } from '$lib/ui/form';
   import { m } from '$lib/i18n/messages';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import {
     NotificationDeliveryMode,
     notificationPolicyScopeKey,

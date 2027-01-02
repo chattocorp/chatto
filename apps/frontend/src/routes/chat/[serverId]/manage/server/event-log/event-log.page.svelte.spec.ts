@@ -85,7 +85,7 @@ class MockIntersectionObserver implements IntersectionObserver {
 // Page titles are tested separately from this page's partial route/server fixtures.
 // The store mock also carries the frontend UI state of its server.
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 
@@ -108,7 +108,8 @@ vi.mock('$app/navigation', () => ({
   invalidateAll: vi.fn()
 }));
 
-vi.mock('$app/paths', () => ({
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     path.replace('[serverId]', params?.serverId ?? '').replace('[sequence]', params?.sequence ?? '')
 }));
@@ -118,7 +119,7 @@ vi.mock('$lib/navigation', () => ({
   segmentToServerId: (segment: string) => (segment === '-' ? 'origin' : null)
 }));
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   hasServerScope: () => true,
   useServerScope: () => ({
     serverId: 'origin',
@@ -284,7 +285,7 @@ describe('server admin event log filters', () => {
 
     expect(mocks.goto).toHaveBeenCalledWith(
       '/chat/-/manage/server/event-log?eventType=UserJoinedRoomEvent',
-      { keepFocus: true, noScroll: true }
+      { reset: false }
     );
   });
 

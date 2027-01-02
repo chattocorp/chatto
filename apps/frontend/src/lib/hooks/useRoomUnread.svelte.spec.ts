@@ -2,14 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { Code, ConnectError } from '@connectrpc/connect';
-import { RoomUnreadStore } from '$lib/state/server/roomUnread';
+import { RoomUnreadStore } from '$lib/state/servers/roomUnread';
 import { createTestServerScope, type TestServerScope } from '$lib/test-utils/serverScope.svelte';
 import Harness from './UseRoomUnreadHarness.svelte';
 
 const mocks = vi.hoisted(() => ({ markRoomAsRead: vi.fn() }));
 
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 

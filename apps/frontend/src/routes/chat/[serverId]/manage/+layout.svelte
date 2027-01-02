@@ -3,7 +3,7 @@
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import { serverIdToSegment } from '$lib/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
 
   import { m } from '$lib/i18n/messages';
 
@@ -17,8 +17,8 @@
   // perform their own checks after loading the target resource.
   function getRoutePermissionCheck(pathname: string): () => boolean {
     const params = { serverId: serverSegment };
-    const serverBase = resolve('/chat/[serverId]/manage/server', params);
-    const manageBase = serverBase.slice(0, -'/server'.length);
+    const manageBase = `${resolve('/chat/[serverId]', params)}/manage`;
+    const serverBase = manageBase + '/server';
     const generalBase = serverBase + '/general';
     const neighborsBase = serverBase + '/neighbors';
     const botsBase = serverBase + '/bots';

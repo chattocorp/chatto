@@ -6,7 +6,7 @@ keys. Only the owner and bot managers can open it.
 -->
 <script lang="ts">
   import { toastError } from '$lib/utils/errorMessage';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { createBotAPI, type Bot } from '@chatto/client/api/bots';
   import { RoomKind } from '@chatto/client/api/roomDirectory';
   import BotCredentialSection, {
@@ -15,7 +15,7 @@ keys. Only the owner and bot managers can open it.
   import BotOutboundWebhookSection from '$lib/components/bots/BotOutboundWebhookSection.svelte';
   import { m } from '$lib/i18n/messages';
   import { getLocale } from '$lib/i18n/runtime';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { Hint, LoadingDots } from '$lib/ui';
   import { Select } from '$lib/ui/form';
   import { toast } from '$lib/ui/toast';

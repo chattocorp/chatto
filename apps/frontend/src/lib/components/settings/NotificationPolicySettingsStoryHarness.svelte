@@ -9,7 +9,7 @@
 </script>
 
 <script lang="ts">
-  import { setServerUiForTests } from '$lib/state/server/serverUi';
+  import { setServerUiForTests } from '$lib/state/servers/serverUi';
   import { SvelteMap } from 'svelte/reactivity';
   import { RoomKind } from '@chatto/client/api/roomDirectory';
   import {
@@ -23,7 +23,7 @@
     type NotificationPolicyScope,
     type ScopedNotificationPolicy
   } from '@chatto/client/api/notifications';
-  import { provideServerScope } from '$lib/state/server/scope.svelte';
+  import { provideServerScope } from '$lib/state/servers/scope.svelte';
   import type { ServerConnection } from '@chatto/client/server/serverConnection';
   import type { ServerStateStore } from '@chatto/client/server/store';
   import NotificationPolicySettings from './NotificationPolicySettings.svelte';

@@ -5,7 +5,7 @@ A hidden marker that end-to-end tests use to see when the active server's
 realtime projection is ready.
 -->
 <script lang="ts">
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
 
   const serverScope = useServerScope();
 </script>

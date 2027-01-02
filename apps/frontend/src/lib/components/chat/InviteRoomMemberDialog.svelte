@@ -1,7 +1,7 @@
 <!-- @component Add people to a conversation or invite them to a room. -->
 <script lang="ts">
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { createSessionGuard } from '$lib/state/server/sessionGuard.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { createSessionGuard } from '$lib/state/servers/sessionGuard.svelte';
   import { StaleResponseError } from '@chatto/client/api/connect';
   import type { RoomListItem } from '@chatto/client/server/rooms';
   import { FormDialog } from '$lib/ui';

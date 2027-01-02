@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
-import type { RoomsListItem } from '$lib/state/server/navigation';
+import type { RoomsListItem } from '$lib/state/servers/navigation';
 import { roomNameById } from './roomName';
 
 function room(id: string, overrides: Partial<RoomsListItem> = {}): RoomsListItem {

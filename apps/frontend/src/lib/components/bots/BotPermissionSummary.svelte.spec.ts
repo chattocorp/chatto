@@ -13,7 +13,7 @@ import {
 const mocks = { listEffectivePermissions: vi.fn(), getUserPermissionMatrix: vi.fn() };
 let server: TestServerScope;
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 import BotPermissionSummary from './BotPermissionSummary.svelte';

@@ -1,6 +1,6 @@
 import { RoomKind } from '@chatto/client/api/roomDirectory';
-import type { RoomsListItem } from '$lib/state/server/navigation';
-import { RoomDirectoryStore, type RoomDirectoryNavigation } from '$lib/state/server/roomDirectory';
+import type { RoomsListItem } from '$lib/state/servers/navigation';
+import { RoomDirectoryStore, type RoomDirectoryNavigation } from '$lib/state/servers/roomDirectory';
 
 /** Exercise membership changes without a realtime transport. */
 export function createTestRoomDirectory(navigation: RoomDirectoryNavigation) {

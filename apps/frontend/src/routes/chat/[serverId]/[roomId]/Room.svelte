@@ -9,7 +9,7 @@
   import { conversationPath, userConversationRoomId } from '$lib/navigation/conversationPath';
   import DirectMessageName from '$lib/components/users/DirectMessageName.svelte';
   import RoomName from '$lib/components/chat/RoomName.svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { untrack } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import { MediaQuery } from 'svelte/reactivity';
@@ -29,7 +29,7 @@
     getRoomSidebarPresentation,
     type RoomSidebarPresentation
   } from '$lib/state/appUi.svelte';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { userPreferences, type ThreadPanePresentation } from '$lib/state/userPreferences.svelte';
   import { getLiveDisplayName } from '$lib/state/userProfiles.svelte';
   import { resolve } from '$app/paths';
@@ -198,7 +198,7 @@
   $effect.pre(() => {
     if (room.roomData === null) {
       clearLastRoom(activeServerId);
-      goto(resolve('/chat/[serverId]', { serverId: serverSegment }), { replaceState: true });
+      goto(resolve('/chat/[serverId]', { serverId: serverSegment }), { replace: true });
     }
   });
 
@@ -227,7 +227,7 @@
     }
   });
 
-  const highlightParam = $derived(page.url.searchParams.get('highlight'));
+  const highlightParam = $derived((page.shallow?.url ?? page.url).searchParams.get('highlight'));
   const formatView = $derived(roomFormatView(room.roomData?.room.format));
   const callRoom = $derived(
     callRoomRoute({
@@ -263,7 +263,7 @@
     if (
       roomId !== targetRoomId ||
       threadId !== targetThreadId ||
-      page.url.searchParams.get('highlight') !== eventId
+      (page.shallow?.url ?? page.url).searchParams.get('highlight') !== eventId
     ) {
       return;
     }
@@ -274,9 +274,9 @@
       view: callRoomConversationView(callRoom, targetThreadId)
     });
     try {
-      replaceState(path, page.state);
-    } catch (error) {
-      console.warn('Failed to remove the highlight parameter:', error);
+      await replaceState(path, page.state);
+    } catch {
+      console.warn('Failed to remove the highlight parameter');
     }
   }
 

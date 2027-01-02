@@ -7,7 +7,7 @@ common call apps. Unicons has no hang-up icon, and its `phone-slash` slants the
 other way from the other slashed glyphs.
 -->
 <script lang="ts">
-  import type { VoiceCallState } from '$lib/state/server/voiceCall.svelte';
+  import type { VoiceCallState } from '$lib/state/servers/voiceCall.svelte';
   import { m } from '$lib/i18n/messages';
   import VoiceCallControlButton from './VoiceCallControlButton.svelte';
   import ScreenShareControlButton from './ScreenShareControlButton.svelte';

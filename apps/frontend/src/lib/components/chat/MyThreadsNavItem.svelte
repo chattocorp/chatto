@@ -3,9 +3,9 @@
   import { onMount } from 'svelte';
   import { NotificationThreadFollows } from '@chatto/client/server/notificationThreadFollows';
   import { resolve } from '$app/paths';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { serverIdToSegment } from '$lib/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import {
     isNewMessageNotification,
     notificationTarget

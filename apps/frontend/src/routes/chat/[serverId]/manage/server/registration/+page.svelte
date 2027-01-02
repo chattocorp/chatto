@@ -1,7 +1,7 @@
 <script lang="ts">
   import RegistrationSettings from '$lib/components/RegistrationSettings.svelte';
   import SignupMethods from '$lib/components/SignupMethods.svelte';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { m } from '$lib/i18n/messages';
   import { PageTitle, PaneHeader, PaneContent } from '$lib/ui';
   import { createRegistrationSettingsAPI } from '$lib/api/registrationSettings';

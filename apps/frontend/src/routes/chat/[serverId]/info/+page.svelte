@@ -1,6 +1,6 @@
 <script lang="ts">
   import { profileEmojis } from '$lib/markdownCustomEmojis';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import ServerInformation from '$lib/components/chat/ServerInformation.svelte';
   import { serverHost } from '$lib/serverUrl';
   import { PageTitle } from '$lib/ui';

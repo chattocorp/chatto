@@ -43,7 +43,7 @@ a way out: try again when that can help, and close the window.
 
   let { data } = $props();
 
-  const request = parseIdentityLinkRequest(page.url);
+  const request = parseIdentityLinkRequest(new URL(page.url.href));
 
   let provider = $state.raw<ExternalIdentityProviderInfo | null>(null);
   let view = $state<'loading' | 'confirm' | 'password' | 'reverify' | 'linked' | 'error'>(

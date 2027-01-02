@@ -2,7 +2,7 @@ import type { CustomEmoji } from '@chatto/api-types/api/v1/custom_emojis_pb';
 import { emojiAssetUrls } from '@chatto/client/util/assetUrls';
 import type { EmojiResult } from './emoji';
 import type { EmojiSource } from './markdownCustomEmojis';
-import { hasServerScope, useServerScope } from './state/server/scope.svelte';
+import { hasServerScope, useServerScope } from './state/servers/scope.svelte';
 
 export type PickerSource = EmojiSource & {
   customEmojis: { byId: ReadonlyMap<string, CustomEmoji> };

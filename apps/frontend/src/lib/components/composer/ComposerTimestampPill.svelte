@@ -2,7 +2,7 @@
 <script lang="ts">
   import { getLocale } from '$lib/i18n/runtime';
   import { createMessageTimestampPill } from '$lib/messageTimestamps';
-  import { hasServerScope, useServerScope } from '$lib/state/server/scope.svelte';
+  import { hasServerScope, useServerScope } from '$lib/state/servers/scope.svelte';
   import { timeFormatSettingsFor } from '$lib/utils/formatTime';
 
   let { epochSeconds }: { epochSeconds: number } = $props();

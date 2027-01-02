@@ -7,7 +7,7 @@
     type MessageSearchResult
   } from '@chatto/client/api/messageSearch';
   import { RoomKind } from '@chatto/client/api/roomDirectory';
-  import { MessageSearchStore } from '$lib/state/server/messageSearch';
+  import { MessageSearchStore } from '$lib/state/servers/messageSearch';
   import SearchPage from '../../routes/chat/[serverId]/search/+page.svelte';
   import { navigation, people } from './fixtures';
   import ServerScreen from './ServerScreen.svelte';

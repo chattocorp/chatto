@@ -2,7 +2,7 @@
   import ShieldModeProvider from '$lib/components/ShieldModeProvider.svelte';
   import { page } from '$app/state';
   import { serverRegistry, serverConnectionManager } from '$lib/client';
-  import ServerScopeProvider from '$lib/state/server/ServerScopeProvider.svelte';
+  import ServerScopeProvider from '$lib/state/servers/ServerScopeProvider.svelte';
   import { getActiveServer } from '$lib/state/activeServer.svelte';
   import Chrome from '$lib/components/chat/Chrome.svelte';
   import ServerUnavailable from '$lib/components/chat/ServerUnavailable.svelte';

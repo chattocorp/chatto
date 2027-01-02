@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
-import type { DirectoryRoom } from '$lib/state/server/roomDirectory';
-import type { RoomsListItem } from '$lib/state/server/navigation';
+import type { DirectoryRoom } from '$lib/state/servers/roomDirectory';
+import type { RoomsListItem } from '$lib/state/servers/navigation';
 import {
   catchUpRooms,
   isNewRoom,

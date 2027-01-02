@@ -8,7 +8,7 @@ to the browser's `getDisplayMedia` picker through LiveKit.
 <script lang="ts">
   import { onMount } from 'svelte';
   import { m } from '$lib/i18n/messages';
-  import type { VoiceCallState } from '$lib/state/server/voiceCall.svelte';
+  import type { VoiceCallState } from '$lib/state/servers/voiceCall.svelte';
   import {
     cancelNativeScreenShareSourceList,
     isNativeScreenShareAvailable,

@@ -15,9 +15,8 @@ const { page } = vi.hoisted(() => ({
   page: { url: new URL('https://example.test/chat/origin/manage/server/permissions') }
 }));
 vi.mock('$app/state', () => ({ page }));
-vi.mock('$app/paths', () => ({
-  base: '',
-  assets: '',
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string) => path.replace('[serverId]', 'origin')
 }));
 vi.mock('$lib/navigation', () => ({
@@ -25,7 +24,7 @@ vi.mock('$lib/navigation', () => ({
   serverIdToSegment: () => 'origin'
 }));
 vi.mock(
-  '$lib/state/server/scope.svelte',
+  '$lib/state/servers/scope.svelte',
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 

@@ -383,7 +383,7 @@ describe('Server Directory page', () => {
       expect(
         container.querySelector('[data-testid="saved-server-entry"] a[href="/chat/remote.example"]')
       ).toBeTruthy();
-      expect(mocks.goto).toHaveBeenCalledWith('/chat/remote.example', { replaceState: false });
+      expect(mocks.goto).toHaveBeenCalledWith('/chat/remote.example', { replace: false });
       expect(mocks.getPublicServerInfo).toHaveBeenCalledWith(
         'https://remote.example',
         expect.objectContaining({ signal: expect.any(AbortSignal) })
@@ -596,7 +596,7 @@ describe('Server Directory page', () => {
     button(container, 'Join')?.click();
     await vi.waitFor(() => expect(link(container, 'Open')).toBeDefined());
     await vi.waitFor(() => {
-      expect(mocks.goto).toHaveBeenCalledWith('/chat/remote.example', { replaceState: false });
+      expect(mocks.goto).toHaveBeenCalledWith('/chat/remote.example', { replace: false });
     });
     expect(mocks.goto).toHaveBeenCalledTimes(1);
   });
@@ -635,7 +635,7 @@ describe('Server Directory page', () => {
       await enterServerAddress(container, 'custom.example');
       await vi.waitFor(() => expect(link(container, 'Open')).toBeDefined());
       expect(mocks.goto).toHaveBeenCalledExactlyOnceWith('/chat/custom.example', {
-        replaceState: false
+        replace: false
       });
       expect(mocks.addSignedOutServer).toHaveBeenCalledExactlyOnceWith('https://custom.example', {
         name: 'Custom',

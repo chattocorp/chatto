@@ -23,7 +23,7 @@ A change in permissions may hide the dialog, but must never switch the RPC.
   import { accountNameToken } from '@chatto/client/timeline/accountName';
   import AccountNameTokens from '$lib/components/users/AccountNameTokens.svelte';
   import { m } from '$lib/i18n/messages';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { ConfirmDialog, Dialog, LoadingDots, LoadRetry } from '$lib/ui';
   import { toast } from '$lib/ui/toast';
   import { errorMessage, toastError } from '$lib/utils/errorMessage';

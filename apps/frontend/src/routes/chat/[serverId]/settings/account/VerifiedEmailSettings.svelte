@@ -11,7 +11,7 @@
   import { adminQueryKeys } from '$lib/query/admin';
   import { settingsQueryKeys } from '$lib/query/settings';
   import { serverIdToSegment } from '$lib/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { createEmailActionGuard, type EmailActionScope } from './emailActionGuard';
   import { DataTable, FormDialog, Hint, Panel, Pill } from '$lib/ui';
   import { Button, TextInput } from '$lib/ui/form';

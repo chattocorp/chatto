@@ -11,7 +11,7 @@
 </script>
 
 <script lang="ts">
-  import type { ParticipantAudioPreferences } from '$lib/state/server/callPreferences.svelte';
+  import type { ParticipantAudioPreferences } from '$lib/state/servers/callPreferences.svelte';
 
   let settings = $state<ParticipantAudioPreferences>({ voiceVolume: 150, streamVolume: 60 });
 </script>

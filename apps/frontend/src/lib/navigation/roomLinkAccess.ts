@@ -1,4 +1,4 @@
-import type { RoomsListItem } from '$lib/state/server/navigation';
+import type { RoomsListItem } from '$lib/state/servers/navigation';
 
 export type RoomRouteAccess =
   | {

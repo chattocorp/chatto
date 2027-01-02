@@ -5,9 +5,9 @@ opens the picker. On a group move discard a choice made against the old scope.
 -->
 <script lang="ts">
   import { m } from '$lib/i18n/messages';
-  import { serverUi } from '$lib/state/server/serverUi';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import type { RoomsListItem } from '$lib/state/server/navigation';
+  import { serverUi } from '$lib/state/servers/serverUi';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import type { RoomsListItem } from '$lib/state/servers/navigation';
   import { LoadingDots, LoadRetry, MenuSubmenu } from '$lib/ui';
   import type RoomNotificationMenu from './RoomNotificationMenu.svelte';
 

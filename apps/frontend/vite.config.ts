@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
+import svelteOptions from './svelte.config.options.js';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin, type UserConfig } from 'vite';
 
@@ -265,7 +266,7 @@ export default defineConfig(async ({ command }) => {
       tailwindcss(),
       highlightLanguageMetadata(),
       releaseHighlights(),
-      sveltekit(),
+      sveltekit(svelteOptions),
       ...servePlugins
     ],
     build: {
@@ -273,13 +274,14 @@ export default defineConfig(async ({ command }) => {
       rolldownOptions: {
         output: {
           codeSplitting: {
-            groups: [{ name: localeCatalogChunkName }]
+            groups: [{ name: localeCatalogChunkName, debugName: 'locale catalogs' }]
           }
         }
       }
     },
     resolve: {
       alias: {
+        $lib: fileURLToPath(new URL('./src/lib', import.meta.url)),
         // The lowlight package root re-exports `all`, which imports every
         // highlight.js grammar. We only need createLowlight, so point bundling
         // at the implementation module to keep language grammars lazy.

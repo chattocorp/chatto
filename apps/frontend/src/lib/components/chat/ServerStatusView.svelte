@@ -16,7 +16,7 @@ confirmation as the gutter menu. `ServerUnavailable` and
   import type { ServerRegistration } from '@chatto/client/server/catalog';
   import { serverDisplayName } from '@chatto/client/server/state';
   import { serverHost } from '$lib/serverUrl';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { PageTitle } from '$lib/ui';
   import { Button } from '$lib/ui/form';
 

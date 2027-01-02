@@ -10,7 +10,7 @@ Renders nothing on other servers or later visits.
   import { serverRegistry } from '$lib/client';
   import { m } from '$lib/i18n/messages';
   import { serverIdToSegment } from '$lib/navigation';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { takeOwnerOnboarding } from '$lib/state/ownerOnboarding';
   import { Dialog, Hint } from '$lib/ui';
   import { Button } from '$lib/ui/form';

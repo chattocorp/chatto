@@ -5,7 +5,7 @@ window; an optional native host capability enables inline password submission.
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import type { RegisteredServer } from '@chatto/client/server/registry';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { hasPasswordLogin, signInWithPassword } from '$lib/desktop/passwordLogin';
   import {
     cancelRemoteSignIn,

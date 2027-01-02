@@ -22,7 +22,7 @@ vi.mock('$lib/client', async () => ({
   eventBusManager: { getBus: mocks.getBus }
 }));
 
-vi.mock('$lib/state/server/scope.svelte', () => ({
+vi.mock('$lib/state/servers/scope.svelte', () => ({
   useServerScope: mocks.useServerScope
 }));
 

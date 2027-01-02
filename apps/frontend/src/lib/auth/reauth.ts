@@ -255,5 +255,5 @@ export function beginOriginReauthentication(returnPath?: string): void {
       redirect: path
     });
   // eslint-disable-next-line svelte/no-navigation-without-resolve -- base route is resolved above; query parameters preserve the current app path
-  void goto(redirect, { invalidateAll: true });
+  void goto(redirect, { refreshAll: true });
 }

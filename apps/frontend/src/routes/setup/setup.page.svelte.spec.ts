@@ -23,8 +23,8 @@ vi.mock('$lib/auth/passwordSignIn', () => ({ signInWithPassword: mocks.signIn })
 vi.mock('$lib/auth/originAuthentication', () => ({
   completeOriginAuthentication: mocks.completeAuthentication
 }));
-vi.mock('$app/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$app/navigation')>()),
+vi.mock('$app/navigation', () => ({
+  pushState: vi.fn(),
   goto: mocks.goto
 }));
 
@@ -89,9 +89,7 @@ describe('first-run wizard', () => {
     mocks.signIn.mockRejectedValue(new Error('Sign-in failed'));
     const view = renderSetup();
     await submitValidForm(view);
-    await vi.waitFor(() =>
-      expect(mocks.goto).toHaveBeenCalledWith('/login', { invalidateAll: true })
-    );
+    await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledWith('/login', { refreshAll: true }));
     expect(mocks.completeAuthentication).not.toHaveBeenCalled();
     // The installer's manual sign-in in this tab still receives the welcome.
     expect(takeOwnerOnboarding()).toBe(true);

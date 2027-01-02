@@ -72,7 +72,7 @@ const mocks = vi.hoisted(() => {
 
 // The store mock also carries the frontend UI state of its server.
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 
@@ -144,7 +144,7 @@ vi.mock('$lib/navigation', () => ({
   serverIdToSegment: (serverId: string) => `${serverId}.example.test`
 }));
 
-vi.mock('$lib/state/server/presenceTracking', () => ({
+vi.mock('$lib/state/servers/presenceTracking', () => ({
   initPresenceTracking: (...args: unknown[]) => {
     mocks.initPresenceTracking(...args);
     return { sync: () => (args[0] as () => unknown[])(), stop: mocks.stopPresenceTracking };

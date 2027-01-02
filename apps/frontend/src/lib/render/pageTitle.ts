@@ -3,7 +3,7 @@
  */
 
 import { serverRegistry } from '$lib/client';
-import { serverUi } from '$lib/state/server/serverUi';
+import { serverUi } from '$lib/state/servers/serverUi';
 import { segmentToServerId } from '$lib/navigation';
 import { page } from '$app/state';
 

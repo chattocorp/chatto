@@ -1,4 +1,4 @@
-import { serverUi } from '$lib/state/server/serverUi';
+import { serverUi } from '$lib/state/servers/serverUi';
 import { serverRegistry } from '$lib/client';
 
 /** Mark one room read while keeping the local unread indicator optimistic and race-safe. */

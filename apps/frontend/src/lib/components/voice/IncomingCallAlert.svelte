@@ -6,7 +6,7 @@
   import type { ServerStateStore } from '@chatto/client/server/store';
   import { m } from '$lib/i18n/messages';
   import { conversationPath } from '$lib/navigation/conversationPath';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { Toast } from '$lib/ui/toast';
 
   let {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { createUserAPI } from '@chatto/client/api/users';
   import AvatarEditor from '$lib/components/users/AvatarEditor.svelte';
 

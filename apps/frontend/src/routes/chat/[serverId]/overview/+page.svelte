@@ -23,8 +23,8 @@ preview hides itself when it has nothing to show.
   import { catchUpRooms, missingProfileItems, recentDirectMessages } from '$lib/serverOverview';
   import { getAppUiState } from '$lib/state/appUi.svelte';
   import { openAndJoinRoomCall } from '$lib/navigation/joinRoomCall';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { PaneContent, PaneHeader, PageTitle, Panel } from '$lib/ui';
   import { getLiveDisplayName } from '$lib/state/userProfiles.svelte';
   import { RoomKind } from '@chatto/client/api/roomDirectory';

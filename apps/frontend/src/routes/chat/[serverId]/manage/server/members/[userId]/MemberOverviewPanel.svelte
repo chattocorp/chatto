@@ -5,7 +5,7 @@
   import UserAvatar from '$lib/components/UserAvatar.svelte';
   import { m } from '$lib/i18n/messages';
   import { getLocale } from '$lib/i18n/runtime';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { getLiveLogin } from '$lib/state/userProfiles.svelte';
   import { formatDate, formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { formatCooldownRemaining, getLoginChangeCooldownRemaining } from '$lib/validation';

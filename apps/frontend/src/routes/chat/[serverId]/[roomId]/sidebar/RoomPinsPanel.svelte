@@ -22,7 +22,7 @@ message presentation. Each message row itself opens the original message.
   } from '$lib/state/room';
   import { mapOptionalUserSummary } from '@chatto/client/api/userSummary';
   import type { UserSummary } from '@chatto/client/api/users';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { formatDateTime, timeFormatSettingsFor } from '$lib/utils/formatTime';
   import { EmptyState, LoadingDots } from '$lib/ui';
   import { Button } from '$lib/ui/form';

@@ -118,7 +118,7 @@ const { mocks } = vi.hoisted(() => {
 
 // The store mock also carries the frontend UI state of its server.
 vi.mock(
-  '$lib/state/server/serverUi',
+  '$lib/state/servers/serverUi',
   async () => (await import('$lib/test-utils/serverUiMock')).serverUiIsStore
 );
 
@@ -169,7 +169,8 @@ vi.mock('$app/navigation', () => ({
   pushState: mocks.pushState
 }));
 
-vi.mock('$app/paths', () => ({
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     path.replace('[serverId]', params?.serverId ?? '').replace('[roomId]', params?.roomId ?? '')
 }));
@@ -624,7 +625,7 @@ describe('ServerSidebarEntry', () => {
 
     await vi.waitFor(() => {
       expect(mocks.signOutCurrentServer).toHaveBeenCalledWith('remote', undefined);
-      expect(mocks.goto).toHaveBeenCalledWith('/chat/remote.example.com', { replaceState: true });
+      expect(mocks.goto).toHaveBeenCalledWith('/chat/remote.example.com', { replace: true });
     });
     expect(mocks.hardRedirectAfterSignOut).not.toHaveBeenCalled();
   });
@@ -673,7 +674,7 @@ describe('ServerSidebarEntry', () => {
     await vi.waitFor(() =>
       expect(mocks.signOutCurrentServer).toHaveBeenCalledWith('remote', undefined)
     );
-    expect(mocks.goto).toHaveBeenCalledWith('/chat/remote.example.com', { replaceState: true });
+    expect(mocks.goto).toHaveBeenCalledWith('/chat/remote.example.com', { replace: true });
     expect(mocks.hardRedirectAfterSignOut).not.toHaveBeenCalled();
   });
 

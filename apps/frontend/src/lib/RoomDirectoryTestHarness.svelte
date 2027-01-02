@@ -6,8 +6,8 @@ a fixture navigation view so component tests do not need a realtime transport.
 -->
 <script lang="ts">
   import { RoomKind } from '@chatto/client/api/roomDirectory';
-  import type { RoomsListItem, RoomsListGroup } from '$lib/state/server/navigation';
-  import type { DirectoryRoom } from '$lib/state/server/roomDirectory';
+  import type { RoomsListItem, RoomsListGroup } from '$lib/state/servers/navigation';
+  import type { DirectoryRoom } from '$lib/state/servers/roomDirectory';
   import { createTestRoomDirectory } from '$lib/test-utils/roomDirectory';
   import RoomDirectory from './RoomDirectory.svelte';
 

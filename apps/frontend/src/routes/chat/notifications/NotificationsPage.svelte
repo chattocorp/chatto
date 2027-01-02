@@ -4,9 +4,9 @@
   import { conversationPath } from '$lib/navigation/conversationPath';
   import { notificationActivitySummary } from '$lib/notifications/activitySummary';
   import { accountNameToken } from '@chatto/client/timeline/accountName';
-  import { serverUi } from '$lib/state/server/serverUi';
+  import { serverUi } from '$lib/state/servers/serverUi';
   import { goto } from '$app/navigation';
-  import { base, resolve } from '$app/paths';
+  import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import {
@@ -100,14 +100,16 @@
 
   /** Replace the inbox entry so Back from a notification restores its filters. */
   function setFilter(parameter: 'status' | 'type', value: string) {
-    const url = new URL(page.url);
+    const url = new URL(page.url.href);
     if (value === 'all') url.searchParams.delete(parameter);
     else url.searchParams.set(parameter, value);
-    return goto(resolve((url.pathname.slice(base.length) + url.search + url.hash) as '/'), {
-      replaceState: true,
-      keepFocus: true,
-      noScroll: true
-    });
+    return goto(
+      resolve((url.pathname.slice(resolve('/').length - 1) + url.search + url.hash) as '/'),
+      {
+        replace: true,
+        reset: false
+      }
+    );
   }
   const filterOptions = $derived([
     { value: 'all' as const, label: m('chat.notifications.all_notifications') },

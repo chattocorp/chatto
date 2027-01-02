@@ -19,7 +19,7 @@ emoji is queried. The responsive dialog owns dismissal and scroll containment.
   import { createInfiniteQuery } from '$lib/query/client';
   import { serverSessionQueryRoot } from '$lib/query/keys';
   import type { ReactionSummaryView } from '@chatto/client/timeline/reactions';
-  import { useServerScope } from '$lib/state/server/scope.svelte';
+  import { useServerScope } from '$lib/state/servers/scope.svelte';
   import { getLiveDisplayName } from '$lib/state/userProfiles.svelte';
   import { Dialog, LoadingDots } from '$lib/ui';
   import { Button } from '$lib/ui/form';
