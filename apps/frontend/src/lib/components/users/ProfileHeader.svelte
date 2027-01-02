@@ -77,7 +77,9 @@ verified identities.
   <div class={['-mb-1 info-row-list empty:hidden', view ? 'px-2' : 'px-1']}>
     <ProfileStatusRow status={customStatus} />
     {#if !user.deleted}
-      <ProfileRoles userId={user.id} />
+      <!-- The roles query can read its key while the parent removes a deleted
+        profile. An empty ID disables the query during that update. -->
+      <ProfileRoles userId={user?.id ?? ''} />
     {/if}
   </div>
   {#if children}
