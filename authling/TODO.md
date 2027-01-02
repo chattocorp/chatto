@@ -15,6 +15,7 @@ current runtime in `docs/architecture/`.
 - [ ] Make the site footer configurable. It is hardcoded to ChattoCorp's copyright line, legal notice, and privacy policy for chatto.id
 - [ ] Establish canonical identity, relying-party, client, and account terminology
 - [ ] Add standalone diagnostics and backup behavior
+- [ ] Make startup return runtime failures while waiting for projection readiness, and test failed inventory startup
 
 ## Later account and authentication work
 
