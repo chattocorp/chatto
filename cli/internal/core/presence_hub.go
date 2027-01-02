@@ -59,8 +59,7 @@ type PresenceHub struct {
 	preferenceRevisions     map[string]uint64 // prevents delayed reads from replacing newer KV values
 	preferenceWatchRevision uint64            // advanced only by the ordered preference watcher
 	preferenceChanged       chan struct{}     // wakes current-state barriers
-	ready                   chan struct{}     // closed when initial sync is complete
-	readyOnce               sync.Once         // ensures ready is closed exactly once
+	ready                   chan struct{}     // closed when both watches finish the current snapshot
 	resyncRequests          chan chan error
 }
 
@@ -141,6 +140,28 @@ func (h *PresenceHub) effectiveStatusLocked(userID, live string) string {
 	return live
 }
 
+// lockReady returns with mu held on success. A resync clears both maps
+// under this lock, so a reader cannot observe a partial rebuild or commit
+// an @here mention with a temporarily empty recipient list.
+func (h *PresenceHub) lockReady(ctx context.Context) error {
+	for {
+		h.mu.Lock()
+		ready := h.ready
+		select {
+		case <-ready:
+			return nil
+		default:
+			h.mu.Unlock()
+		}
+		select {
+		case <-ready:
+			// A second rebuild may have started before we regain mu.
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
 // GetUserPresences returns the current status for each requested user from the
 // process-wide watcher snapshot. Missing and invalid users are reported as
 // offline. The returned map is detached from the hub's internal state.
@@ -153,13 +174,9 @@ func (h *PresenceHub) GetUserPresences(ctx context.Context, userIDs []string) (m
 		return statuses, nil
 	}
 
-	select {
-	case <-h.ready:
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	if err := h.lockReady(ctx); err != nil {
+		return nil, err
 	}
-
-	h.mu.Lock()
 	defer h.mu.Unlock()
 	for _, userID := range userIDs {
 		status := PresenceStatusOffline
@@ -208,7 +225,7 @@ func (h *PresenceHub) Run(ctx context.Context) error {
 			if !syncComplete || !preferencesComplete {
 				return
 			}
-			h.readyOnce.Do(func() { close(h.ready) })
+			close(h.ready)
 			if pendingResync != nil {
 				pendingResync <- nil
 				pendingResync = nil
@@ -230,6 +247,10 @@ func (h *PresenceHub) Run(ctx context.Context) error {
 				return ctx.Err()
 			case pendingResync = <-resyncRequests:
 				h.mu.Lock()
+				// If startup is still in progress, keep its waiters.
+				if syncComplete && preferencesComplete {
+					h.ready = make(chan struct{})
+				}
 				h.snapshot = make(map[string]string)
 				h.live = make(map[string]livePresence)
 				h.preferences = make(map[string]*apiv1.PresencePreference)
@@ -393,17 +414,13 @@ func (s *PresenceSubscription) Lagged() bool {
 //
 // The caller must call Unsubscribe() when done.
 func (h *PresenceHub) Subscribe(ctx context.Context) (*PresenceSubscription, error) {
-	// Wait for initial sync to complete
-	select {
-	case <-h.ready:
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	if err := h.lockReady(ctx); err != nil {
+		return nil, err
 	}
 
 	ch := make(chan PresenceUpdate, 64)
 	done := make(chan struct{})
 
-	h.mu.Lock()
 	id := h.nextID
 	h.nextID++
 
@@ -425,13 +442,10 @@ func (h *PresenceHub) Subscribe(ctx context.Context) (*PresenceSubscription, err
 // included. The call waits for the initial watcher snapshot so callers see a
 // process-local count derived from the same state used for live presence fanout.
 func (h *PresenceHub) LivePresenceCount(ctx context.Context) (int, error) {
-	select {
-	case <-h.ready:
-	case <-ctx.Done():
-		return 0, ctx.Err()
+	if err := h.lockReady(ctx); err != nil {
+		return 0, err
 	}
 
-	h.mu.Lock()
 	defer h.mu.Unlock()
 
 	count := 0
@@ -448,13 +462,10 @@ func (h *PresenceHub) LivePresenceCount(ctx context.Context) (int, error) {
 // GetUserPresences, so a saved choice such as "Appear Offline" hides a user
 // here too. The call waits for the initial watcher snapshot.
 func (h *PresenceHub) ListPresences(ctx context.Context) ([]PresenceUpdate, error) {
-	select {
-	case <-h.ready:
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	if err := h.lockReady(ctx); err != nil {
+		return nil, err
 	}
 
-	h.mu.Lock()
 	presences := make([]PresenceUpdate, 0, len(h.snapshot))
 	for userID, status := range h.snapshot {
 		if status != PresenceStatusOffline {

@@ -238,16 +238,21 @@ func (c *ChattoCore) ResolveRoomMentionKinds(ctx context.Context, kind RoomKind,
 			}
 			continue
 		case MentionHandleHere:
+			// Check saved privacy choices once, then use the same live
+			// snapshot for the whole room. Keep membership order.
+			ids := make([]string, 0, len(members))
 			for _, member := range members {
-				if member == nil {
-					continue
+				if member != nil && member.UserId != "" {
+					ids = append(ids, member.UserId)
 				}
-				status, err := c.GetUserPresence(ctx, member.UserId)
-				if err != nil {
-					return nil, fmt.Errorf("resolve @here presence: %w", err)
-				}
-				if status != PresenceStatusOffline {
-					add(member.UserId, "here", &evtv1.MessageMention{Cause: &evtv1.MessageMention_Here{Here: &evtv1.HereMessageMention{}}})
+			}
+			statuses, err := c.GetUserPresences(ctx, ids)
+			if err != nil {
+				return nil, fmt.Errorf("resolve @here presence: %w", err)
+			}
+			for _, id := range ids {
+				if statuses[id] != PresenceStatusOffline {
+					add(id, "here", &evtv1.MessageMention{Cause: &evtv1.MessageMention_Here{Here: &evtv1.HereMessageMention{}}})
 				}
 			}
 			continue
