@@ -24,9 +24,10 @@ import (
 const (
 	pushSubscriptionCleanupRetryDelay = 30 * time.Second
 
-	// Each pass lists two RUNTIME_STATE key families, then reads each owner
-	// record, its subscription and each user's deletion fact through the
-	// leader. A few hundred subscriptions can cost more than 1,000 requests.
+	// Two RUNTIME_STATE snapshots read all endpoint owners and subscriptions
+	// (four requests). With subscriptions, one more request checks the latest
+	// account deletion. Only suspected deletions and mismatches need more
+	// requests, so 1,000 healthy pairs cost five requests plus 2,000 records.
 	// Only a successful pass starts the shared cooldown. A failed pass can
 	// retry on the next poll.
 	pushSubscriptionReconcileEvery     = time.Hour
@@ -118,19 +119,61 @@ func (m *pushSubscriptionCleanupModel) reconcileDeletedAccountPushState(ctx cont
 		)
 	}()
 	deletedAccounts := make(map[string]bool)
-	cleanedAccounts := make(map[string]bool)
 	ownerReconciledAccounts := make(map[string]bool)
 	var cleanupErrors []error
 
-	subscriptionKeys, err := listPushRuntimeStateKeys(ctx, m.core.storage.runtimeStateKV, "push_subscription.>")
+	// Registrations write the subscription before the claim. Read claims
+	// first so a new claim cannot refer to a subscription we already scanned.
+	// Retain only the hashed keys and owner metadata, never push credentials.
+	kv := m.core.storage.runtimeStateKV
+	unmatched := make(map[string]pushEndpointOwner)
+	err := visitRuntimeStateSnapshot(ctx, kv, []string{pushEndpointOwnerKeyPrefix + ">"}, func(entry jetstream.KeyValueEntry) error {
+		ownersScanned++
+		var owner pushEndpointOwner
+		if err := json.Unmarshal(entry.Value(), &owner); err != nil {
+			owner = pushEndpointOwner{} // Keep malformed claims for repair.
+		}
+		unmatched[entry.Key()] = owner
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("list push endpoint owners during account reconciliation: %w", err)
+	}
+
+	users := make(map[string]struct{})
+	err = visitRuntimeStateSnapshot(ctx, kv, []string{"push_subscription.>"}, func(entry jetstream.KeyValueEntry) error {
+		subscriptionsScanned++
+		userID := extractUserIDFromPushKey(entry.Key())
+		if userID == "" {
+			cleanupErrors = append(cleanupErrors, errors.New("invalid push subscription key during account reconciliation"))
+			return nil
+		}
+		// Even an undecodable record can contain credentials to erase.
+		users[userID] = struct{}{}
+		var sub runtimestatev1.PushSubscription
+		if err := proto.Unmarshal(entry.Value(), &sub); err != nil || entry.Key() != pushSubscriptionKey(userID, sub.GetEndpoint()) {
+			return nil
+		}
+		key := pushEndpointOwnerKey(sub.GetEndpoint())
+		if owner := unmatched[key]; owner.UserID == userID && owner.SubscriptionRevision == entry.Revision() {
+			delete(unmatched, key)
+		}
+		return nil
+	})
 	if err != nil {
 		return fmt.Errorf("list push subscriptions during account reconciliation: %w", err)
 	}
-	for _, key := range subscriptionKeys {
-		subscriptionsScanned++
-		userID := extractUserIDFromPushKey(key)
-		if userID == "" {
-			cleanupErrors = append(cleanupErrors, fmt.Errorf("invalid push subscription key during account reconciliation"))
+
+	// Catch up after the inventory to cover deletions before a late write.
+	// Erasure also covers key shredding, so confirm the permanent deletion
+	// fact before removing credentials. DeleteAll releases matching claims.
+	if len(users) > 0 {
+		if err := m.core.userModel.waitForUsersCurrent(ctx, "push reconciliation", evtstream.UserEventTypeFilter(evtstream.EventUserAccountDeleted)); err != nil {
+			return err
+		}
+	}
+	for userID := range users {
+		if !m.core.userModel.users.Projection().erased(userID) {
 			continue
 		}
 		deleted, err := m.accountDeleted(ctx, userID, deletedAccounts)
@@ -138,25 +181,19 @@ func (m *pushSubscriptionCleanupModel) reconcileDeletedAccountPushState(ctx cont
 			cleanupErrors = append(cleanupErrors, err)
 			continue
 		}
-		if !deleted || cleanedAccounts[userID] {
+		if !deleted {
 			continue
 		}
 		deletedCount, err := m.deleteAllFn(ctx, userID)
 		subscriptionsDeleted += deletedCount
 		if err != nil {
 			cleanupErrors = append(cleanupErrors, fmt.Errorf("reconcile deleted account push subscriptions: %w", err))
-			continue
 		}
-		cleanedAccounts[userID] = true
 	}
 
-	ownerKeys, err := listPushRuntimeStateKeys(ctx, m.core.storage.runtimeStateKV, pushEndpointOwnerKeyPrefix+">")
-	if err != nil {
-		cleanupErrors = append(cleanupErrors, fmt.Errorf("list push endpoint owners during account reconciliation: %w", err))
-		return errors.Join(cleanupErrors...)
-	}
-	for _, key := range ownerKeys {
-		ownersScanned++
+	// The snapshots are not atomic. Recheck each suspect claim and its
+	// subscription through the leader, then delete only the checked revision.
+	for key := range unmatched {
 		userID, ownerRevision, remove, err := m.inspectPushEndpointOwner(ctx, key, deletedAccounts)
 		if err != nil {
 			cleanupErrors = append(cleanupErrors, err)
@@ -191,9 +228,7 @@ func (m *pushSubscriptionCleanupModel) reconcileDeletedAccountPushState(ctx cont
 		subscriptionsDeleted += deletedCount
 		if err != nil {
 			cleanupErrors = append(cleanupErrors, fmt.Errorf("reconcile deleted account after owner removal: %w", err))
-			continue
 		}
-		cleanedAccounts[userID] = true
 	}
 
 	return errors.Join(cleanupErrors...)
