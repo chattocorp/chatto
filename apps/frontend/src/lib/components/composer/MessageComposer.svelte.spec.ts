@@ -1273,6 +1273,9 @@ describe('MessageComposer', () => {
           // layout. Check the result after the height observer and its frame.
           container.style.width = '816px';
           await settleEditorFocus();
+          // The height observer queues its own frame after the helper's last one.
+          await new Promise(requestAnimationFrame);
+          await tick();
           expect(getComputedStyle(row.parentElement!).display).toBe(draft ? 'grid' : 'flex');
           expectEditorPreserved();
         }
