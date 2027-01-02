@@ -1043,7 +1043,7 @@ func (h *MyEventsHub) captureVisibilitySnapshot(ctx context.Context, userID stri
 }
 
 func (h *MyEventsHub) captureVisibleRooms(ctx context.Context, userID string) (map[string]struct{}, error) {
-	rooms, err := h.model.core.RoomDirectoryReads().ListRooms(ctx, userID, RoomDirectoryListOptions{
+	rooms, err := h.model.core.RoomDirectoryReads().visibleRoomCandidates(ctx, userID, RoomDirectoryListOptions{
 		IncludeChannels: true,
 		IncludeDMs:      true,
 		IncludeEmptyDMs: true,
@@ -1053,9 +1053,7 @@ func (h *MyEventsHub) captureVisibleRooms(ctx context.Context, userID string) (m
 	}
 	visibleRooms := make(map[string]struct{}, len(rooms))
 	for _, room := range rooms {
-		if room != nil && room.Room != nil {
-			visibleRooms[room.Room.Id] = struct{}{}
-		}
+		visibleRooms[room.Id] = struct{}{}
 	}
 	return visibleRooms, nil
 }

@@ -469,6 +469,8 @@ func TestMyEventsHubSnapshotWithPendingInvitation(t *testing.T) {
 	require.NoError(t, writer.GrantUserRoomPermission(ctx, SystemActorID, room.Id, sender.Id, PermRoomInvite))
 	invite, err := writer.RoomInvitations().Create(ctx, sender.Id, room.Id, viewer.Id, false)
 	require.NoError(t, err)
+	dm, _, err := writer.FindOrCreateDM(ctx, viewer.Id, []string{sender.Id})
+	require.NoError(t, err)
 
 	// Start only the reads needed by the directory on the measured connection.
 	reader, err := NewChattoCore(ctx, nc, testCoreConfig())
@@ -483,6 +485,8 @@ func TestMyEventsHubSnapshotWithPendingInvitation(t *testing.T) {
 	require.NoError(t, err)
 	require.NotContains(t, members, room.Id)
 	require.Contains(t, visible, room.Id)
+	require.Contains(t, members, dm.Id)
+	require.Contains(t, visible, dm.Id)
 	require.Equal(t, uint64(1), nc.Stats().OutMsgs-before)
 
 	// A later permission change cannot apply until this read releases the
@@ -491,11 +495,20 @@ func TestMyEventsHubSnapshotWithPendingInvitation(t *testing.T) {
 		require.NoError(t, writer.DenyUserRoomPermission(ctx, SystemActorID, room.Id, sender.Id, PermRoomInvite))
 		bounded, cancel := context.WithTimeout(readCtx, time.Second)
 		defer cancel()
-		_, err := hub.captureVisibleRooms(bounded, viewer.Id)
+		// The full directory also assembles invitation actions. The hub
+		// should see exactly its room IDs without doing that work.
+		rooms, err := reader.RoomDirectoryReads().ListRooms(bounded, viewer.Id, RoomDirectoryListOptions{
+			IncludeChannels: true, IncludeDMs: true, IncludeEmptyDMs: true,
+		})
 		require.NoError(t, err)
-		allowed, err := reader.RoomInvitations().CanAccept(bounded, viewer.Id, invite)
-		require.True(t, allowed)
-		return err
+		require.Len(t, rooms, len(visible))
+		for _, entry := range rooms {
+			require.Contains(t, visible, entry.Room.Id)
+			if entry.Room.Id == room.Id {
+				require.True(t, entry.ViewerState.CanAcceptInvitation)
+			}
+		}
+		return nil
 	}))
 	allowed, err := reader.RoomInvitations().CanAccept(ctx, viewer.Id, invite)
 	require.NoError(t, err)
