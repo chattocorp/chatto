@@ -4,8 +4,6 @@ import (
 	"context"
 	"time"
 
-	"github.com/chattocorp/chatto/cli/internal/readmodel"
-
 	"connectrpc.com/connect"
 	"github.com/chattocorp/chatto/cli/internal/authctx"
 	"github.com/chattocorp/chatto/cli/internal/core"
@@ -203,7 +201,7 @@ func (a *API) buildViewerAuthorization(ctx context.Context, userID string) (*api
 }
 
 func (a *API) buildViewer(ctx context.Context, userID string) (*apiv1.GetViewerResponse, error) {
-	user, err := a.core.GetUser(ctx, userID)
+	account, err := a.core.GetViewerAccount(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -221,7 +219,7 @@ func (a *API) buildViewer(ctx context.Context, userID string) (*apiv1.GetViewerR
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.Go(func() error {
 		var err error
-		responseUser, err = viewerUser(groupCtx, a, user)
+		responseUser, err = viewerUser(groupCtx, a, account)
 		return err
 	})
 	group.Go(func() error {
@@ -260,33 +258,16 @@ func (a *API) buildViewer(ctx context.Context, userID string) (*apiv1.GetViewerR
 	}, nil
 }
 
-func viewerUser(ctx context.Context, api *API, user *readmodel.User) (*apiv1.ViewerUser, error) {
+func viewerUser(ctx context.Context, api *API, account core.ViewerAccount) (*apiv1.ViewerUser, error) {
+	user := account.User
 	var (
 		hasVerifiedEmail bool
 		settings         *evtv1.ServerUserPreferences
 		apiUser          *apiv1.User
 		canDeleteAccount bool
 		lastLoginChange  time.Time
-		hasPassword      bool
-		managed          providerManagement
 	)
 	group, groupCtx := errgroup.WithContext(ctx)
-	group.Go(func() error {
-		if user.GetIsBot() {
-			return nil
-		}
-		var err error
-		managed.username, err = api.core.UsernameManaged(groupCtx, user.GetId())
-		return err
-	})
-	group.Go(func() error {
-		if user.GetIsBot() {
-			return nil
-		}
-		var err error
-		managed.displayName, err = api.core.DisplayNameManaged(groupCtx, user.GetId())
-		return err
-	})
 	group.Go(func() error {
 		var err error
 		hasVerifiedEmail, err = api.core.HasVerifiedEmail(groupCtx, user.GetId())
@@ -312,16 +293,11 @@ func viewerUser(ctx context.Context, api *API, user *readmodel.User) (*apiv1.Vie
 		lastLoginChange, err = api.core.GetLastLoginChange(groupCtx, user.GetId())
 		return err
 	})
-	group.Go(func() error {
-		var err error
-		hasPassword, err = api.core.HasPassword(groupCtx, user.GetId())
-		return err
-	})
 	if err := group.Wait(); err != nil {
 		return nil, err
 	}
 
-	actions, err := accountActions(ctx, api, user, managed, canDeleteAccount, lastLoginChange)
+	actions, err := accountActions(ctx, api, account, canDeleteAccount, lastLoginChange)
 	if err != nil {
 		return nil, err
 	}
@@ -329,7 +305,7 @@ func viewerUser(ctx context.Context, api *API, user *readmodel.User) (*apiv1.Vie
 		SupportsMessageReports: true,
 		DeletionGraceDays:      uint32(api.core.DeletionGraceDays()),
 		HasVerifiedEmail:       hasVerifiedEmail,
-		HasPassword:            hasPassword,
+		HasPassword:            account.HasPassword,
 		Actions:                actions,
 		Settings:               coreUserSettingsToAPI(settings),
 		ViewerCanDeleteAccount: actions.GetDeleteAccount() == apiv1.AccountDeletionAvailability_ACCOUNT_DELETION_AVAILABILITY_ALLOWED,

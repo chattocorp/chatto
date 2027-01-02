@@ -8,4 +8,6 @@ The bundled search index and realtime connections also send fewer requests when 
 
 When the app checks an inactive server, it requests `catch_up_only`. The server skips the live event queue and closes the WebSocket after `caught_up`. Older servers continue to work. Integrations can use the same option with realtime protocol 4.
 
+The server makes fewer JetStream requests when the app refreshes the signed-in user’s profile and account settings.
+
 Prometheus now reports the highest event sequence each projection has seen. Check `chatto_projection_last_source_check_timestamp_seconds` and `chatto_ready` for stream health. The projection scrape error now reports a timeout shared with the readiness check. Entry counts and memory estimates can be up to five minutes old. The administration view still requests current values.

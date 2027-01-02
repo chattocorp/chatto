@@ -11,7 +11,9 @@ import (
 	"time"
 
 	"github.com/nats-io/nats-server/v2/server"
+	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stretchr/testify/require"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
@@ -920,6 +922,119 @@ func TestExternalIdentityReadsWaitForEventFromOtherReplica(t *testing.T) {
 	})
 }
 
+// userPositionReads records the user subjects queried through the EVT leader,
+// including duplicate requests and the all-users filter.
+func userPositionReads(t *testing.T, nc *nats.Conn, read func()) []string {
+	t.Helper()
+	sub, err := nc.SubscribeSync("$JS.API.STREAM.MSG.GET.EVT")
+	require.NoError(t, err)
+	defer func() { _ = sub.Unsubscribe() }()
+	require.NoError(t, nc.Flush())
+	read()
+	// The read has its replies. Flush the observer before counting requests.
+	require.NoError(t, nc.Flush())
+	pending, _, err := sub.Pending()
+	require.NoError(t, err)
+	var got []string
+	for range pending {
+		msg, err := sub.NextMsg(time.Second)
+		require.NoError(t, err)
+		var request struct {
+			LastBySubject string `json:"last_by_subj"`
+		}
+		require.NoError(t, json.Unmarshal(msg.Data, &request))
+		// Exclude the evt.user.*.{type} filters of periodic source checks.
+		if subject := request.LastBySubject; strings.HasPrefix(subject, "evt.user.") && !strings.HasPrefix(subject, "evt.user.*.") {
+			got = append(got, subject)
+		}
+	}
+	return got
+}
+
+func TestViewerAccountPositionReads(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		provider config.AuthProviderConfig
+	}{
+		{"unmanaged", config.AuthProviderConfig{}},
+		{"managed username", config.AuthProviderConfig{ManageUsernames: true}},
+		{"managed display name", config.AuthProviderConfig{ManageDisplayNames: true}},
+		{"both managed", config.AuthProviderConfig{ManageUsernames: true, ManageDisplayNames: true}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ns, nc := testutil.StartNATS(t)
+			cfg := testCoreConfig()
+			cfg.AuthProviders = []config.AuthProviderConfig{tc.provider}
+			c := startReplica(t, ns, cfg)
+			ctx := testContext(t)
+			user := mustCreateUser(t, ctx, c, SystemActorID, "viewer", "Viewer", "")
+			id := user.GetId()
+			got := userPositionReads(t, nc, func() {
+				_, err := c.GetViewerAccount(ctx, id)
+				require.NoError(t, err)
+			})
+			want := append(userPasswordAuthSubjects(id), evtstream.UserAggregate(id).AllEventsFilter())
+			if tc.provider.ManageUsernames || tc.provider.ManageDisplayNames {
+				want = append(want, userExternalIdentityAuthSubjects(id)...)
+			}
+			slices.Sort(got)
+			slices.Sort(want)
+			require.Equal(t, slices.Compact(want), got)
+		})
+	}
+}
+
+func TestViewerAccountWaitsForOtherReplica(t *testing.T) {
+	ns, _ := testutil.StartNATS(t)
+	cfg := testCoreConfig()
+	cfg.AuthProviders = []config.AuthProviderConfig{{ID: "company", Type: "github", ManageUsernames: true, ManageDisplayNames: true}}
+	first, second := startReplica(t, ns, cfg), startReplica(t, ns, cfg)
+	ctx := testContext(t)
+	id := mustCreateUser(t, ctx, first, SystemActorID, "viewer", "Viewer", "").GetId()
+	require.NoError(t, second.WaitForProjectionsCurrent(ctx))
+	read := func() ViewerAccount {
+		account, err := second.GetViewerAccount(ctx, id)
+		if err != nil {
+			t.Errorf("GetViewerAccount: %v", err)
+		}
+		return account
+	}
+	require.False(t, read().HasPassword)
+	auth := second.userModel.auth.Projector()
+	account := checkWhileHeld(t, auth, func() {
+		require.NoError(t, first.SetInitialPasswordHash(ctx, id, "password123"))
+	}, read)
+	require.True(t, account.HasPassword)
+
+	account = checkWhileHeld(t, auth, func() {
+		require.NoError(t, first.LinkExternalIdentity(ctx, "company", "company", "company", "subject1", id))
+	}, read)
+	require.True(t, account.UsernameManaged)
+	require.True(t, account.DisplayNameManaged)
+
+	identities := second.userModel.externalIdentities(id)
+	require.Len(t, identities, 1)
+	account = checkWhileHeld(t, auth, func() {
+		policy := ExternalIdentitySignInPolicy{Issuers: []string{"company"}, PasswordLoginEnabled: true}
+		require.NoError(t, first.DisconnectExternalIdentityAs(ctx, SystemActorID, id, identities[0].SubjectHash, policy))
+	}, read)
+	require.False(t, account.UsernameManaged)
+	require.False(t, account.DisplayNameManaged)
+
+	// The Users projection must also catch up before returning the profile.
+	err := checkWhileHeld(t, second.userModel.users.Projector(), func() {
+		deleted := &evtv1.Event{Event: &evtv1.Event_UserAccountDeleted{
+			UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: id},
+		}}
+		_, err := first.appendUserEvent(ctx, id, newEvent(SystemActorID, deleted), "", nil)
+		require.NoError(t, err)
+	}, func() error {
+		_, err := second.GetViewerAccount(ctx, id)
+		return err
+	})
+	require.ErrorIs(t, err, ErrNotFound)
+}
+
 // Bot API key authentication runs for every bot request, so its cost in
 // requests to the stream leader matters. It reads positions only of subjects
 // of the bot and of its owner, and no wildcard filter across all users.
@@ -937,46 +1052,10 @@ func TestBotAPIKeyAuthenticationReadsOnlySubjectsOfBotAndOwner(t *testing.T) {
 	}
 	botID := bot.User.GetId()
 
-	sub, err := nc.SubscribeSync("$JS.API.STREAM.MSG.GET.EVT")
-	if err != nil {
-		t.Fatalf("subscribe: %v", err)
-	}
-	if err := nc.Flush(); err != nil {
-		t.Fatalf("flush: %v", err)
-	}
-	if _, err := c.ValidateBotAPIKey(ctx, bot.APIKey); err != nil {
-		t.Fatalf("ValidateBotAPIKey: %v", err)
-	}
-	// The authentication has the replies to its requests, so the server has
-	// sent the requests to this subscription already. The flush returns
-	// after them.
-	if err := nc.Flush(); err != nil {
-		t.Fatalf("flush: %v", err)
-	}
-	pending, _, err := sub.Pending()
-	if err != nil {
-		t.Fatalf("pending: %v", err)
-	}
-	var got []string
-	for range pending {
-		msg, err := sub.NextMsg(time.Second)
-		if err != nil {
-			t.Fatalf("next request: %v", err)
-		}
-		var request struct {
-			LastBySubject string `json:"last_by_subj"`
-		}
-		if err := json.Unmarshal(msg.Data, &request); err != nil {
-			t.Fatalf("decode request: %v", err)
-		}
-		// Background source checks read wildcard filters of the form
-		// evt.user.*.{type} at an interval. They cannot be told apart from a
-		// wildcard read of the authentication, so the test examines only the
-		// reads of subjects of one user.
-		if subject := request.LastBySubject; strings.HasPrefix(subject, "evt.user.") && !strings.HasPrefix(subject, "evt.user.*.") {
-			got = append(got, subject)
-		}
-	}
+	got := userPositionReads(t, nc, func() {
+		_, err := c.ValidateBotAPIKey(ctx, bot.APIKey)
+		require.NoError(t, err)
+	})
 	want := []string{"evt.user." + botID + ".>", "evt.user." + owner.GetId() + ".>", "evt.user." + owner.GetId() + ".account_deactivation_changed"}
 	for _, eventType := range []string{
 		"account_created", "account_deleted", "user_key_shredding_requested", "user_key_shredded",

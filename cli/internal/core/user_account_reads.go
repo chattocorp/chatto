@@ -3,9 +3,55 @@ package core
 import (
 	"context"
 	"iter"
+	"slices"
 
+	"github.com/chattocorp/chatto/cli/internal/config"
+	"github.com/chattocorp/chatto/cli/internal/evtstream"
 	"github.com/chattocorp/chatto/cli/internal/readmodel"
 )
+
+// ViewerAccount supplies the signed-in user's profile and account settings.
+// Commands still enforce their own password and provider policies.
+type ViewerAccount struct {
+	User               *readmodel.User
+	HasPassword        bool
+	UsernameManaged    bool
+	DisplayNameManaged bool
+}
+
+// GetViewerAccount waits once for the viewer's account and authentication
+// events. Password and identity checks share the same deletion subjects.
+func (c *ChattoCore) GetViewerAccount(ctx context.Context, userID string) (ViewerAccount, error) {
+	// Only build subjects for a known account. Load the profile after the
+	// wait so a deletion on another replica cannot leave a stale profile.
+	bot, _, exists := c.userModel.isBotAndOwner(userID)
+	if !exists {
+		return ViewerAccount{}, ErrNotFound
+	}
+
+	authSubjects := userPasswordAuthSubjects(userID)
+	checkProviders := !bot && slices.ContainsFunc(c.config.AuthProviders, func(p config.AuthProviderConfig) bool {
+		return p.ManageUsernames || p.ManageDisplayNames
+	})
+	if checkProviders {
+		authSubjects = append(authSubjects, userExternalIdentityAuthSubjects(userID)...)
+	}
+	account := evtstream.UserAggregate(userID).AllEventsFilter()
+	if err := c.userModel.waitForUserProjectionsCurrent(ctx, "viewer account", []string{account}, authSubjects); err != nil {
+		return ViewerAccount{}, err
+	}
+	user, err := c.GetUser(ctx, userID)
+	if err != nil {
+		return ViewerAccount{}, err
+	}
+	_, hasPassword := c.userModel.passwordHash(userID)
+	result := ViewerAccount{User: user, HasPassword: hasPassword}
+	if checkProviders {
+		result.UsernameManaged = c.usernameManaged(userID)
+		result.DisplayNameManaged = c.displayNameManaged(userID)
+	}
+	return result, nil
+}
 
 // GetUser retrieves a user from the user projection.
 func (m *UserModel) GetUser(ctx context.Context, userID string) (*readmodel.User, error) {
