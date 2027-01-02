@@ -8,8 +8,8 @@ const mocks = vi.hoisted(() => ({
   goto: vi.fn(),
   markRead: vi.fn(async () => {})
 }));
-vi.mock('$app/navigation', async (original) => ({
-  ...(await original<typeof import('$app/navigation')>()),
+vi.mock('$app/navigation', () => ({
+  pushState: vi.fn(),
   goto: mocks.goto
 }));
 

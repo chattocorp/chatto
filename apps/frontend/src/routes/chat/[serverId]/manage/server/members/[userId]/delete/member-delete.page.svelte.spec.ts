@@ -29,8 +29,9 @@ vi.mock('$app/state', () => ({
   }
 }));
 
-vi.mock('$app/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$app/navigation')>()),
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
+  pushState: vi.fn(),
   goto: mocks.goto
 }));
 

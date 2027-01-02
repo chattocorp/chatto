@@ -11,8 +11,8 @@ import { renderCallPanelHarness } from './renderCallPanelHarness';
 import { serverIdToSegment } from '$lib/navigation';
 
 const { goto } = vi.hoisted(() => ({ goto: vi.fn() }));
-vi.mock('$app/navigation', async (original) => ({
-  ...(await original<typeof import('$app/navigation')>()),
+vi.mock('$app/navigation', () => ({
+  pushState: vi.fn(),
   goto
 }));
 

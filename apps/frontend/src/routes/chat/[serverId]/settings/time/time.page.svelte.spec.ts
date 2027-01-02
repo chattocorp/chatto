@@ -13,8 +13,9 @@ const mocks = vi.hoisted(() => ({
   updateSettings: vi.fn()
 }));
 
-vi.mock('$app/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$app/navigation')>()),
+vi.mock('$app/navigation', () => ({
+  pushState: vi.fn(),
+  goto: vi.fn(),
   beforeNavigate: mocks.beforeNavigate
 }));
 

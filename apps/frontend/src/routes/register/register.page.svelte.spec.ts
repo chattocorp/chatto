@@ -11,8 +11,9 @@ const navigation = vi.hoisted(() => ({ goto: vi.fn() }));
 // Page titles are tested separately from this page's partial route/server fixtures.
 vi.mock('$lib/render/pageTitle', () => ({ formatPageTitle: () => 'Chatto' }));
 
-vi.mock('$app/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$app/navigation')>()),
+vi.mock('$app/navigation', () => ({
+  invalidate: vi.fn(),
+  pushState: vi.fn(),
   goto: navigation.goto
 }));
 

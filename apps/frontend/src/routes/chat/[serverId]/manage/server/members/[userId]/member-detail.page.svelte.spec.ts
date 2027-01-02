@@ -18,8 +18,8 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn()
 }));
 
-vi.mock('$app/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$app/navigation')>()),
+vi.mock('$app/navigation', () => ({
+  pushState: vi.fn(),
   beforeNavigate: mocks.beforeNavigate,
   goto: mocks.goto
 }));

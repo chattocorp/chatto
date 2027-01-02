@@ -23,8 +23,8 @@ vi.mock('$lib/auth/passwordSignIn', () => ({ signInWithPassword: mocks.signIn })
 vi.mock('$lib/auth/originAuthentication', () => ({
   completeOriginAuthentication: mocks.completeAuthentication
 }));
-vi.mock('$app/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$app/navigation')>()),
+vi.mock('$app/navigation', () => ({
+  pushState: vi.fn(),
   goto: mocks.goto
 }));
 

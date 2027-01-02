@@ -14,8 +14,8 @@ import { loadLocaleMessages } from '$lib/i18n/messages';
 import { RoomDirectoryStore, type DirectoryRoom } from '$lib/state/servers/roomDirectory';
 import type { RoomsListItem } from '$lib/state/servers/navigation';
 
-vi.mock('$app/navigation', async (original) => ({
-  ...(await original<typeof import('$app/navigation')>()),
+vi.mock('$app/navigation', () => ({
+  pushState: vi.fn(),
   goto: vi.fn()
 }));
 vi.mock(
