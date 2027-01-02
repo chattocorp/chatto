@@ -12,6 +12,7 @@ import (
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/evtstream"
+	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 )
 
@@ -744,4 +745,26 @@ func TestProviderEmailMatchConcurrentSubjects(t *testing.T) {
 	}
 	require.NoError(t, a)
 	require.ErrorIs(t, b, ErrProviderEmailConflict)
+}
+
+func TestProviderEmailMatchOIDCIssuerGuards(t *testing.T) {
+	c, _ := setupTestCore(t)
+	ctx := testContext(t)
+	user := mustCreateUser(t, ctx, c, SystemActorID, "linked", "Linked", "password123")
+	const email = "linked@example.org"
+	require.NoError(t, c.AddVerifiedEmailDirect(ctx, user.Id, email))
+	provider := config.AuthProviderConfig{ID: "company", Type: "oidc", IssuerURL: "https://accounts.google.com", MatchByVerifiedEmail: true}
+	require.NoError(t, c.LinkExternalIdentity(ctx, provider.ID, provider.Type, "accounts.google.com", "first", user.Id))
+	for _, issuer := range []string{"accounts.google.com", provider.IssuerURL} {
+		_, _, err := c.ResolveProviderLogin(ctx, provider, issuer, "replacement", email)
+		require.ErrorIs(t, err, ErrProviderEmailConflict)
+	}
+	provider.IssuerURL = "https://other.example"
+	require.NoError(t, c.checkProviderEmailMatch(provider, email, user.Id))
+	_, err := c.appendUserEvent(ctx, user.Id, newEvent(SystemActorID, &evtv1.Event{Event: &evtv1.Event_UserOidcSubjectLinked{
+		UserOidcSubjectLinked: &evtv1.UserOIDCSubjectLinkedEvent{UserId: user.Id, SubjectHash: ExternalIdentityHash(provider.IssuerURL, "legacy")},
+	}}), "", nil)
+	require.NoError(t, err)
+	_, _, err = c.ResolveProviderLogin(ctx, provider, provider.IssuerURL, "replacement", email)
+	require.ErrorIs(t, err, ErrProviderEmailConflict)
 }

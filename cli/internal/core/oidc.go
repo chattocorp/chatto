@@ -96,7 +96,11 @@ func (c *ChattoCore) checkProviderEmailMatch(provider config.AuthProviderConfig,
 	}
 	// A new subject in the same namespace can indicate a recycled address.
 	for _, linked := range c.userModel.externalIdentities(userID) {
-		if providerMatchesIdentity(provider, linked) {
+		// go-oidc also accepts this issuer without its scheme. Keep the
+		// original lookup keys but consider both forms for this guard.
+		googleAlias := provider.Type == config.AuthProviderTypeOpenIDConnect &&
+			provider.IssuerURL == "https://accounts.google.com" && linked.Issuer == "accounts.google.com"
+		if googleAlias || providerMatchesIdentity(provider, linked) {
 			return ErrProviderEmailConflict
 		}
 	}

@@ -46,7 +46,7 @@ type AuthProviderConfig struct {
 	Scopes                  []string `toml:"scopes,commented" comment:"Optional OAuth scopes. Defaults are provider-specific."`
 	RequestEmail            *bool    `toml:"request_email,commented" comment:"Whether to request email scopes for providers that support it. Default: false. Chatto still matches by provider subject without an email claim."`
 	AutoProvision           *bool    `toml:"auto_provision,commented" comment:"Whether unlinked external identities may create a new passwordless account after explicit confirmation. Default: false. The linked provider identity counts as a verified sign-in factor."`
-	MatchByVerifiedEmail    bool     `toml:"match_by_verified_email,commented" comment:"Trust this provider to link an unknown identity to an existing account by verified email at sign-in. Includes owners. Default: false."`
+	MatchByVerifiedEmail    bool     `toml:"match_by_verified_email,commented" comment:"Trust this provider to link an unknown identity to an existing account by verified email at sign-in. Includes owners. Usually needs request_email = true or an explicit email scope. Default: false."`
 	MatchEmailDomains       []string `toml:"match_email_domains,commented" comment:"Limit verified email matching to these exact domains. Omit to allow all domains. Does not limit other sign-ins or account creation."`
 	ManageUsernames         bool     `toml:"manage_usernames,commented" comment:"Assign usernames from this provider and prevent local username edits for linked accounts. Default: false."`
 	UsernameClaim           string   `toml:"username_claim,commented" comment:"OIDC top-level string claim for managed usernames. Default: preferred_username. No email or display-name fallback."`
