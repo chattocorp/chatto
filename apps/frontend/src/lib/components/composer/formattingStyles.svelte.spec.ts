@@ -15,7 +15,7 @@ afterEach(() => {
 
 it('keeps fenced code upright inside a source quote', async () => {
   let api: ComposerEditorApi | undefined;
-  const { container } = render(MarkdownEditor, { onReady: (ready) => (api = ready) });
+  const { container } = await render(MarkdownEditor, { onReady: (ready) => (api = ready) });
   await vi.waitFor(() => expect(api).toBeDefined());
   api!.setContent('> ```text\n> plain code\n> ```');
   await expect.poll(() => container.querySelector('.cm-code-fence-body')).not.toBeNull();
@@ -26,7 +26,7 @@ it('keeps fenced code upright inside a source quote', async () => {
 
 it.each(['', '\n```'])('shows a continuous code block with closing fence %j', async (closing) => {
   let api: ComposerEditorApi | undefined;
-  const { container } = render(MarkdownEditor, { onReady: (ready) => (api = ready) });
+  const { container } = await render(MarkdownEditor, { onReady: (ready) => (api = ready) });
   await vi.waitFor(() => expect(api).toBeDefined());
 
   const markdown = `\`\`\`ruby\nIO.puts "moo"${closing}`;
@@ -50,9 +50,9 @@ it.each(['', '\n```'])('shows a continuous code block with closing fence %j', as
 
 it('uses the same preview typography in both composers across themes and edits', async () => {
   const apis: ComposerEditorApi[] = [];
-  const visual = render(TipTapEditor, { onReady: (api) => apis.push(api) }).container;
+  const visual = (await render(TipTapEditor, { onReady: (api) => apis.push(api) })).container;
   await vi.waitFor(() => expect(apis).toHaveLength(1));
-  const source = render(MarkdownEditor, { onReady: (api) => apis.push(api) }).container;
+  const source = (await render(MarkdownEditor, { onReady: (api) => apis.push(api) })).container;
   await vi.waitFor(() => expect(apis).toHaveLength(2));
   document.documentElement.style.transition = 'none';
 

@@ -54,7 +54,7 @@ describe('SimulatedChattoWordmark', () => {
   });
 
   it('renders the particle wordmark in one accessible canvas control', async () => {
-    const { container } = render(SimulatedChattoWordmark);
+    const { container } = await render(SimulatedChattoWordmark);
     const wordmark = q(container, 'button[aria-label="Fire a ready laser at Chatto"]');
     const canvas = q(container, 'canvas[aria-hidden="true"]') as HTMLCanvasElement;
 
@@ -126,7 +126,7 @@ describe('SimulatedChattoWordmark', () => {
     host.style.width = '400px';
     host.style.height = '200px';
     document.body.append(host);
-    const view = render(SimulatedChattoWordmark, {
+    const view = await render(SimulatedChattoWordmark, {
       target: host,
       props: { contained: true }
     });
@@ -169,7 +169,7 @@ describe('SimulatedChattoWordmark', () => {
   });
 
   it('fades in the game UI after four successful shots from the first laser', async () => {
-    const { container } = render(SimulatedChattoWordmark, {
+    const { container } = await render(SimulatedChattoWordmark, {
       props: { initialPoints: 100, initialLaserPowers: [7, 3] }
     });
     const wordmark = q(
@@ -202,7 +202,7 @@ describe('SimulatedChattoWordmark', () => {
   });
 
   it('scores a shot and puts its only laser on cooldown', async () => {
-    const { container } = render(SimulatedChattoWordmark);
+    const { container } = await render(SimulatedChattoWordmark);
     const wordmark = q(
       container,
       'button[aria-label="Fire a ready laser at Chatto"]'
@@ -238,7 +238,7 @@ describe('SimulatedChattoWordmark', () => {
     const performanceNow = vi.spyOn(performance, 'now').mockImplementation(() => now);
 
     try {
-      const { container } = render(SimulatedChattoWordmark, {
+      const { container } = await render(SimulatedChattoWordmark, {
         props: { initialLaserPowers: [7, 7, 7] }
       });
       await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -276,7 +276,7 @@ describe('SimulatedChattoWordmark', () => {
   });
 
   it('fires the final allowed laser without interrupting canvas rendering', async () => {
-    const { container } = render(SimulatedChattoWordmark, {
+    const { container } = await render(SimulatedChattoWordmark, {
       props: { initialLaserPowers: Array.from({ length: MAX_LASER_GUNS }, () => 1) }
     });
     const wordmark = q(
@@ -305,7 +305,7 @@ describe('SimulatedChattoWordmark', () => {
   });
 
   it('starts a fresh game when reopened', async () => {
-    const first = render(SimulatedChattoWordmark);
+    const first = await render(SimulatedChattoWordmark);
     const wordmark = q(
       first.container,
       'button[aria-label="Fire a ready laser at Chatto"]'
@@ -316,9 +316,9 @@ describe('SimulatedChattoWordmark', () => {
     await expect
       .poll(() => first.container.querySelector('output')?.getAttribute('aria-label'))
       .toMatch(/^[1-9]\d* points$/);
-    first.unmount();
+    await first.unmount();
 
-    const second = render(SimulatedChattoWordmark);
+    const second = await render(SimulatedChattoWordmark);
     expect(second.container.querySelector('output')?.getAttribute('aria-label')).toBe('0 points');
     expect(second.container.querySelectorAll('[role="listitem"]')).toHaveLength(1);
     expect(
@@ -327,7 +327,7 @@ describe('SimulatedChattoWordmark', () => {
   });
 
   it('offers and applies an individual upgrade beneath each laser', async () => {
-    const { container } = render(SimulatedChattoWordmark, {
+    const { container } = await render(SimulatedChattoWordmark, {
       props: { initialPoints: 100, initialLaserPowers: [1, 3] }
     });
 
@@ -354,7 +354,7 @@ describe('SimulatedChattoWordmark', () => {
   });
 
   it('caps each laser at the highest effective power', async () => {
-    const { container } = render(SimulatedChattoWordmark, {
+    const { container } = await render(SimulatedChattoWordmark, {
       props: { initialPoints: 100_000, initialLaserPowers: [MAX_LASER_POWER + 10] }
     });
 
@@ -379,7 +379,7 @@ describe('SimulatedChattoWordmark', () => {
 
   it('fires every laser and completes the game when the tenth gun is bought', async () => {
     const finalLaserCost = laserGunCost(MAX_LASER_GUNS - 1);
-    const { container } = render(SimulatedChattoWordmark, {
+    const { container } = await render(SimulatedChattoWordmark, {
       props: {
         initialPoints: finalLaserCost,
         initialLaserPowers: Array.from({ length: MAX_LASER_GUNS - 1 }, () => 1)
@@ -436,7 +436,7 @@ describe('SimulatedChattoWordmark', () => {
     const finalLaserCost = laserGunCost(MAX_LASER_GUNS - 1);
 
     try {
-      const { container } = render(SimulatedChattoWordmark, {
+      const { container } = await render(SimulatedChattoWordmark, {
         props: {
           initialPoints: finalLaserCost,
           initialLaserPowers: Array.from({ length: MAX_LASER_GUNS - 1 }, () => 1)
@@ -462,7 +462,7 @@ describe('SimulatedChattoWordmark', () => {
       'chatto.simulated-wordmark-game.v1',
       JSON.stringify({ points: 143, power: 6, guns: 3 })
     );
-    const { container } = render(SimulatedChattoWordmark);
+    const { container } = await render(SimulatedChattoWordmark);
 
     await expect.poll(() => container.querySelectorAll('[role="listitem"]').length).toBe(1);
     expect(
@@ -783,7 +783,7 @@ it.each([60, 120, 144])('keeps idle drawing at 30 FPS on a %i Hz display', async
   });
   vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
   const clearRect = vi.spyOn(CanvasRenderingContext2D.prototype, 'clearRect');
-  const view = render(SimulatedChattoWordmark);
+  const view = await render(SimulatedChattoWordmark);
   try {
     const start = performance.now() + CONSTRUCTION_DURATION + 100;
     nextFrame!(start);
@@ -831,7 +831,7 @@ it('cancels wordmark frames when hidden or detached and resumes only when visibl
       disconnect() {}
     }
   );
-  const view = render(SimulatedChattoWordmark);
+  const view = await render(SimulatedChattoWordmark);
   let mounted = true;
   try {
     const intersection = (visible: boolean) =>

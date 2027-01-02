@@ -1,13 +1,13 @@
 import '../../app.css';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { userEvent } from '@vitest/browser/context';
+import { userEvent } from 'vitest/browser';
 import DataTableRowLinkHarness from './DataTableRowLinkHarness.svelte';
 
-function renderTable(linked = true) {
+async function renderTable(linked = true) {
   const onnavigate = vi.fn();
   const oncopy = vi.fn();
-  const view = render(DataTableRowLinkHarness, { props: { linked, onnavigate, oncopy } });
+  const view = await render(DataTableRowLinkHarness, { props: { linked, onnavigate, oncopy } });
   const q = (testid: string) =>
     view.container.querySelector<HTMLElement>(`[data-testid="${testid}"]`)!;
   return { ...view, onnavigate, oncopy, q };
@@ -31,7 +31,7 @@ afterEach(() => {
 
 describe('DataTable row links', () => {
   it('activates the link of the clicked row from a passive cell', async () => {
-    const { q, onnavigate } = renderTable();
+    const { q, onnavigate } = await renderTable();
 
     await userEvent.click(q('note-2'));
 
@@ -40,7 +40,7 @@ describe('DataTable row links', () => {
   });
 
   it('lets other controls in the row handle their own clicks', async () => {
-    const { q, onnavigate, oncopy } = renderTable();
+    const { q, onnavigate, oncopy } = await renderTable();
 
     await userEvent.click(q('copy-3'));
 
@@ -49,15 +49,15 @@ describe('DataTable row links', () => {
   });
 
   it('respects Svelte handlers inside the row that cancel the click', async () => {
-    const { q, onnavigate } = renderTable();
+    const { q, onnavigate } = await renderTable();
 
     await userEvent.click(q('handled-1'));
 
     expect(onnavigate).not.toHaveBeenCalled();
   });
 
-  it('prevents middle-click autoscroll on a linked row', () => {
-    const { q } = renderTable();
+  it('prevents middle-click autoscroll on a linked row', async () => {
+    const { q } = await renderTable();
     const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 1 });
 
     q('note-1').dispatchEvent(press);
@@ -65,9 +65,9 @@ describe('DataTable row links', () => {
     expect(press.defaultPrevented).toBe(true);
   });
 
-  it('opens the row link in a new tab for modified and middle clicks', () => {
+  it('opens the row link in a new tab for modified and middle clicks', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    const { q, onnavigate } = renderTable();
+    const { q, onnavigate } = await renderTable();
 
     click(q('note-1'), { ctrlKey: true });
     click(q('note-2'), { button: 1 });
@@ -87,8 +87,8 @@ describe('DataTable row links', () => {
     expect(onnavigate).not.toHaveBeenCalled();
   });
 
-  it('keeps a text selection instead of navigating', () => {
-    const { q, onnavigate } = renderTable();
+  it('keeps a text selection instead of navigating', async () => {
+    const { q, onnavigate } = await renderTable();
     const note = q('note-1');
     const range = document.createRange();
     range.selectNodeContents(note);
@@ -100,7 +100,7 @@ describe('DataTable row links', () => {
   });
 
   it('ignores a selection outside the clicked row', async () => {
-    const { q, onnavigate } = renderTable();
+    const { q, onnavigate } = await renderTable();
     const range = document.createRange();
     range.selectNodeContents(q('note-1'));
     window.getSelection()!.addRange(range);
@@ -111,7 +111,7 @@ describe('DataTable row links', () => {
   });
 
   it('reaches the row link with the keyboard and highlights its row', async () => {
-    const { container } = renderTable();
+    const { container } = await renderTable();
     const link = container.querySelector<HTMLAnchorElement>('.data-table-row-link')!;
     const row = link.closest('tr')!;
     const restingBackground = getComputedStyle(row).backgroundColor;
@@ -122,12 +122,12 @@ describe('DataTable row links', () => {
     expect(getComputedStyle(row).backgroundColor).not.toBe(restingBackground);
   });
 
-  it('marks only linked rows as pointer targets', () => {
-    const linked = renderTable(true);
+  it('marks only linked rows as pointer targets', async () => {
+    const linked = await renderTable(true);
     expect(getComputedStyle(linked.q('note-1').closest('tr')!).cursor).toBe('pointer');
-    linked.unmount();
+    await linked.unmount();
 
-    const passive = renderTable(false);
+    const passive = await renderTable(false);
     const note = passive.q('note-1');
     expect(getComputedStyle(note.closest('tr')!).cursor).not.toBe('pointer');
     click(note);

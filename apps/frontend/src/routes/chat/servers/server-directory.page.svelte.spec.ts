@@ -211,7 +211,7 @@ describe('Server Directory page', () => {
       sourceCount: 2
     });
 
-    const { container } = render(Page);
+    const { container } = await render(Page);
 
     await vi.waitFor(() => expect(mocks.loadServerDirectory).toHaveBeenCalledOnce());
     expect(mocks.loadServerDirectory).toHaveBeenCalledWith(
@@ -234,7 +234,7 @@ describe('Server Directory page', () => {
       sourceCount: 2
     });
 
-    const { container } = render(Page);
+    const { container } = await render(Page);
 
     await vi.waitFor(() => expect(container.textContent).toContain('Remote description'));
     expect(container.querySelector('#add-server-url')).toBeNull();
@@ -262,7 +262,7 @@ describe('Server Directory page', () => {
       sourceCount: 2
     });
 
-    const { container } = render(Page);
+    const { container } = await render(Page);
     await vi.waitFor(() => expect(button(container, 'Try again')).toBeDefined());
     button(container, 'Try again')?.click();
 
@@ -281,7 +281,7 @@ describe('Server Directory page', () => {
       sourceCount: 2
     });
 
-    const { container } = render(Page);
+    const { container } = await render(Page);
 
     await vi.waitFor(() => {
       expect(container.querySelectorAll('[data-testid="server-directory-entry"]')).toHaveLength(2);
@@ -311,7 +311,7 @@ describe('Server Directory page', () => {
       sourceCount: 2
     });
 
-    const { container } = render(Page);
+    const { container } = await render(Page);
 
     await vi.waitFor(() => {
       expect(container.textContent).toContain('Some servers could not provide');
@@ -340,7 +340,7 @@ describe('Server Directory page', () => {
       sourceCount: 2
     });
 
-    const { container } = render(Page);
+    const { container } = await render(Page);
 
     await vi.waitFor(() =>
       expect(fetchImage).toHaveBeenCalledWith(
@@ -366,7 +366,7 @@ describe('Server Directory page', () => {
         sourceCount: 2
       });
 
-      const { container } = render(Page);
+      const { container } = await render(Page);
       await vi.waitFor(() => {
         expect(
           container.querySelector('[data-testid="server-directory-entry-action"]')
@@ -411,7 +411,7 @@ describe('Server Directory page', () => {
       sourceCount: 2
     });
 
-    const { container } = render(Page);
+    const { container } = await render(Page);
     await vi.waitFor(() => expect(button(container, 'Join')).toBeDefined());
     button(container, 'Join')?.click();
 
@@ -435,7 +435,7 @@ describe('Server Directory page', () => {
       sourceCount: 2
     });
 
-    const { container } = render(Page);
+    const { container } = await render(Page);
     await vi.waitFor(() => expect(button(container, 'Join')).toBeDefined());
     button(container, 'Join')?.click();
 
@@ -451,7 +451,7 @@ describe('Server Directory page', () => {
       sourceCount: 1
     });
     mocks.getPublicServerInfo.mockRejectedValue(new TypeError('Failed to fetch'));
-    const { container } = render(Page);
+    const { container } = await render(Page);
     await vi.waitFor(() =>
       expect(container.querySelector('[data-testid="server-directory-entry-action"]')).toBeTruthy()
     );
@@ -480,7 +480,7 @@ describe('Server Directory page', () => {
       sourceCount: 2
     });
 
-    const { container } = render(Page);
+    const { container } = await render(Page);
     await vi.waitFor(() => expect(button(container, 'Join')).toBeDefined());
     button(container, 'Join')?.click();
 
@@ -500,7 +500,7 @@ describe('Server Directory page', () => {
       sourceCount: 2
     });
 
-    const { container } = render(Page);
+    const { container } = await render(Page);
     await vi.waitFor(() => expect(link(container, 'Open in new tab')).toBeDefined());
 
     const externalAction = link(container, 'Open in new tab')!;
@@ -529,7 +529,7 @@ describe('Server Directory page', () => {
       failedSourceCount: 0,
       sourceCount: 2
     });
-    const { container } = render(Page);
+    const { container } = await render(Page);
     await vi.waitFor(() =>
       expect(container.querySelectorAll('[data-testid="server-directory-entry"]')).toHaveLength(1)
     );
@@ -547,14 +547,14 @@ describe('Server Directory page', () => {
     expect(mocks.goto).not.toHaveBeenCalled();
   });
 
-  it('shows the address form immediately for an empty standalone catalogue', () => {
+  it('shows the address form immediately for an empty standalone catalogue', async () => {
     mocks.servers = [];
     mocks.loadServerDirectory.mockResolvedValue({
       entries: [],
       failedSourceCount: 0,
       sourceCount: 0
     });
-    const { container } = render(Page);
+    const { container } = await render(Page);
     expect(container.querySelector('#add-server-url')).toBeTruthy();
     expect(container.textContent).toContain('Chat just got real!');
     expect(container.textContent).toContain('Chatto communities live on independent servers');
@@ -563,14 +563,14 @@ describe('Server Directory page', () => {
     expect(mocks.getPublicServerInfo).not.toHaveBeenCalled();
   });
 
-  it('links to the Chatto website without discovering or registering a server', () => {
+  it('links to the Chatto website without discovering or registering a server', async () => {
     mocks.servers = [];
     mocks.loadServerDirectory.mockResolvedValue({
       entries: [],
       failedSourceCount: 0,
       sourceCount: 0
     });
-    const { container } = render(Page);
+    const { container } = await render(Page);
     expect(mocks.getPublicServerInfo).not.toHaveBeenCalled();
     const website = container.querySelector('a[href="https://chatto.run"]');
     expect(website?.textContent).toBe('www.chatto.run');
@@ -591,7 +591,7 @@ describe('Server Directory page', () => {
       sourceCount: 2
     });
 
-    const { container } = render(ServerDirectory);
+    const { container } = await render(ServerDirectory);
     await vi.waitFor(() => expect(button(container, 'Join')).toBeDefined());
     button(container, 'Join')?.click();
     await vi.waitFor(() => expect(link(container, 'Open')).toBeDefined());
@@ -606,7 +606,7 @@ describe('Server Directory page', () => {
     mocks.getPublicServerInfo.mockImplementationOnce(
       () => new Promise<PublicServerInfo>((resolve) => (finishLookup = resolve))
     );
-    const { container } = render(Page);
+    const { container } = await render(Page);
     await enterServerAddress(container, 'https://cancelled.example');
     await vi.waitFor(() => expect(mocks.getPublicServerInfo).toHaveBeenCalledOnce());
     const signal = mocks.getPublicServerInfo.mock.calls[0]![1].signal as AbortSignal;
@@ -631,7 +631,7 @@ describe('Server Directory page', () => {
       const customProfile = profile('Custom');
       mocks.getPublicServerInfo.mockResolvedValue(customProfile);
 
-      const { container } = render(Page);
+      const { container } = await render(Page);
       await enterServerAddress(container, 'custom.example');
       await vi.waitFor(() => expect(link(container, 'Open')).toBeDefined());
       expect(mocks.goto).toHaveBeenCalledExactlyOnceWith('/chat/custom.example', {
@@ -657,7 +657,7 @@ describe('Server Directory page', () => {
       sourceCount: 0
     });
     mocks.getPublicServerInfo.mockResolvedValue(profile('Custom'));
-    const { container } = render(Page);
+    const { container } = await render(Page);
     await enterServerAddress(container, 'custom.example');
     await vi.waitFor(() => expect(button(container, 'Join')).toBeDefined());
     expect(container.textContent).not.toContain('Chat just got real!');
@@ -684,7 +684,7 @@ describe('Server Directory page', () => {
       profile('Custom build', { version: 'custom-build', authorizeUrl: '' })
     );
 
-    const { container } = render(Page);
+    const { container } = await render(Page);
     await enterServerAddress(container, 'custom.example');
 
     await vi.waitFor(() => expect(button(container, 'Sign-in unavailable')).toBeDefined());
@@ -716,7 +716,7 @@ describe('Server Directory page', () => {
       sourceCount: 3
     });
 
-    const { container } = render(Page);
+    const { container } = await render(Page);
     await vi.waitFor(() => {
       expect(
         container.querySelectorAll('[data-testid="server-recommendation-source"]')
@@ -754,7 +754,7 @@ describe('Server Directory page', () => {
       failedSourceCount: 0,
       sourceCount: 2
     });
-    const { container } = render(Page);
+    const { container } = await render(Page);
     await vi.waitFor(() => expect(container.textContent).toContain('Other description'));
     const cards = Array.from(
       container.querySelectorAll<HTMLElement>('[data-testid="server-directory-grid"] > article')

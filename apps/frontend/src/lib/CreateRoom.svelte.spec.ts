@@ -138,13 +138,13 @@ beforeEach(() => {
 describe('CreateRoom', () => {
   it('uses the standard modal form actions', async () => {
     const onclose = vi.fn();
-    const { container, getByRole } = render(CreateRoom, { ...defaults, onclose });
+    const { container, getByRole } = await render(CreateRoom, { ...defaults, onclose });
 
     await expect.element(getByRole('dialog', { name: 'New room' })).toBeInTheDocument();
     await expect.element(getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
     const form = q(container, 'form') as HTMLFormElement;
     const submit = q(container, 'button[type="submit"]');
-    expect(submit).toHaveTextContent('Create room');
+    expect(submit).toMatchTextContent('Create room');
     expect(submit).toHaveAttribute('form', form.id);
     expect(container.querySelector('#room-description')).toBeNull();
     expect(container.querySelector('#room-universal')).toBeNull();
@@ -160,7 +160,7 @@ describe('CreateRoom', () => {
   });
 
   it('joins an open room in the fixed group and waits for Open room', async () => {
-    const { container, getByRole } = render(CreateRoom, { ...defaults });
+    const { container, getByRole } = await render(CreateRoom, { ...defaults });
 
     await fillNameAndSubmit(container);
 
@@ -185,7 +185,7 @@ describe('CreateRoom', () => {
   });
 
   it('accepts spaces, punctuation, emoji, and normalizes Unicode before creation', async () => {
-    const { container } = render(CreateRoom, { ...defaults });
+    const { container } = await render(CreateRoom, { ...defaults });
 
     await fillNameAndSubmit(container, '  Team chat 💬 / Ku\u0308che!  ');
 
@@ -203,11 +203,11 @@ describe('CreateRoom', () => {
 
   it('creates a private room without a name and does not join it', async () => {
     mocks.supportsPrivateRooms = true;
-    const { container } = render(CreateRoom, { ...defaults });
+    const { container } = await render(CreateRoom, { ...defaults });
     const submit = q(container, 'button[type="submit"]') as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
 
-    expect(q(container, 'button[role=radio]')).toHaveTextContent('Open');
+    expect(q(container, 'button[role=radio]')).toMatchTextContent('Open');
     (q(container, 'button[role=radio]:last-child') as HTMLButtonElement).click();
     flushSync();
     expect(submit.disabled).toBe(false);
@@ -227,7 +227,7 @@ describe('CreateRoom', () => {
     ['a name containing a line separator', 'Team\u2028chat', 'control characters'],
     ['a name longer than 30 code points', '𐐀'.repeat(31), '30 characters']
   ])('rejects %s locally', async (_description, name, errorText) => {
-    const { container } = render(CreateRoom, { ...defaults });
+    const { container } = await render(CreateRoom, { ...defaults });
 
     fillName(container, name);
     const submit = q(container, 'button[type="submit"]') as HTMLButtonElement;
@@ -240,7 +240,7 @@ describe('CreateRoom', () => {
   it('keeps the name, access and fixed group when switching to voice', async () => {
     mocks.supportsPrivateRooms = true;
     mocks.supportsRoomFormats = true;
-    const { getByRole, container } = render(CreateRoom, { ...defaults });
+    const { getByRole, container } = await render(CreateRoom, { ...defaults });
     expect(container.querySelectorAll('input[type="radio"]')).toHaveLength(2);
     expect(container.querySelector('#create-room-people')).toBeNull();
     fillName(container, 'Lounge');
@@ -262,14 +262,14 @@ describe('CreateRoom', () => {
 
   it('omits the permission warning for a server manager', async () => {
     mocks.canManageServer = true;
-    const { container, getByRole } = render(CreateRoom, defaults);
+    const { container, getByRole } = await render(CreateRoom, defaults);
     await fillNameAndSubmit(container);
     await expect.element(getByRole('dialog', { name: '#general is ready' })).toBeVisible();
     expect(container.textContent).not.toContain('Server admins');
   });
 
   it('warns only for another room in this group and still allows creation', async () => {
-    const { container, getByRole } = render(CreateRoom, defaults);
+    const { container, getByRole } = await render(CreateRoom, defaults);
     const warning = 'Another room in this group has this name.';
     fillName(container, 'Other');
     expect(container.textContent).not.toContain(warning);
@@ -285,7 +285,7 @@ describe('CreateRoom', () => {
     mocks.visibleRooms = () => rooms;
     mocks.ensureRoomAvailable.mockReturnValueOnce(ready.promise);
     try {
-      const { container, getByRole } = render(CreateRoom, defaults);
+      const { container, getByRole } = await render(CreateRoom, defaults);
       await fillNameAndSubmit(container);
       await vi.waitFor(() => expect(mocks.ensureRoomAvailable).toHaveBeenCalledWith('room-1'));
       rooms = [{ id: 'room-1', name: 'general' }];
@@ -301,7 +301,7 @@ describe('CreateRoom', () => {
 
   it('localises a duplicate open name on the field and clears it on edit', async () => {
     mocks.createRoom.mockRejectedValueOnce(new ConnectError('raw error', Code.AlreadyExists));
-    const { container, getByRole } = render(CreateRoom, defaults);
+    const { container, getByRole } = await render(CreateRoom, defaults);
     await fillNameAndSubmit(container);
     await expect.element(getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
     expect(container.textContent).toContain('An open room with this name already exists.');
@@ -316,7 +316,7 @@ describe('CreateRoom', () => {
   it('disables the room templates if the destination no longer allows creation', async () => {
     mocks.supportsPrivateRooms = true;
     mocks.supportsRoomFormats = true;
-    const { getByRole, container } = render(CreateRoom, { ...defaults, canCreate: false });
+    const { getByRole, container } = await render(CreateRoom, { ...defaults, canCreate: false });
     fillName(container, 'Lounge');
     expect(container.textContent).toContain('You can no longer create rooms in this group.');
     await expect.element(getByRole('radio', { name: 'Chat room' })).toBeDisabled();
@@ -326,11 +326,11 @@ describe('CreateRoom', () => {
 
   it('does not create another room if joining the new open room fails', async () => {
     mocks.joinRoom.mockRejectedValueOnce(new Error('Join failed'));
-    const { container, getByRole } = render(CreateRoom, { ...defaults });
+    const { container, getByRole } = await render(CreateRoom, { ...defaults });
     await fillNameAndSubmit(container);
     await expect
       .element(getByRole('alert'))
-      .toHaveTextContent('This action is currently unavailable.');
+      .toMatchTextContent('This action is currently unavailable.');
     expect(container.textContent).not.toContain('Join failed');
     await getByRole('button', { name: 'Retry' }).click();
     await vi.waitFor(() => expect(container.textContent).toContain('is ready'));
@@ -340,11 +340,11 @@ describe('CreateRoom', () => {
 
   it('retries a failed room refresh without creating or joining the room again', async () => {
     mocks.ensureRoomAvailable.mockRejectedValueOnce(new Error('Conversation is unavailable'));
-    const { getByRole, container } = render(CreateRoom, { ...defaults });
+    const { getByRole, container } = await render(CreateRoom, { ...defaults });
     await fillNameAndSubmit(container);
     await expect
       .element(getByRole('alert'))
-      .toHaveTextContent('Could not open the room. Try again.');
+      .toMatchTextContent('Could not open the room. Try again.');
     expect(container.textContent).not.toContain('Conversation is unavailable');
     expect(mocks.onroomcreated).not.toHaveBeenCalled();
     await getByRole('button', { name: 'Retry' }).click();
@@ -356,7 +356,7 @@ describe('CreateRoom', () => {
 
   it('keeps an idle room draft during a permission refresh', async () => {
     const onclose = vi.fn();
-    const { container, getByRole } = render(CreateRoom, { ...defaults, onclose });
+    const { container, getByRole } = await render(CreateRoom, { ...defaults, onclose });
     fillName(container, 'Keep me');
     await refreshRegisteredServerQueries('origin');
     await expect.element(getByRole('textbox')).toHaveValue('Keep me');
@@ -367,7 +367,7 @@ describe('CreateRoom', () => {
     const pending = Promise.withResolvers<{ id: string }>();
     mocks.createRoom.mockReturnValueOnce(pending.promise);
     const onclose = vi.fn();
-    const { container } = render(CreateRoom, { ...defaults, onclose });
+    const { container } = await render(CreateRoom, { ...defaults, onclose });
     await fillNameAndSubmit(container);
     expect(mocks.createRoom).toHaveBeenCalledOnce();
     await refreshRegisteredServerQueries('origin');
@@ -379,21 +379,21 @@ describe('CreateRoom', () => {
   });
 
   it('keeps a deactivated invitee and reports the failure instead of opening the room', async () => {
-    const { container, getByRole } = render(CreateRoom, defaults);
+    const { container, getByRole } = await render(CreateRoom, defaults);
     await fillNameAndSubmit(container);
     await getByRole('combobox').fill('sam');
     await getByRole('option').click();
     mocks.users.set('sam', { user: { deactivated: true } });
     const send = getByRole('button', { name: 'Send invitations and open room' });
     await send.click();
-    await expect.element(getByRole('alert')).toHaveTextContent('sam');
+    await expect.element(getByRole('alert')).toMatchTextContent('sam');
     await expect.element(send).toBeEnabled();
     expect(mocks.invite).not.toHaveBeenCalled();
     expect(mocks.onroomcreated).not.toHaveBeenCalled();
   });
 
   it('keeps only failed invitations for retry and opens once', async () => {
-    const { container, getByRole } = render(CreateRoom, defaults);
+    const { container, getByRole } = await render(CreateRoom, defaults);
     await fillNameAndSubmit(container);
     for (const name of ['sam', 'lee']) {
       await getByRole('combobox').fill(name);
@@ -402,7 +402,7 @@ describe('CreateRoom', () => {
     mocks.invite.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error());
     const send = getByRole('button', { name: 'Send invitations and open room' });
     await send.click();
-    await expect.element(getByRole('alert')).toHaveTextContent('lee');
+    await expect.element(getByRole('alert')).toMatchTextContent('lee');
     expect(mocks.onroomcreated).not.toHaveBeenCalled();
     await send.click();
     await vi.waitFor(() => expect(mocks.onroomcreated).toHaveBeenCalledOnce());
@@ -416,7 +416,7 @@ describe('CreateRoom', () => {
 
   it('clears private invitees on a refresh and discards the result on a full reset', async () => {
     const onclose = vi.fn();
-    const { container, getByRole } = render(CreateRoom, { ...defaults, onclose });
+    const { container, getByRole } = await render(CreateRoom, { ...defaults, onclose });
     await fillNameAndSubmit(container);
     await getByRole('combobox').fill('sam');
     await getByRole('option', { name: /sam/ }).click();
@@ -434,7 +434,7 @@ describe('CreateRoom', () => {
 
   it('discards the success step on access loss without navigating', async () => {
     const onclose = vi.fn();
-    const { container, getByRole } = render(CreateRoom, { ...defaults, onclose });
+    const { container, getByRole } = await render(CreateRoom, { ...defaults, onclose });
     await fillNameAndSubmit(container);
     await expect.element(getByRole('combobox')).toBeVisible();
     mocks.accessLost.mock.calls[0][0]({ roomId: 'room-1', removed: true, messagesOnly: false });
@@ -446,7 +446,7 @@ describe('CreateRoom', () => {
     const pending = Promise.withResolvers<{ id: string }>();
     mocks.createRoom.mockReturnValueOnce(pending.promise);
     const onclose = vi.fn();
-    const { container } = render(CreateRoom, { ...defaults, onclose });
+    const { container } = await render(CreateRoom, { ...defaults, onclose });
     await fillNameAndSubmit(container);
     expect(mocks.createRoom).toHaveBeenCalledOnce();
     removeRegisteredServerQueries('origin');
@@ -460,7 +460,7 @@ describe('CreateRoom', () => {
   it('does not present a discarded mutation as a failed create that can be retried', async () => {
     mocks.createRoom.mockRejectedValueOnce(new StaleResponseError(true));
     const onclose = vi.fn();
-    const { container } = render(CreateRoom, { ...defaults, onclose });
+    const { container } = await render(CreateRoom, { ...defaults, onclose });
     await fillNameAndSubmit(container);
     await vi.waitFor(() => expect(onclose).toHaveBeenCalledOnce());
     expect(container.textContent).not.toContain('Response discarded');
@@ -470,7 +470,7 @@ describe('CreateRoom', () => {
   it('does not publish a completed room after its server scope is replaced', async () => {
     const joining = Promise.withResolvers<void>();
     mocks.joinRoom.mockReturnValueOnce(joining.promise);
-    const { container } = render(CreateRoom, { ...defaults });
+    const { container } = await render(CreateRoom, { ...defaults });
     await fillNameAndSubmit(container);
     await vi.waitFor(() => expect(mocks.joinRoom).toHaveBeenCalledWith('room-1'));
     mocks.scopeCurrent = false;
@@ -485,7 +485,7 @@ describe('CreateConversation', () => {
   it('keeps selected people in an idle conversation during a permission refresh', async () => {
     mocks.supportsPrivateRooms = true;
     const onclose = vi.fn();
-    const { getByRole } = render(CreateConversation, {
+    const { getByRole } = await render(CreateConversation, {
       onclose,
       onroomcreated: mocks.onroomcreated
     });
@@ -504,7 +504,7 @@ describe('CreateConversation', () => {
     const pending = Promise.withResolvers<{ id: string }>();
     mocks.createRoom.mockReturnValueOnce(pending.promise);
     const onclose = vi.fn();
-    const { getByRole } = render(CreateConversation, {
+    const { getByRole } = await render(CreateConversation, {
       onclose,
       onroomcreated: mocks.onroomcreated
     });
@@ -523,7 +523,7 @@ describe('CreateConversation', () => {
 
   it('creates a conversation without a group, a name, or a private option', async () => {
     mocks.supportsPrivateRooms = true;
-    const { container } = render(CreateConversation, { onroomcreated: mocks.onroomcreated });
+    const { container } = await render(CreateConversation, { onroomcreated: mocks.onroomcreated });
     expect(container.textContent).toContain('New group conversation');
     expect(container.querySelector('#create-room-people')).not.toBeNull();
     expect(container.querySelector('#room-group')).toBeNull();
@@ -545,8 +545,8 @@ describe('CreateConversation', () => {
     expect(mocks.joinRoom).not.toHaveBeenCalled();
   });
 
-  it('does not offer a conversation on a server without private rooms', () => {
-    const { container } = render(CreateConversation, { onroomcreated: mocks.onroomcreated });
+  it('does not offer a conversation on a server without private rooms', async () => {
+    const { container } = await render(CreateConversation, { onroomcreated: mocks.onroomcreated });
     expect((q(container, 'button[type="submit"]') as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -556,7 +556,7 @@ describe('CreateConversation', () => {
     const adding = Promise.withResolvers<void>();
     mocks.ensureRoomAvailable.mockReturnValueOnce(directory.promise);
     mocks.addMember.mockReturnValueOnce(adding.promise);
-    const { getByRole } = render(CreateConversation, { onroomcreated: mocks.onroomcreated });
+    const { getByRole } = await render(CreateConversation, { onroomcreated: mocks.onroomcreated });
     for (const name of ['bob', 'steffi']) {
       await getByRole('combobox', { name: 'Add people' }).fill(name);
       await getByRole('option').click();
@@ -580,7 +580,7 @@ describe('CreateConversation', () => {
       .mockResolvedValueOnce({})
       .mockRejectedValueOnce(new Error('Unavailable'))
       .mockResolvedValueOnce({});
-    const { getByRole, container } = render(CreateConversation, {
+    const { getByRole, container } = await render(CreateConversation, {
       onroomcreated: mocks.onroomcreated
     });
     for (const name of ['bob', 'steffi']) {
@@ -613,7 +613,7 @@ describe('CreateConversation', () => {
     mocks.addMember
       .mockRejectedValueOnce(new Error('first'))
       .mockRejectedValueOnce(new Error('second'));
-    const { getByRole, getByText } = render(CreateConversation, {
+    const { getByRole, getByText } = await render(CreateConversation, {
       onroomcreated: mocks.onroomcreated
     });
     for (const name of ['bob', 'steffi']) {
@@ -643,7 +643,7 @@ describe('CreateConversation', () => {
   it('keeps the DM partner and adds one more person to a separate private conversation', async () => {
     mocks.supportsPrivateRooms = true;
     mocks.supportsRoomFormats = true;
-    const { getByRole, container } = render(CreateConversation, {
+    const { getByRole, container } = await render(CreateConversation, {
       dmPartner: { id: 'bob', displayName: 'Bob', login: 'bob' },
       onroomcreated: mocks.onroomcreated
     });
@@ -666,7 +666,7 @@ describe('CreateConversation', () => {
   it('disables conversation creation without DM permission', async () => {
     mocks.supportsPrivateRooms = true;
     mocks.canStartDMs = false;
-    const { getByRole } = render(CreateConversation);
+    const { getByRole } = await render(CreateConversation);
     await expect.element(getByRole('button', { name: 'Start conversation' })).toBeDisabled();
   });
 });

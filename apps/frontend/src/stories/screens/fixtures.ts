@@ -1,3 +1,4 @@
+import { page } from '$app/state';
 import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
 import { RoomFormat } from '@chatto/api-types/api/v1/rooms_pb';
 import { RoomKind } from '@chatto/client/api/roomDirectory';
@@ -92,24 +93,26 @@ export const navigation = {
   isRoomMember: (id: string) => rooms.some((room) => room.id === id && room.viewerIsMember)
 };
 
-/** Story parameters that make `$app/state` report the given route as the current page. */
-export function routeParameters(id: string, params: Record<string, string> = {}) {
+// Each screen needs its own SvelteKit route state on the docs page.
+export const screenParameters = {
+  layout: 'fullscreen',
+  docs: { story: { inline: false } }
+} as const;
+
+/** Create a Storybook beforeEach hook that makes `$app/state` report the given route as the current page. */
+export function mockRoute(id: string, params: Record<string, string> = {}) {
   const allParams = { ...(id.includes('[serverId]') && { serverId: '-' }), ...params };
   const path = Object.entries(allParams).reduce(
     (result, [name, value]) => result.replace(`[${name}]`, value),
     id
   );
-  return {
-    sveltekit_experimental: {
-      state: {
-        page: {
-          url: new URL(path, 'https://chatto.example.test'),
-          params: allParams,
-          route: { id },
-          state: {}
-        }
-      }
-    }
+  return () => {
+    Object.assign(page, {
+      url: new URL(path, 'https://chatto.example.test'),
+      params: allParams,
+      route: { id },
+      state: {}
+    });
   };
 }
 

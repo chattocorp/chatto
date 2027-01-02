@@ -75,11 +75,11 @@ async function selectEmoji(container: HTMLElement, query: string, title: string)
 }
 
 /** Renders the timeline's emoji picker for a message whose row is not mounted. */
-function renderReactionPicker() {
+async function renderReactionPicker() {
   const event = messageEvent();
   const overlays = new MessageActionOverlayState();
   overlays.open(event.id, { kind: 'emoji', position: { x: 0, y: 0 }, presentation: 'auto' });
-  const rendered = render(MessageEventTestHarness, {
+  const rendered = await render(MessageEventTestHarness, {
     props: { event, serverId: SERVER_ID, showMessage: false, actionOverlays: overlays }
   });
   return { ...rendered, overlays };
@@ -93,11 +93,11 @@ beforeEach(() => {
 
 describe('Recent quick reactions integration', () => {
   it('updates all mounted quick-reaction surfaces through the real reaction picker handler', async () => {
-    const bar = renderBar();
-    const menu = render(MessageActionMenuTestHarness, {
+    const bar = await renderBar();
+    const menu = await render(MessageActionMenuTestHarness, {
       props: { action: buildAction(), onClose: vi.fn() }
     });
-    const sheet = render(MessageActionMenuTestHarness, {
+    const sheet = await render(MessageActionMenuTestHarness, {
       props: { action: buildAction(), presentation: 'sheet', onClose: vi.fn() }
     });
     const surfaces = [bar, menu, sheet];
@@ -105,7 +105,7 @@ describe('Recent quick reactions integration', () => {
       expect(quickReactionLabels(surface.container)).toEqual([...PINNED_REACTIONS]);
     }
 
-    const picker = renderReactionPicker();
+    const picker = await renderReactionPicker();
     await vi.waitFor(() => expect(picker.container.querySelector('input')).not.toBeNull());
     await selectEmoji(picker.container, 'check', 'white_check_mark');
     expect(picker.overlays.current).toBeNull();
@@ -118,7 +118,7 @@ describe('Recent quick reactions integration', () => {
 
   it('continues updating after the component that first created the store is destroyed', async () => {
     // First access must occur in a mounted component, not in the test body.
-    const first = renderBar();
+    const first = await renderBar();
     expect(quickReactionLabels(first.container)).toEqual([...PINNED_REACTIONS]);
     const store = getRecentEmojis(SERVER_ID);
     store.recordReaction('🔥');
@@ -126,7 +126,7 @@ describe('Recent quick reactions integration', () => {
     expect(quickReactionLabels(first.container)).toEqual([...PINNED_REACTIONS, '🔥']);
     await first.unmount();
 
-    const second = renderBar();
+    const second = await renderBar();
     store.recordReaction('🚀');
     flushSync();
     expect(quickReactionLabels(second.container)).toEqual([...PINNED_REACTIONS, '🚀', '🔥']);
@@ -137,8 +137,8 @@ describe('Recent quick reactions integration', () => {
 
   it('keeps profile-status picker choices in general history only', async () => {
     getRecentEmojis(SERVER_ID).recordReaction('🔥');
-    const bar = renderBar();
-    const picker = render(EmojiPicker, {
+    const bar = await renderBar();
+    const picker = await render(EmojiPicker, {
       props: { serverId: SERVER_ID, onSelect: vi.fn(), onClose: vi.fn() }
     });
     await selectEmoji(picker.container, 'rocket', 'rocket');
@@ -154,7 +154,7 @@ describe('Recent quick reactions integration', () => {
           completeRequest = resolve;
         })
     );
-    const picker = renderReactionPicker();
+    const picker = await renderReactionPicker();
     await vi.waitFor(() => expect(picker.container.querySelector('input')).not.toBeNull());
     await selectEmoji(picker.container, 'fire', 'fire');
     expect(getRecentEmojis(SERVER_ID).quickReactions).toEqual([...PINNED_REACTIONS, '🔥']);
@@ -162,12 +162,16 @@ describe('Recent quick reactions integration', () => {
     completeRequest();
   });
 
-  it('hydrates recent quick reactions from the new server-scoped storage key', () => {
+  it('hydrates recent quick reactions from the new server-scoped storage key', async () => {
     localStorage.setItem(
       serverStorageKey(SERVER_ID, 'recentReactions'),
       JSON.stringify(['🔥', '🚀'])
     );
-    expect(quickReactionLabels(renderBar().container)).toEqual([...PINNED_REACTIONS, '🔥', '🚀']);
+    expect(quickReactionLabels((await renderBar()).container)).toEqual([
+      ...PINNED_REACTIONS,
+      '🔥',
+      '🚀'
+    ]);
   });
 
   it.each(['toolbar', 'menu', 'sheet'] as const)(
@@ -178,8 +182,8 @@ describe('Recent quick reactions integration', () => {
       store.recordReaction('🚀');
       const rendered =
         surface === 'toolbar'
-          ? renderBar()
-          : render(MessageActionMenuTestHarness, {
+          ? await renderBar()
+          : await render(MessageActionMenuTestHarness, {
               props: { action: buildAction(), presentation: surface, onClose: vi.fn() }
             });
       const before = [...store.quickReactions];

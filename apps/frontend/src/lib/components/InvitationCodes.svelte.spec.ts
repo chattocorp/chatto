@@ -64,7 +64,7 @@ describe('Invitation codes', () => {
         }
       ]
     });
-    const view = render(InvitationCodes);
+    const view = await render(InvitationCodes);
     await userEvent.click(view.getByRole('button', { name: 'Revoke', exact: true }));
     await expect.element(view.getByRole('dialog', { name: 'Revoke code' })).toBeVisible();
     server.permissions.canManageInvites = false;
@@ -93,7 +93,7 @@ describe('Invitation codes', () => {
     invitations.listInvitationCodes.mockReturnValueOnce({
       invitationCodes: [own, { ...own, id: 'other', code: 'OTHER-CODE', createdBy: 'other' }]
     });
-    const view = render(InvitationCodes);
+    const view = await render(InvitationCodes);
     await expect.element(view.getByText('OTHER-CODE', { exact: true })).toBeVisible();
     let resolveOwn!: (value: { invitationCodes: (typeof own)[] }) => void;
     invitations.listInvitationCodes.mockReturnValueOnce(
@@ -140,7 +140,7 @@ describe('Invitation codes', () => {
         }
       ]
     });
-    const { container } = render(InvitationCodes);
+    const { container } = await render(InvitationCodes);
     await vi.waitFor(() =>
       expect(
         [...container.querySelectorAll('[data-testid="user-identity"] bdi')].filter(
@@ -193,7 +193,7 @@ describe('Invitation codes', () => {
       .spyOn(navigator.clipboard, 'writeText')
       .mockRejectedValueOnce(new Error('private browser detail'))
       .mockResolvedValue(undefined);
-    const { container } = render(InvitationCodes);
+    const { container } = await render(InvitationCodes);
     const copyButton = () =>
       [...container.querySelectorAll('button')].find(
         (button) => button.getAttribute('aria-label') === 'Copy to clipboard'
@@ -217,7 +217,7 @@ describe('Invitation codes', () => {
   });
 
   it('renders notes as plain text beneath their codes', async () => {
-    const page = render(InvitationCodes);
+    const page = await render(InvitationCodes);
     await expect
       .element(page.getByText('For the design team <not markup>', { exact: true }))
       .toBeVisible();
@@ -233,7 +233,7 @@ describe('Invitation codes', () => {
         createdAt: Timestamp.fromDate(new Date())
       }
     });
-    const page = render(InvitationCodes);
+    const page = await render(InvitationCodes);
     await expect.element(page.getByText(/New codes expire after 7 days/)).not.toBeInTheDocument();
     await userEvent.click(page.getByRole('button', { name: 'Create code', exact: true }));
     const dialog = page.getByRole('dialog', { name: 'Create code', exact: true });
@@ -255,7 +255,7 @@ describe('Invitation codes', () => {
   });
 
   it('does not create a code when the dialog is cancelled', async () => {
-    const page = render(InvitationCodes);
+    const page = await render(InvitationCodes);
     await userEvent.click(page.getByRole('button', { name: 'Create code', exact: true }));
     const dialog = page.getByRole('dialog', { name: 'Create code', exact: true });
     await userEvent.fill(
@@ -273,7 +273,7 @@ describe('Invitation codes', () => {
     invitations.createInvitationCode.mockRejectedValue(
       new ConnectError('Unavailable', Code.Unavailable)
     );
-    const page = render(InvitationCodes);
+    const page = await render(InvitationCodes);
     await userEvent.click(page.getByRole('button', { name: 'Create code', exact: true }));
     const dialog = page.getByRole('dialog', { name: 'Create code', exact: true });
     const input = dialog.getByRole('textbox', { name: 'Note (optional)' });
@@ -308,7 +308,7 @@ describe('Invitation codes', () => {
             });
         })
     );
-    const page = render(InvitationCodes);
+    const page = await render(InvitationCodes);
     await userEvent.click(page.getByRole('button', { name: 'Create code', exact: true }));
     const dialog = page.getByRole('dialog', { name: 'Create code', exact: true });
     await userEvent.click(dialog.getByRole('button', { name: 'Create code', exact: true }));
@@ -337,7 +337,7 @@ describe('Invitation codes', () => {
       })),
       page: { totalCount: 3n, hasMore: false }
     });
-    const page = render(InvitationCodes);
+    const page = await render(InvitationCodes);
     await expect.element(page.getByText('Used', { exact: true })).toBeVisible();
     await expect.element(page.getByText('Expired', { exact: true })).toBeVisible();
     await expect.element(page.getByText('Revoked', { exact: true })).toBeVisible();

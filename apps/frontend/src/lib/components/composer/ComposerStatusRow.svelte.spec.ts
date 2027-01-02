@@ -5,15 +5,15 @@ import ComposerStatusRowMock from './ComposerStatusRowMock.svelte';
 import '../../../app.css';
 
 describe('Composer status badges', () => {
-  it('keeps the empty typing live region available before activity starts', () => {
-    const view = render(ComposerStatusRowMock, { typing: false });
+  it('keeps the empty typing live region available before activity starts', async () => {
+    const view = await render(ComposerStatusRowMock, { typing: false });
     const region = view.container.querySelector('[role="status"]')!;
     expect(getComputedStyle(region).display).not.toBe('none');
     expect(region.textContent?.trim()).toBe('');
   });
 
   it('keeps slow mode visible beside long typing labels in both directions', async () => {
-    const view = render(ComposerStatusRowMock, { remaining: 23 });
+    const view = await render(ComposerStatusRowMock, { remaining: 23 });
     for (const direction of ['ltr', 'rtl'] as const) {
       await view.rerender({ direction });
       const host = view.container
@@ -36,13 +36,13 @@ describe('Composer status badges', () => {
   });
 
   it('explains the cooldown on click and disappears when it expires', async () => {
-    const view = render(ComposerStatusRowMock, { remaining: 23 });
+    const view = await render(ComposerStatusRowMock, { remaining: 23 });
     const badge = page.getByTestId('slow-mode-status');
-    await expect.element(badge).toHaveTextContent('0:23');
+    await expect.element(badge).toMatchTextContent('0:23');
     await page.getByRole('button', { name: 'Slow Mode: send again in 0:23.' }).click();
     await expect
       .element(page.getByRole('tooltip'))
-      .toHaveTextContent('Slow Mode: send again in 0:23.');
+      .toMatchTextContent('Slow Mode: send again in 0:23.');
     await view.rerender({ remaining: 0 });
     await expect.element(badge).not.toBeInTheDocument();
     await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
@@ -50,7 +50,11 @@ describe('Composer status badges', () => {
   });
 
   it('hides the badge for exempt users and when slow mode is disabled', async () => {
-    const view = render(ComposerStatusRowMock, { remaining: 23, bypassed: true, typing: false });
+    const view = await render(ComposerStatusRowMock, {
+      remaining: 23,
+      bypassed: true,
+      typing: false
+    });
     await expect.element(page.getByTestId('slow-mode-status')).not.toBeInTheDocument();
     await view.rerender({ seconds: 0, bypassed: false });
     await expect.element(page.getByTestId('slow-mode-status')).not.toBeInTheDocument();

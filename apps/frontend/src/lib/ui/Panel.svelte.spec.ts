@@ -19,7 +19,7 @@ function renderPanel(layout?: ComponentProps<typeof Panel>['layout']) {
 
 describe('Panel inset structure', () => {
   it.each([800, 280])('places the subtitle below the title at %i px', async (width) => {
-    const { container } = render(Panel, {
+    const { container } = await render(Panel, {
       title: 'Visibility',
       subtitle: 'Choose who is a member of this room.',
       icon: 'iconify icon-[uil--eye]',
@@ -37,7 +37,7 @@ describe('Panel inset structure', () => {
     const host = document.createElement('div');
     host.style.width = '900px';
     document.body.append(host);
-    const view = render(Panel, {
+    const view = await render(Panel, {
       target: host,
       props: {
         title: 'Email addresses',
@@ -63,7 +63,7 @@ describe('Panel inset structure', () => {
   });
 
   it('fits a short title beside compact actions and still wraps when space runs out', async () => {
-    const { container, rerender } = render(Panel, {
+    const { container, rerender } = await render(Panel, {
       title: 'Lobby',
       count: 8,
       actions: testSnippet('<button>Join all</button>'),
@@ -90,23 +90,25 @@ describe('Panel inset structure', () => {
     ['form', '20px'],
     ['options', '7px'],
     ['flush', '0px']
-  ] as const)('uses the %s inset in a framed panel', (layout, padding) => {
-    const { container } = renderPanel(layout);
+  ] as const)('uses the %s inset in a framed panel', async (layout, padding) => {
+    const { container } = await renderPanel(layout);
     expect(getComputedStyle(container.querySelector('.panel-inset')!).padding).toBe(padding);
   });
 
   it('flattens page panels on narrow touch and mouse screens while standalone panels keep their frames', async () => {
-    const flat = render(Panel, {
+    const flat = await render(Panel, {
       props: {
         title: 'Page section',
         children: testSnippet('<div>Section content</div>')
       }
     });
-    const pageContent = render(PaneContent, { props: { children: testSnippet('<div></div>') } });
+    const pageContent = await render(PaneContent, {
+      props: { children: testSnippet('<div></div>') }
+    });
     const pane = pageContent.container.querySelector('.pane-content')!;
     pane.append(flat.container);
-    const normal = renderPanel();
-    const inDialog = renderPanel();
+    const normal = await renderPanel();
+    const inDialog = await renderPanel();
     pane.append(inDialog.container);
     const dialogShell = inDialog.container.firstElementChild as HTMLElement;
     // Native dialogs remain DOM descendants of their declaring page.
@@ -144,7 +146,7 @@ describe('Panel inset structure', () => {
   });
 
   it('wraps padded content in the shared surface frame and rounded work plane', async () => {
-    const { container } = renderPanel();
+    const { container } = await renderPanel();
     const shell = container.querySelector('.panel-shell') as HTMLElement;
     const header = shell.querySelector(':scope > .panel-header') as HTMLElement;
     const frame = shell.querySelector(':scope > div:last-child') as HTMLElement;
@@ -162,14 +164,14 @@ describe('Panel inset structure', () => {
   });
 
   it('clips edge-to-edge content inside the same rounded work plane', async () => {
-    const { container } = renderPanel('flush');
+    const { container } = await renderPanel('flush');
     const inset = container.querySelector('.panel-shell > div:last-child > div') as HTMLElement;
 
     expect(inset.className).toContain('panel-inset-flush');
   });
 
   it('does not stack top frame spacing above edge-to-edge table content', async () => {
-    const { container } = render(Panel, {
+    const { container } = await render(Panel, {
       props: {
         layout: 'flush',
         children: testSnippet('<div>Content</div>')
@@ -183,7 +185,7 @@ describe('Panel inset structure', () => {
   });
 
   it('keeps a full frame around untitled padded content', async () => {
-    const { container } = render(Panel, {
+    const { container } = await render(Panel, {
       props: {
         children: testSnippet('<div>Content</div>')
       }
@@ -193,9 +195,9 @@ describe('Panel inset structure', () => {
     expect(frame.className).toContain('p-1');
   });
 
-  it('wraps several actions inside a narrow panel', () => {
+  it('wraps several actions inside a narrow panel', async () => {
     const button = (label: string) => `<button style="width: 160px">${label}</button>`;
-    const { container } = render(Panel, {
+    const { container } = await render(Panel, {
       title: 'Bot',
       actions: testSnippet(
         `<div style="display: contents">${['Reassign', 'Deactivate', 'Delete'].map(button).join('')}</div>`
@@ -211,7 +213,7 @@ describe('Panel inset structure', () => {
   });
 
   it('renders a rich subtitle snippet', async () => {
-    const { container } = render(Panel, {
+    const { container } = await render(Panel, {
       props: {
         title: 'General',
         subtitle: testSnippet('<a data-testid="subtitle-link" href="/rooms">Manage rooms</a>'),
@@ -224,8 +226,8 @@ describe('Panel inset structure', () => {
     );
   });
 
-  it('can fill a flex page while preserving its inset structure', () => {
-    const { container } = render(Panel, {
+  it('can fill a flex page while preserving its inset structure', async () => {
+    const { container } = await render(Panel, {
       props: { fillHeight: true, layout: 'flush', children: testSnippet('<div>Content</div>') }
     });
     const shell = container.querySelector('.panel-shell') as HTMLElement;

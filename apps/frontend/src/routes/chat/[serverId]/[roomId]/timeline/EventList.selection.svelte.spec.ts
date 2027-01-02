@@ -48,7 +48,7 @@ describe('EventList selection', () => {
 
   it('copies a selection that spans more than the rendered window', async () => {
     const eventIds = Array.from({ length: 60 }, (_, i) => `msg-${i}`);
-    const { container } = render(EventListTestHarness, {
+    const { container } = await render(EventListTestHarness, {
       props: { eventIds, scrollToEventId: null, hasReachedStart: true }
     });
     // A short viewport, so the virtualizer renders only some of the messages. The app

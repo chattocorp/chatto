@@ -46,7 +46,7 @@ describe('App Preferences layout', () => {
   });
 
   it('uses the shared sidebar shell with section navigation', async () => {
-    const { container, getByRole } = render(AppPreferencesLayout);
+    const { container, getByRole } = await render(AppPreferencesLayout);
 
     expect(container.querySelector('[data-testid="server-sidebar"]')).not.toBeNull();
     expect(container.querySelector('[data-testid="current-user-identity-card"]')).toBeNull();
@@ -70,17 +70,17 @@ describe('App Preferences layout', () => {
   });
 
   it('collapses only app preferences and retains the choice across mounts', async () => {
-    const view = render(AppPreferencesLayout);
+    const view = await render(AppPreferencesLayout);
     await view.getByRole('button', { name: 'App preferences' }).click();
     await expect
       .element(view.getByRole('button', { name: 'App preferences' }))
       .toHaveAttribute('aria-expanded', 'false');
     await expect.element(view.getByRole('link', { name: 'Appearance' })).not.toBeInTheDocument();
     await expect.element(view.getByRole('link', { name: 'Overview' })).toBeVisible();
-    view.unmount();
+    await view.unmount();
     resetPaneSectionCollapseForTests();
 
-    const nextView = render(AppPreferencesLayout);
+    const nextView = await render(AppPreferencesLayout);
     await expect
       .element(nextView.getByRole('button', { name: 'App preferences' }))
       .toHaveAttribute('aria-expanded', 'false');
@@ -90,7 +90,7 @@ describe('App Preferences layout', () => {
 
   it('marks only the selected preference as the current page', async () => {
     mocks.pathname = '/chat/preferences/appearance';
-    const view = render(AppPreferencesLayout);
+    const view = await render(AppPreferencesLayout);
     await expect
       .element(view.getByRole('link', { name: 'Appearance' }))
       .toHaveAttribute('aria-current', 'page');
@@ -110,7 +110,7 @@ describe('App Preferences layout', () => {
     mocks.pathname = pathname;
     mocks.authenticatedServerId = 'remote';
 
-    const { container } = render(AppPreferencesLayout);
+    const { container } = await render(AppPreferencesLayout);
 
     await expect.poll(() => mocks.goto.mock.calls.length).toBe(1);
     expect(mocks.goto).toHaveBeenCalledWith(destination, { replace: true });
@@ -129,7 +129,7 @@ describe('App Preferences layout', () => {
       automatic: false,
       channel: 'stable'
     };
-    const { getByRole } = render(AppPreferencesLayout);
+    const { getByRole } = await render(AppPreferencesLayout);
     await expect.element(getByRole('heading', { name: 'Settings' })).toBeVisible();
     await expect
       .element(getByRole('link', { name: 'Updates' }))

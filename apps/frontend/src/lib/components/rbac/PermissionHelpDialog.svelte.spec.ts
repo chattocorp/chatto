@@ -19,30 +19,32 @@ beforeEach(async () => {
   setReactiveLocale('en-GB');
 });
 
-function openHelp(permission: string) {
-  render(PermissionHelpDialog, { props: { visible: true, permission, permissions } });
+async function openHelp(permission: string) {
+  await render(PermissionHelpDialog, { props: { visible: true, permission, permissions } });
   return page.getByTestId('permission-help');
 }
 
 describe('PermissionHelpDialog', () => {
   it('explains a permission with its summary, details, and scopes', async () => {
-    const help = openHelp('message.post');
+    const help = await openHelp('message.post');
 
     await expect.element(page.getByRole('dialog', { name: 'message.post' })).toBeVisible();
-    await expect.element(help).toHaveTextContent('Post messages and thread replies, and start DMs');
-    await expect.element(help).toHaveTextContent('To stop all posting');
-    await expect.element(help).toHaveTextContent('Can be set for Server, Group, Room, DM');
     await expect
       .element(help)
-      .not.toHaveTextContent(
+      .toMatchTextContent('Post messages and thread replies, and start DMs');
+    await expect.element(help).toMatchTextContent('To stop all posting');
+    await expect.element(help).toMatchTextContent('Can be set for Server, Group, Room, DM');
+    await expect
+      .element(help)
+      .not.toMatchTextContent(
         'When granted directly to an account, this permission requires privileged mode.'
       );
   });
 
   it('lists only configurable related permissions and switches to them', async () => {
-    const help = openHelp('message.post');
+    const help = await openHelp('message.post');
 
-    await expect.element(help).toHaveTextContent('Includes message.post-in-thread');
+    await expect.element(help).toMatchTextContent('Includes message.post-in-thread');
     // message.post-in-interactions is not in the configurable list.
     await expect
       .element(page.getByRole('button', { name: 'message.post-in-interactions' }))
@@ -53,23 +55,23 @@ describe('PermissionHelpDialog', () => {
     await expect
       .element(page.getByRole('dialog', { name: 'message.post-in-thread' }))
       .toBeVisible();
-    await expect.element(help).toHaveTextContent('Included in message.post');
+    await expect.element(help).toMatchTextContent('Included in message.post');
   });
 
   it('shows no per-permission privileged mode requirement', async () => {
-    const help = openHelp('message.manage');
+    const help = await openHelp('message.manage');
 
     await expect
       .element(help)
-      .not.toHaveTextContent(
+      .not.toMatchTextContent(
         'When granted directly to an account, this permission requires privileged mode.'
       );
   });
 
   it('shows only the category for a permission from a newer server', async () => {
-    const help = openHelp('future.permission');
+    const help = await openHelp('future.permission');
 
-    await expect.element(help).toHaveTextContent('Category Other');
-    await expect.element(help).not.toHaveTextContent('Can be set for');
+    await expect.element(help).toMatchTextContent('Category Other');
+    await expect.element(help).not.toMatchTextContent('Can be set for');
   });
 });

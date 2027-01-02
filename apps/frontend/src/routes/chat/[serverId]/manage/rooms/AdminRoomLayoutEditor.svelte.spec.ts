@@ -32,14 +32,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function mount(api: Partial<AdminRoomLayoutAPI> = {}) {
+async function mount(api: Partial<AdminRoomLayoutAPI> = {}) {
   const listRoomGroups = vi.fn().mockResolvedValue(groups);
   const fixture = createTestServerScope({
     permissions: { canManageRooms: true },
     api: { listRoomGroups, ...api }
   });
   let layout!: AdminRoomLayout;
-  const view = render(Editor, {
+  const view = await render(Editor, {
     scope: fixture.scope,
     ready: (value) => {
       layout = value;
@@ -50,7 +50,7 @@ function mount(api: Partial<AdminRoomLayoutAPI> = {}) {
 
 it('links to group layouts and saves a relative group move', async () => {
   const moveRoomGroup = vi.fn().mockResolvedValue([...groups].reverse());
-  const { view, key } = mount({ moveRoomGroup });
+  const { view, key } = await mount({ moveRoomGroup });
   await expect
     .element(view.getByRole('link', { name: 'Lobby' }))
     .toHaveAttribute('href', '/chat/-/manage/room-groups/Lobby/layout');
@@ -63,7 +63,7 @@ it('links to group layouts and saves a relative group move', async () => {
 it('explains a nonempty group rejection even when the last snapshot looked empty', async () => {
   const error = vi.spyOn(toast, 'error').mockReturnValue('error');
   const pending = Promise.withResolvers<void>();
-  const { view } = mount({ deleteRoomGroup: vi.fn().mockReturnValue(pending.promise) });
+  const { view } = await mount({ deleteRoomGroup: vi.fn().mockReturnValue(pending.promise) });
   await view.getByRole('button', { name: 'Actions for Team' }).click();
   await view.getByRole('menuitem', { name: 'Delete group' }).click();
   const action = view.getByRole('button', { name: 'Delete group' });
@@ -79,7 +79,7 @@ it('retries a failed initial query from the editor', async () => {
     .fn()
     .mockRejectedValueOnce(new ConnectError('offline', Code.FailedPrecondition))
     .mockResolvedValue(groups);
-  const { view } = mount({ listRoomGroups });
+  const { view } = await mount({ listRoomGroups });
   await view.getByRole('alert').getByRole('button', { name: 'Try again' }).click();
   await expect.element(view.getByRole('link', { name: 'Team' })).toBeVisible();
   expect(listRoomGroups).toHaveBeenCalledTimes(2);
@@ -94,7 +94,7 @@ it('keeps archived rooms in the management snapshot and counts', async () => {
       items: [{ id: 'room:archive', kind: 'room', room: archived }]
     }
   ];
-  const { view, key } = mount({ listRoomGroups: vi.fn().mockResolvedValue(data) });
+  const { view, key } = await mount({ listRoomGroups: vi.fn().mockResolvedValue(data) });
   await expect.element(view.getByText('1 archived')).toBeVisible();
   expect(queryClient.getQueryData(key)).toEqual(data);
 });
@@ -104,7 +104,7 @@ it.each(['layout', 'groups'])(
   async (update) => {
     const first = Promise.withResolvers<AdminRoomGroup[]>();
     const listRoomGroups = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue(groups);
-    const { view, fixture, key } = mount({ listRoomGroups });
+    const { view, fixture, key } = await mount({ listRoomGroups });
     await vi.waitFor(() => expect(listRoomGroups).toHaveBeenCalledOnce());
     const signal = listRoomGroups.mock.calls[0][0].signal;
     if (update === 'layout') queryCaches.server?.refreshRoomLayouts(fixture.serverId);
@@ -118,7 +118,7 @@ it.each(['layout', 'groups'])(
 
 it('fences a late move after private data is removed', async () => {
   const move = Promise.withResolvers<AdminRoomGroup[]>();
-  const { view, layout, fixture, key } = mount({
+  const { view, layout, fixture, key } = await mount({
     moveRoomGroup: vi.fn().mockReturnValue(move.promise)
   });
   await expect.element(view.getByRole('link', { name: 'Lobby' })).toBeVisible();
@@ -137,7 +137,7 @@ it('waits for the replacing event read before completing a create', async () => 
     .mockResolvedValueOnce(groups)
     .mockReturnValueOnce(first.promise)
     .mockReturnValueOnce(latest.promise);
-  const { view, layout, fixture } = mount({
+  const { view, layout, fixture } = await mount({
     listRoomGroups,
     createRoomGroup: vi.fn().mockResolvedValue(groups[1])
   });
@@ -160,7 +160,7 @@ it('clears the snapshot when a permission recheck fails', async () => {
     .fn()
     .mockResolvedValueOnce(groups)
     .mockRejectedValue(new ConnectError('denied', Code.PermissionDenied));
-  const { view, fixture, layout } = mount({ listRoomGroups });
+  const { view, fixture, layout } = await mount({ listRoomGroups });
   await expect.element(view.getByRole('link', { name: 'Lobby' })).toBeVisible();
   await refreshRegisteredServerQueries(fixture.serverId);
   await expect.element(view.getByRole('link', { name: 'Lobby' })).not.toBeInTheDocument();
@@ -174,7 +174,7 @@ it('lets accepted queued moves save after unmount without restoring removed cach
     .fn()
     .mockReturnValueOnce(first.promise)
     .mockReturnValueOnce(second.promise);
-  const { view, layout, fixture, key } = mount({ moveRoomGroup });
+  const { view, layout, fixture, key } = await mount({ moveRoomGroup });
   await expect.element(view.getByRole('link', { name: 'Lobby' })).toBeVisible();
   const queued = layout.move('Lobby').then(() => layout.move('Team'));
   await view.unmount();
@@ -193,7 +193,7 @@ it.each([false, true])(
       .fn()
       .mockResolvedValueOnce(groups)
       .mockRejectedValue(new ConnectError('offline', Code.FailedPrecondition));
-    const { view, layout, fixture } = mount({ listRoomGroups });
+    const { view, layout, fixture } = await mount({ listRoomGroups });
     await expect.element(view.getByRole('link', { name: 'Lobby' })).toBeVisible();
     if (reauthorize) await refreshRegisteredServerQueries(fixture.serverId);
     else await layout.refresh();

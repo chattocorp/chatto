@@ -220,7 +220,7 @@ describe('server admin event log filters', () => {
       'https://chat.example.test/chat/-/manage/server/event-log?eventType=LoginSucceededEvent&actorId=user-1'
     );
 
-    const { container } = render(EventLogPage);
+    const { container } = await render(EventLogPage);
     await settle();
 
     expect(mocks.listEventTypes).toHaveBeenCalledOnce();
@@ -253,7 +253,7 @@ describe('server admin event log filters', () => {
       pageResult([], { scanLimited: true, hasOlder: true, scanLimit: 5000, endCursor: '100' })
     );
 
-    const { container } = render(EventLogPage);
+    const { container } = await render(EventLogPage);
     await settle();
 
     expect(container.textContent).toMatch(/may\s+have older matches outside that window/);
@@ -269,7 +269,7 @@ describe('server admin event log filters', () => {
   });
 
   it('updates the URL when applying draft filters', async () => {
-    const { container } = render(EventLogPage);
+    const { container } = await render(EventLogPage);
     await settle();
 
     const eventTypeInput = container.querySelector('#event-log-event-type') as HTMLInputElement;
@@ -312,7 +312,7 @@ describe('server admin event log filters', () => {
       ])
     );
 
-    const { container } = render(EventLogPage);
+    const { container } = await render(EventLogPage);
     // Each separator must precede the events from that day, in the
     // viewer's date format. The page resolves its query asynchronously.
     await vi.waitFor(() => {

@@ -33,8 +33,8 @@ function sources(rooms: readonly RoomListItem[]): RoomLinkSource[] {
 }
 
 describe('RoomAutocomplete', () => {
-  it('includes every fuzzy match beyond the first ten results', () => {
-    const { container } = render(RoomAutocomplete, {
+  it('includes every fuzzy match beyond the first ten results', async () => {
+    const { container } = await render(RoomAutocomplete, {
       query: 'dgtm',
       sources: sources(
         Array.from({ length: 20 }, (_, index) => room(String(index), `Design Team ${index}`))
@@ -44,9 +44,9 @@ describe('RoomAutocomplete', () => {
     });
     expect(container.querySelectorAll('button')).toHaveLength(20);
   });
-  it('finds names with spaces through fuzzy search and accepts them with Enter', () => {
+  it('finds names with spaces through fuzzy search and accepts them with Enter', async () => {
     const onSelect = vi.fn();
-    const { container, component } = render(RoomAutocomplete, {
+    const { container, component } = await render(RoomAutocomplete, {
       query: 'designteam',
       sources: sources([room('1', 'Design Team'), room('2', 'Other room')]),
       onSelect,
@@ -60,8 +60,8 @@ describe('RoomAutocomplete', () => {
     expect(onSelect).toHaveBeenCalledWith('https://rooms.test/chat/-/1', 'Enter');
   });
 
-  it('shows a globe for universal rooms and a hash for ordinary channels', () => {
-    const { container } = render(RoomAutocomplete, {
+  it('shows a globe for universal rooms and a hash for ordinary channels', async () => {
+    const { container } = await render(RoomAutocomplete, {
       query: '',
       sources: sources([
         { ...room('1', 'announcements'), isUniversal: true },
@@ -75,10 +75,10 @@ describe('RoomAutocomplete', () => {
     expect(buttons[0].textContent).not.toContain('#');
     expect(buttons[1].textContent).toContain('#');
   });
-  it('filters channel names, excludes DMs, and selects with the keyboard', () => {
+  it('filters channel names, excludes DMs, and selects with the keyboard', async () => {
     const onSelect = vi.fn();
     const onClose = vi.fn();
-    const { container, component } = render(RoomAutocomplete, {
+    const { container, component } = await render(RoomAutocomplete, {
       query: 'gen',
       sources: sources([
         room('2', 'general'),
@@ -104,7 +104,7 @@ describe('RoomAutocomplete', () => {
 
   it('supports bare #, Tab and pointer selection, and updates when rooms change', async () => {
     const onSelect = vi.fn();
-    const { container, component, rerender } = render(RoomAutocomplete, {
+    const { container, component, rerender } = await render(RoomAutocomplete, {
       query: '',
       sources: sources([room('1', '日本語'), room('2', 'general')]),
       onSelect,
@@ -127,7 +127,7 @@ describe('RoomAutocomplete', () => {
   });
   it('distinguishes identical room IDs across servers and inserts each owning URL', async () => {
     const onSelect = vi.fn();
-    const { container, rerender, component } = render(RoomAutocomplete, {
+    const { container, rerender, component } = await render(RoomAutocomplete, {
       query: 'general',
       sources: [
         {
@@ -179,7 +179,7 @@ describe('RoomAutocomplete', () => {
       })
     );
     onTestFinished(() => fetchImage.mockRestore());
-    const { container } = render(RoomAutocomplete, {
+    const { container } = await render(RoomAutocomplete, {
       query: 'Workspace',
       sources: [{ ...sources([])[0], logoUrl: '/assets/logo.png' }],
       onSelect: () => {},

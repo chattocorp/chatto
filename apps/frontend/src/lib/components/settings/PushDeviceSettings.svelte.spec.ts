@@ -40,7 +40,7 @@ vi.mock(
   async () => (await import('$lib/test-utils/serverScope.svelte')).serverScopeModule
 );
 
-function renderSettings(pushNotificationsEnabled = true) {
+async function renderSettings(pushNotificationsEnabled = true) {
   createTestServerScope({ serverId: 'origin', serverInfo: { pushNotificationsEnabled } });
   return render(PushDeviceSettings);
 }
@@ -66,7 +66,7 @@ describe('PushDeviceSettings', () => {
   });
 
   it('shows that push is on for every server on this device', async () => {
-    const screen = renderSettings();
+    const screen = await renderSettings();
     const checkbox = screen.getByRole('checkbox', { name: 'Push notifications on this device' });
 
     await expect.element(checkbox).toBeChecked();
@@ -77,48 +77,48 @@ describe('PushDeviceSettings', () => {
   });
 
   it('sends a test notification through this server', async () => {
-    const screen = renderSettings();
+    const screen = await renderSettings();
 
     await screen.getByRole('button', { name: 'Send test notification' }).click();
 
     expect(mocks.sendTestNotification).toHaveBeenCalledWith('origin');
-    await expect.element(screen.getByRole('status')).toHaveTextContent('Test notification sent.');
+    await expect.element(screen.getByRole('status')).toMatchTextContent('Test notification sent.');
   });
 
   it('reports a failed delivery as a failed test, not as a network error', async () => {
     mocks.sendTestNotification.mockRejectedValue(
       new ConnectError('push notification could not be delivered', Code.Unavailable)
     );
-    const screen = renderSettings();
+    const screen = await renderSettings();
 
     await screen.getByRole('button', { name: 'Send test notification' }).click();
 
     await expect
       .element(screen.getByRole('alert'))
-      .toHaveTextContent('Could not send a test notification. Try again in a moment.');
+      .toMatchTextContent('Could not send a test notification. Try again in a moment.');
   });
 
   it('asks the user to wait when tests are sent too often', async () => {
     mocks.sendTestNotification.mockRejectedValue(
       new ConnectError('test push notification rate limit exceeded', Code.ResourceExhausted)
     );
-    const screen = renderSettings();
+    const screen = await renderSettings();
 
     await screen.getByRole('button', { name: 'Send test notification' }).click();
 
     await expect
       .element(screen.getByRole('alert'))
-      .toHaveTextContent('Wait a few seconds before you send another test notification.');
+      .toMatchTextContent('Wait a few seconds before you send another test notification.');
   });
 
   it('explains a failed setup and lets the user try again', async () => {
     mocks.registered = false;
     mocks.failure = 'AbortError: Registration failed - push service error';
-    const screen = renderSettings();
+    const screen = await renderSettings();
 
     await expect
       .element(screen.getByRole('alert'))
-      .toHaveTextContent(
+      .toMatchTextContent(
         'Push notifications could not be set up: AbortError: Registration failed - push service error'
       );
     await screen.getByRole('button', { name: 'Try again' }).click();
@@ -128,7 +128,7 @@ describe('PushDeviceSettings', () => {
 
   it('shows setup progress until this page saves the subscription', async () => {
     mocks.registered = false;
-    const screen = renderSettings();
+    const screen = await renderSettings();
 
     await expect
       .element(screen.getByText('Setting up push notifications for this device…'))
@@ -140,7 +140,7 @@ describe('PushDeviceSettings', () => {
 
   it('turns push on from the checkbox while permission is unset', async () => {
     mocks.permission = 'default';
-    const screen = renderSettings();
+    const screen = await renderSettings();
     const checkbox = screen.getByRole('checkbox', { name: 'Push notifications on this device' });
 
     await expect.element(checkbox).not.toBeChecked();
@@ -152,19 +152,19 @@ describe('PushDeviceSettings', () => {
   it('explains a permission request that ended without a decision', async () => {
     mocks.permission = 'default';
     mocks.enablePushOnAllServers.mockResolvedValue({ permission: 'default', registrations: [] });
-    const screen = renderSettings();
+    const screen = await renderSettings();
     const checkbox = screen.getByRole('checkbox', { name: 'Push notifications on this device' });
 
     await checkbox.click();
 
     await expect
       .element(screen.getByRole('alert'))
-      .toHaveTextContent(/Notifications are not allowed for this site/);
+      .toMatchTextContent(/Notifications are not allowed for this site/);
     await expect.element(checkbox).not.toBeChecked();
   });
 
   it('turns push off for every server on this device', async () => {
-    const screen = renderSettings();
+    const screen = await renderSettings();
 
     await screen.getByRole('checkbox', { name: 'Push notifications on this device' }).click();
 
@@ -173,7 +173,7 @@ describe('PushDeviceSettings', () => {
 
   it('turns push on again after the user turned it off', async () => {
     mocks.disabledOnDevice = true;
-    const screen = renderSettings();
+    const screen = await renderSettings();
     const checkbox = screen.getByRole('checkbox', { name: 'Push notifications on this device' });
 
     await expect.element(checkbox).not.toBeChecked();
@@ -188,13 +188,13 @@ describe('PushDeviceSettings', () => {
   it('offers a retry when push could not be turned off for every server', async () => {
     mocks.disablePushOnAllServers.mockRejectedValue(new Error('server unreachable'));
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const screen = renderSettings();
+    const screen = await renderSettings();
 
     await screen.getByRole('checkbox', { name: 'Push notifications on this device' }).click();
 
     await expect
       .element(screen.getByRole('alert'))
-      .toHaveTextContent('Push notifications could not be turned off for every server.');
+      .toMatchTextContent('Push notifications could not be turned off for every server.');
     await screen.getByRole('button', { name: 'Try again' }).click();
     expect(mocks.disablePushOnAllServers).toHaveBeenCalledTimes(2);
     error.mockRestore();
@@ -202,7 +202,7 @@ describe('PushDeviceSettings', () => {
 
   it('explains blocked permission', async () => {
     mocks.permission = 'denied';
-    const screen = renderSettings();
+    const screen = await renderSettings();
 
     await expect.element(screen.getByText('Push notifications blocked')).toBeVisible();
   });
@@ -210,7 +210,7 @@ describe('PushDeviceSettings', () => {
   it('shows Home Screen guidance on iOS browsers', async () => {
     mocks.capability = 'ios_home_screen_required';
     mocks.permission = null;
-    const screen = renderSettings();
+    const screen = await renderSettings();
 
     await expect.element(screen.getByText('Add Chatto to your Home Screen')).toBeVisible();
   });
@@ -227,7 +227,7 @@ describe('PushDeviceSettings', () => {
       mocks.permission = state.permission;
       mocks.registered = false;
       mocks.failure = 'Registration failed';
-      const screen = renderSettings(false);
+      const screen = await renderSettings(false);
 
       await expect
         .element(
@@ -259,7 +259,7 @@ describe('PushDeviceSettings', () => {
     'renders nothing outside a browser web app with server push %s',
     async (enabled) => {
       mocks.webPushRuntime = false;
-      const screen = renderSettings(enabled);
+      const screen = await renderSettings(enabled);
 
       expect(
         screen.container.querySelector('[data-testid="push-notification-settings"]')

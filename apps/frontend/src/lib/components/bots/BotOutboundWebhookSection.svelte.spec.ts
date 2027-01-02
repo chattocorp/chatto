@@ -82,7 +82,7 @@ describe('outbound webhook settings', () => {
   it('creates an endpoint in a dialog, toasts, and immediately shows its secret once', async () => {
     let resolve!: (result: unknown) => void;
     mocks.api.createOutboundWebhook.mockReturnValue(new Promise((done) => (resolve = done)));
-    const { container } = render(BotOutboundWebhookSection, { botId: 'bot' });
+    const { container } = await render(BotOutboundWebhookSection, { botId: 'bot' });
     await vi.waitFor(() => expect(button(container, 'Create webhook').disabled).toBe(false));
     expect(container.querySelector('input[type="url"]')).toBeNull();
     button(container, 'Create webhook').click();
@@ -119,7 +119,7 @@ describe('outbound webhook settings', () => {
 
   it.each(['keep', 'replace', 'remove'])('edits the URL with auth action %s', async (action) => {
     mocks.api.listOutboundWebhooks.mockResolvedValue([first]);
-    const { container } = render(BotOutboundWebhookSection, { botId: 'bot' });
+    const { container } = await render(BotOutboundWebhookSection, { botId: 'bot' });
     await vi.waitFor(() => expect(button(container, 'Edit webhook').disabled).toBe(false));
     const edit = button(container, 'Edit webhook');
     expect(edit.title).toBe('Edit webhook');
@@ -152,7 +152,7 @@ describe('outbound webhook settings', () => {
 
   it('can undo clearing the saved header before saving', async () => {
     mocks.api.listOutboundWebhooks.mockResolvedValue([first]);
-    const { container } = render(BotOutboundWebhookSection, { botId: 'bot' });
+    const { container } = await render(BotOutboundWebhookSection, { botId: 'bot' });
     await vi.waitFor(() => expect(button(container, 'Edit webhook').disabled).toBe(false));
     button(container, 'Edit webhook').click();
     flushSync();
@@ -171,7 +171,7 @@ describe('outbound webhook settings', () => {
 
   it('pauses one endpoint without creating credentials or changing another endpoint', async () => {
     mocks.api.listOutboundWebhooks.mockResolvedValue([first, second]);
-    const { container } = render(BotOutboundWebhookSection, { botId: 'bot' });
+    const { container } = await render(BotOutboundWebhookSection, { botId: 'bot' });
     await vi.waitFor(() => expect(container.textContent).toContain('Other tool'));
     mocks.api.listOutboundWebhooks.mockResolvedValue([{ ...first, enabled: false }, second]);
     button(container, 'Pause').click();
@@ -194,7 +194,7 @@ describe('outbound webhook settings', () => {
       }
     };
     mocks.api.listOutboundWebhooks.mockResolvedValue([failed, second]);
-    const { container } = render(BotOutboundWebhookSection, { botId: 'bot' });
+    const { container } = await render(BotOutboundWebhookSection, { botId: 'bot' });
     await vi.waitFor(() =>
       expect(container.textContent).toContain('Last recorded delivery failure.')
     );
@@ -211,7 +211,7 @@ describe('outbound webhook settings', () => {
   });
 
   it('keeps creation input across refresh and clears it after cancellation', async () => {
-    const { container } = render(BotOutboundWebhookSection, { botId: 'bot' });
+    const { container } = await render(BotOutboundWebhookSection, { botId: 'bot' });
     await vi.waitFor(() => expect(button(container, 'Create webhook').disabled).toBe(false));
     button(container, 'Create webhook').click();
     flushSync();
@@ -234,7 +234,7 @@ describe('outbound webhook settings', () => {
     mocks.api.listOutboundWebhooks.mockResolvedValue(
       Array.from({ length: 20 }, (_, i) => ({ ...first, id: String(i) }))
     );
-    const { container } = render(BotOutboundWebhookSection, { botId: 'bot' });
+    const { container } = await render(BotOutboundWebhookSection, { botId: 'bot' });
     await vi.waitFor(() => expect(container.textContent).toContain('limit of 20'));
     expect(button(container, 'Create webhook').disabled).toBe(true);
     expect(button(container, 'Pause').disabled).toBe(false);
@@ -258,7 +258,7 @@ describe('outbound webhook settings', () => {
         failures: [{ id: 'f2', attempts: 3, httpStatus: 0, reason: 'transport_error' }],
         nextCursor: ''
       });
-    const { container } = render(BotOutboundWebhookSection, { botId: 'bot' });
+    const { container } = await render(BotOutboundWebhookSection, { botId: 'bot' });
     await vi.waitFor(() => expect(container.textContent).toContain(first.url));
     expect(mocks.api.listWebhookFailures).not.toHaveBeenCalled();
     button(container, 'Recent failures').click();

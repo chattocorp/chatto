@@ -33,7 +33,7 @@ function image() {
 
 it('shows the shared image error when a selected PNG cannot be decoded', async () => {
   createTestServerScope({});
-  render(EmojiUploadDialog, { onclose: vi.fn() });
+  await render(EmojiUploadDialog, { onclose: vi.fn() });
   const file = new File(['invalid'], 'broken.png', { type: 'image/png' });
   await userEvent.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, file);
   await expect.element(page.getByText('Please select an image file')).toBeVisible();
@@ -52,7 +52,7 @@ it('keeps the original GIF through name corrections, cropping and a rate limit',
     store: { customEmojis: { resolve: (name: string) => name.toLowerCase() === 'party' } }
   });
   const onclose = vi.fn();
-  render(EmojiUploadDialog, { onclose });
+  await render(EmojiUploadDialog, { onclose });
   await userEvent.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, image());
   const name = page.getByRole('textbox');
   await expect.element(name).toHaveValue('Heart');
@@ -75,7 +75,7 @@ it('keeps the original GIF through name corrections, cropping and a rate limit',
     crop: { left: 0, top: 0, side: 1 }
   });
 });
-it('does not rebind a deleted status ID to a new registration or the legacy marker', () => {
+it('does not rebind a deleted status ID to a new registration or the legacy marker', async () => {
   const row = new CustomEmoji({
     id: 'new',
     display: { name: 'MyCat', imageUrl: '/assets/emoji/new/v1' }
@@ -83,7 +83,7 @@ it('does not rebind a deleted status ID to a new registration or the legacy mark
   createTestServerScope({
     store: { customEmojis: { byId: new Map([[row.id, row]]), resolve: () => row } }
   });
-  const view = render(ServerEmoji, { id: 'old', fallback: '💬' });
+  const view = await render(ServerEmoji, { id: 'old', fallback: '💬' });
   expect(view.container.querySelector('img')).toBeNull();
   expect(view.container.textContent?.trim()).toBe('');
 });

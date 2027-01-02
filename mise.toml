@@ -575,7 +575,7 @@ if [ -z "$port" ]; then
     port=$((port + 1))
   done
 fi
-exec pnpm exec storybook dev --host 127.0.0.1 --port "$port" --exact-port --no-open
+exec pnpm exec storybook dev --host 127.0.0.1 --port "$port" --exact-port
 '''
 
 [tasks.desktop-dev]

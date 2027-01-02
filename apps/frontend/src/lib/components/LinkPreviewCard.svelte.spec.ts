@@ -59,8 +59,8 @@ async function menuButton(label: string): Promise<HTMLButtonElement> {
 }
 
 describe('LinkPreviewCard', () => {
-  it('keeps overlay actions clear of text in a preview without an image', () => {
-    const { container } = render(LinkPreviewCard, {
+  it('keeps overlay actions clear of text in a preview without an image', async () => {
+    const { container } = await render(LinkPreviewCard, {
       preview: preview({
         url: 'https://bar.com/chat/-/overview',
         siteName: 'A very long site name that would run under the actions',
@@ -84,7 +84,7 @@ describe('LinkPreviewCard', () => {
   it.skipIf(!matchMedia('(any-hover: hover) and (any-pointer: fine)').matches)(
     'shows preview actions with a mouse only on hover or keyboard focus',
     async () => {
-      const { container } = render(LinkPreviewCard, {
+      const { container } = await render(LinkPreviewCard, {
         preview: preview({
           title: 'Example',
           imageUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACw='
@@ -108,8 +108,8 @@ describe('LinkPreviewCard', () => {
     }
   );
 
-  it('rewrites Chatto links embedded in social previews', () => {
-    const { container } = render(LinkPreviewCard, {
+  it('rewrites Chatto links embedded in social previews', async () => {
+    const { container } = await render(LinkPreviewCard, {
       props: {
         preview: preview({
           socialPost: {
@@ -129,7 +129,7 @@ describe('LinkPreviewCard', () => {
     expect(navigation.goto).toHaveBeenCalledWith('/chat/bar.com/search?q=hello');
   });
   it('returns focus to the preview link on Escape from the menu', async () => {
-    const { container } = render(LinkPreviewCard, {
+    const { container } = await render(LinkPreviewCard, {
       props: { preview: preview({ title: 'Preview' }), canDelete: true }
     });
     const card = container.querySelector<HTMLAnchorElement>('[data-testid="link-preview-card"]')!;
@@ -143,7 +143,7 @@ describe('LinkPreviewCard', () => {
   });
 
   it('uses local routing for both preview clicks and Open link', async () => {
-    const { container } = render(LinkPreviewCard, {
+    const { container } = await render(LinkPreviewCard, {
       props: {
         preview: preview({ url: 'https://bar.com/chat/-/overview', title: 'Overview' }),
         canDelete: true
@@ -158,15 +158,15 @@ describe('LinkPreviewCard', () => {
     (await menuButton('Open link')).click();
     expect(navigation.goto).toHaveBeenCalledWith('/chat/bar.com/overview');
   });
-  it('renders nothing when no metadata is available', () => {
-    const { container } = render(LinkPreviewCard, {
+  it('renders nothing when no metadata is available', async () => {
+    const { container } = await render(LinkPreviewCard, {
       props: { preview: preview() }
     });
     expect(container.querySelector('[data-testid="link-preview-card"]')).toBeNull();
   });
 
-  it('renders the card when only a title is present', () => {
-    const { container } = render(LinkPreviewCard, {
+  it('renders the card when only a title is present', async () => {
+    const { container } = await render(LinkPreviewCard, {
       props: { preview: preview({ title: 'Hello' }) }
     });
     const card = container.querySelector('[data-testid="link-preview-card"]');
@@ -174,15 +174,15 @@ describe('LinkPreviewCard', () => {
     expect(card?.textContent).toContain('Hello');
   });
 
-  it('renders the card when only an image is present', () => {
-    const { container } = render(LinkPreviewCard, {
+  it('renders the card when only an image is present', async () => {
+    const { container } = await render(LinkPreviewCard, {
       props: { preview: preview({ imageUrl: 'https://example.com/img.png' }) }
     });
     expect(container.querySelector('[data-testid="link-preview-card"]')).not.toBeNull();
   });
 
   it('shows fog in the reserved image frame, then clears it on failure', async () => {
-    const { container } = render(LinkPreviewCard, {
+    const { container } = await render(LinkPreviewCard, {
       props: { preview: preview({ imageUrl: 'data:image/png;base64,invalid' }) }
     });
     const card = container.querySelector<HTMLElement>('[data-testid="link-preview-card"]')!;
@@ -197,8 +197,8 @@ describe('LinkPreviewCard', () => {
     expect(card.getBoundingClientRect().height).toBe(height);
   });
 
-  it('reserves social image heights before load and after an image error', () => {
-    const { container } = render(LinkPreviewCard, {
+  it('reserves social image heights before load and after an image error', async () => {
+    const { container } = await render(LinkPreviewCard, {
       props: {
         preview: preview({
           socialPost: {
@@ -248,22 +248,22 @@ describe('LinkPreviewCard', () => {
     expect(card.getBoundingClientRect().height).toBe(cardHeight);
   });
 
-  it('renders the card when only a description is present', () => {
-    const { container } = render(LinkPreviewCard, {
+  it('renders the card when only a description is present', async () => {
+    const { container } = await render(LinkPreviewCard, {
       props: { preview: preview({ description: 'A description' }) }
     });
     expect(container.querySelector('[data-testid="link-preview-card"]')).not.toBeNull();
   });
 
-  it('renders the card when only a site name is present', () => {
-    const { container } = render(LinkPreviewCard, {
+  it('renders the card when only a site name is present', async () => {
+    const { container } = await render(LinkPreviewCard, {
       props: { preview: preview({ siteName: 'Example' }) }
     });
     expect(container.querySelector('[data-testid="link-preview-card"]')).not.toBeNull();
   });
 
-  it('renders the YouTube embed when embedType is youtube', () => {
-    const { container } = render(LinkPreviewCard, {
+  it('renders the YouTube embed when embedType is youtube', async () => {
+    const { container } = await render(LinkPreviewCard, {
       props: {
         preview: preview({
           url: 'https://www.youtube.com/watch?v=abc123',
@@ -277,7 +277,7 @@ describe('LinkPreviewCard', () => {
   });
 
   it('upgrades stored generic Vimeo previews and follows URL changes', async () => {
-    const { container, rerender } = render(LinkPreviewCard, {
+    const { container, rerender } = await render(LinkPreviewCard, {
       preview: preview({
         url: 'https://player.vimeo.com/video/76979871?h=abc123def0&autoplay=1',
         title: 'A Vimeo video'
@@ -315,7 +315,7 @@ describe('LinkPreviewCard', () => {
       roomId: 'room-1',
       eventId: 'event-1'
     };
-    const { container, rerender } = render(LinkPreviewCard, {
+    const { container, rerender } = await render(LinkPreviewCard, {
       props: {
         preview: preview({ url: 'https://generic.example', title: 'Generic' }),
         ...sharedProps
@@ -397,7 +397,7 @@ describe('LinkPreviewCard', () => {
       roomId: 'room-1',
       eventId: 'event-1'
     };
-    const { container, rerender } = render(LinkPreviewCard, {
+    const { container, rerender } = await render(LinkPreviewCard, {
       props: {
         preview: preview({
           url: 'https://youtube.example/watch?v=abc123',
@@ -439,7 +439,7 @@ describe('LinkPreviewCard', () => {
   });
 
   it('renders a native social-post snapshot and conceals a warned quote', async () => {
-    const { container, rerender } = render(LinkPreviewCard, {
+    const { container, rerender } = await render(LinkPreviewCard, {
       props: {
         preview: preview({
           url: 'https://bsky.app/profile/bsky.app/post/3kq7aeuwbg42k',
@@ -520,7 +520,7 @@ describe('LinkPreviewCard', () => {
   });
 
   it('conceals a warned social post until the reader reveals it', async () => {
-    const { container, rerender } = render(LinkPreviewCard, {
+    const { container, rerender } = await render(LinkPreviewCard, {
       props: {
         preview: preview({
           url: 'https://social.example/@alice/123',
@@ -575,7 +575,7 @@ describe('media previews', () => {
   };
 
   it('shows the stored image inline instead of a card', async () => {
-    const { container } = render(LinkPreviewCard, {
+    const { container } = await render(LinkPreviewCard, {
       preview: preview({ url: 'https://example.com/cat.gif', embedType: 'media', media: gif })
     });
 
@@ -587,7 +587,7 @@ describe('media previews', () => {
   });
 
   it('opens the stored media in the file viewer instead of the original link', async () => {
-    const screen = render(LinkPreviewCard, {
+    const screen = await render(LinkPreviewCard, {
       preview: preview({
         url: 'https://example.com/media/cat%20dance.gif',
         title: 'Cat dance',
@@ -610,7 +610,7 @@ describe('media previews', () => {
   });
 
   it('plays the converted MP4 as a muted loop', async () => {
-    const { container } = render(LinkPreviewCard, {
+    const { container } = await render(LinkPreviewCard, {
       preview: preview({
         url: 'https://example.com/cat.gif',
         embedType: 'media',

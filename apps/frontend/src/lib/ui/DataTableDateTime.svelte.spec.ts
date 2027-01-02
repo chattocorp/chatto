@@ -8,8 +8,8 @@ const settings = { effectiveTimezone: 'UTC', effectiveHour12: false };
 it.each([
   ['an ISO string', '2026-12-21T11:50:00.000Z'],
   ['a Date', new Date('2026-12-21T11:50:00.000Z')]
-])('keeps the date and the time on one line each for %s', (_, value) => {
-  const { container } = render(DataTableDateTime, { props: { value, settings } });
+])('keeps the date and the time on one line each for %s', async (_, value) => {
+  const { container } = await render(DataTableDateTime, { props: { value, settings } });
   container.style.width = '1rem';
   const time = container.querySelector('time')!;
   const [date, clock] = time.querySelectorAll('span');

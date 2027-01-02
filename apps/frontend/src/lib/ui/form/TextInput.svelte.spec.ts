@@ -5,7 +5,7 @@ import TextInput from './TextInput.svelte';
 
 describe('TextInput', () => {
   it('renders a labelled date and time field with a form name', async () => {
-    const screen = render(TextInput, {
+    const screen = await render(TextInput, {
       props: {
         id: 'expires-at',
         label: 'Clear status at',

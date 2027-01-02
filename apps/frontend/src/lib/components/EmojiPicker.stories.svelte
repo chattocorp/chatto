@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import EmojiPicker from './EmojiPicker.svelte';
   const { Story } = defineMeta({
     title: 'Features/Messages/EmojiPicker',

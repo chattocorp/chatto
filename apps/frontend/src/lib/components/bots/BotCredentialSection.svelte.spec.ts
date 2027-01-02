@@ -86,7 +86,7 @@ describe('BotCredentialSection', () => {
   it('runs the shared create and revoke lifecycle', async () => {
     const oncreate = vi.fn().mockResolvedValue('show-once-secret');
     const onrevoke = vi.fn().mockResolvedValue(true);
-    const { container } = renderSection({ oncreate, onrevoke });
+    const { container } = await renderSection({ oncreate, onrevoke });
 
     buttonByText(container, labels.create).click();
     flushSync();
@@ -113,7 +113,7 @@ describe('BotCredentialSection', () => {
 
   it('blocks navigation while credential issuance is pending', async () => {
     const pending = deferred<string | null>();
-    const { container } = renderSection({ oncreate: () => pending.promise });
+    const { container } = await renderSection({ oncreate: () => pending.promise });
 
     buttonByText(container, labels.create).click();
     flushSync();
@@ -136,7 +136,7 @@ describe('BotCredentialSection', () => {
 
   it('keeps the create dialog open when creation does not complete', async () => {
     const oncreate = vi.fn().mockResolvedValue(null);
-    const { container } = renderSection({ oncreate });
+    const { container } = await renderSection({ oncreate });
 
     buttonByText(container, labels.create).click();
     flushSync();
@@ -150,7 +150,7 @@ describe('BotCredentialSection', () => {
 
   it('keeps the revoke dialog open when revocation does not complete', async () => {
     const onrevoke = vi.fn().mockResolvedValue(false);
-    const { container } = renderSection({ onrevoke });
+    const { container } = await renderSection({ onrevoke });
 
     buttonByText(container, labels.revoke).click();
     flushSync();
@@ -161,8 +161,8 @@ describe('BotCredentialSection', () => {
     expect(revokeDialog).toHaveAttribute('open');
   });
 
-  it('disables creation and explains when the limit is reached', () => {
-    const { container } = renderSection({ limit: 1 });
+  it('disables creation and explains when the limit is reached', async () => {
+    const { container } = await renderSection({ limit: 1 });
 
     expect(buttonByText(container, labels.create).disabled).toBe(true);
     expect(container.textContent).toContain(labels.limitReached);

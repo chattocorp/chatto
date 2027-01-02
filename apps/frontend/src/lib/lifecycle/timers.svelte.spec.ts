@@ -15,19 +15,19 @@ describe('lifecycle timers', () => {
 
   it('ticks at a fixed interval only while mounted', async () => {
     const ontick = vi.fn();
-    const rendered = render(Interval, { props: { milliseconds: 100, ontick } });
+    const rendered = await render(Interval, { props: { milliseconds: 100, ontick } });
 
     await vi.advanceTimersByTimeAsync(250);
     expect(ontick).toHaveBeenCalledTimes(2);
 
-    rendered.unmount();
+    await rendered.unmount();
     await vi.advanceTimersByTimeAsync(100);
     expect(ontick).toHaveBeenCalledTimes(2);
   });
 
   it('runs once at an absolute deadline', async () => {
     const onreached = vi.fn();
-    const rendered = render(Deadline, {
+    const rendered = await render(Deadline, {
       props: { at: Date.now() + 100, onreached }
     });
 
@@ -36,25 +36,25 @@ describe('lifecycle timers', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(onreached).toHaveBeenCalledOnce();
 
-    rendered.unmount();
+    await rendered.unmount();
     await vi.runAllTimersAsync();
     expect(onreached).toHaveBeenCalledOnce();
   });
 
   it('cancels a pending deadline on unmount', async () => {
     const onreached = vi.fn();
-    const rendered = render(Deadline, {
+    const rendered = await render(Deadline, {
       props: { at: Date.now() + 100, onreached }
     });
 
-    rendered.unmount();
+    await rendered.unmount();
     await vi.advanceTimersByTimeAsync(100);
     expect(onreached).not.toHaveBeenCalled();
   });
 
   it('defers an already-reached deadline until after mount', async () => {
     const onreached = vi.fn();
-    render(Deadline, { props: { at: Date.now(), onreached } });
+    await render(Deadline, { props: { at: Date.now(), onreached } });
 
     expect(onreached).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(0);
@@ -64,7 +64,7 @@ describe('lifecycle timers', () => {
   it('schedules deadlines beyond the browser timeout limit in chunks', async () => {
     const maximumTimeoutDelayMs = 2_147_483_647;
     const onreached = vi.fn();
-    render(Deadline, {
+    await render(Deadline, {
       props: { at: Date.now() + maximumTimeoutDelayMs + 100, onreached }
     });
 

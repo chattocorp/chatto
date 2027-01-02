@@ -169,15 +169,15 @@ vi.mock('$lib/state/room', () => ({
 
 type MessageComposerProps = ComponentProps<typeof MessageComposer>;
 
-function renderMessageComposer(
+async function renderMessageComposer(
   props: Partial<MessageComposerProps> & { roomId: string },
   options: { exactRoomId?: boolean } = {}
 ) {
   const roomId = options.exactRoomId ? props.roomId : `${props.roomId}-${renderId++}`;
   return {
-    ...render(MessageComposer, {
+    ...(await render(MessageComposer, {
       props: { ...props, roomId }
-    }),
+    })),
     roomId
   };
 }
@@ -507,7 +507,7 @@ describe('MessageComposer', () => {
     async (kind) => {
       userPreferences.composerEditor = kind;
       await loadEditor(kind);
-      const { container } = renderMessageComposer({ roomId: 'loaded-editor' });
+      const { container } = await renderMessageComposer({ roomId: 'loaded-editor' });
       flushSync();
       expect(container.querySelector('[data-testid="message-input"]')).not.toBeNull();
     }
@@ -515,7 +515,7 @@ describe('MessageComposer', () => {
 
   it('keeps the highlighted emoji when Delete changes only text after the cursor', async () => {
     userPreferences.composerEditor = 'markdown';
-    const { container } = renderMessageComposer({ roomId: 'emoji-highlight' });
+    const { container } = await renderMessageComposer({ roomId: 'emoji-highlight' });
     const editor = await findEditor(container);
     await userEvent.click(editor);
     await userEvent.keyboard(':he suffix');
@@ -536,7 +536,7 @@ describe('MessageComposer', () => {
     'preserves emoji tone selection across Delete after the cursor with Escape=%s',
     async (escape) => {
       userPreferences.composerEditor = 'markdown';
-      const { container } = renderMessageComposer({ roomId: 'emoji-tone-highlight' });
+      const { container } = await renderMessageComposer({ roomId: 'emoji-tone-highlight' });
       const editor = await findEditor(container);
       await userEvent.click(editor);
       await userEvent.keyboard(':thum suffix');
@@ -570,21 +570,21 @@ describe('MessageComposer', () => {
         customEmojis: { byName, byId: new Map([[row.id, row]]) }
       });
       userPreferences.composerEditor = kind;
-      const { container } = renderMessageComposer({ roomId: 'custom-emoji' });
+      const { container } = await renderMessageComposer({ roomId: 'custom-emoji' });
       const editor = await findEditor(container);
       await userEvent.click(editor);
       await userEvent.keyboard(':partykitt');
       byName.set('partykitty', row);
       await expect.element(page.getByText(':PartyKitty:', { exact: true }).first()).toBeVisible();
       await userEvent.keyboard('{Tab}');
-      await expect.element(editor).toHaveTextContent(':PartyKitty:');
+      await expect.element(editor).toMatchTextContent(':PartyKitty:');
       await userEvent.keyboard('hello!{ArrowLeft}{Shift>}{ArrowRight}{/Shift}');
       await page.getByRole('button', { name: 'Insert emoji', exact: true }).click();
       await page.getByRole('textbox', { name: 'Search emojis...' }).fill('PARTYKITTY');
       await page.getByTitle('PartyKitty', { exact: true }).click();
       await settleEditorFocus();
       await userEvent.keyboard('world');
-      await expect.element(editor).toHaveTextContent(':PartyKitty: hello :PartyKitty: world');
+      await expect.element(editor).toMatchTextContent(':PartyKitty: hello :PartyKitty: world');
       expect(createMessageConnectMock).not.toHaveBeenCalled();
     });
 
@@ -593,7 +593,7 @@ describe('MessageComposer', () => {
       async (touch) => {
         if (touch) mockTouchPrimaryPointer();
         userPreferences.composerEditor = kind;
-        const { container } = renderMessageComposer({ roomId: 'emoji-room' });
+        const { container } = await renderMessageComposer({ roomId: 'emoji-room' });
         const editor = await findEditor(container);
         await userEvent.click(editor);
         await userEvent.keyboard('Hello world');
@@ -614,20 +614,20 @@ describe('MessageComposer', () => {
         await settleEditorFocus();
         await expect.element(editor).toHaveFocus();
         await userEvent.keyboard('!');
-        await expect.element(editor).toHaveTextContent('Hello 😀!world');
+        await expect.element(editor).toMatchTextContent('Hello 😀!world');
         expect(createMessageConnectMock).not.toHaveBeenCalled();
 
         await userEvent.keyboard('{Shift>}{ArrowLeft}{ArrowLeft}{/Shift}');
         await page.getByRole('button', { name: 'Insert emoji', exact: true }).click();
         await page.getByRole('textbox', { name: 'Search emojis...' }).fill('rocket');
         await page.getByTitle('rocket', { exact: true }).click();
-        await expect.element(editor).toHaveTextContent('Hello 🚀world');
+        await expect.element(editor).toMatchTextContent('Hello 🚀world');
       }
     );
 
     it('dismisses without changing the draft and disables the picker when posting is denied', async () => {
       userPreferences.composerEditor = kind;
-      const rendered = renderMessageComposer({ roomId: 'emoji-room' });
+      const rendered = await renderMessageComposer({ roomId: 'emoji-room' });
       const editor = await findEditor(rendered.container);
       await userEvent.click(editor);
       await userEvent.keyboard('Keep me');
@@ -635,7 +635,7 @@ describe('MessageComposer', () => {
       await button.click();
       await userEvent.keyboard('{Escape}');
       await expect.element(button).toHaveFocus();
-      await expect.element(editor).toHaveTextContent('Keep me');
+      await expect.element(editor).toMatchTextContent('Keep me');
       await button.click();
       await rendered.rerender({ roomId: 'emoji-room', canPost: false });
       await expect.element(button).toBeDisabled();
@@ -653,7 +653,7 @@ describe('MessageComposer', () => {
         mockTouchPrimaryPointer();
         userPreferences.composerEditor = kind;
         for (const threadRootEventId of [null, 'thread-root']) {
-          const rendered = render(ReplyFocusTestHarness, {
+          const rendered = await render(ReplyFocusTestHarness, {
             props: { event: postedMessageEvent('reply-target'), threadRootEventId }
           });
           const editor = await findEditor(
@@ -675,7 +675,7 @@ describe('MessageComposer', () => {
             await userEvent.keyboard('X');
             await expect
               .element(editor)
-              .toHaveTextContent(`Keep this draf${'X'.repeat(attempt + 1)}t`);
+              .toMatchTextContent(`Keep this draf${'X'.repeat(attempt + 1)}t`);
             expect(roomStateMock.replyState!.messageEventId).toBe('reply-target');
           }
           await opener.click();
@@ -693,7 +693,7 @@ describe('MessageComposer', () => {
       async (kind) => {
         mockTouchPrimaryPointer();
         userPreferences.composerEditor = kind;
-        const rendered = render(ReplyFocusTestHarness, {
+        const rendered = await render(ReplyFocusTestHarness, {
           props: { event: postedMessageEvent('quoted-target'), quote: 'Selected quote' }
         });
         const editor = await findEditor(rendered.container);
@@ -701,13 +701,16 @@ describe('MessageComposer', () => {
         await page.getByRole('button', { name: 'Reply', exact: true }).click();
         await settleEditorFocus();
         await expect.element(editor).toHaveFocus();
-        await expect.element(editor).toHaveTextContent(/Selected quote/);
+        await expect.element(editor).toMatchTextContent(/Selected quote/);
       }
     );
 
     it('does not focus a disabled or unmounted composer', async () => {
       mockTouchPrimaryPointer();
-      const rendered = renderMessageComposer({ roomId: 'discard-reply-focus', canPost: false });
+      const rendered = await renderMessageComposer({
+        roomId: 'discard-reply-focus',
+        canPost: false
+      });
       const editor = await findEditor(rendered.container);
       const reply = roomStateMock.replyState!;
       reply.startReply('target', 'Author', 'excerpt');
@@ -719,7 +722,7 @@ describe('MessageComposer', () => {
       roomStateMock.focus?.();
       await rendered.unmount();
       expect(roomStateMock.focus).toBeUndefined();
-      const next = renderMessageComposer({ roomId: 'next-pane' });
+      const next = await renderMessageComposer({ roomId: 'next-pane' });
       const nextEditor = await findEditor(next.container);
       await settleEditorFocus();
       await expect.element(nextEditor).not.toHaveFocus();
@@ -747,7 +750,7 @@ describe('MessageComposer', () => {
         roomStateMock.members = Array.from({ length: 20 }, (_, i) =>
           roomMember(`member_${handle.slice(1)}_${i}`)
         );
-        const { container } = renderMessageComposer({ roomId: 'room-wide-mention' });
+        const { container } = await renderMessageComposer({ roomId: 'room-wide-mention' });
         const editor = await findEditor(container);
         await typeEditorKeys(editor, partial);
         await vi.waitFor(() =>
@@ -782,7 +785,7 @@ describe('MessageComposer', () => {
         viewerCanManageRoom: false,
         members: []
       });
-      const { container } = renderMessageComposer({ roomId: 'bare-trigger' });
+      const { container } = await renderMessageComposer({ roomId: 'bare-trigger' });
       const editor = await findEditor(container);
       await typeEditorKeys(editor, `See ${trigger}`);
       // Bare @ opens suggestions only when the composer enables openOnAt.
@@ -832,7 +835,7 @@ describe('MessageComposer', () => {
         viewerCanManageRoom: false,
         members: []
       });
-      const { container } = renderMessageComposer({ roomId: 'room-completion' });
+      const { container } = await renderMessageComposer({ roomId: 'room-completion' });
       const editor = await findEditor(container);
       await typeEditorKeys(editor, '#designteam');
       await vi.waitFor(() =>
@@ -883,7 +886,7 @@ describe('MessageComposer', () => {
             members: []
           });
         }
-        const { container } = renderMessageComposer({ roomId: 'fuzzy-tab-selection' });
+        const { container } = await renderMessageComposer({ roomId: 'fuzzy-tab-selection' });
         const editor = await findEditor(container);
         await typeEditorKeys(editor, query);
         await vi.waitFor(() =>
@@ -922,7 +925,7 @@ describe('MessageComposer', () => {
       async (kind, query, key, expected) => {
         userPreferences.composerEditor = kind;
         roomStateMock.members = [roomMember('alice'), roomMember('alicia')];
-        const { container } = renderMessageComposer({ roomId: 'sole-tab-match' });
+        const { container } = await renderMessageComposer({ roomId: 'sole-tab-match' });
         const editor = await findEditor(container);
         await typeEditorKeys(editor, query);
         await vi.waitFor(() => expect(container.querySelectorAll('.menu-item')).toHaveLength(1));
@@ -937,19 +940,19 @@ describe('MessageComposer', () => {
     );
 
     it('renders the TipTap editor', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
       await expect.element(await findEditor(container)).toBeInTheDocument();
     });
 
     it('renders the attachment button', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
       await expect.element(q(container, 'button[title="Attach file"]')).toBeInTheDocument();
     });
 
     it('renders the timestamp insertion button', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
       await findEditor(container);
       await expect
@@ -958,7 +961,7 @@ describe('MessageComposer', () => {
     });
 
     it('keeps the editor and message actions in one compact input row', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
       const editor = await findEditor(container);
       const surface = q(container, '[data-testid="composer-input-surface"]');
@@ -975,7 +978,7 @@ describe('MessageComposer', () => {
     });
 
     it('toggles, persists, and restores the formatting shelf without losing editor focus', async () => {
-      const first = renderMessageComposer({ roomId: 'formatting-shelf-first' });
+      const first = await renderMessageComposer({ roomId: 'formatting-shelf-first' });
       const editor = await findEditor(first.container);
       await userEvent.click(editor);
       const toggle = q(
@@ -996,8 +999,8 @@ describe('MessageComposer', () => {
         q(first.container, '[data-testid="composer-formatting-shelf"] [role="group"]')
       ).toHaveClass('pill-button-group-compact');
 
-      first.unmount();
-      const second = renderMessageComposer({ roomId: 'formatting-shelf-second' });
+      await first.unmount();
+      const second = await renderMessageComposer({ roomId: 'formatting-shelf-second' });
       await findEditor(second.container);
       expect(q(second.container, '[data-testid="composer-formatting-shelf"]')).toBeTruthy();
     });
@@ -1018,12 +1021,12 @@ describe('MessageComposer', () => {
         } else {
           sessionStorage.setItem('chatto:draft:cursor-reconnect', body);
         }
-        const { container } = renderMessageComposer(
+        const { container } = await renderMessageComposer(
           { roomId: 'cursor-reconnect' },
           { exactRoomId: true }
         );
         const editor = await findEditor(container);
-        await expect.element(editor).toHaveTextContent('Second paragraph');
+        await expect.element(editor).toMatchTextContent('Second paragraph');
         await userEvent.click(editor);
         await selectEditorContents(editor);
         await userEvent.keyboard('{ArrowLeft}{ArrowRight}{ArrowRight}{ArrowRight}');
@@ -1047,7 +1050,7 @@ describe('MessageComposer', () => {
       'does not steal %s focus on connection recovery or permission changes',
       async (kind) => {
         userPreferences.composerEditor = kind;
-        const rendered = renderMessageComposer({ roomId: 'focus-recovery' });
+        const rendered = await renderMessageComposer({ roomId: 'focus-recovery' });
         const editor = await findEditor(rendered.container);
         await expect.element(editor).toHaveFocus();
         await userEvent.keyboard('Keep this selection');
@@ -1063,12 +1066,12 @@ describe('MessageComposer', () => {
         await rendered.rerender({ canPost: true });
         await settleEditorFocus();
         await expect.element(outside).toHaveFocus();
-        await expect.element(editor).toHaveTextContent('Keep this selection');
+        await expect.element(editor).toMatchTextContent('Keep this selection');
       }
     );
 
     it('defers initial autofocus until editable and cancels it when autofocus is disabled', async () => {
-      const rendered = renderMessageComposer({ roomId: 'deferred-focus', canPost: false });
+      const rendered = await renderMessageComposer({ roomId: 'deferred-focus', canPost: false });
       const editor = await findEditor(rendered.container);
       await expect.element(editor).not.toHaveFocus();
       await rendered.rerender({ canPost: true });
@@ -1094,7 +1097,7 @@ describe('MessageComposer', () => {
       'restores the %s caret when clicking composer padding after blur',
       async (kind) => {
         userPreferences.composerEditor = kind;
-        const { container } = renderMessageComposer({ roomId: `refocus-${kind}` });
+        const { container } = await renderMessageComposer({ roomId: `refocus-${kind}` });
         const editor = await findEditor(container);
         const surface = q(container, '[data-testid="composer-input-surface"]')!;
         // Component tests omit app CSS; provide a real padding hit area.
@@ -1120,7 +1123,7 @@ describe('MessageComposer', () => {
     );
 
     it('preserves an editor selection when a mouse drag ends over composer padding', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room-selection-padding' });
+      const { container } = await renderMessageComposer({ roomId: 'room-selection-padding' });
       const editor = await findEditor(container);
       const surface = q(container, '[data-testid="composer-input-surface"]')!;
       await typeInEditor(editor, 'keep this selected');
@@ -1161,7 +1164,7 @@ describe('MessageComposer', () => {
         expect(matchMedia('(any-pointer: coarse)').matches).toBe(touch);
         userPreferences.composerEditor = mode;
         const largeTargets = touch;
-        const { container } = renderMessageComposer({
+        const { container } = await renderMessageComposer({
           roomId: 'narrow-composer',
           showCreateThread: true,
           showAlsoSendToChannel: true
@@ -1261,7 +1264,7 @@ describe('MessageComposer', () => {
       'keeps a wrapped %s draft expanded until cleared or sent',
       async (mode) => {
         userPreferences.composerEditor = mode;
-        const { container } = renderMessageComposer({
+        const { container } = await renderMessageComposer({
           roomId: 'height-layout',
           showCreateThread: true
         });
@@ -1302,7 +1305,7 @@ describe('MessageComposer', () => {
       'retains the mounted %s draft and focus through viewport and capability changes',
       async (mode) => {
         userPreferences.composerEditor = mode;
-        const { container } = renderMessageComposer({ roomId: 'responsive-draft' });
+        const { container } = await renderMessageComposer({ roomId: 'responsive-draft' });
         const editor = await findEditor(container);
         await typeInEditor(editor, 'Keep this draft');
         editor.focus();
@@ -1333,7 +1336,7 @@ describe('MessageComposer', () => {
         const largeTargets = touch;
         await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: touch });
         expect(matchMedia('(any-pointer: coarse)').matches).toBe(touch);
-        const { container } = renderMessageComposer({ roomId: 'room_456' });
+        const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
         await findEditor(container);
         await openFormattingShelf(container);
@@ -1366,7 +1369,7 @@ describe('MessageComposer', () => {
     );
 
     it('hides attachment controls when uploads are not allowed', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456', canAttach: false });
+      const { container } = await renderMessageComposer({ roomId: 'room_456', canAttach: false });
 
       await findEditor(container);
       expect(q(container, 'button[title="Attach file"]')).toBeNull();
@@ -1374,7 +1377,7 @@ describe('MessageComposer', () => {
     });
 
     it('renders hidden file input', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
       const fileInput = q(container, 'input[type="file"]');
       await expect.element(fileInput).toBeInTheDocument();
@@ -1382,7 +1385,7 @@ describe('MessageComposer', () => {
     });
 
     it('editor has correct placeholder', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
       await findEditor(container);
       // TipTap Placeholder extension sets data-placeholder on the empty paragraph
@@ -1399,7 +1402,7 @@ describe('MessageComposer', () => {
 
     it('mounts CodeMirror without mounting TipTap and restores source drafts', async () => {
       sessionStorage.setItem('chatto:draft:markdown-draft', '**saved** draft');
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'markdown-draft' },
         { exactRoomId: true }
       );
@@ -1407,12 +1410,12 @@ describe('MessageComposer', () => {
 
       expect(q(container, '[data-composer-editor="markdown"]')).toBeTruthy();
       expect(q(container, '[data-composer-editor="visual"]')).toBeNull();
-      await expect.element(editor).toHaveTextContent('**saved** draft');
+      await expect.element(editor).toMatchTextContent('**saved** draft');
     });
 
     it('keeps input and HTTP submission available when realtime is disconnected', async () => {
       connectionAttempts.set('failed', 6);
-      const { container, roomId } = renderMessageComposer({ roomId: 'disconnected-send' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'disconnected-send' });
       const editor = await findEditor(container);
       await typeEditorKeys(editor, 'Send over HTTP');
       await pressEditorKey(editor, 'Enter', { ctrlKey: true });
@@ -1421,13 +1424,13 @@ describe('MessageComposer', () => {
     });
 
     it('formats and submits Markdown source with Ctrl+Enter', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'markdown-send' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'markdown-send' });
       const editor = await findEditor(container);
       await openFormattingShelf(container);
       await typeEditorKeys(editor, 'first');
       await userEvent.click(q(container, 'button[aria-label="Bullet list"]')!);
 
-      await expect.element(editor).toHaveTextContent('- first');
+      await expect.element(editor).toMatchTextContent('- first');
       await expect
         .element(q(container, 'button[aria-label="Bullet list"]'))
         .toHaveAttribute('aria-pressed', 'true');
@@ -1438,7 +1441,7 @@ describe('MessageComposer', () => {
     });
 
     it('uses CodeMirror line indentation with the toolbar', async () => {
-      const { container } = renderMessageComposer({ roomId: 'markdown-list-indent' });
+      const { container } = await renderMessageComposer({ roomId: 'markdown-list-indent' });
       const editor = await findEditor(container);
       await openFormattingShelf(container);
       const indent = q(container, 'button[aria-label="Indent"]') as HTMLButtonElement;
@@ -1485,7 +1488,7 @@ describe('MessageComposer', () => {
     });
 
     it('lets Tab leave the Markdown composer and Shift+Tab return', async () => {
-      const { container } = renderMessageComposer({ roomId: 'markdown-tab-focus' });
+      const { container } = await renderMessageComposer({ roomId: 'markdown-tab-focus' });
       const editor = await findEditor(container);
 
       await typeEditorKeys(editor, 'Unchanged draft');
@@ -1499,7 +1502,7 @@ describe('MessageComposer', () => {
 
     it('moves mention highlights with arrows before confirming with Tab', async () => {
       roomStateMock.members = [roomMember('alice'), roomMember('alicia')];
-      const { container } = renderMessageComposer({ roomId: 'markdown-tab-mention' });
+      const { container } = await renderMessageComposer({ roomId: 'markdown-tab-mention' });
       const editor = await findEditor(container);
       await typeEditorKeys(editor, '@ali');
       await vi.waitFor(() =>
@@ -1520,7 +1523,7 @@ describe('MessageComposer', () => {
 
     it('updates an open mention picker on deactivation and reactivation', async () => {
       roomStateMock.members = [roomMember('alice'), roomMember('alicia')];
-      const { container } = renderMessageComposer({ roomId: 'markdown-live-mention' });
+      const { container } = await renderMessageComposer({ roomId: 'markdown-live-mention' });
       const editor = await findEditor(container);
       await typeEditorKeys(editor, '@ali');
       const handles = () =>
@@ -1536,7 +1539,7 @@ describe('MessageComposer', () => {
 
     it('navigates mentions in their priority order and confirms with Tab', async () => {
       roomStateMock.members = [roomMember('alice'), roomMember('alicia')];
-      const { container } = renderMessageComposer({
+      const { container } = await renderMessageComposer({
         roomId: 'markdown-priority-mention',
         mentionPriorityUserIds: new Set([roomMember('alicia').id])
       });
@@ -1564,7 +1567,7 @@ describe('MessageComposer', () => {
         roomStateMock.members = [roomMember('alice'), roomMember('alicia')];
         const search = deferred<RoomMember[]>();
         mentionSearchMock.mockReturnValue(search.promise);
-        const { container } = renderMessageComposer({ roomId: 'mention-wrap-after-search' });
+        const { container } = await renderMessageComposer({ roomId: 'mention-wrap-after-search' });
         const editor = await findEditor(container);
         await typeEditorKeys(editor, '@ali');
         await vi.waitFor(() => expect(mentionSearchMock).toHaveBeenCalledWith('ali'));
@@ -1587,7 +1590,7 @@ describe('MessageComposer', () => {
       roomStateMock.members = [roomMember('alice'), roomMember('alicia')];
       const search = deferred<RoomMember[]>();
       mentionSearchMock.mockReturnValue(search.promise);
-      const { container } = renderMessageComposer({ roomId: 'mention-late-search' });
+      const { container } = await renderMessageComposer({ roomId: 'mention-late-search' });
       const editor = await findEditor(container);
       await typeEditorKeys(editor, '@ali');
       await vi.waitFor(() => expect(mentionSearchMock).toHaveBeenCalledWith('ali'));
@@ -1609,7 +1612,7 @@ describe('MessageComposer', () => {
 
     it('completes mentions before Enter can submit Markdown', async () => {
       roomStateMock.members = [roomMember('alice')];
-      const { container, roomId } = renderMessageComposer({ roomId: 'markdown-mention' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'markdown-mention' });
       const editor = await findEditor(container);
       await typeEditorKeys(editor, '@ali');
       await vi.waitFor(() =>
@@ -1628,7 +1631,7 @@ describe('MessageComposer', () => {
     it('keeps loaded room members in mention results when server search returns other matches', async () => {
       roomStateMock.members = [roomMember('ping')];
       mentionSearchMock.mockResolvedValue([roomMember('ping-helper')]);
-      const { container } = renderMessageComposer({ roomId: 'mention-loaded-member' });
+      const { container } = await renderMessageComposer({ roomId: 'mention-loaded-member' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '@ping');
@@ -1645,7 +1648,7 @@ describe('MessageComposer', () => {
     });
 
     it('completes emoji before Enter can submit Markdown', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'markdown-emoji' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'markdown-emoji' });
       const editor = await findEditor(container);
       await typeEditorKeys(editor, ':fire');
       await vi.waitFor(() =>
@@ -1670,7 +1673,7 @@ describe('MessageComposer', () => {
     });
 
     it('preserves the draft while switching editor implementations', async () => {
-      const { container } = renderMessageComposer({ roomId: 'markdown-switch' });
+      const { container } = await renderMessageComposer({ roomId: 'markdown-switch' });
       let editor = await findEditor(container);
       await typeEditorKeys(editor, '+ **kept** draft');
 
@@ -1678,7 +1681,7 @@ describe('MessageComposer', () => {
       await vi.waitFor(() => expect(q(container, '[data-composer-editor="visual"]')).toBeTruthy());
       expect(q(container, '[data-composer-editor="markdown"]')).toBeNull();
       editor = await findEditor(container);
-      await expect.element(editor).toHaveTextContent('+ kept draft');
+      await expect.element(editor).toMatchTextContent('+ kept draft');
 
       userPreferences.composerEditor = 'markdown';
       await vi.waitFor(() =>
@@ -1686,7 +1689,7 @@ describe('MessageComposer', () => {
       );
       expect(q(container, '[data-composer-editor="visual"]')).toBeNull();
       editor = await findEditor(container);
-      await expect.element(editor).toHaveTextContent('+ **kept** draft');
+      await expect.element(editor).toMatchTextContent('+ **kept** draft');
     });
 
     it.each([
@@ -1698,7 +1701,7 @@ describe('MessageComposer', () => {
         userPreferences.composerEditor = from;
         const pending = deferred<File[]>();
         prepareFilesMock.mockReturnValueOnce(pending.promise);
-        const { container } = renderMessageComposer({ roomId: 'preparation-editor-switch' });
+        const { container } = await renderMessageComposer({ roomId: 'preparation-editor-switch' });
         await findEditor(container);
         const file = selectFirstAttachment(q(container, 'input[type="file"]') as HTMLInputElement);
         await vi.waitFor(() => expect(prepareFilesMock).toHaveBeenCalledOnce());
@@ -1714,7 +1717,7 @@ describe('MessageComposer', () => {
     );
 
     it('preserves editable footnotes when switching modes and sending the message', async () => {
-      const { container } = renderMessageComposer({ roomId: 'footnote-switch' });
+      const { container } = await renderMessageComposer({ roomId: 'footnote-switch' });
       let editor = await findEditor(container);
       await typeEditorKeys(editor, 'Message[[^note].{Enter}{Enter}[[^note]: A short note.');
       userPreferences.composerEditor = 'visual';
@@ -1726,7 +1729,7 @@ describe('MessageComposer', () => {
         expect(q(container, '[data-composer-editor="markdown"]')).toBeTruthy()
       );
       editor = await findEditor(container);
-      await expect.element(editor).toHaveTextContent('[^note]: Edited A short note.');
+      await expect.element(editor).toMatchTextContent('[^note]: Edited A short note.');
       await userEvent.click(q(container, 'button[aria-label="Send: Send message"]')!);
       await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
       const body = mutationMock.mock.calls[0][1].input.body;
@@ -1736,14 +1739,14 @@ describe('MessageComposer', () => {
     });
 
     it('uses normal newlines and Ctrl+Enter to send', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'markdown-shortcut' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'markdown-shortcut' });
       const editor = await findEditor(container);
       await typeEditorKeys(editor, 'first');
       await pressEditorKey(editor, 'Enter');
       await userEvent.type(editor, 'second');
 
       expect(mutationMock).not.toHaveBeenCalled();
-      await expect.element(editor).toHaveTextContent('firstsecond');
+      await expect.element(editor).toMatchTextContent('firstsecond');
       await pressEditorKey(editor, 'Enter', { ctrlKey: true });
 
       await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
@@ -1755,7 +1758,7 @@ describe('MessageComposer', () => {
 
     it('uses Ctrl+Enter for normal Markdown continuation when Return sends', async () => {
       userPreferences.composerSendMode = 'enter';
-      const { container, roomId } = renderMessageComposer({ roomId: 'markdown-enter-send' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'markdown-enter-send' });
       const editor = await findEditor(container);
       await typeEditorKeys(editor, '- first');
       await pressEditorKey(editor, 'Enter', { ctrlKey: true });
@@ -1780,16 +1783,16 @@ describe('MessageComposer', () => {
       roomStateMock.editState.eventId = 'markdown-edit';
       roomStateMock.editState.originalBody = '**bold** source';
       let composerApi: MessageComposerApi | null = null;
-      const { container } = renderMessageComposer({
+      const { container } = await renderMessageComposer({
         roomId: 'markdown-edit-room',
         onReady: (api) => (composerApi = api)
       });
       const editor = await findEditor(container);
-      await expect.element(editor).toHaveTextContent('**bold** source');
+      await expect.element(editor).toMatchTextContent('**bold** source');
       await vi.waitFor(() => expect(composerApi).not.toBeNull());
 
       composerApi!.insertQuote([{ quoteDepth: 1, text: 'nested' }]);
-      await expect.element(editor).toHaveTextContent('> > nested');
+      await expect.element(editor).toMatchTextContent('> > nested');
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
       await vi.waitFor(() => expect(updateMessageConnectMock).toHaveBeenCalledOnce());
@@ -1813,7 +1816,7 @@ describe('MessageComposer', () => {
         embedId: null
       });
       const readyApis: MessageComposerApi[] = [];
-      const { container } = renderMessageComposer({
+      const { container } = await renderMessageComposer({
         roomId: 'markdown-shared-features',
         slowModeSeconds: 30,
         onReady: (api) => readyApis.push(api)
@@ -1843,7 +1846,7 @@ describe('MessageComposer', () => {
   describe('angle-bracket link preview suppression', () => {
     it('suppresses previews and posts the autolink from the visual editor', async () => {
       const body = '<https://example.com/visual';
-      const { container, roomId } = renderMessageComposer({ roomId: 'visual-autolink' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'visual-autolink' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, body);
@@ -1862,7 +1865,7 @@ describe('MessageComposer', () => {
     it('suppresses previews and posts the autolink from the Markdown editor', async () => {
       userPreferences.composerEditor = 'markdown';
       const body = '<https://example.com/markdown';
-      const { container, roomId } = renderMessageComposer({ roomId: 'markdown-autolink' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'markdown-autolink' });
       const editor = await findEditor(container);
 
       await typeEditorKeys(editor, body);
@@ -1881,22 +1884,22 @@ describe('MessageComposer', () => {
 
   describe('Slow Mode', () => {
     it('shows only the waiting status, not ready or bypassed status', async () => {
-      const ready = renderMessageComposer({ roomId: 'room-ready', slowModeSeconds: 30 });
+      const ready = await renderMessageComposer({ roomId: 'room-ready', slowModeSeconds: 30 });
       await expect
         .element(q(ready.container, '[data-testid="slow-mode-status"]'))
         .not.toBeInTheDocument();
 
       const nextPostAt = new Date(Date.now() + 65_000).toISOString();
-      const waiting = renderMessageComposer({
+      const waiting = await renderMessageComposer({
         roomId: 'room-waiting',
         slowModeSeconds: 120,
         slowModeNextPostAt: nextPostAt
       });
       await expect
         .element(q(waiting.container, '[data-testid="slow-mode-status"]'))
-        .toHaveTextContent('1:05');
+        .toMatchTextContent('1:05');
 
-      const bypassed = renderMessageComposer({
+      const bypassed = await renderMessageComposer({
         roomId: 'room-bypassed',
         slowModeSeconds: 60,
         slowModeNextPostAt: nextPostAt,
@@ -1916,7 +1919,7 @@ describe('MessageComposer', () => {
       async ({ animations, reducedMotion }) => {
         userPreferences.animations = animations;
         vi.spyOn(userPreferences, 'reducedMotion', 'get').mockReturnValue(reducedMotion);
-        const { container } = renderMessageComposer({
+        const { container } = await renderMessageComposer({
           roomId: 'room-waiting-draft',
           slowModeSeconds: 30,
           slowModeNextPostAt: new Date(Date.now() + 30_000).toISOString()
@@ -1950,7 +1953,7 @@ describe('MessageComposer', () => {
         await expect.element(editor).toHaveFocus();
 
         expect(createMessageConnectMock).not.toHaveBeenCalled();
-        await expect.element(editor).toHaveTextContent('preserve this draft');
+        await expect.element(editor).toMatchTextContent('preserve this draft');
         expect(editor.innerHTML).toBe(draftHtml);
       }
     );
@@ -1960,7 +1963,7 @@ describe('MessageComposer', () => {
       createMessageConnectMock.mockResolvedValueOnce({
         event: { ...postedMessageEvent('slow-message'), createdAt }
       });
-      const { container } = renderMessageComposer({
+      const { container } = await renderMessageComposer({
         roomId: 'room-optimistic',
         slowModeSeconds: 30
       });
@@ -1977,7 +1980,7 @@ describe('MessageComposer', () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date('2026-08-11T12:00:00.000Z'));
       const onMessageSent = vi.fn();
-      const { container } = renderMessageComposer({
+      const { container } = await renderMessageComposer({
         roomId: 'room-long-lived',
         slowModeSeconds: 30,
         onMessageSent
@@ -2001,7 +2004,7 @@ describe('MessageComposer', () => {
       createMessageConnectMock.mockRejectedValueOnce(
         new ConnectError('slow mode active', Code.ResourceExhausted)
       );
-      const { container } = renderMessageComposer({
+      const { container } = await renderMessageComposer({
         roomId: 'room-race',
         slowModeSeconds: 30
       });
@@ -2014,13 +2017,13 @@ describe('MessageComposer', () => {
           true
         )
       );
-      await expect.element(editor).toHaveTextContent('cross-tab draft');
+      await expect.element(editor).toMatchTextContent('cross-tab draft');
     });
 
     it('allows editing an existing message during the cooldown', async () => {
       roomStateMock.editState.eventId = 'message-to-edit';
       roomStateMock.editState.originalBody = 'existing body';
-      const { container } = renderMessageComposer({
+      const { container } = await renderMessageComposer({
         roomId: 'room-editing',
         slowModeSeconds: 30,
         slowModeNextPostAt: new Date(Date.now() + 30_000).toISOString()
@@ -2035,13 +2038,13 @@ describe('MessageComposer', () => {
 
   describe('file input configuration', () => {
     it('allows selecting any file type', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
       await expect.element(q(container, 'input[type="file"]')).not.toHaveAttribute('accept');
     });
 
     it('stages selected document files', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const input = q(container, 'input[type="file"]') as HTMLInputElement;
 
       selectFiles(input, [new File(['document'], 'report.pdf', { type: 'application/pdf' })]);
@@ -2052,13 +2055,13 @@ describe('MessageComposer', () => {
     });
 
     it('allows multiple file selection', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
       await expect.element(q(container, 'input[type="file"]')).toHaveAttribute('multiple');
     });
 
     it('rejects selected video files when video processing is disabled', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const input = q(container, 'input[type="file"]') as HTMLInputElement;
 
       selectFiles(input, [new File(['video'], 'clip.mp4', { type: 'video/mp4' })]);
@@ -2071,7 +2074,7 @@ describe('MessageComposer', () => {
 
     it('stages selected video files when video processing is enabled', async () => {
       testServerInfo().videoProcessingEnabled = true;
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const input = q(container, 'input[type="file"]') as HTMLInputElement;
 
       selectFiles(input, [new File(['video'], 'clip.mp4', { type: 'video/mp4' })]);
@@ -2082,7 +2085,7 @@ describe('MessageComposer', () => {
     });
 
     it('shows selected files in consistently sized cards with their file size', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const input = q(container, 'input[type="file"]') as HTMLInputElement;
 
       selectFiles(input, [
@@ -2097,12 +2100,12 @@ describe('MessageComposer', () => {
       const preview = q(container, '[data-testid="composer-attachment-preview"]')!;
       expect(preview.className).toContain('w-72');
       expect(preview.querySelector('img')?.parentElement?.className).toContain('w-12');
-      await expect.element(preview).toHaveTextContent('2 KB');
+      await expect.element(preview).toMatchTextContent('2 KB');
     });
 
     it('rejects selected files over the server upload size limit', async () => {
       testServerInfo().maxUploadSize = 1;
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const input = q(container, 'input[type="file"]') as HTMLInputElement;
 
       selectFiles(input, [
@@ -2125,14 +2128,14 @@ describe('MessageComposer', () => {
         void api.addFiles([imageFile('ready.png')]);
       });
       const secondReady = vi.fn();
-      const rendered = renderMessageComposer(
+      const rendered = await renderMessageComposer(
         { roomId: 'room-ready', onReady: firstReady },
         { exactRoomId: true }
       );
 
       await findEditor(rendered.container);
       await vi.waitFor(() => expect(firstReady).toHaveBeenCalledOnce());
-      await expect.element(rendered.container).toHaveTextContent('ready.png');
+      await expect.element(rendered.container).toMatchTextContent('ready.png');
 
       await rendered.rerender({ roomId: 'room-ready', onReady: secondReady });
 
@@ -2140,7 +2143,7 @@ describe('MessageComposer', () => {
     });
 
     it('fulfils an API focus request made before the editor is ready', async () => {
-      const { container } = renderMessageComposer({
+      const { container } = await renderMessageComposer({
         roomId: 'room-focus-on-ready',
         autoFocus: false,
         onReady: (api) => api.focus()
@@ -2150,19 +2153,19 @@ describe('MessageComposer', () => {
     });
 
     it('editor is editable initially', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
       await expect.element(await findEditor(container)).toHaveAttribute('contenteditable', 'true');
     });
 
     it('attachment button is not disabled initially', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
       await expect.element(q(container, 'button[title="Attach file"]')).not.toBeDisabled();
     });
 
     it('does not show file preview area initially', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
       // File preview should only appear when files are selected
       const previewImages = container.querySelectorAll('img');
@@ -2185,7 +2188,7 @@ describe('MessageComposer', () => {
           const pendingSend = deferred<{ event: ReturnType<typeof postedMessageEvent> }>();
           createMessageConnectMock.mockReturnValueOnce(pendingSend.promise);
           const onEscape = vi.fn();
-          const { container } = renderMessageComposer({
+          const { container } = await renderMessageComposer({
             onEscape: destination === 'thread' ? onEscape : undefined,
             roomId: 'focus-room',
             inThread: destination === 'thread' ? 'focus-thread' : undefined
@@ -2206,7 +2209,7 @@ describe('MessageComposer', () => {
           await expect.element(editor).toHaveAttribute('contenteditable', 'true');
           await expect.element(editor).toHaveFocus();
           await userEvent.keyboard('Ignored{Backspace}{Escape}');
-          await expect.element(editor).toHaveTextContent('First reply');
+          await expect.element(editor).toMatchTextContent('First reply');
           if (destination === 'thread') expect(onEscape).toHaveBeenCalledOnce();
           expect(editor.textContent).not.toContain('Ignored');
           pendingSend.resolve({
@@ -2220,7 +2223,7 @@ describe('MessageComposer', () => {
           await expect.element(editor).not.toHaveAttribute('aria-readonly');
           await expect.element(editor).toHaveFocus();
           await userEvent.keyboard('Next reply');
-          await expect.element(editor).toHaveTextContent('Next reply');
+          await expect.element(editor).toMatchTextContent('Next reply');
           expect(editor.textContent).not.toContain('First reply');
         }
       );
@@ -2231,7 +2234,7 @@ describe('MessageComposer', () => {
           userPreferences.composerEditor = kind;
           const pendingSend = deferred<{ event: ReturnType<typeof postedMessageEvent> }>();
           createMessageConnectMock.mockReturnValueOnce(pendingSend.promise);
-          const rendered = renderMessageComposer({
+          const rendered = await renderMessageComposer({
             roomId: 'focus-room',
             inThread: 'focus-thread',
             // Isolate post-send focus from initial focus for a new destination.
@@ -2268,7 +2271,7 @@ describe('MessageComposer', () => {
     });
 
     it('renders the send button', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
       await expect
         .element(q(container, 'button[aria-label="Send: Send message"]'))
@@ -2276,13 +2279,13 @@ describe('MessageComposer', () => {
     });
 
     it('send button is disabled when input is empty', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
       await expect.element(q(container, 'button[aria-label="Send: Send message"]')).toBeDisabled();
     });
 
     it('send button has paper plane icon', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
       const sendButton = q(container, 'button[aria-label="Send: Send message"]');
       const icon = sendButton?.querySelector('[class~="icon-[uil--telegram-alt]"]');
@@ -2296,7 +2299,7 @@ describe('MessageComposer', () => {
         submittedInput = input;
         return pendingSend.promise;
       });
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
       const file = selectFirstAttachment(q(container, 'input[type="file"]') as HTMLInputElement);
       await typeInEditor(editor, 'large upload');
@@ -2309,7 +2312,7 @@ describe('MessageComposer', () => {
 
       await expect.element(editor).toHaveAttribute('aria-readonly', 'true');
       await expect.element(q(container, `button[aria-label="Remove ${file.name}"]`)).toBeDisabled();
-      await expect.element(container).toHaveTextContent('Preparing…');
+      await expect.element(container).toMatchTextContent('Preparing…');
 
       submittedInput.onAttachmentUploadUpdate?.({
         file,
@@ -2318,14 +2321,14 @@ describe('MessageComposer', () => {
         totalBytes: 4
       });
 
-      await expect.element(container).toHaveTextContent('25% uploaded');
+      await expect.element(container).toMatchTextContent('25% uploaded');
       await expect
         .element(q(container, `[role="progressbar"][aria-label="${file.name}"]`))
         .toHaveAttribute('aria-valuenow', '25');
       await expect.element(progressSlot).not.toHaveClass('invisible');
 
       submittedInput.onAttachmentUploadUpdate?.({ file, phase: 'uploaded' });
-      await expect.element(container).toHaveTextContent('Uploaded');
+      await expect.element(container).toMatchTextContent('Uploaded');
 
       pendingSend.resolve({ event: postedMessageEvent() });
       await vi.waitFor(() => expect(q(container, 'img')).toBeNull());
@@ -2335,7 +2338,7 @@ describe('MessageComposer', () => {
       const pendingSend = deferred<{ event: ReturnType<typeof postedMessageEvent> | null }>();
       const onMessageSent = vi.fn();
       createMessageConnectMock.mockReturnValueOnce(pendingSend.promise);
-      const rendered = renderMessageComposer(
+      const rendered = await renderMessageComposer(
         { roomId: 'room-uploading', onMessageSent },
         { exactRoomId: true }
       );
@@ -2352,11 +2355,11 @@ describe('MessageComposer', () => {
 
       sessionStorage.setItem('chatto:draft:room-next', 'room B draft');
       await rendered.rerender({ roomId: 'room-next', onMessageSent });
-      await expect.element(editor).toHaveTextContent('room B draft');
+      await expect.element(editor).toMatchTextContent('room B draft');
 
       pendingSend.resolve({ event: postedMessageEvent('msg-a', 'room-uploading') });
 
-      await expect.element(editor).toHaveTextContent('room B draft');
+      await expect.element(editor).toMatchTextContent('room B draft');
       expect(sessionStorage.getItem('chatto:draft:room-next')).toBe('room B draft');
       expect(onMessageSent).not.toHaveBeenCalled();
       await vi.waitFor(() =>
@@ -2368,7 +2371,7 @@ describe('MessageComposer', () => {
       const pendingSend = deferred<{ event: ReturnType<typeof postedMessageEvent> | null }>();
       const readyApis: MessageComposerApi[] = [];
       createMessageConnectMock.mockReturnValueOnce(pendingSend.promise);
-      const { container } = renderMessageComposer({
+      const { container } = await renderMessageComposer({
         roomId: 'room_456',
         onReady: (api) => readyApis.push(api)
       });
@@ -2386,7 +2389,7 @@ describe('MessageComposer', () => {
     });
 
     it('has no adaptive composer mode or visual ring state', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       await findEditor(container);
       const surface = q(container, '[data-testid="composer-input-surface"]');
       expect(surface).not.toHaveAttribute('data-composer-mode');
@@ -2394,7 +2397,7 @@ describe('MessageComposer', () => {
     });
 
     it('does not show a send shortcut hint', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       await findEditor(container);
       const toolbar = q(container, '[data-testid="composer-action-toolbar"]');
       expect(toolbar?.textContent).not.toMatch(/to send/i);
@@ -2402,7 +2405,7 @@ describe('MessageComposer', () => {
     });
 
     it('treats an empty block element as sendable composer content', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '- ');
@@ -2424,7 +2427,7 @@ describe('MessageComposer', () => {
 
   describe('pasted attachments', () => {
     it('ignores pasted files when uploads are not allowed', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456', canAttach: false });
+      const { container } = await renderMessageComposer({ roomId: 'room_456', canAttach: false });
       const editor = await findEditor(container);
 
       pasteFile(editor, imageFile());
@@ -2435,7 +2438,7 @@ describe('MessageComposer', () => {
 
     it('ignores externally added files when uploads are not allowed', async () => {
       const readyApis: MessageComposerApi[] = [];
-      const { container } = renderMessageComposer({
+      const { container } = await renderMessageComposer({
         roomId: 'room_456',
         canAttach: false,
         onReady: (api) => {
@@ -2455,7 +2458,7 @@ describe('MessageComposer', () => {
       const file = imageFile();
       const pendingPreparation = deferred<File[]>();
       prepareFilesMock.mockReturnValueOnce(pendingPreparation.promise);
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       pasteFile(editor, file);
@@ -2488,7 +2491,7 @@ describe('MessageComposer', () => {
       const file = imageFile();
       const pendingPreparation = deferred<File[]>();
       prepareFilesMock.mockReturnValueOnce(pendingPreparation.promise);
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
       const sendButton = q(
         container,
@@ -2517,7 +2520,7 @@ describe('MessageComposer', () => {
     it('clears disabled send state when pasted image preparation fails', async () => {
       const pendingPreparation = deferred<File[]>();
       prepareFilesMock.mockReturnValueOnce(pendingPreparation.promise);
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
       const sendButton = q(
         container,
@@ -2545,7 +2548,7 @@ describe('MessageComposer', () => {
         '**bold**\n\n```ts\nconst answer = 42;\n```'
       );
 
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'room_markdown_draft' },
         { exactRoomId: true }
       );
@@ -2560,10 +2563,13 @@ describe('MessageComposer', () => {
     it('loads and persists a room text draft in sessionStorage', async () => {
       sessionStorage.setItem('chatto:draft:room_draft', 'saved draft');
 
-      const { container } = renderMessageComposer({ roomId: 'room_draft' }, { exactRoomId: true });
+      const { container } = await renderMessageComposer(
+        { roomId: 'room_draft' },
+        { exactRoomId: true }
+      );
       const editor = await findEditor(container);
 
-      await expect.element(editor).toHaveTextContent('saved draft');
+      await expect.element(editor).toMatchTextContent('saved draft');
 
       await typeInEditor(editor, 'saved draft + more');
 
@@ -2577,13 +2583,13 @@ describe('MessageComposer', () => {
       const editedBody = `${body}!`;
       sessionStorage.setItem('chatto:draft:room_html_draft', body);
 
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'room_html_draft', autoFocus: false },
         { exactRoomId: true }
       );
       const editor = await findEditor(container);
 
-      await expect.element(editor).toHaveTextContent(body);
+      await expect.element(editor).toMatchTextContent(body);
       await placeCaretAtEditorEnd(editor);
       document.execCommand('insertText', false, '!');
 
@@ -2595,13 +2601,13 @@ describe('MessageComposer', () => {
     it('keeps underscores and backslashes when restoring a Visual draft', async () => {
       const body = '@chatto_bot \\o/ ¯\\_(ツ)_/¯';
       sessionStorage.setItem('chatto:draft:room_literal_draft', body);
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'room_literal_draft', autoFocus: false },
         { exactRoomId: true }
       );
       const editor = await findEditor(container);
 
-      await expect.element(editor).toHaveTextContent(body);
+      await expect.element(editor).toMatchTextContent(body);
       await placeCaretAtEditorEnd(editor);
       document.execCommand('insertText', false, '!');
 
@@ -2615,13 +2621,13 @@ describe('MessageComposer', () => {
       const editedBody = `${body}!`;
       sessionStorage.setItem('chatto:draft:room_entity_draft', body);
 
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'room_entity_draft', autoFocus: false },
         { exactRoomId: true }
       );
       const editor = await findEditor(container);
 
-      await expect.element(editor).toHaveTextContent(body);
+      await expect.element(editor).toMatchTextContent(body);
       await placeCaretAtEditorEnd(editor);
       document.execCommand('insertText', false, '!');
 
@@ -2635,13 +2641,13 @@ describe('MessageComposer', () => {
       const editedBody = `${body}!`;
       sessionStorage.setItem('chatto:draft:room_less_than_entity_draft', body);
 
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'room_less_than_entity_draft', autoFocus: false },
         { exactRoomId: true }
       );
       const editor = await findEditor(container);
 
-      await expect.element(editor).toHaveTextContent(body);
+      await expect.element(editor).toMatchTextContent(body);
       await placeCaretAtEditorEnd(editor);
       document.execCommand('insertText', false, '!');
 
@@ -2655,7 +2661,7 @@ describe('MessageComposer', () => {
       const editedBody = '[search](https://example.com/?a=1&b=3)';
       sessionStorage.setItem('chatto:draft:room_link_draft', body);
 
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'room_link_draft' },
         { exactRoomId: true }
       );
@@ -2679,7 +2685,7 @@ describe('MessageComposer', () => {
     it('preserves literal HTML-looking text in restored indented code blocks', async () => {
       sessionStorage.setItem('chatto:draft:room_indented_code_draft', '    <b>x</b>');
 
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'room_indented_code_draft', autoFocus: false },
         { exactRoomId: true }
       );
@@ -2709,13 +2715,13 @@ describe('MessageComposer', () => {
       const body = 'before\n    <b>x</b>';
       sessionStorage.setItem('chatto:draft:room_indented_continuation_draft', body);
 
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'room_indented_continuation_draft', autoFocus: false },
         { exactRoomId: true }
       );
       const editor = await findEditor(container);
 
-      await expect.element(editor).toHaveTextContent('before <b>x</b>');
+      await expect.element(editor).toMatchTextContent('before <b>x</b>');
       expect(editor.querySelector('strong')).toBeNull();
       await placeCaretAtEditorEnd(editor);
       document.execCommand('insertText', false, '!');
@@ -2733,13 +2739,13 @@ describe('MessageComposer', () => {
       const serializedBody = editedBody.replace('`', '&#96;');
       sessionStorage.setItem('chatto:draft:room_unmatched_backtick_draft', body);
 
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'room_unmatched_backtick_draft', autoFocus: false },
         { exactRoomId: true }
       );
       const editor = await findEditor(container);
 
-      await expect.element(editor).toHaveTextContent(body);
+      await expect.element(editor).toMatchTextContent(body);
       await placeCaretAtEditorEnd(editor);
       document.execCommand('insertText', false, '!');
 
@@ -2754,7 +2760,7 @@ describe('MessageComposer', () => {
       const body = '```md\n``` not a closing fence\n<b>code</b>\n```';
       sessionStorage.setItem('chatto:draft:room_non_closing_fence_draft', body);
 
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'room_non_closing_fence_draft' },
         { exactRoomId: true }
       );
@@ -2771,7 +2777,7 @@ describe('MessageComposer', () => {
       const body = '> ```\n> <b>x</b>\n> ```';
       sessionStorage.setItem('chatto:draft:room_blockquoted_fence_draft', body);
 
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'room_blockquoted_fence_draft' },
         { exactRoomId: true }
       );
@@ -2786,7 +2792,7 @@ describe('MessageComposer', () => {
       const body = '`<b>\n</b>`';
       sessionStorage.setItem('chatto:draft:room_multiline_inline_code_draft', body);
 
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'room_multiline_inline_code_draft' },
         { exactRoomId: true }
       );
@@ -2802,13 +2808,13 @@ describe('MessageComposer', () => {
       const serializedBody = editedBody.replace(']', '&#93;');
       sessionStorage.setItem('chatto:draft:room_fake_link_draft', body);
 
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'room_fake_link_draft', autoFocus: false },
         { exactRoomId: true }
       );
       const editor = await findEditor(container);
 
-      await expect.element(editor).toHaveTextContent(body);
+      await expect.element(editor).toMatchTextContent(body);
       expect(editor.querySelector('strong')).toBeNull();
       await placeCaretAtEditorEnd(editor);
       document.execCommand('insertText', false, '!');
@@ -2822,7 +2828,7 @@ describe('MessageComposer', () => {
       const body = '<https://example.com/?a=1&b=2>';
       sessionStorage.setItem('chatto:draft:room_autolink_text_draft', body);
 
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'room_autolink_text_draft' },
         { exactRoomId: true }
       );
@@ -2837,19 +2843,19 @@ describe('MessageComposer', () => {
       sessionStorage.setItem('chatto:draft:room_draft', 'room draft');
       sessionStorage.setItem('chatto:draft:room_draft:thread:msg_root', 'thread draft');
 
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'room_draft', inThread: 'msg_root' },
         { exactRoomId: true }
       );
 
       await expect
         .element(await findEditor(container, 'thread-reply-input'))
-        .toHaveTextContent('thread draft');
+        .toMatchTextContent('thread draft');
       expect(sessionStorage.getItem('chatto:draft:room_draft')).toBe('room draft');
     });
 
     it('clears the active text draft after a successful send', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeInEditor(editor, 'send and clear draft');
@@ -2881,7 +2887,7 @@ describe('MessageComposer', () => {
           const editState = new EditState();
           roomStateMock.reactiveEditState = editState;
           editState.startEdit('focus-edit', 'Original message');
-          const { container } = renderMessageComposer({
+          const { container } = await renderMessageComposer({
             roomId: 'focus-room',
             inThread: destination === 'thread' ? 'focus-thread' : undefined
           });
@@ -2889,7 +2895,7 @@ describe('MessageComposer', () => {
             container,
             destination === 'thread' ? 'thread-reply-input' : 'message-input'
           );
-          await expect.element(editor).toHaveTextContent('Original message');
+          await expect.element(editor).toMatchTextContent('Original message');
           await userEvent.click(editor);
           await userEvent.keyboard(' updated');
           if (method === 'keyboard') {
@@ -2907,7 +2913,7 @@ describe('MessageComposer', () => {
           await expect.element(editor).toHaveFocus();
           expect(editState.eventId).toBeNull();
           await userEvent.keyboard('Next message');
-          await expect.element(editor).toHaveTextContent('Next message');
+          await expect.element(editor).toMatchTextContent('Next message');
           expect(editor.textContent).not.toContain('Original message');
         }
       );
@@ -2921,12 +2927,12 @@ describe('MessageComposer', () => {
           const editState = new EditState();
           roomStateMock.reactiveEditState = editState;
           editState.startEdit('delayed-edit', 'Original message');
-          const rendered = renderMessageComposer(
+          const rendered = await renderMessageComposer(
             { roomId: 'focus-room', inThread: 'focus-thread', autoFocus: false },
             { exactRoomId: true }
           );
           const editor = await findEditor(rendered.container, 'thread-reply-input');
-          await expect.element(editor).toHaveTextContent('Original message');
+          await expect.element(editor).toMatchTextContent('Original message');
           await userEvent.click(q(rendered.container, 'button[aria-label="Send: Send message"]')!);
           await expect.element(editor).toHaveAttribute('aria-readonly', 'true');
           const outside = document.createElement('button');
@@ -2941,14 +2947,14 @@ describe('MessageComposer', () => {
             await rendered.rerender(
               destination === 'room' ? { roomId: 'another-room' } : { inThread: 'another-thread' }
             );
-            await expect.element(editor).toHaveTextContent('Next draft');
+            await expect.element(editor).toMatchTextContent('Next draft');
             await settleEditorFocus();
             await userEvent.click(outside);
             pendingEdit.resolve(true);
             await expect.element(editor).not.toHaveAttribute('aria-readonly');
             await settleEditorFocus();
             await expect.element(outside).toHaveFocus();
-            await expect.element(editor).toHaveTextContent('Next draft');
+            await expect.element(editor).toMatchTextContent('Next draft');
             expect(sessionStorage.getItem(nextDraftKey)).toBe('Next draft');
           } finally {
             outside.remove();
@@ -2961,7 +2967,10 @@ describe('MessageComposer', () => {
       roomStateMock.editState.eventId = 'evt_image_reply';
       roomStateMock.editState.threadRootEventId = 'evt_root';
       roomStateMock.editState.canAddChannelEcho = true;
-      const { container } = renderMessageComposer({ roomId: 'room_456', inThread: 'evt_root' });
+      const { container } = await renderMessageComposer({
+        roomId: 'room_456',
+        inThread: 'evt_root'
+      });
       const editor = await findEditor(container, 'thread-reply-input');
       const toggle = q(container, 'button[aria-label="Echo: Also send to channel"]')!;
 
@@ -2983,7 +2992,10 @@ describe('MessageComposer', () => {
       roomStateMock.editState.threadRootEventId = 'evt_root';
       roomStateMock.editState.channelEchoEventId = 'evt_echo';
       roomStateMock.editState.canRemoveChannelEcho = true;
-      const { container } = renderMessageComposer({ roomId: 'room_456', inThread: 'evt_root' });
+      const { container } = await renderMessageComposer({
+        roomId: 'room_456',
+        inThread: 'evt_root'
+      });
       const toggle = q(container, 'button[aria-label="Echo: Also send to channel"]')!;
 
       await findEditor(container, 'thread-reply-input');
@@ -3008,7 +3020,10 @@ describe('MessageComposer', () => {
         roomStateMock.editState.channelEchoEventId = echoed ? 'evt_echo' : null;
         roomStateMock.editState.canAddChannelEcho = !echoed;
         roomStateMock.editState.canRemoveChannelEcho = echoed;
-        const { container } = renderMessageComposer({ roomId: 'room_456', inThread: 'evt_root' });
+        const { container } = await renderMessageComposer({
+          roomId: 'room_456',
+          inThread: 'evt_root'
+        });
         const editor = await findEditor(container, 'thread-reply-input');
 
         await typeInEditor(editor, 'edited reply');
@@ -3028,7 +3043,10 @@ describe('MessageComposer', () => {
       roomStateMock.editState.originalBody = 'original reply';
       roomStateMock.editState.threadRootEventId = 'evt_root';
       roomStateMock.editState.channelEchoEventId = 'evt_echo';
-      const { container } = renderMessageComposer({ roomId: 'room_456', inThread: 'evt_root' });
+      const { container } = await renderMessageComposer({
+        roomId: 'room_456',
+        inThread: 'evt_root'
+      });
       await findEditor(container, 'thread-reply-input');
 
       expect(q(container, 'button[aria-label="Echo: Also send to channel"]')).toBeNull();
@@ -3040,7 +3058,10 @@ describe('MessageComposer', () => {
       roomStateMock.editState.threadRootEventId = 'evt_root';
       roomStateMock.editState.channelEchoEventId = 'evt_echo';
       roomStateMock.editState.canRemoveChannelEcho = true;
-      const { container } = renderMessageComposer({ roomId: 'room_456', inThread: 'evt_root' });
+      const { container } = await renderMessageComposer({
+        roomId: 'room_456',
+        inThread: 'evt_root'
+      });
       const editor = await findEditor(container, 'thread-reply-input');
       const toggle = q(container, 'button[aria-label="Echo: Also send to channel"]')!;
 
@@ -3061,7 +3082,10 @@ describe('MessageComposer', () => {
       roomStateMock.editState.eventId = 'evt_image_reply';
       roomStateMock.editState.threadRootEventId = 'evt_root';
       roomStateMock.editState.canAddChannelEcho = true;
-      const { container } = renderMessageComposer({ roomId: 'room_456', inThread: 'evt_root' });
+      const { container } = await renderMessageComposer({
+        roomId: 'room_456',
+        inThread: 'evt_root'
+      });
 
       await findEditor(container, 'thread-reply-input');
       await userEvent.click(q(container, 'button[aria-label="Send: Send message"]')!);
@@ -3075,10 +3099,13 @@ describe('MessageComposer', () => {
       roomStateMock.editState.originalBody = 'original body';
       roomStateMock.editState.threadRootEventId = 'evt_root';
       roomStateMock.editState.canAddChannelEcho = true;
-      const { container } = renderMessageComposer({ roomId: 'room_456', inThread: 'evt_root' });
+      const { container } = await renderMessageComposer({
+        roomId: 'room_456',
+        inThread: 'evt_root'
+      });
       const editor = await findEditor(container, 'thread-reply-input');
 
-      await expect.element(editor).toHaveTextContent('original body');
+      await expect.element(editor).toMatchTextContent('original body');
       await typeInEditor(editor, '');
       await userEvent.click(q(container, 'button[aria-label="Echo: Also send to channel"]')!);
       await userEvent.click(q(container, 'button[aria-label="Send: Send message"]')!);
@@ -3091,7 +3118,7 @@ describe('MessageComposer', () => {
       const inputStatus = createRawSnippet(() => ({
         render: () => '<div data-testid="input-status">Typing</div>'
       }));
-      const { container } = renderMessageComposer({
+      const { container } = await renderMessageComposer({
         roomId: 'room_456',
         canPost: false,
         inputStatus
@@ -3117,7 +3144,7 @@ describe('MessageComposer', () => {
     it('keeps an existing message editable when new posting is unavailable', async () => {
       roomStateMock.editState.eventId = 'evt_historical_thread_edit';
       roomStateMock.editState.originalBody = 'historical reply';
-      const { container } = renderMessageComposer({ roomId: 'room_456', canPost: false });
+      const { container } = await renderMessageComposer({ roomId: 'room_456', canPost: false });
       const editor = await findEditor(container);
 
       await expect.element(editor).toHaveAttribute('contenteditable', 'true');
@@ -3138,7 +3165,7 @@ describe('MessageComposer', () => {
         eventId: 'evt_last',
         body: 'last message'
       });
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
       selectFirstAttachment(q(container, 'input[type="file"]') as HTMLInputElement);
       await expect.poll(() => q(container, 'img')).toBeTruthy();
@@ -3153,7 +3180,7 @@ describe('MessageComposer', () => {
     });
 
     it('does not start editing on ArrowUp when no editable message is available', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await pressEditorKey(editor, 'ArrowUp');
@@ -3166,10 +3193,10 @@ describe('MessageComposer', () => {
     it('prefills edit text, hides attachment controls, and cancels on Escape', async () => {
       roomStateMock.editState.eventId = 'evt_edit';
       roomStateMock.editState.originalBody = 'original body';
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
-      await expect.element(editor).toHaveTextContent('original body');
+      await expect.element(editor).toMatchTextContent('original body');
       expect(q(container, 'button[title="Attach file"]')).toBeNull();
 
       await pressEditorKey(editor, 'Escape');
@@ -3182,7 +3209,7 @@ describe('MessageComposer', () => {
     it('cancels an active reply on Escape before handing Escape to the owner', async () => {
       const onEscape = vi.fn();
       roomStateMock.replyState!.startReply('evt_reply', 'Reply target', 'excerpt');
-      const { container } = renderMessageComposer({ roomId: 'room_456', onEscape });
+      const { container } = await renderMessageComposer({ roomId: 'room_456', onEscape });
       const editor = await findEditor(container);
 
       await pressEditorKey(editor, 'Escape');
@@ -3196,7 +3223,7 @@ describe('MessageComposer', () => {
 
     it('cancels a reply from its context strip without clearing the draft', async () => {
       roomStateMock.replyState!.startReply('evt_reply', 'Reply target', 'excerpt');
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
       await typeInEditor(editor, 'Keep this draft');
       const indicator = q(container, '[data-testid="reply-indicator"]')!;
@@ -3206,17 +3233,17 @@ describe('MessageComposer', () => {
       await userEvent.click(indicator.querySelector('button[aria-label="Cancel"]')!);
 
       expect(roomStateMock.replyState!.messageEventId).toBeNull();
-      await expect.element(editor).toHaveTextContent('Keep this draft');
+      await expect.element(editor).toMatchTextContent('Keep this draft');
       expect(mutationMock).not.toHaveBeenCalled();
     });
 
     it('cancels an edit from its context strip without saving changes', async () => {
       const editState = new EditState();
       roomStateMock.reactiveEditState = editState;
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
       editState.startEdit('evt_edit', 'Original message');
-      await expect.element(editor).toHaveTextContent('Original message');
+      await expect.element(editor).toMatchTextContent('Original message');
       const indicator = q(container, '[data-testid="edit-indicator"]')!;
       expect(q(container, '[data-testid="composer-input-surface"]')?.contains(indicator)).toBe(
         true
@@ -3232,14 +3259,17 @@ describe('MessageComposer', () => {
       const editState = new EditState();
       roomStateMock.reactiveEditState = editState;
       editState.startEdit('evt_edit', 'original body');
-      const rendered = renderMessageComposer({ roomId: 'edit-scope-a' }, { exactRoomId: true });
+      const rendered = await renderMessageComposer(
+        { roomId: 'edit-scope-a' },
+        { exactRoomId: true }
+      );
       const editor = await findEditor(rendered.container);
-      await expect.element(editor).toHaveTextContent('original body');
+      await expect.element(editor).toMatchTextContent('original body');
 
       sessionStorage.setItem('chatto:draft:edit-scope-b', 'room B draft');
       await rendered.rerender({ roomId: 'edit-scope-b' });
 
-      await expect.element(editor).toHaveTextContent('room B draft');
+      await expect.element(editor).toMatchTextContent('room B draft');
       expect(editState.eventId).toBeNull();
       expect(sessionStorage.getItem('chatto:draft:edit-scope-b')).toBe('room B draft');
       expect(sessionStorage.getItem('chatto:draft:edit-scope-a')).toBeNull();
@@ -3249,17 +3279,17 @@ describe('MessageComposer', () => {
       const editState = new EditState();
       roomStateMock.reactiveEditState = editState;
       editState.startEdit('evt_thread_edit', 'thread reply', { threadRootEventId: 'root-a' });
-      const rendered = renderMessageComposer(
+      const rendered = await renderMessageComposer(
         { roomId: 'edit-scope-thread', inThread: 'root-a' },
         { exactRoomId: true }
       );
       const editor = await findEditor(rendered.container, 'thread-reply-input');
-      await expect.element(editor).toHaveTextContent('thread reply');
+      await expect.element(editor).toMatchTextContent('thread reply');
 
       sessionStorage.setItem('chatto:draft:edit-scope-thread:thread:root-b', 'thread B draft');
       await rendered.rerender({ inThread: 'root-b' });
 
-      await expect.element(editor).toHaveTextContent('thread B draft');
+      await expect.element(editor).toMatchTextContent('thread B draft');
       expect(editState.eventId).toBeNull();
       expect(sessionStorage.getItem('chatto:draft:edit-scope-thread:thread:root-b')).toBe(
         'thread B draft'
@@ -3272,22 +3302,22 @@ describe('MessageComposer', () => {
       const editState = new EditState();
       roomStateMock.reactiveEditState = editState;
       editState.startEdit('evt_slow_edit', 'original body');
-      const rendered = renderMessageComposer(
+      const rendered = await renderMessageComposer(
         { roomId: 'edit-scope-slow-a' },
         { exactRoomId: true }
       );
       const editor = await findEditor(rendered.container);
-      await expect.element(editor).toHaveTextContent('original body');
+      await expect.element(editor).toMatchTextContent('original body');
       await userEvent.click(q(rendered.container, 'button[aria-label="Send: Send message"]')!);
       await vi.waitFor(() => expect(updateMessageConnectMock).toHaveBeenCalledOnce());
 
       sessionStorage.setItem('chatto:draft:edit-scope-slow-b', 'room B draft');
       await rendered.rerender({ roomId: 'edit-scope-slow-b' });
-      await expect.element(editor).toHaveTextContent('room B draft');
+      await expect.element(editor).toMatchTextContent('room B draft');
       pendingEdit.resolve(true);
 
       await expect.element(editor).toHaveAttribute('contenteditable', 'true');
-      await expect.element(editor).toHaveTextContent('room B draft');
+      await expect.element(editor).toMatchTextContent('room B draft');
       expect(sessionStorage.getItem('chatto:draft:edit-scope-slow-b')).toBe('room B draft');
     });
 
@@ -3295,7 +3325,7 @@ describe('MessageComposer', () => {
       roomStateMock.members = [roomMember('golden_fox07')];
       roomStateMock.editState.eventId = 'evt_edit';
       roomStateMock.editState.originalBody = 'original body';
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '@gold');
@@ -3317,7 +3347,7 @@ describe('MessageComposer', () => {
       roomStateMock.members = [roomMember('golden_fox07')];
       roomStateMock.editState.eventId = 'evt_edit';
       roomStateMock.editState.originalBody = 'original body';
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '@gold');
@@ -3340,13 +3370,13 @@ describe('MessageComposer', () => {
     it('saves literal backslashes in a Visual message edit', async () => {
       roomStateMock.editState.eventId = 'evt_literal_edit';
       roomStateMock.editState.originalBody = 'before \\o/';
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
-      await expect.element(editor).toHaveTextContent('before \\o/');
+      await expect.element(editor).toMatchTextContent('before \\o/');
       await placeCaretAtEditorEnd(editor);
       document.execCommand('insertText', false, '!');
-      await expect.element(editor).toHaveTextContent('before \\o/!');
+      await expect.element(editor).toMatchTextContent('before \\o/!');
       await tick();
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
@@ -3361,7 +3391,7 @@ describe('MessageComposer', () => {
     it('sends a plain text edit with Ctrl+Enter', async () => {
       roomStateMock.editState.eventId = 'evt_edit';
       roomStateMock.editState.originalBody = 'original body';
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await vi.waitFor(() => expect(editor.textContent).toBe('original body'));
@@ -3379,7 +3409,7 @@ describe('MessageComposer', () => {
     it('uses normal Enter and Ctrl+Enter to send while editing', async () => {
       roomStateMock.editState.eventId = 'evt_edit';
       roomStateMock.editState.originalBody = 'original body';
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await vi.waitFor(() => expect(editor.textContent).toBe('original body'));
@@ -3403,10 +3433,10 @@ describe('MessageComposer', () => {
       const editedBody = `${body}!`;
       roomStateMock.editState.eventId = 'evt_edit';
       roomStateMock.editState.originalBody = body;
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
-      await expect.element(editor).toHaveTextContent(body);
+      await expect.element(editor).toMatchTextContent(body);
       await placeCaretAtEditorEnd(editor);
       document.execCommand('insertText', false, '!');
       await vi.waitFor(() => expect(editor.textContent).toBe(editedBody));
@@ -3429,7 +3459,7 @@ describe('MessageComposer', () => {
         const eventId = `evt_channel_link_${cycle}`;
         roomStateMock.editState.eventId = eventId;
         roomStateMock.editState.originalBody = body;
-        const rendered = renderMessageComposer({ roomId: 'room_456' });
+        const rendered = await renderMessageComposer({ roomId: 'room_456' });
         const editor = await findEditor(rendered.container);
 
         await vi.waitFor(() => {
@@ -3456,7 +3486,7 @@ describe('MessageComposer', () => {
         });
 
         body = editedBody;
-        rendered.unmount();
+        await rendered.unmount();
         updateMessageConnectMock.mockClear();
       }
     });
@@ -3465,10 +3495,10 @@ describe('MessageComposer', () => {
       const body = '| Name | Role |\n| --- | --- |\n| Ada | Admin |';
       roomStateMock.editState.eventId = 'evt_table';
       roomStateMock.editState.originalBody = body;
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
-      await expect.element(editor).toHaveTextContent('| Name | Role |');
+      await expect.element(editor).toMatchTextContent('| Name | Role |');
       await placeCaretAtEditorEnd(editor);
       document.execCommand('insertText', false, '!');
       await vi.waitFor(() => expect(editor.textContent).toContain('| Ada | Admin |!'));
@@ -3488,7 +3518,7 @@ describe('MessageComposer', () => {
 
     it('clears staged attachments when edit mode is active at mount', async () => {
       const roomId = 'room_edit_attachments';
-      const firstRender = renderMessageComposer(
+      const firstRender = await renderMessageComposer(
         { roomId },
         {
           exactRoomId: true
@@ -3498,13 +3528,13 @@ describe('MessageComposer', () => {
         q(firstRender.container, 'input[type="file"]') as HTMLInputElement
       );
       await expect.poll(() => q(firstRender.container, 'img')).toBeTruthy();
-      firstRender.unmount();
+      await firstRender.unmount();
 
       // Stash an attachment draft for the same room, then mount directly into edit mode.
       // The composer should discard attachments because editMessage only supports text.
       roomStateMock.editState.eventId = 'evt_edit';
       roomStateMock.editState.originalBody = 'editable';
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId },
         {
           exactRoomId: true
@@ -3518,7 +3548,7 @@ describe('MessageComposer', () => {
     it('converts a new typed code fence after an edited terminal code block', async () => {
       roomStateMock.editState.eventId = 'evt_edit';
       roomStateMock.editState.originalBody = '```ts\nconst existing = true;\n```';
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await vi.waitFor(() => expect(editor.querySelectorAll('pre code')).toHaveLength(1));
@@ -3545,7 +3575,7 @@ describe('MessageComposer', () => {
 
   describe('submit behavior', () => {
     it('inserts a raw timestamp token from the picker before sending', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeInEditor(editor, 'Call');
@@ -3575,7 +3605,7 @@ describe('MessageComposer', () => {
 
     it('uses Enter to complete an active mention before Ctrl+Enter can send', async () => {
       roomStateMock.members = [roomMember('alice')];
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '@ali');
@@ -3599,7 +3629,7 @@ describe('MessageComposer', () => {
 
     it('sends an underscore username after Visual mention completion', async () => {
       roomStateMock.members = [roomMember('chatto_bot')];
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '@chatto');
@@ -3618,7 +3648,7 @@ describe('MessageComposer', () => {
     });
 
     it('sends literal backslashes typed in the Visual editor', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '\\o/ C:\\Users\\foo');
@@ -3632,7 +3662,7 @@ describe('MessageComposer', () => {
     });
 
     it('sends plain text with Ctrl+Enter', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, 'hello from shortcut');
@@ -3648,7 +3678,7 @@ describe('MessageComposer', () => {
     it('lets bare Enter insert a line break on touch-primary devices', async () => {
       mockTouchPrimaryPointer();
       userPreferences.composerSendMode = 'enter';
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, 'first line');
@@ -3669,7 +3699,7 @@ describe('MessageComposer', () => {
 
     it('inserts selected reply quotes without replacing draft text', async () => {
       let composerApi: MessageComposerApi | null = null;
-      const { container } = renderMessageComposer({
+      const { container } = await renderMessageComposer({
         roomId: 'room_456',
         onReady: (api) => {
           composerApi = api;
@@ -3688,7 +3718,7 @@ describe('MessageComposer', () => {
 
     it('submits inserted selected reply quotes as blockquote markdown', async () => {
       let composerApi: MessageComposerApi | null = null;
-      const { container, roomId } = renderMessageComposer({
+      const { container, roomId } = await renderMessageComposer({
         roomId: 'room_456',
         onReady: (api) => {
           composerApi = api;
@@ -3712,7 +3742,7 @@ describe('MessageComposer', () => {
 
     it('preserves line breaks inside inserted reply quotes', async () => {
       let composerApi: MessageComposerApi | null = null;
-      const { container } = renderMessageComposer({
+      const { container } = await renderMessageComposer({
         roomId: 'room_456',
         onReady: (api) => {
           composerApi = api;
@@ -3730,7 +3760,7 @@ describe('MessageComposer', () => {
 
     it('renders structured selected reply quotes as nested blockquotes', async () => {
       let composerApi: MessageComposerApi | null = null;
-      const { container } = renderMessageComposer({
+      const { container } = await renderMessageComposer({
         roomId: 'room_456',
         onReady: (api) => {
           composerApi = api;
@@ -3756,7 +3786,7 @@ describe('MessageComposer', () => {
 
     it('submits structured selected reply quotes as nested blockquote markdown', async () => {
       let composerApi: MessageComposerApi | null = null;
-      const { container, roomId } = renderMessageComposer({
+      const { container, roomId } = await renderMessageComposer({
         roomId: 'room_456',
         onReady: (api) => {
           composerApi = api;
@@ -3779,7 +3809,7 @@ describe('MessageComposer', () => {
     });
 
     it('inserts a normal newline and sends with Ctrl+Enter', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, 'hello from shortcut');
@@ -3798,7 +3828,7 @@ describe('MessageComposer', () => {
 
     it('uses Ctrl+Enter for a structural paragraph break when Return sends', async () => {
       userPreferences.composerSendMode = 'enter';
-      const { container, roomId } = renderMessageComposer({ roomId: 'room-enter-send' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room-enter-send' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, 'first');
@@ -3817,7 +3847,7 @@ describe('MessageComposer', () => {
 
     it('keeps Shift+Enter as a visual hard break when Return sends', async () => {
       userPreferences.composerSendMode = 'enter';
-      const { container } = renderMessageComposer({ roomId: 'room-hard-break' });
+      const { container } = await renderMessageComposer({ roomId: 'room-hard-break' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, 'first');
@@ -3831,7 +3861,7 @@ describe('MessageComposer', () => {
 
     it('does not send while an input method is composing text', async () => {
       userPreferences.composerSendMode = 'enter';
-      const { container } = renderMessageComposer({ roomId: 'room-composing-enter' });
+      const { container } = await renderMessageComposer({ roomId: 'room-composing-enter' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, 'composing');
@@ -3841,7 +3871,7 @@ describe('MessageComposer', () => {
     });
 
     it('posts markdown after TipTap formatting shortcuts are applied', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorKeys(editor, '**bold**');
@@ -3862,7 +3892,7 @@ describe('MessageComposer', () => {
     ])(
       'posts markdown after the $label composer formatting button is applied',
       async ({ label, tag, text, markdown }) => {
-        const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+        const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
         const editor = await findEditor(container);
         await openFormattingShelf(container);
         const boldButton = q(container, `button[aria-label="${label}"]`) as HTMLButtonElement;
@@ -3882,7 +3912,7 @@ describe('MessageComposer', () => {
     );
 
     it('clears inline code formatting after an inline-code-only draft is deleted', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorKeys(editor, '`code`');
@@ -3910,7 +3940,7 @@ describe('MessageComposer', () => {
     });
 
     it('posts markdown after typed markdown link syntax is applied', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '[example](https://example.com)');
@@ -3930,7 +3960,7 @@ describe('MessageComposer', () => {
 
     it('round-trips a pasted labelled Markdown channel link', async () => {
       const body = '[#announcements](https://chat.chatto.run/chat/-/REEi0LIuxqwQl3F)';
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       editor.focus();
@@ -3950,7 +3980,7 @@ describe('MessageComposer', () => {
     it('round-trips a pasted Markdown channel link surrounded by prose', async () => {
       const url = 'https://chat.chatto.run/chat/-/REEi0LIuxqwQl3F';
       const body = `See [#announcements](${url}) for details`;
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       editor.focus();
@@ -3971,7 +4001,7 @@ describe('MessageComposer', () => {
     it('uses the Markdown link from plain text when pasted HTML is also available', async () => {
       const url = 'https://chat.chatto.run/chat/-/REEi0LIuxqwQl3F';
       const body = `[#announcements](${url})`;
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       editor.focus();
@@ -3989,7 +4019,7 @@ describe('MessageComposer', () => {
     });
 
     it('preserves a single pasted line break without creating separate paragraphs', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       editor.focus();
@@ -4011,7 +4041,7 @@ describe('MessageComposer', () => {
 
     it('submits pasted GFM table syntax in a renderable form', async () => {
       const body = '| Name | Role |\n| --- | --- |\n| Ada | Admin |';
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       editor.focus();
@@ -4028,7 +4058,7 @@ describe('MessageComposer', () => {
 
     it('converts pasted blockquote Markdown and posts it as a rendered quote', async () => {
       const body = '> moo';
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       editor.focus();
@@ -4044,7 +4074,7 @@ describe('MessageComposer', () => {
     });
 
     it('preserves active inline formatting when pasting plain text', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       editor.focus();
@@ -4069,7 +4099,7 @@ describe('MessageComposer', () => {
 
     it('combines active inline formatting with a pasted autolink', async () => {
       const url = 'https://example.com/';
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       editor.focus();
@@ -4091,7 +4121,7 @@ describe('MessageComposer', () => {
     });
 
     it('pastes unsupported Markdown syntax literally over selected text', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeInEditor(editor, 'replace me');
@@ -4106,7 +4136,7 @@ describe('MessageComposer', () => {
 
     it('preserves an intentional blank line in pasted text', async () => {
       const body = 'first paragraph\n\nsecond paragraph';
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       editor.focus();
@@ -4129,7 +4159,7 @@ describe('MessageComposer', () => {
         '}',
         '```'
       ].join('\n');
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       editor.focus();
@@ -4147,7 +4177,7 @@ describe('MessageComposer', () => {
     });
 
     it('prefers plain text when pasted clipboard data also contains HTML', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       editor.focus();
@@ -4169,7 +4199,7 @@ describe('MessageComposer', () => {
     it('preserves multiline text pasted while editing', async () => {
       roomStateMock.editState.eventId = 'evt_edit';
       roomStateMock.editState.originalBody = 'original body';
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await vi.waitFor(() => expect(editor.textContent).toBe('original body'));
@@ -4188,7 +4218,7 @@ describe('MessageComposer', () => {
     });
 
     it('pastes multiline text literally inside an active code block', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '```go ');
@@ -4209,7 +4239,7 @@ describe('MessageComposer', () => {
 
     it('keeps typed space after a pasted autolink outside the link', async () => {
       const url = 'https://www.spiegel.de/';
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       editor.focus();
@@ -4234,7 +4264,7 @@ describe('MessageComposer', () => {
 
     it('posts fresh literal HTML-looking text without entity corruption', async () => {
       const body = '<script>alert(1)</script> & <b>bold?</b> &lt;x&gt;';
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeInEditor(editor, body);
@@ -4249,7 +4279,7 @@ describe('MessageComposer', () => {
 
     it('posts fresh plain less-than text without entity corruption', async () => {
       const body = 'x < 5';
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeInEditor(editor, body);
@@ -4264,7 +4294,7 @@ describe('MessageComposer', () => {
 
     it('posts fresh plain greater-than text without entity corruption', async () => {
       const body = 'x > 5';
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeInEditor(editor, body);
@@ -4278,7 +4308,7 @@ describe('MessageComposer', () => {
     });
 
     it('escapes fresh leading blockquote markers typed as literal text', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeInEditor(editor, '> not a quote');
@@ -4292,7 +4322,7 @@ describe('MessageComposer', () => {
     });
 
     it('edits the active markdown link href from the composer controls', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '[example](https://example.com)');
@@ -4315,7 +4345,7 @@ describe('MessageComposer', () => {
     });
 
     it('removes the active markdown link from the composer controls', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '[example](https://example.com)');
@@ -4333,7 +4363,7 @@ describe('MessageComposer', () => {
     });
 
     it('posts fenced markdown after typed code fence syntax is applied', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '```ts ');
@@ -4353,7 +4383,7 @@ describe('MessageComposer', () => {
     });
 
     it('converts a code fence on the current visual line after normal text', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, 'or this:');
@@ -4378,7 +4408,7 @@ describe('MessageComposer', () => {
     it('converts a second code fence after an existing code block and normal text', async () => {
       roomStateMock.editState.eventId = 'evt_edit';
       roomStateMock.editState.originalBody = '```text\nmoo\nquack\n```';
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await vi.waitFor(() => expect(editor.querySelectorAll('pre code')).toHaveLength(1));
@@ -4403,7 +4433,7 @@ describe('MessageComposer', () => {
     });
 
     it('uses native Enter for a structural newline inside an active code block', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '```ts ');
@@ -4433,7 +4463,7 @@ describe('MessageComposer', () => {
     });
 
     it('lets native Enter insert a structural paragraph break without submitting', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, 'first');
@@ -4452,7 +4482,7 @@ describe('MessageComposer', () => {
     });
 
     it('sends with Cmd+Enter inside an active code block', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '```ts ');
@@ -4472,7 +4502,7 @@ describe('MessageComposer', () => {
     });
 
     it('keeps leading plus signs when typing and sending visual lines', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
       await typeEditorLiteralText(editor, '+ first');
       await pressEditorKey(editor, 'Enter');
@@ -4489,7 +4519,7 @@ describe('MessageComposer', () => {
     it.each(['-', '*'])(
       'lets native Enter continue a %s bullet list instead of submitting',
       async (marker) => {
-        const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+        const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
         const editor = await findEditor(container);
 
         await typeEditorLiteralText(editor, marker + ' first');
@@ -4514,7 +4544,7 @@ describe('MessageComposer', () => {
     );
 
     it('indents visual list items with both the toolbar and Tab', async () => {
-      const { container } = renderMessageComposer({ roomId: 'visual-list-indent' });
+      const { container } = await renderMessageComposer({ roomId: 'visual-list-indent' });
       const editor = await findEditor(container);
       await openFormattingShelf(container);
       const indent = q(container, 'button[aria-label="Indent"]') as HTMLButtonElement;
@@ -4539,7 +4569,7 @@ describe('MessageComposer', () => {
     });
 
     it('sends with Ctrl+Enter from the visible trailing paragraph after leaving a bullet list', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '- first');
@@ -4560,7 +4590,7 @@ describe('MessageComposer', () => {
     });
 
     it('sends with Cmd+Enter inside a bullet list', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '- first');
@@ -4575,7 +4605,7 @@ describe('MessageComposer', () => {
     });
 
     it('starts a bullet list from a visual line after structural breaks', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, 'Things I hate:');
@@ -4598,7 +4628,7 @@ describe('MessageComposer', () => {
     });
 
     it('starts an ordered list from a visual line after a structural break', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, 'Things I like:');
@@ -4619,7 +4649,7 @@ describe('MessageComposer', () => {
     });
 
     it('lets native Enter leave a heading without submitting', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '# Heading');
@@ -4644,7 +4674,7 @@ describe('MessageComposer', () => {
     });
 
     it('preserves literal trailing hashes in heading text when sending', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '# test #');
@@ -4661,7 +4691,7 @@ describe('MessageComposer', () => {
     });
 
     it('preserves multiple literal trailing hashes in heading text when sending', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '# test ##');
@@ -4678,7 +4708,7 @@ describe('MessageComposer', () => {
     });
 
     it('updates the active code block language from the composer controls', async () => {
-      const { container, roomId } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, roomId } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, '```ts ');
@@ -4714,7 +4744,7 @@ describe('MessageComposer', () => {
     it('posts normalized body and all thread/reply options', async () => {
       const onMessageSent = vi.fn();
       roomStateMock.replyState!.startReply('evt_reply_to', 'Reply target', 'excerpt');
-      const { container, roomId } = renderMessageComposer({
+      const { container, roomId } = await renderMessageComposer({
         roomId: 'room_456',
         inThread: 'evt_thread_root',
         showAlsoSendToChannel: true,
@@ -4728,7 +4758,7 @@ describe('MessageComposer', () => {
         'button[aria-label="Echo: Also send to channel"]'
       ) as HTMLButtonElement;
       expect(echoToggle.closest('[data-testid="composer-action-toolbar"]')).toBeTruthy();
-      expect(echoToggle).toHaveTextContent('Echo');
+      expect(echoToggle).toMatchTextContent('Echo');
       expect(echoToggle.querySelector('.iconify')).toHaveClass('icon-[uil--megaphone]');
       expect(echoToggle.querySelector('span:not(.iconify)')).toHaveClass(
         'hidden',
@@ -4741,7 +4771,7 @@ describe('MessageComposer', () => {
         container,
         'button[aria-label="Send: Send message"]'
       ) as HTMLButtonElement;
-      expect(sendButton).toHaveTextContent('Send');
+      expect(sendButton).toMatchTextContent('Send');
       expect(sendButton.querySelector('span:not(.iconify)')).toHaveClass(
         'hidden',
         '@min-[560px]/composer:inline'
@@ -4775,7 +4805,7 @@ describe('MessageComposer', () => {
 
     it('sends a new thread root through the normal message success callback', async () => {
       const onMessageSent = vi.fn();
-      const { container, roomId } = renderMessageComposer({
+      const { container, roomId } = await renderMessageComposer({
         roomId: 'room_456',
         showCreateThread: true,
         onMessageSent
@@ -4788,7 +4818,7 @@ describe('MessageComposer', () => {
 
       await expect.element(threadToggle).toHaveAttribute('aria-pressed', 'false');
       expect(threadToggle.closest('[data-testid="composer-action-toolbar"]')).toBeTruthy();
-      expect(threadToggle).toHaveTextContent('Thread');
+      expect(threadToggle).toMatchTextContent('Thread');
       expect(threadToggle.querySelector('span:not(.iconify)')).toHaveClass(
         'hidden',
         '@min-[560px]/composer:inline'
@@ -4811,7 +4841,7 @@ describe('MessageComposer', () => {
     });
 
     it('defaults Thread on for Encouraged drafts while preserving an explicit opt-out', async () => {
-      const rendered = renderMessageComposer({
+      const rendered = await renderMessageComposer({
         roomId: 'room_456',
         showCreateThread: true,
         createThreadDefault: true,
@@ -4848,7 +4878,7 @@ describe('MessageComposer', () => {
 
     it('suggests the latest thread while the user writes and still posts to the room', async () => {
       const onMessageSent = vi.fn();
-      const { container, getByTestId } = renderMessageComposer({
+      const { container, getByTestId } = await renderMessageComposer({
         roomId: 'room_456',
         showCreateThread: true,
         createThreadDefault: true,
@@ -4860,7 +4890,7 @@ describe('MessageComposer', () => {
 
       const editor = await findEditor(container);
       await typeInEditor(editor, 'a distinct topic');
-      await expect.element(hint).toHaveTextContent('The latest message has a thread.');
+      await expect.element(hint).toMatchTextContent('The latest message has a thread.');
       await expect.element(hint.getByRole('button', { name: 'Reply there' })).toBeVisible();
 
       await userEvent.click(sendButton(container));
@@ -4876,7 +4906,7 @@ describe('MessageComposer', () => {
     it('moves the draft into the latest thread and opens it', async () => {
       sessionStorage.setItem('chatto:draft:room_456:thread:previous-root', 'earlier thread draft');
       const onOpenLatestThread = vi.fn();
-      const { container, getByRole, getByTestId } = renderMessageComposer(
+      const { container, getByRole, getByTestId } = await renderMessageComposer(
         {
           roomId: 'room_456',
           getLatestThreadRootCandidate: () => latestThread(),
@@ -4899,7 +4929,7 @@ describe('MessageComposer', () => {
     });
 
     it('hides the suggestion when it expires', async () => {
-      const { container, getByTestId } = renderMessageComposer({
+      const { container, getByTestId } = await renderMessageComposer({
         roomId: 'room_456',
         getLatestThreadRootCandidate: () => latestThread(Date.now() + 300)
       });
@@ -4911,7 +4941,7 @@ describe('MessageComposer', () => {
     });
 
     it('does not suggest the latest thread for an expired candidate', async () => {
-      const { container, getByTestId } = renderMessageComposer({
+      const { container, getByTestId } = await renderMessageComposer({
         roomId: 'room_456',
         getLatestThreadRootCandidate: () => latestThread(Date.now() - 1)
       });
@@ -4922,12 +4952,12 @@ describe('MessageComposer', () => {
     });
 
     it('notes under a room reply that the room encourages threads', async () => {
-      const rendered = renderMessageComposer({ roomId: 'room_456', threadsEncouraged: true });
+      const rendered = await renderMessageComposer({ roomId: 'room_456', threadsEncouraged: true });
       const hint = rendered.getByTestId('threads-encouraged-hint');
       await expect.element(hint).not.toBeInTheDocument();
 
       roomStateMock.replyState!.startReply('previous-root', 'Reply target', 'excerpt');
-      await expect.element(hint).toHaveTextContent('Threads are encouraged in this room.');
+      await expect.element(hint).toMatchTextContent('Threads are encouraged in this room.');
 
       await rendered.rerender({ threadsEncouraged: false });
       await expect.element(hint).not.toBeInTheDocument();
@@ -4935,7 +4965,7 @@ describe('MessageComposer', () => {
 
     it('does not suggest the latest thread for an explicit room reply', async () => {
       roomStateMock.replyState!.startReply('previous-root', 'Reply target', 'excerpt');
-      const { container, getByTestId } = renderMessageComposer({
+      const { container, getByTestId } = await renderMessageComposer({
         roomId: 'room_456',
         getLatestThreadRootCandidate: () => latestThread()
       });
@@ -4952,7 +4982,7 @@ describe('MessageComposer', () => {
 
     it('does not suggest another thread inside a thread', async () => {
       const getLatestThreadRootCandidate = vi.fn(() => latestThread());
-      const { container, getByTestId } = renderMessageComposer({
+      const { container, getByTestId } = await renderMessageComposer({
         roomId: 'room_456',
         inThread: 'current-thread',
         getLatestThreadRootCandidate
@@ -4968,7 +4998,7 @@ describe('MessageComposer', () => {
 
     it('keeps Required thread creation visible, locked on, and reactive to policy changes', async () => {
       const onMessageSent = vi.fn();
-      const rendered = renderMessageComposer({
+      const rendered = await renderMessageComposer({
         roomId: 'room_456',
         showCreateThread: true,
         createThreadRequired: false,
@@ -5005,7 +5035,7 @@ describe('MessageComposer', () => {
     });
 
     it('clears hidden thread creation state when navigating to another room', async () => {
-      const rendered = renderMessageComposer(
+      const rendered = await renderMessageComposer(
         { roomId: 'channel-room', showCreateThread: true },
         { exactRoomId: true }
       );
@@ -5035,7 +5065,9 @@ describe('MessageComposer', () => {
     it('asks for confirmation before sending a virtual role mention', async () => {
       mutationMock.mockResolvedValueOnce({ data: mutationData, error: null });
 
-      const { container, getByRole, getByText } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, getByRole, getByText } = await renderMessageComposer({
+        roomId: 'room_456'
+      });
       const editor = await findEditor(container);
 
       await typeInEditor(editor, '@all hello');
@@ -5062,7 +5094,7 @@ describe('MessageComposer', () => {
         roles: [{ name: 'mods', isSystem: false, position: 10, pingable: false }]
       });
 
-      const { container, getByRole } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, getByRole } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await vi.waitFor(() => expect(listRolesConnectMock).toHaveBeenCalledOnce());
@@ -5080,7 +5112,7 @@ describe('MessageComposer', () => {
       }>();
       listRolesConnectMock.mockReturnValueOnce(roleLoad.promise);
 
-      const { container, getByRole } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, getByRole } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeInEditor(editor, '@mods hello');
@@ -5100,7 +5132,7 @@ describe('MessageComposer', () => {
     it('asks for confirmation on parsed mentions when the role catalog fails to load', async () => {
       listRolesConnectMock.mockRejectedValueOnce(new Error('roles unavailable'));
 
-      const { container, getByRole } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, getByRole } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await vi.waitFor(() => expect(listRolesConnectMock).toHaveBeenCalledOnce());
@@ -5116,7 +5148,7 @@ describe('MessageComposer', () => {
         roles: [{ name: 'everyone', isSystem: true, position: 0, pingable: false }]
       });
 
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await vi.waitFor(() => expect(listRolesConnectMock).toHaveBeenCalledOnce());
@@ -5129,7 +5161,7 @@ describe('MessageComposer', () => {
     });
 
     it('leaves text and attachments in place when cancelling a role mention send', async () => {
-      const { container, getByRole } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, getByRole } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
       const file = selectFirstAttachment(q(container, 'input[type="file"]') as HTMLInputElement);
 
@@ -5142,7 +5174,7 @@ describe('MessageComposer', () => {
 
       await userEvent.click(getByRole('button', { name: 'Cancel' }));
 
-      await expect.element(editor).toHaveTextContent('@all with attachment');
+      await expect.element(editor).toMatchTextContent('@all with attachment');
       await expect.poll(() => q(container, 'img')).toBeTruthy();
       expect(mutationMock).not.toHaveBeenCalled();
       expect(file.name).toBe('paste.png');
@@ -5151,7 +5183,7 @@ describe('MessageComposer', () => {
     it('restores text and attachments after a failed confirmed role mention send', async () => {
       mutationMock.mockResolvedValueOnce({ data: null, error: new Error('still nope') });
 
-      const { container, getByRole } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, getByRole } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
       const file = selectFirstAttachment(q(container, 'input[type="file"]') as HTMLInputElement);
 
@@ -5163,7 +5195,7 @@ describe('MessageComposer', () => {
       await userEvent.click(getByRole('button', { name: 'Send anyway' }));
 
       await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
-      await expect.element(editor).toHaveTextContent('@all will retry');
+      await expect.element(editor).toMatchTextContent('@all will retry');
       await expect.poll(() => q(container, 'img')).toBeTruthy();
       expect(mutationMock.mock.calls[0][1].input.attachments).toEqual([file]);
       expect(getToasts().map((t) => t.message)).toContain('Failed to send message');
@@ -5171,7 +5203,7 @@ describe('MessageComposer', () => {
 
     it('restores text and attachments after a failed post', async () => {
       mutationMock.mockResolvedValueOnce({ data: null, error: new Error('nope') });
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
       const file = selectFirstAttachment(q(container, 'input[type="file"]') as HTMLInputElement);
 
@@ -5180,7 +5212,7 @@ describe('MessageComposer', () => {
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
 
       await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
-      await expect.element(editor).toHaveTextContent('will retry');
+      await expect.element(editor).toMatchTextContent('will retry');
       await expect.poll(() => q(container, 'img')).toBeTruthy();
       expect(mutationMock.mock.calls[0][1].input.attachments).toEqual([file]);
       expect(getToasts().map((t) => t.message)).toContain('Failed to send message');
@@ -5192,7 +5224,7 @@ describe('MessageComposer', () => {
       const url = 'https://example.com/restored';
       mockLinkPreview(url);
       sessionStorage.setItem('chatto:draft:restored-preview', `Look ${url}`);
-      const { container } = renderMessageComposer(
+      const { container } = await renderMessageComposer(
         { roomId: 'restored-preview' },
         { exactRoomId: true }
       );
@@ -5206,10 +5238,10 @@ describe('MessageComposer', () => {
     });
 
     it('cancels pending preview detection when the composer unmounts', async () => {
-      const rendered = renderMessageComposer({ roomId: 'preview-unmount' });
+      const rendered = await renderMessageComposer({ roomId: 'preview-unmount' });
       const editor = await findEditor(rendered.container);
       await typeInEditor(editor, 'https://example.com/unmounted');
-      rendered.unmount();
+      await rendered.unmount();
 
       await new Promise((resolve) => setTimeout(resolve, 600));
       expect(fetchLinkPreviewConnectMock).not.toHaveBeenCalled();
@@ -5241,7 +5273,7 @@ describe('MessageComposer', () => {
       mutationMock.mockResolvedValueOnce({ data: null, error: new Error('response lost') });
       const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
       try {
-        const { container } = renderMessageComposer({ roomId: 'room_456' });
+        const { container } = await renderMessageComposer({ roomId: 'room_456' });
         const editor = await findEditor(container);
         await typeInEditor(editor, `Look ${url}`);
         await vi.waitFor(() => expect(fetchLinkPreviewConnectMock).toHaveBeenCalledOnce());
@@ -5281,7 +5313,7 @@ describe('MessageComposer', () => {
     it('fetches a non-message-link preview and sends it with the post mutation', async () => {
       const url = 'https://example.com/story';
       mockLinkPreview(url);
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeInEditor(editor, `Look ${url}`);
@@ -5302,7 +5334,7 @@ describe('MessageComposer', () => {
     it('dismisses a fetched preview so it is not attached to the outgoing message', async () => {
       const url = 'https://example.com/dismiss';
       mockLinkPreview(url);
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
 
       await typeInEditor(editor, `Dismiss ${url}`);
@@ -5320,7 +5352,7 @@ describe('MessageComposer', () => {
 
   describe('attachment object URL lifecycle', () => {
     it('keeps a description with its attachment and sends it from composer memory', async () => {
-      const { container, getByRole } = renderMessageComposer({ roomId: 'room_456' });
+      const { container, getByRole } = await renderMessageComposer({ roomId: 'room_456' });
       const file = selectFirstAttachment(q(container, 'input[type="file"]') as HTMLInputElement);
       await expect.poll(() => q(container, 'img')).toBeTruthy();
 
@@ -5349,7 +5381,7 @@ describe('MessageComposer', () => {
     });
 
     it('revokes object URLs when removing staged files', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       selectFirstAttachment(q(container, 'input[type="file"]') as HTMLInputElement);
       await expect.poll(() => q(container, 'img')).toBeTruthy();
 
@@ -5360,7 +5392,7 @@ describe('MessageComposer', () => {
     });
 
     it('revokes object URLs after a successful send', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       const editor = await findEditor(container);
       selectFirstAttachment(q(container, 'input[type="file"]') as HTMLInputElement);
       await typeInEditor(editor, 'with file');
@@ -5375,7 +5407,7 @@ describe('MessageComposer', () => {
 
   describe('accessibility', () => {
     it('attachment button has title attribute', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
 
       await expect
         .element(q(container, 'button[title="Attach file"]'))
@@ -5383,7 +5415,7 @@ describe('MessageComposer', () => {
     });
 
     it('send button title describes the action', async () => {
-      const { container } = renderMessageComposer({ roomId: 'room_456' });
+      const { container } = await renderMessageComposer({ roomId: 'room_456' });
       await findEditor(container);
 
       expect(q(container, 'button[aria-label="Send: Send message"]')?.getAttribute('title')).toBe(

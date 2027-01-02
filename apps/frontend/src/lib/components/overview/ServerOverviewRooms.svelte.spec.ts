@@ -13,20 +13,20 @@ const invite = {
   viewerCanAccept: true
 };
 
-function preview(rooms: RoomsListItem[], isInitialLoading = false) {
+async function preview(rooms: RoomsListItem[], isInitialLoading = false) {
   const directory = previewDirectory(rooms, isInitialLoading);
-  return { directory, ...render(ServerOverviewRooms, { directory, serverSegment: '-' }) };
+  return { directory, ...(await render(ServerOverviewRooms, { directory, serverSegment: '-' })) };
 }
 
 describe('ServerOverviewRooms', () => {
   it('shows loading instead of empty copy', async () => {
-    const { getByRole } = preview([], true);
+    const { getByRole } = await preview([], true);
     await expect.element(getByRole('status')).toBeVisible();
     await expect.element(page.getByText('No rooms in this server yet.')).not.toBeInTheDocument();
   });
 
-  it('aligns the header link with the row action in both directions', () => {
-    const { container, getByRole } = preview([room('design')]);
+  it('aligns the header link with the row action in both directions', async () => {
+    const { container, getByRole } = await preview([room('design')]);
     const link = getByRole('link', { name: 'Show all rooms' }).element();
     const join = getByRole('button', { name: 'Join design' }).element();
     for (const inPane of [false, true]) {
@@ -40,7 +40,7 @@ describe('ServerOverviewRooms', () => {
   });
 
   it('keeps the Overview link in the empty panel after joining every room', async () => {
-    const { getByRole } = preview([room('general', { viewerIsMember: true })]);
+    const { getByRole } = await preview([room('general', { viewerIsMember: true })]);
     await expect
       .element(getByRole('link', { name: 'Show all rooms' }))
       .toHaveAttribute('href', '/chat/-/rooms');
@@ -52,7 +52,7 @@ describe('ServerOverviewRooms', () => {
     'restores focus after leaving a held row (can rejoin: %s)',
     async (canRejoin) => {
       const design = $state(room('design'));
-      const { getByRole, directory } = preview([design]);
+      const { getByRole, directory } = await preview([design]);
       await getByRole('button', { name: 'Join design' }).click();
       await expect.element(getByRole('link', { name: 'design' })).toHaveFocus();
       // The projected member cannot join again until the leave is confirmed.
@@ -87,7 +87,7 @@ describe('ServerOverviewRooms', () => {
       room('coffee', { memberCount: 155 }),
       room('chess', { memberCount: 4 })
     ]);
-    const { getByRole, container, directory } = preview(rooms);
+    const { getByRole, container, directory } = await preview(rooms);
     const names = () => [...container.querySelectorAll('li a')].map((link) => link.textContent);
     const order = ['gdpr', 'team-12', 'team-11', 'memes', 'coffee'];
     expect(names()).toEqual(order);
@@ -125,7 +125,7 @@ describe('ServerOverviewRooms', () => {
       room('recent', { createdAt: new Date(Date.now() - 10000).toISOString() }),
       room('latest', { createdAt: new Date().toISOString() })
     ];
-    const { getByRole, container, directory, unmount } = preview(initialRooms);
+    const { getByRole, container, directory, unmount } = await preview(initialRooms);
     const names = (root: Element) =>
       [...root.querySelectorAll('li')].map((e) => e.querySelector('a')?.textContent);
     const order = ['also-invited', 'invite', 'latest', 'recent', 'large'];
@@ -144,7 +144,7 @@ describe('ServerOverviewRooms', () => {
     await expect.element(getByRole('link', { name: 'latest' })).toBeVisible();
     expect(names(container)).toEqual(order);
     await unmount();
-    const next = render(ServerOverviewRooms, { directory, serverSegment: '-' });
+    const next = await render(ServerOverviewRooms, { directory, serverSegment: '-' });
     expect(names(next.container)).toEqual(['also-invited', 'invite', 'recent', 'large', 'old']);
   });
 });

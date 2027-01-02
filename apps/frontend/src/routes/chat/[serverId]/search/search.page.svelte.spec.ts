@@ -144,7 +144,7 @@ describe('message search page', () => {
     const store = serverStore();
     store.messageSearch.availability.status.state = state;
     mocks.serverStores.origin = store;
-    const rendered = render(SearchPageTestHarness);
+    const rendered = await render(SearchPageTestHarness);
 
     await expect.element(rendered.getByText(title, { exact: true })).toBeVisible();
     await expect.element(rendered.getByRole('textbox')).not.toBeInTheDocument();
@@ -162,7 +162,7 @@ describe('message search page', () => {
     store.messageSearch.availability.statusLoaded = false;
     store.messageSearch.availability.statusError = true;
     mocks.serverStores.origin = store;
-    const rendered = render(SearchPageTestHarness);
+    const rendered = await render(SearchPageTestHarness);
 
     await expect
       .element(rendered.getByRole('status', { name: 'Checking search availability...' }))
@@ -189,7 +189,7 @@ describe('message search page', () => {
   });
 
   it('mounts as a server page and debounces unscoped searches without a button', async () => {
-    const { container } = render(SearchPageTestHarness);
+    const { container } = await render(SearchPageTestHarness);
 
     const input = container.querySelector('input') as HTMLInputElement;
     fillSearchInput(input, 'motherfucking search');
@@ -231,7 +231,7 @@ describe('message search page', () => {
   });
 
   it('does not repeat a completed search for trailing whitespace', async () => {
-    const { container } = render(SearchPageTestHarness);
+    const { container } = await render(SearchPageTestHarness);
     const input = container.querySelector('input') as HTMLInputElement;
     const store = mocks.serverStores.origin as ReturnType<typeof serverStore>;
 
@@ -254,15 +254,15 @@ describe('message search page', () => {
       origin: serverStore('private origin query', MessageSearchOrder.NEWEST),
       remote: serverStore('remote query', MessageSearchOrder.RELEVANCE)
     };
-    const origin = render(SearchPageTestHarness);
+    const origin = await render(SearchPageTestHarness);
     expect((origin.container.querySelector('input') as HTMLInputElement).value).toBe(
       'private origin query'
     );
-    origin.unmount();
+    await origin.unmount();
 
     // The server layout remounts the page with a new scope for another server.
     activeServerId = 'remote';
-    const { container } = render(SearchPageTestHarness);
+    const { container } = await render(SearchPageTestHarness);
     const input = container.querySelector('input') as HTMLInputElement;
 
     expect(input.value).toBe('remote query');
@@ -278,7 +278,7 @@ describe('message search page', () => {
       origin: serverStore('needle', MessageSearchOrder.RELEVANCE, { hasSearched: true }),
       remote: serverStore()
     };
-    const { container } = render(SearchPageTestHarness);
+    const { container } = await render(SearchPageTestHarness);
 
     await userEvent.click(
       [...container.querySelectorAll('label')].find(
@@ -293,7 +293,7 @@ describe('message search page', () => {
   });
 
   it('uses a new order immediately when a search is still pending', async () => {
-    const { container } = render(SearchPageTestHarness);
+    const { container } = await render(SearchPageTestHarness);
     const input = container.querySelector('input') as HTMLInputElement;
 
     fillSearchInput(input, 'needle');
@@ -311,7 +311,7 @@ describe('message search page', () => {
   });
 
   it('discards a pending search when the store is externally cleared', async () => {
-    const { container } = render(SearchPageTestHarness);
+    const { container } = await render(SearchPageTestHarness);
     const input = container.querySelector('input') as HTMLInputElement;
     const store = mocks.serverStores.origin as ReturnType<typeof serverStore>;
 
@@ -326,7 +326,7 @@ describe('message search page', () => {
   });
 
   it('allows Enter to retry a failed search', async () => {
-    const { container } = render(SearchPageTestHarness);
+    const { container } = await render(SearchPageTestHarness);
     const input = container.querySelector('input') as HTMLInputElement;
     const store = mocks.serverStores.origin as ReturnType<typeof serverStore>;
 
@@ -344,7 +344,7 @@ describe('message search page', () => {
   });
 
   it('allows Enter to refresh a completed search', async () => {
-    const { container } = render(SearchPageTestHarness);
+    const { container } = await render(SearchPageTestHarness);
     const input = container.querySelector('input') as HTMLInputElement;
     const store = mocks.serverStores.origin as ReturnType<typeof serverStore>;
 
@@ -380,7 +380,7 @@ describe('message search page', () => {
       remote: serverStore()
     };
 
-    render(SearchPageTestHarness);
+    await render(SearchPageTestHarness);
     await vi.waitFor(() => expect(intersectionCallback).toBeTypeOf('function'));
     intersectionCallback!([{ isIntersecting: true } as IntersectionObserverEntry]);
 
@@ -430,7 +430,7 @@ describe('message search page', () => {
       remote: serverStore()
     };
 
-    const { container } = render(SearchPageTestHarness);
+    const { container } = await render(SearchPageTestHarness);
     await vi.waitFor(() =>
       expect(container.querySelector('[role="article"] strong')?.textContent).toContain('Alice')
     );

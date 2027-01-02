@@ -46,7 +46,7 @@ function provider(linked: boolean) {
   };
 }
 
-function open(
+async function open(
   query: Record<string, string>,
   { hasPassword = true, directLoginEnabled = true } = {}
 ) {
@@ -79,7 +79,7 @@ describe('identity-link window page', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  async function confirm(screen: ReturnType<typeof open>) {
+  async function confirm(screen: Awaited<ReturnType<typeof open>>) {
     await expect
       .element(screen.getByText('Once linked, you can use GitHub to sign in to Chatto.'))
       .toBeVisible();
@@ -87,7 +87,7 @@ describe('identity-link window page', () => {
   }
 
   it('waits for a confirmation before it starts the link', async () => {
-    const screen = open(link);
+    const screen = await open(link);
     await expect.element(screen.getByRole('heading', { name: 'Link GitHub' })).toBeVisible();
     await expect
       .element(screen.getByRole('button', { name: 'Continue with GitHub' }))
@@ -97,7 +97,7 @@ describe('identity-link window page', () => {
 
   it('cancels by closing the window', async () => {
     const close = vi.spyOn(window, 'close').mockImplementation(() => {});
-    const screen = open(link);
+    const screen = await open(link);
     await screen.getByRole('button', { name: 'Cancel' }).click();
     expect(close).toHaveBeenCalledOnce();
     expect(mocks.startLink).not.toHaveBeenCalled();
@@ -105,7 +105,7 @@ describe('identity-link window page', () => {
 
   it('sends the window to the provider when the session is fresh', async () => {
     mocks.startLink.mockResolvedValue('https://provider.example/authorize');
-    const screen = open(link);
+    const screen = await open(link);
     await confirm(screen);
     await vi.waitFor(() =>
       expect(mocks.leavePage).toHaveBeenCalledWith('https://provider.example/authorize')
@@ -119,7 +119,7 @@ describe('identity-link window page', () => {
   });
 
   it('asks for the password, then sends the window to the provider', async () => {
-    const screen = open(link);
+    const screen = await open(link);
     await confirm(screen);
     const field = screen.getByLabelText('Chatto password');
     await expect.element(field).toBeEnabled();
@@ -135,7 +135,7 @@ describe('identity-link window page', () => {
   });
 
   it('shows a password error on the page', async () => {
-    const screen = open(link);
+    const screen = await open(link);
     await confirm(screen);
     await screen.getByLabelText('Chatto password').fill('wrong');
     mocks.startLink.mockRejectedValueOnce(
@@ -151,7 +151,7 @@ describe('identity-link window page', () => {
 
   it('repeats a provider read that a privacy reset discarded', async () => {
     mocks.list.mockRejectedValueOnce(new StaleResponseError(false));
-    const screen = open(link);
+    const screen = await open(link);
     await expect
       .element(screen.getByRole('button', { name: 'Continue with GitHub' }))
       .toBeEnabled();
@@ -159,7 +159,7 @@ describe('identity-link window page', () => {
   });
 
   it('requires a provider sign-in without a retry on SSO-only servers', async () => {
-    const screen = open(link, { directLoginEnabled: false });
+    const screen = await open(link, { directLoginEnabled: false });
     await confirm(screen);
     await expect
       .element(screen.getByText(/sign in again before you change your sign-in methods/))
@@ -178,7 +178,7 @@ describe('identity-link window page', () => {
       'This sign-in provider is no longer available.'
     ]
   ])('refuses %o without a retry', async (query, message) => {
-    const screen = open(query);
+    const screen = await open(query);
     await expect.element(screen.getByText(message, { exact: false })).toBeVisible();
     await expect.element(screen.getByRole('button', { name: 'Close window' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Try again' }).query()).toBeNull();
@@ -195,7 +195,7 @@ describe('identity-link window page', () => {
     channel.onmessage = ({ data }) => messages.push(data);
     mocks.list.mockResolvedValue({ providers: [provider(true)], linkedIdentities: [] });
     try {
-      const screen = open(query);
+      const screen = await open(query);
       await expect
         .element(screen.getByText('GitHub is now linked. You can close this window.'))
         .toBeVisible();
@@ -225,7 +225,7 @@ describe('identity-link window page', () => {
     ]
   ])('offers to start again after %s', async (_case, query, message) => {
     const close = vi.spyOn(window, 'close').mockImplementation(() => {});
-    const screen = open(query);
+    const screen = await open(query);
     await expect.element(screen.getByText(message, { exact: false })).toBeVisible();
     await expect.element(screen.getByRole('heading', { name: 'Link GitHub' })).toBeVisible();
     expect(close).not.toHaveBeenCalled();
@@ -239,7 +239,7 @@ describe('identity-link window page', () => {
 
   it('shows a callback error even when the providers cannot load', async () => {
     mocks.list.mockRejectedValue(new ConnectError('unavailable', Code.Unavailable));
-    const screen = open({ ...link, link_complete: '1', error: 'external_identity_conflict' });
+    const screen = await open({ ...link, link_complete: '1', error: 'external_identity_conflict' });
     await expect
       .element(screen.getByText('That provider identity is already linked to a different account.'))
       .toBeVisible();
@@ -248,7 +248,7 @@ describe('identity-link window page', () => {
 
   it('offers to start again when the providers cannot load', async () => {
     mocks.list.mockRejectedValue(new ConnectError('unavailable', Code.Unavailable));
-    const screen = open(link);
+    const screen = await open(link);
     await expect.element(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
     expect(mocks.startLink).not.toHaveBeenCalled();
   });
@@ -276,7 +276,7 @@ describe('identity-link window page', () => {
     });
 
     it('explains the re-verification before it sends the user to the linked provider', async () => {
-      const screen = open(link, ssoOnly);
+      const screen = await open(link, ssoOnly);
       await confirm(screen);
       await expect.element(screen.getByRole('heading', { name: 'Confirm it’s you' })).toBeVisible();
       await expect
@@ -292,7 +292,7 @@ describe('identity-link window page', () => {
     });
 
     it('opens on the explanation when account settings found that it is needed', async () => {
-      const screen = open({ ...link, reverify: 'required' }, ssoOnly);
+      const screen = await open({ ...link, reverify: 'required' }, ssoOnly);
       await expect
         .element(screen.getByText(/To link GitHub, Chatto first needs to confirm that it’s you/))
         .toBeVisible();
@@ -305,7 +305,7 @@ describe('identity-link window page', () => {
         providers: [provider(false), sso('Chatto ID'), sso('Company SSO', 'company')],
         linkedIdentities: []
       });
-      const screen = open(link, ssoOnly);
+      const screen = await open(link, ssoOnly);
       await confirm(screen);
       await expect.element(screen.getByRole('heading', { name: 'Confirm it’s you' })).toBeVisible();
       await screen.getByRole('button', { name: 'Sign in again with Company SSO' }).click();
@@ -317,7 +317,7 @@ describe('identity-link window page', () => {
     });
 
     it('starts the link after a re-verification and does not loop', async () => {
-      const screen = open({ ...link, reverified: '1' }, ssoOnly);
+      const screen = await open({ ...link, reverified: '1' }, ssoOnly);
       await vi.waitFor(() => expect(mocks.startLink).toHaveBeenCalledOnce());
       await expect
         .element(screen.getByText(/sign in again before you change your sign-in methods/))
@@ -326,7 +326,7 @@ describe('identity-link window page', () => {
     });
 
     it('offers another attempt after an identity of another account', async () => {
-      const screen = open({ ...link, error: 'reverification_mismatch' }, ssoOnly);
+      const screen = await open({ ...link, error: 'reverification_mismatch' }, ssoOnly);
       await expect
         .element(screen.getByText(/identity that belongs to a different account/))
         .toBeVisible();

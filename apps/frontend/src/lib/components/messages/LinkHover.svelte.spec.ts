@@ -49,7 +49,7 @@ it('keeps posted link text and message height stable while a hover preview loads
       resolve = done;
     })
   );
-  const { container } = render(MessageContent, {
+  const { container } = await render(MessageContent, {
     body: `Read ${href} for details about this guide.`
   });
   container.style.width = '240px';
@@ -79,7 +79,7 @@ it('keeps posted link text and message height stable while a hover preview loads
 });
 
 it('keeps authored Markdown labels lazy until interaction', async () => {
-  const { container } = render(MessageContent, { body: `[Read the guide](${href})` });
+  const { container } = await render(MessageContent, { body: `[Read the guide](${href})` });
   await vi.waitFor(() => expect(container.querySelector('a')?.textContent).toBe('Read the guide'));
   await new Promise<void>((resolve) => {
     const observer = new IntersectionObserver(() => {
@@ -95,7 +95,7 @@ it('keeps authored Markdown labels lazy until interaction', async () => {
 });
 
 it('keeps inline text stable when composer metadata changes', async () => {
-  const { container, rerender } = render(LinkTitleTestHarness, { href, loading: true });
+  const { container, rerender } = await render(LinkTitleTestHarness, { href, loading: true });
   const link = container.querySelector<HTMLAnchorElement>('.url-link')!;
   // The browser pointer can enter the fixture during rerender and toggle its
   // native title tooltip. Compare the inline content and destination instead.
@@ -135,7 +135,7 @@ function touchPointer(link: Element, type: string, clientX = 20) {
 }
 
 it('opens one persistent touch sheet and consumes the native menu and release click', async () => {
-  const { container } = render(LinkHover, { href, children });
+  const { container } = await render(LinkHover, { href, children });
   const link = container.querySelector('a')!;
   const parentTouch = vi.fn();
   const parentMenu = vi.fn();
@@ -179,7 +179,7 @@ it('opens one persistent touch sheet and consumes the native menu and release cl
 });
 
 it('shows a hover card on the first mouse entry after touch input', async () => {
-  const { container } = render(LinkHover, { href, children, local: { name: 'Room' } });
+  const { container } = await render(LinkHover, { href, children, local: { name: 'Room' } });
   const link = container.querySelector('a')!;
   touchPointer(link, 'pointerdown');
   touchPointer(link, 'pointerup');
@@ -194,7 +194,7 @@ it('shows a hover card on the first mouse entry after touch input', async () => 
 it('suppresses release navigation after holding longer than the click fallback timer', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   try {
-    const { container } = render(LinkHover, { href, children, local: { name: 'Room' } });
+    const { container } = await render(LinkHover, { href, children, local: { name: 'Room' } });
     const link = container.querySelector('a')!;
     touchPointer(link, 'pointerdown');
     vi.advanceTimersByTime(2000);
@@ -220,7 +220,7 @@ it('suppresses release navigation after holding longer than the click fallback t
 
 it('discards a release click retargeted into the sheet, then permits a new deliberate press', async () => {
   const open = vi.spyOn(window, 'open').mockReturnValue(null);
-  const { container } = render(LinkHover, { href, children, local: { name: 'Room' } });
+  const { container } = await render(LinkHover, { href, children, local: { name: 'Room' } });
   touchPointer(container.querySelector('a')!, 'pointerdown');
   const action = await vi.waitFor(() => {
     const button = [...container.querySelectorAll<HTMLButtonElement>('dialog button')].find(
@@ -241,7 +241,7 @@ it('discards a release click retargeted into the sheet, then permits a new delib
 it.each(['tap', 'scroll', 'cancel'])('does not preview during a touch %s', async (gesture) => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   try {
-    const { container } = render(LinkHover, { href, children });
+    const { container } = await render(LinkHover, { href, children });
     const link = container.querySelector('a')!;
     touchPointer(link, 'pointerdown');
     if (gesture === 'scroll') touchPointer(link, 'pointermove', 50);
@@ -259,8 +259,8 @@ it.each(['tap', 'scroll', 'cancel'])('does not preview during a touch %s', async
   }
 });
 
-it.each([false, true])('leaves Shift=%s context menus to the message owner', (shiftKey) => {
-  const { container } = render(LinkHover, { href, children });
+it.each([false, true])('leaves Shift=%s context menus to the message owner', async (shiftKey) => {
+  const { container } = await render(LinkHover, { href, children });
   const parentMenu = vi.fn();
   container.addEventListener('contextmenu', parentMenu);
   const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, shiftKey });
@@ -269,7 +269,7 @@ it.each([false, true])('leaves Shift=%s context menus to the message owner', (sh
   expect(parentMenu).toHaveBeenCalledOnce();
 });
 it('keeps the focused anchor and its URL text when metadata arrives', async () => {
-  const { container } = render(LinkTitleTestHarness, { href });
+  const { container } = await render(LinkTitleTestHarness, { href });
   const trigger = container.querySelector<HTMLAnchorElement>('.url-link')!;
   expect(trigger.textContent).toContain('example.test');
   trigger.focus();
@@ -290,7 +290,7 @@ it('keeps the focused anchor and its URL text when metadata arrives', async () =
 
 it('uses existing metadata in the hover card without changing the URL text', async () => {
   const title = 'A very long page title '.repeat(30);
-  const { container } = render(LinkTitleTestHarness, {
+  const { container } = await render(LinkTitleTestHarness, {
     href,
     preview: {
       url: href,
@@ -317,7 +317,7 @@ it.each([removeRegisteredServerQueries, refreshRegisteredServerQueries])(
   'reloads metadata on the next interaction after %s',
   async (reset) => {
     const scope = createTestServerScope({ api: { fetchLinkMetadata: fetchLinkPreview } });
-    const { container, getByTestId } = render(LinkTitleTestHarness, { href });
+    const { container, getByTestId } = await render(LinkTitleTestHarness, { href });
     const trigger = container.querySelector<HTMLAnchorElement>('.url-link')!;
     const card = getByTestId('link-hover-card');
 
@@ -333,7 +333,7 @@ it.each([removeRegisteredServerQueries, refreshRegisteredServerQueries])(
     }
 
     focusLink();
-    await expect.element(card).toHaveTextContent('A useful guide');
+    await expect.element(card).toMatchTextContent('A useful guide');
     for (const [index, title] of ['Reauthorized title', 'Another permission change'].entries()) {
       trigger.blur();
       fetchLinkPreview.mockResolvedValue({ url: href, title });
@@ -341,7 +341,7 @@ it.each([removeRegisteredServerQueries, refreshRegisteredServerQueries])(
       await expect.element(card).not.toBeInTheDocument();
       expect(fetchLinkPreview).toHaveBeenCalledTimes(index + 1);
       focusLink();
-      await expect.element(card).toHaveTextContent(title);
+      await expect.element(card).toMatchTextContent(title);
       expect(fetchLinkPreview).toHaveBeenCalledTimes(index + 2);
       expect(trigger.textContent).toBe(href);
     }
@@ -354,7 +354,7 @@ it('does not reveal a title protected by a social content warning', async () => 
     title: 'Concealed title',
     socialPost: { contentWarning: 'Sensitive content' }
   });
-  const { container } = render(LinkTitleTestHarness, { href });
+  const { container } = await render(LinkTitleTestHarness, { href });
   hover(container);
   await vi.waitFor(() => expect(fetchLinkPreview).toHaveBeenCalled());
   await tick();
@@ -370,7 +370,7 @@ it('ignores a pending response after the server session is cleared', async () =>
       resolve = done;
     })
   );
-  const { container } = render(LinkTitleTestHarness, { href });
+  const { container } = await render(LinkTitleTestHarness, { href });
   hover(container);
   await vi.waitFor(() => expect(fetchLinkPreview).toHaveBeenCalled());
   fetchLinkPreview.mockResolvedValue({ url: href, title: 'Fresh authorized title' });
@@ -391,7 +391,7 @@ it.each([
   ['auxclick', { button: 1 }]
 ] as const)('leaves the whole card navigation native with %s %j', async (type, options) => {
   const open = vi.spyOn(window, 'open').mockReturnValue(null);
-  const { container } = render(LinkHover, { href, children });
+  const { container } = await render(LinkHover, { href, children });
   container.classList.add('prose');
   hover(container);
   const card = await vi.waitFor(() => {
@@ -424,7 +424,7 @@ it.each([
 });
 
 it('keeps keyboard focus in the card and returns it to the trigger on Escape', async () => {
-  const { container } = render(LinkHover, { href, children, local: { name: 'Development' } });
+  const { container } = await render(LinkHover, { href, children, local: { name: 'Development' } });
   const trigger = container.querySelector('a')!;
   trigger.focus();
   const card = await vi.waitFor(() => {
@@ -444,7 +444,7 @@ it('keeps keyboard focus in the card and returns it to the trigger on Escape', a
   expect(container.querySelector('[data-testid="link-hover-card"]')).toBeNull();
 });
 it('fetches metadata on hover by default and describes the link', async () => {
-  const { container } = render(LinkHover, { href, children });
+  const { container } = await render(LinkHover, { href, children });
   expect(fetchLinkPreview).not.toHaveBeenCalled();
   hover(container);
   await vi.waitFor(() =>
@@ -456,7 +456,7 @@ it('fetches metadata on hover by default and describes the link', async () => {
   expect(fetchLinkPreview).toHaveBeenCalledExactlyOnceWith(href);
 });
 it('uses local entity metadata without fetching', async () => {
-  const { container } = render(LinkHover, {
+  const { container } = await render(LinkHover, {
     href,
     children,
     local: { name: 'Development', description: 'Build together', server: 'Community' }
@@ -466,7 +466,7 @@ it('uses local entity metadata without fetching', async () => {
   expect(fetchLinkPreview).not.toHaveBeenCalled();
 });
 it('keeps the card in the top layer until its zoom-fade exit completes', async () => {
-  const { container } = render(LinkHover, {
+  const { container } = await render(LinkHover, {
     href,
     children,
     local: { name: 'Development' }
@@ -505,7 +505,7 @@ it('cancels brief hovers and pending opens on Escape', async () => {
   // Wall-clock waits let the browser's real pointer re-enter the new fixture.
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   try {
-    const { container } = render(LinkHover, { href, children });
+    const { container } = await render(LinkHover, { href, children });
     hover(container);
     vi.advanceTimersByTime(349);
     await tick();
@@ -531,7 +531,7 @@ it('cancels brief hovers and pending opens on Escape', async () => {
 });
 it('skips transitions when animations are disabled in the app', async () => {
   applyAnimationPreference('disabled');
-  const { container } = render(LinkHover, { href, children, local: { name: 'Development' } });
+  const { container } = await render(LinkHover, { href, children, local: { name: 'Development' } });
   hover(container);
   await vi.waitFor(() => expect(container.querySelector('[popover]')).not.toBeNull());
   expect(container.querySelector('[popover]')!.getAnimations()).toHaveLength(0);
@@ -539,15 +539,15 @@ it('skips transitions when animations are disabled in the app', async () => {
   await vi.waitFor(() => expect(container.querySelector('[popover]')).toBeNull());
 });
 it('shares cached previews across cards and keeps a URL fallback on failure', async () => {
-  const first = render(LinkHover, { href, children });
+  const first = await render(LinkHover, { href, children });
   hover(first.container);
   await vi.waitFor(() => expect(first.container.textContent).toContain('A useful guide'));
-  const second = render(LinkHover, { href, children });
+  const second = await render(LinkHover, { href, children });
   hover(second.container);
   await vi.waitFor(() => expect(second.container.textContent).toContain('A useful guide'));
   expect(fetchLinkPreview).toHaveBeenCalledTimes(1);
   fetchLinkPreview.mockRejectedValue(new Error('unavailable'));
-  const failed = render(LinkHover, { href: href + '/missing', children });
+  const failed = await render(LinkHover, { href: href + '/missing', children });
   hover(failed.container);
   await vi.waitFor(() => expect(fetchLinkPreview).toHaveBeenCalledTimes(2));
   await vi.waitFor(() => expect(failed.container.querySelector('[role="status"]')).toBeNull());
@@ -558,7 +558,7 @@ it('shares cached previews across cards and keeps a URL fallback on failure', as
 it('cancels pending previews even when a pill stops the context-menu event', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   try {
-    const { container } = render(LinkHover, { href, children });
+    const { container } = await render(LinkHover, { href, children });
     const link = container.querySelector('a')!;
     link.addEventListener('contextmenu', (event) => event.stopPropagation());
     hover(container);
@@ -577,9 +577,9 @@ it.each(['floating', 'sheet'] as const)(
   async (presentation) => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      const { container } = render(LinkHover, { href, children });
+      const { container } = await render(LinkHover, { href, children });
       hover(container);
-      const menu = render(ContextMenu, {
+      const menu = await render(ContextMenu, {
         presentation,
         position: { x: 100, y: 100 },
         onclose: vi.fn(),
@@ -604,8 +604,8 @@ it.each(['floating', 'sheet'] as const)(
 );
 
 it('permits a new hover after the context menu closes', async () => {
-  const { container } = render(LinkHover, { href, children });
-  const menu = render(ContextMenu, {
+  const { container } = await render(LinkHover, { href, children });
+  const menu = await render(ContextMenu, {
     presentation: 'floating',
     position: { x: 100, y: 100 },
     onclose: vi.fn(),

@@ -182,7 +182,7 @@ function resetSidebar() {
   sidebarNav.setMobile(true);
 }
 
-function renderLayout(content = '<main data-testid="layout-child"></main>') {
+async function renderLayout(content = '<main data-testid="layout-child"></main>') {
   const serverInfo: PublicServerInfo = {
     name: 'Test Server',
     version: 'test',
@@ -216,9 +216,9 @@ function touch(type: string, x: number, y = 120) {
 }
 
 describe('main-view navigation fade', () => {
-  it('fades channel and page changes but leaves thread and query navigation steady', () => {
+  it('fades channel and page changes but leaves thread and query navigation steady', async () => {
     mocks.onNavigate.mockClear();
-    renderLayout();
+    await renderLayout();
     const navigate = mocks.onNavigate.mock.calls[0][0];
     const room = {
       url: new URL('https://chat.example.test/chat/server/room'),
@@ -281,7 +281,7 @@ describe('OAuth page layout', () => {
     Object.assign(page, {
       url: new URL('https://chat.example.test/login?redirect=%2Foauth%2Fauthorize')
     });
-    const view = renderLayout();
+    const view = await renderLayout();
     await expect.element(view.getByTestId('sign-in-window-header')).toBeInTheDocument();
 
     Object.assign(page, { url: new URL('https://chat.example.test/login') });
@@ -307,15 +307,15 @@ describe('OAuth page layout', () => {
   ] as const)('renders %s%s without app navigation', async (route, search) => {
     page.route.id = route;
     Object.assign(page, { url: new URL(route + search, 'https://chat.example.test') });
-    const view = renderLayout(
+    const view = await renderLayout(
       '<main data-testid="layout-child"><p role="status">Loading</p><p role="alert">Request failed</p></main>'
     );
 
     await expect.element(view.getByText('Loading', { exact: true })).toBeVisible();
     await expect.element(view.getByRole('alert')).toBeVisible();
     const windowBar = view.getByTestId('sign-in-window-header');
-    await expect.element(windowBar).toHaveTextContent('Test Server');
-    await expect.element(windowBar).toHaveTextContent('chat.example.test');
+    await expect.element(windowBar).toMatchTextContent('Test Server');
+    await expect.element(windowBar).toMatchTextContent('chat.example.test');
     await expect.element(view.getByTestId('app-frame')).toBeVisible();
     expect(q(view.container, '[data-testid="mobile-sidebar-panel"]')).toBeNull();
     await expect
@@ -346,7 +346,7 @@ describe('OAuth page layout', () => {
   ] as const)('keeps app navigation on %s%s', async (route, search) => {
     page.route.id = route;
     Object.assign(page, { url: new URL(route + search, 'https://chat.example.test') });
-    const view = renderLayout();
+    const view = await renderLayout();
     await expect.element(view.getByTestId('sign-in-window-header')).not.toBeInTheDocument();
     await expect.element(view.getByRole('button', { name: 'Toggle sidebar' })).toBeVisible();
   });
@@ -365,7 +365,7 @@ describe('wide call navigation layout', () => {
   });
 
   it('hides navigation below 1024 px only while a call is wide', async () => {
-    const view = renderLayout(
+    const view = await renderLayout(
       '<div class="contents"><aside data-app-sidebar="true" data-testid="server-sidebar">Rooms</aside><main data-room-call-wide>Call</main></div>'
     );
     sidebarNav.setMobile(false);
@@ -398,7 +398,7 @@ describe('room member navigation boundary', () => {
     page.route.id = '/chat/[serverId]/[roomId]';
     Object.assign(page, { params: { serverId: '-', roomId: 'room-1' } });
     try {
-      renderLayout();
+      await renderLayout();
       const navigate = mocks.afterNavigate.mock.calls.at(-1)![0];
       // Native resize events can arrive after the previous viewport test.
       // Check each synchronous trigger before yielding to browser events.
@@ -437,7 +437,7 @@ describe('management catalog navigation boundary', () => {
     ['/chat/[serverId]/[roomId]', '/chat/[serverId]/[roomId]/thread/[threadId]', false],
     ['/chat/[serverId]/settings/appearance', '/chat/[serverId]/manage/server/general', false]
   ])('updates catalogs only after exiting management: %s -> %s', async (from, to, exits) => {
-    renderLayout();
+    await renderLayout();
     const callback = mocks.afterNavigate.mock.calls.at(-1)![0];
     // Registration must not change sections before navigation completes.
     expect(mocks.deactivateManagementLocaleMessages).not.toHaveBeenCalled();
@@ -457,7 +457,7 @@ describe('root layout mobile sidebar animation', () => {
   it('keeps the app header and server navigation available during setup', async () => {
     page.route.id = '/setup';
     try {
-      const view = renderLayout();
+      const view = await renderLayout();
       await expect.element(view.getByRole('button', { name: 'Toggle sidebar' })).toBeVisible();
       await view.getByRole('button', { name: 'Toggle sidebar' }).click();
       await expect.element(view.getByRole('link', { name: 'Add server' })).toBeVisible();
@@ -467,7 +467,7 @@ describe('root layout mobile sidebar animation', () => {
   });
 
   it('keeps the left edge free for normal app controls', async () => {
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
     await tick();
 
     const child = q(container, '[data-testid="layout-child"]');
@@ -486,7 +486,7 @@ describe('root layout mobile sidebar animation', () => {
   });
 
   it('opens the mobile sidebar from a rightward drag in app content', async () => {
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
     await tick();
 
     const child = q(container, '[data-testid="layout-child"]');
@@ -503,7 +503,7 @@ describe('root layout mobile sidebar animation', () => {
   });
 
   it('keeps the sidebar and backdrop mounted while the mobile close animation runs', async () => {
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
     await tick();
 
     sidebarNav.toggle();
@@ -533,7 +533,7 @@ describe('root layout mobile sidebar animation', () => {
   });
 
   it('keeps drag-to-close working for the mobile sidebar', async () => {
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
     await tick();
 
     sidebarNav.toggle();
@@ -554,7 +554,7 @@ describe('root layout mobile sidebar animation', () => {
 
   it('opens the inline-start sidebar from a leftward drag in RTL', async () => {
     document.documentElement.dir = 'rtl';
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
     await tick();
 
     const child = q(container, '[data-testid="layout-child"]');
@@ -578,7 +578,7 @@ describe('root layout notification synchronization', () => {
   });
 
   it('mounts badge synchronization for a signed-out page', async () => {
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
 
     await vi.waitFor(() => expect(mocks.updateAppBadge).toHaveBeenCalledWith({ kind: 'clear' }));
     expect(container.querySelector('[data-testid="chat-root-component-stub"]')).not.toBeNull();

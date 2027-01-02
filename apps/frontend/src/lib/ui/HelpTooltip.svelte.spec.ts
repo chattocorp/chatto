@@ -5,8 +5,8 @@ import { render } from 'vitest-browser-svelte';
 import HelpTooltip from './HelpTooltip.svelte';
 import { testSnippet } from '$lib/test-utils';
 
-function setup() {
-  const { container } = render(HelpTooltip, {
+async function setup() {
+  const { container } = await render(HelpTooltip, {
     props: {
       label: 'Show help',
       children: testSnippet('<span>Help body text</span>')
@@ -19,15 +19,15 @@ function setup() {
 }
 
 describe('HelpTooltip', () => {
-  it('renders the trigger with the provided label and is closed by default', () => {
-    const { trigger, popover } = setup();
+  it('renders the trigger with the provided label and is closed by default', async () => {
+    const { trigger, popover } = await setup();
     expect(trigger.getAttribute('aria-label')).toBe('Show help');
     expect(trigger.getAttribute('aria-describedby')).toBeNull();
     expect(popover()).toBeNull();
   });
 
-  it('wires aria-describedby to the tooltip element when open', () => {
-    const { trigger, popover } = setup();
+  it('wires aria-describedby to the tooltip element when open', async () => {
+    const { trigger, popover } = await setup();
 
     trigger.dispatchEvent(new MouseEvent('mouseenter'));
     flushSync();
@@ -40,8 +40,8 @@ describe('HelpTooltip', () => {
     expect(trigger.getAttribute('aria-describedby')).toBeNull();
   });
 
-  it('shows the popover transiently on mouseenter and hides on mouseleave', () => {
-    const { trigger, popover } = setup();
+  it('shows the popover transiently on mouseenter and hides on mouseleave', async () => {
+    const { trigger, popover } = await setup();
 
     trigger.dispatchEvent(new MouseEvent('mouseenter'));
     flushSync();
@@ -52,8 +52,8 @@ describe('HelpTooltip', () => {
     expect(popover()).toBeNull();
   });
 
-  it('shows on focus and hides on blur', () => {
-    const { trigger, popover } = setup();
+  it('shows on focus and hides on blur', async () => {
+    const { trigger, popover } = await setup();
 
     trigger.dispatchEvent(new FocusEvent('focus'));
     flushSync();
@@ -65,7 +65,7 @@ describe('HelpTooltip', () => {
   });
 
   it('keeps a pinned popover open on mouseleave and automatic scroll', async () => {
-    const { trigger, popover } = setup();
+    const { trigger, popover } = await setup();
 
     trigger.click();
     flushSync();
@@ -83,7 +83,7 @@ describe('HelpTooltip', () => {
   });
 
   it('lets Space on the trigger pin and then close the tooltip', async () => {
-    const { trigger, popover } = setup();
+    const { trigger, popover } = await setup();
     trigger.focus();
     await userEvent.keyboard(' ');
     await new Promise(requestAnimationFrame);
@@ -93,8 +93,8 @@ describe('HelpTooltip', () => {
     expect(popover()).toBeNull();
   });
 
-  it('a second click unpins and closes the popover', () => {
-    const { trigger, popover } = setup();
+  it('a second click unpins and closes the popover', async () => {
+    const { trigger, popover } = await setup();
 
     trigger.click();
     flushSync();
@@ -106,7 +106,7 @@ describe('HelpTooltip', () => {
   });
 
   it('a pointerdown outside the wrapper dismisses a pinned popover', async () => {
-    const { trigger, popover } = setup();
+    const { trigger, popover } = await setup();
 
     trigger.click();
     flushSync();
@@ -120,8 +120,8 @@ describe('HelpTooltip', () => {
     expect(popover()).toBeNull();
   });
 
-  it('Escape dismisses a pinned popover', () => {
-    const { trigger, popover } = setup();
+  it('Escape dismisses a pinned popover', async () => {
+    const { trigger, popover } = await setup();
 
     trigger.click();
     flushSync();

@@ -6,7 +6,7 @@ import Button from './Button.svelte';
 
 describe('Button', () => {
   it('announces a menu only when the button is a menu trigger', async () => {
-    const view = render(Button, { children: testSnippet('<span>Choose</span>') });
+    const view = await render(Button, { children: testSnippet('<span>Choose</span>') });
     const button = view.getByRole('button', { name: 'Choose' });
     await expect.element(button).not.toHaveAttribute('aria-haspopup');
     await expect.element(button).not.toHaveAttribute('aria-expanded');
@@ -18,7 +18,7 @@ describe('Button', () => {
   });
 
   it('renders small primary buttons at 32px instead of the default 40px height', async () => {
-    const view = render(Button, {
+    const view = await render(Button, {
       props: { size: 'sm', children: testSnippet('<span>Dismiss</span>') }
     });
     const button = view.container.querySelector('button')!;
@@ -32,7 +32,7 @@ describe('Button', () => {
   });
 
   it('keeps translated content in one centered flex row', async () => {
-    const { container } = render(Button, {
+    const { container } = await render(Button, {
       props: {
         children: testSnippet('<span>Schlüssel widerrufen</span>')
       }
@@ -42,7 +42,7 @@ describe('Button', () => {
     await expect.element(button).toHaveClass('whitespace-nowrap');
     await expect.element(button).toHaveClass('shrink-0');
     const content = button!.querySelector<HTMLElement>('.button-content');
-    await expect.element(content).toHaveTextContent('Schlüssel widerrufen');
+    await expect.element(content).toMatchTextContent('Schlüssel widerrufen');
     await expect.element(content).toHaveClass('button-content');
     await expect.element(content).toHaveClass('inline-flex');
     await expect.element(content).toHaveClass('items-center');
@@ -51,7 +51,7 @@ describe('Button', () => {
   });
 
   it('renders a square icon-only button named by its label', async () => {
-    const screen = render(Button, {
+    const screen = await render(Button, {
       props: {
         size: 'icon',
         label: 'Save status',

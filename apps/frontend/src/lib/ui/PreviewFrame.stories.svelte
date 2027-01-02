@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import { expect, waitFor } from 'storybook/test';
   import MessageContent from '$lib/components/MessageContent.svelte';
   import TipTapEditor from '$lib/components/composer/TipTapEditor.svelte';

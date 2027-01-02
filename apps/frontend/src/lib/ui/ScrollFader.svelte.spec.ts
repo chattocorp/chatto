@@ -14,8 +14,8 @@ function getBottomFade(container: HTMLElement) {
 }
 
 describe('ScrollFader', () => {
-  it('layers the fades above sticky table cells across the full scroll viewport', () => {
-    const { container } = render(ScrollFaderTestHarness);
+  it('layers the fades above sticky table cells across the full scroll viewport', async () => {
+    const { container } = await render(ScrollFaderTestHarness);
     const fades = container.querySelectorAll<HTMLElement>('[aria-hidden="true"]');
 
     expect(fades).toHaveLength(2);
@@ -26,7 +26,7 @@ describe('ScrollFader', () => {
   });
 
   it('recomputes bottom fade visibility when refreshed without a scroll event', async () => {
-    const { container, component } = render(ScrollFaderTestHarness);
+    const { container, component } = await render(ScrollFaderTestHarness);
 
     const scrollEl = container.querySelector<HTMLElement>('[data-testid="scroll"]');
     if (!scrollEl) throw new Error('scroll container not rendered');
@@ -46,7 +46,7 @@ describe('ScrollFader', () => {
   });
 
   it('hides both fades when content no longer overflows', async () => {
-    const { container, component } = render(ScrollFaderTestHarness);
+    const { container, component } = await render(ScrollFaderTestHarness);
 
     const scrollEl = container.querySelector<HTMLElement>('[data-testid="scroll"]');
     if (!scrollEl) throw new Error('scroll container not rendered');
@@ -68,7 +68,7 @@ describe('ScrollFader', () => {
   });
 
   it('recomputes fade visibility when direct content children change', async () => {
-    const { container, component } = render(ScrollFaderTestHarness);
+    const { container, component } = await render(ScrollFaderTestHarness);
 
     const scrollEl = container.querySelector<HTMLElement>('[data-testid="scroll"]');
     if (!scrollEl) throw new Error('scroll container not rendered');

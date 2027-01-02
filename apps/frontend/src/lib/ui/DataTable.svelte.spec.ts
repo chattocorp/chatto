@@ -96,19 +96,19 @@ describe('DataTable.hoverable', () => {
   });
 
   it('applies hover bg by default', async () => {
-    const { container } = renderTable();
+    const { container } = await renderTable();
     const tr = container.querySelector('tbody tr') as HTMLElement;
     expect(tr.className).toContain('hover:bg-surface-hover/70');
   });
 
   it('omits hover bg when hoverable=false', async () => {
-    const { container } = renderTable({ hoverable: false });
+    const { container } = await renderTable({ hoverable: false });
     const tr = container.querySelector('tbody tr') as HTMLElement;
     expect(tr.className).not.toContain('hover:bg-surface-hover/70');
   });
 
-  it('renders rich empty content instead of the fallback message', () => {
-    const { container } = render(DataTable, {
+  it('renders rich empty content instead of the fallback message', async () => {
+    const { container } = await render(DataTable, {
       props: {
         items: [],
         columns: 1,
@@ -125,8 +125,8 @@ describe('DataTable.hoverable', () => {
     expect(container.textContent).not.toContain('No records');
   });
 
-  it('shows a sized fog block while the first page loads', () => {
-    const { container } = render(DataTable, {
+  it('shows a sized fog block while the first page loads', async () => {
+    const { container } = await render(DataTable, {
       props: {
         items: [],
         columns: 1,
@@ -144,7 +144,7 @@ describe('DataTable.hoverable', () => {
   });
 
   it('uses the shared table viewport beneath the surface header', async () => {
-    const { container } = renderTable();
+    const { container } = await renderTable();
     const table = container.querySelector('table') as HTMLTableElement;
     const viewport = table.parentElement as HTMLElement;
     const header = container.querySelector('thead tr') as HTMLElement;
@@ -157,7 +157,7 @@ describe('DataTable.hoverable', () => {
   });
 
   it('keeps matrix-style tables at their intrinsic width', async () => {
-    const { container } = renderTable({ fitContent: true });
+    const { container } = await renderTable({ fitContent: true });
     const table = container.querySelector('table') as HTMLTableElement;
 
     expect(table.className).toContain('w-max');
@@ -165,7 +165,7 @@ describe('DataTable.hoverable', () => {
   });
 
   it('configures a bounded matrix viewport with a sticky header', async () => {
-    const { container } = render(DataTable, {
+    const { container } = await render(DataTable, {
       props: {
         items: Array.from({ length: 40 }, (_, index) => ({ id: String(index) })),
         columns: 1,
@@ -189,8 +189,8 @@ describe('DataTable.hoverable', () => {
     expect(header.className).toContain('sticky');
   });
 
-  it('fills a flex parent instead of using the sticky-header viewport cap when requested', () => {
-    const { container } = renderTable({ stickyHeader: true, fillHeight: true });
+  it('fills a flex parent instead of using the sticky-header viewport cap when requested', async () => {
+    const { container } = await renderTable({ stickyHeader: true, fillHeight: true });
     const viewport = container.querySelector<HTMLElement>('.data-table-viewport')!;
 
     expect(viewport.className).toContain('flex-1');
@@ -198,7 +198,7 @@ describe('DataTable.hoverable', () => {
   });
 
   it('does not render an auto-load sentinel by default', async () => {
-    const { container } = renderTable();
+    const { container } = await renderTable();
     expect(container.querySelectorAll('tbody tr')).toHaveLength(1);
     expect(observers).toHaveLength(0);
   });
@@ -206,7 +206,7 @@ describe('DataTable.hoverable', () => {
   it('calls onLoadMore when the trailing sentinel intersects the scroll root', async () => {
     const root = document.createElement('div');
     const onLoadMore = vi.fn();
-    renderTable({ hasMore: true, loadMoreRoot: root, onLoadMore });
+    await renderTable({ hasMore: true, loadMoreRoot: root, onLoadMore });
 
     expect(observers).toHaveLength(1);
     expect(observers[0].root).toBe(root);
@@ -220,7 +220,7 @@ describe('DataTable.hoverable', () => {
   it('does not call onLoadMore when already loading more', async () => {
     const root = document.createElement('div');
     const onLoadMore = vi.fn();
-    renderTable({ hasMore: true, loadingMore: true, loadMoreRoot: root, onLoadMore });
+    await renderTable({ hasMore: true, loadingMore: true, loadMoreRoot: root, onLoadMore });
 
     expect(observers).toHaveLength(0);
     expect(onLoadMore).not.toHaveBeenCalled();
@@ -229,7 +229,7 @@ describe('DataTable.hoverable', () => {
   it('does not call onLoadMore when no more rows are available', async () => {
     const root = document.createElement('div');
     const onLoadMore = vi.fn();
-    renderTable({ hasMore: false, loadMoreRoot: root, onLoadMore });
+    await renderTable({ hasMore: false, loadMoreRoot: root, onLoadMore });
 
     expect(observers).toHaveLength(0);
     expect(onLoadMore).not.toHaveBeenCalled();
@@ -241,7 +241,7 @@ describe('DataTable keyboard scrolling', () => {
     const host = document.createElement('div');
     host.style.width = '200px';
     document.body.append(host);
-    const wide = render(DataTable, {
+    const wide = await render(DataTable, {
       target: host,
       props: {
         items: [{ id: '1' }],

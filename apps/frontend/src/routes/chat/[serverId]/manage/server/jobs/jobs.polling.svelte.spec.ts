@@ -70,7 +70,7 @@ describe('job page polling', () => {
     mocks.listJobs
       .mockResolvedValueOnce({ jobs: [job(JobStatus.QUEUED)], nextCursor: '' })
       .mockResolvedValue({ jobs: [job(JobStatus.SUCCEEDED)], nextCursor: '' });
-    const screen = render(JobsPage);
+    const screen = await render(JobsPage);
     await expect.element(screen.getByText('Succeeded', { exact: true })).toBeVisible();
   });
 
@@ -79,7 +79,7 @@ describe('job page polling', () => {
       .mockResolvedValueOnce(job(JobStatus.QUEUED))
       .mockResolvedValueOnce(job(JobStatus.RUNNING))
       .mockResolvedValue(job(JobStatus.SUCCEEDED));
-    const screen = render(JobPage);
+    const screen = await render(JobPage);
     await expect.element(screen.getByText('Succeeded', { exact: true })).toBeVisible();
     const calls = mocks.getJob.mock.calls.length;
     await new Promise((resolve) => setTimeout(resolve, 200));
@@ -90,7 +90,7 @@ describe('job page polling', () => {
     mocks.listJobs
       .mockResolvedValueOnce({ jobs: [job(JobStatus.QUEUED)], nextCursor: '' })
       .mockRejectedValue(new ConnectError('down', Code.Unavailable));
-    const screen = render(JobsPage);
+    const screen = await render(JobsPage);
     await expect.element(screen.getByText(NETWORK_ERROR)).toBeVisible();
     await expect.element(screen.getByRole('cell', { name: 'Queued' })).toBeVisible();
   });
@@ -99,7 +99,7 @@ describe('job page polling', () => {
     mocks.getJob
       .mockResolvedValueOnce(job(JobStatus.QUEUED))
       .mockRejectedValue(new ConnectError('down', Code.Unavailable));
-    const screen = render(JobPage);
+    const screen = await render(JobPage);
     await expect.element(screen.getByText(NETWORK_ERROR)).toBeVisible();
     await expect.element(screen.getByText('Queued', { exact: true })).toBeVisible();
   });
@@ -109,7 +109,7 @@ describe('job page polling', () => {
       .mockRejectedValueOnce(new ConnectError('down', Code.Unavailable))
       .mockRejectedValueOnce(new ConnectError('down', Code.Unavailable))
       .mockResolvedValue(job(JobStatus.SUCCEEDED));
-    const screen = render(JobPage);
+    const screen = await render(JobPage);
     await expect.element(screen.getByText('Succeeded', { exact: true })).toBeVisible();
   });
 });

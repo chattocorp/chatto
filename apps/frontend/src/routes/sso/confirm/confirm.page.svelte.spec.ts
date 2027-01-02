@@ -53,7 +53,7 @@ describe('existing-account provider confirmation', () => {
   });
 
   it('preserves the create flow when starting a bound link fails, and allows retry', async () => {
-    const { getByRole, getByText } = render(ConfirmPage, { props: { data: data as never } });
+    const { getByRole, getByText } = await render(ConfirmPage, { props: { data: data as never } });
     await expect.element(getByText('@existing', { exact: true })).toBeVisible();
     const button = getByRole('button', { name: 'Link account', exact: true });
     await button.click();
@@ -70,7 +70,7 @@ describe('existing-account provider confirmation', () => {
 
   it('returns cancellation to the saved path even when cleanup fails', async () => {
     mocks.cancel.mockRejectedValue(new Error('Network unavailable'));
-    const { getByRole } = render(ConfirmPage, { props: { data: data as never } });
+    const { getByRole } = await render(ConfirmPage, { props: { data: data as never } });
     await getByRole('button', { name: 'Cancel', exact: true }).click();
     expect(mocks.goto).toHaveBeenCalledWith('/chat/room', { replace: true });
     expect(mocks.startLink).not.toHaveBeenCalled();
@@ -96,7 +96,7 @@ describe('new-account provider confirmation', () => {
   it('shows a provider-managed username as a disabled field and never sends it', async () => {
     mocks.createAccount.mockResolvedValue({ userId: 'new', login: 'alice.example.social' });
     const { UsernameChoiceAvailability } = await import('@chatto/client/api/actionAvailability');
-    const screen = render(ConfirmPage, {
+    const screen = await render(ConfirmPage, {
       props: { data: createData(UsernameChoiceAvailability.PROVIDER_MANAGED) as never }
     });
 
@@ -142,7 +142,7 @@ describe('new-account provider confirmation', () => {
       DisplayNameChoiceAvailability.PROVIDER_MANAGED
     );
     managed.pending.displayNameHint = 'Alice from Bluesky';
-    const screen = render(ConfirmPage, { props: { data: managed as never } });
+    const screen = await render(ConfirmPage, { props: { data: managed as never } });
 
     const displayName = screen.getByLabelText('Display name');
     await expect.element(displayName).toBeDisabled();
@@ -171,7 +171,7 @@ describe('new-account provider confirmation', () => {
       DisplayNameChoiceAvailability.PROVIDER_MANAGED
     );
     managed.pending.displayNameHint = '';
-    const screen = render(ConfirmPage, { props: { data: managed as never } });
+    const screen = await render(ConfirmPage, { props: { data: managed as never } });
 
     const username = screen.getByRole('textbox', { name: 'Username' });
     await username.fill('renamed');
@@ -197,7 +197,7 @@ describe('new-account provider confirmation', () => {
 
   it('asks for a username when the user chooses it', async () => {
     const { UsernameChoiceAvailability } = await import('@chatto/client/api/actionAvailability');
-    const screen = render(ConfirmPage, {
+    const screen = await render(ConfirmPage, {
       props: { data: createData(UsernameChoiceAvailability.ALLOWED) as never }
     });
 

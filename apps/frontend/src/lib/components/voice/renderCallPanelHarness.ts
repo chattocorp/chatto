@@ -10,8 +10,8 @@ type HarnessProps = ComponentProps<typeof VoiceCallPanelStoryHarness>;
  * size and place the featured card, so an unsized stage would follow its own
  * content and resize in a loop.
  */
-export function renderCallPanelHarness(props: HarnessProps = {}) {
-  const screen = render(VoiceCallPanelStoryHarness, { props });
+export async function renderCallPanelHarness(props: HarnessProps = {}) {
+  const screen = await render(VoiceCallPanelStoryHarness, { props });
   if (props.playableMedia) {
     Object.assign(screen.container.style, { display: 'flex', flexDirection: 'column' });
   }

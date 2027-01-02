@@ -20,7 +20,7 @@ const call: OverviewCall = {
 describe('ServerOverviewActivity', () => {
   it('shows an active call and opens it from Join call', async () => {
     const onjoincall = vi.fn();
-    render(ServerOverviewActivity, {
+    await render(ServerOverviewActivity, {
       serverSegment: '-',
       calls: [call],
       catchUp: [],
@@ -36,7 +36,7 @@ describe('ServerOverviewActivity', () => {
 
   it('opens the room from its name and the newest notification from each badge', async () => {
     const onopennotification = vi.fn();
-    render(ServerOverviewActivity, {
+    await render(ServerOverviewActivity, {
       serverSegment: '-',
       calls: [],
       catchUp: [
@@ -63,8 +63,8 @@ describe('ServerOverviewActivity', () => {
     await expect.element(page.getByText('Unread messages')).toBeInTheDocument();
   });
 
-  it('renders nothing without activity', () => {
-    const { container } = render(ServerOverviewActivity, {
+  it('renders nothing without activity', async () => {
+    const { container } = await render(ServerOverviewActivity, {
       serverSegment: '-',
       calls: [],
       catchUp: [],

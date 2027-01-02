@@ -14,6 +14,10 @@ afterEach(() => {
 async function dragAcross(element: HTMLElement) {
   const range = document.createRange();
   range.selectNodeContents(element);
+  // Start layout before waiting for fonts. A font swap during the drag can
+  // move the last character past the measured endpoint.
+  element.getBoundingClientRect();
+  await document.fonts.ready;
   const bounds = range.getBoundingClientRect();
   const y = bounds.top + bounds.height / 2;
   const mouse = cdp();

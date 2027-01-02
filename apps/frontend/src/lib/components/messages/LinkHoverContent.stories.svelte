@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import LinkHoverContent from './LinkHoverContent.svelte';
   import coast from '../../../../e2e/fixtures/brighton.jpg?url';
   const { Story } = defineMeta({

@@ -28,7 +28,7 @@ function serverInfo(overrides: { name?: string; version?: string } = {}) {
 describe('ServerUnavailable', () => {
   it('explains a server that is too old, with both versions', async () => {
     createTestServerScope({ serverInfo: serverInfo() });
-    render(ServerUnavailable, {
+    await render(ServerUnavailable, {
       props: { reason: 'server-too-old', registration, onretry: vi.fn() }
     });
 
@@ -40,15 +40,15 @@ describe('ServerUnavailable', () => {
     await expect.element(page.getByText(/Ask the server administrator/)).toBeVisible();
     await expect
       .element(page.getByTestId('server-unavailable-version'))
-      .toHaveTextContent('0.5.0-beta.7');
+      .toMatchTextContent('0.5.0-beta.7');
     await expect
       .element(page.getByTestId('server-unavailable-required-version'))
-      .toHaveTextContent(`${MINIMUM_CONNECTABLE_SERVER_VERSION} or newer`);
+      .toMatchTextContent(`${MINIMUM_CONNECTABLE_SERVER_VERSION} or newer`);
   });
 
   it('omits an empty server version when the version is unknown', async () => {
     createTestServerScope({ serverInfo: serverInfo({ version: '' }) });
-    render(ServerUnavailable, {
+    await render(ServerUnavailable, {
       props: { reason: 'server-version-unknown', registration, onretry: vi.fn() }
     });
 
@@ -62,7 +62,7 @@ describe('ServerUnavailable', () => {
   it('names an unreachable server from its registration and hides version facts', async () => {
     // Failed discovery keeps the default name.
     createTestServerScope({ serverInfo: serverInfo({ name: 'Chatto', version: '' }) });
-    render(ServerUnavailable, {
+    await render(ServerUnavailable, {
       props: { reason: 'unreachable', registration, onretry: vi.fn() }
     });
 
@@ -82,7 +82,7 @@ describe('ServerUnavailable', () => {
           settle = resolve;
         })
     );
-    render(ServerUnavailable, { props: { reason: 'server-too-old', registration, onretry } });
+    await render(ServerUnavailable, { props: { reason: 'server-too-old', registration, onretry } });
 
     await page.getByRole('button', { name: 'Check again' }).click();
     // The loading state replaces the label, so find the only button by role.
@@ -96,7 +96,7 @@ describe('ServerUnavailable', () => {
 
   it('offers to remove a server that the caller allows to remove', async () => {
     createTestServerScope({ serverId: 'remote', serverInfo: serverInfo() });
-    render(ServerUnavailable, {
+    await render(ServerUnavailable, {
       props: { reason: 'server-too-old', registration, removable: true, onretry: vi.fn() }
     });
 
@@ -109,7 +109,7 @@ describe('ServerUnavailable', () => {
 
   it('does not offer to remove the origin server', async () => {
     createTestServerScope({ serverInfo: serverInfo() });
-    render(ServerUnavailable, {
+    await render(ServerUnavailable, {
       props: { reason: 'server-too-old', registration, onretry: vi.fn() }
     });
 

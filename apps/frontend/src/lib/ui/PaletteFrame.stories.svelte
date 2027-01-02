@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import PaletteFrame from './PaletteFrame.svelte';
   import PaletteSearch from './PaletteSearch.svelte';
   import MenuSection from './MenuSection.svelte';

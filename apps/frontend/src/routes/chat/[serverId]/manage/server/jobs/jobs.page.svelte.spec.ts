@@ -92,16 +92,16 @@ function job(id: string, changes: Partial<AdminJob> = {}): AdminJob {
 describe('job queue list', () => {
   it('shows load errors and the empty state without a manual refresh', async () => {
     mocks.listJobs.mockRejectedValueOnce(new ConnectError('denied', Code.PermissionDenied));
-    const screen = render(JobsPage);
+    const screen = await render(JobsPage);
     await expect.element(screen.getByText('You do not have permission to do that.')).toBeVisible();
     // A failed load is not an empty queue.
     expect(screen.container.textContent).not.toContain('No jobs yet');
     expect(screen.getByRole('button', { name: 'Refresh' }).query()).toBeNull();
-    screen.unmount();
+    await screen.unmount();
 
     queryClient.clear();
     mocks.listJobs.mockResolvedValue({ jobs: [], nextCursor: '' });
-    const empty = render(JobsPage);
+    const empty = await render(JobsPage);
     await expect.element(empty.getByText('No jobs yet')).toBeVisible();
   });
 
@@ -110,14 +110,14 @@ describe('job queue list', () => {
       jobs: [job('unlimited', { attempts: 7, maxAttempts: undefined })],
       nextCursor: ''
     });
-    const screen = render(JobsPage);
+    const screen = await render(JobsPage);
     await expect.element(screen.getByRole('cell', { name: '7', exact: true })).toBeVisible();
     expect(screen.container.textContent).not.toContain('7 /');
   });
 
   it('shows a compatibility notice instead of jobs on a server without a job queue', async () => {
     createTestServerScope({ api: mocks, serverInfo: { limitedFeatures: ['backgroundJobs'] } });
-    const screen = render(JobsPage);
+    const screen = await render(JobsPage);
     await expect.element(screen.getByRole('link', { name: 'View compatibility' })).toBeVisible();
     expect(screen.container.querySelector('table')).toBeNull();
     expect(mocks.listJobs).not.toHaveBeenCalled();
@@ -133,7 +133,7 @@ describe('job queue list', () => {
         ],
         nextCursor: ''
       });
-    const screen = render(JobsPage);
+    const screen = await render(JobsPage);
     const link = screen.getByRole('link', { name: 'Webhook delivery' });
     await expect
       .element(link)
@@ -165,7 +165,7 @@ describe('job queue list', () => {
     mocks.retryJob.mockResolvedValue(
       job('failed', { status: JobStatus.QUEUED, retry: JobRetryAvailability.NOT_FAILED })
     );
-    const screen = render(JobsPage);
+    const screen = await render(JobsPage);
     const retries = screen.getByRole('button', { name: 'Try again' });
     await expect.element(retries.nth(0)).toBeEnabled();
     await expect.element(retries.nth(1)).toBeDisabled();
@@ -190,7 +190,7 @@ describe('job queue list', () => {
         nextCursor: ''
       });
     mocks.deleteJob.mockResolvedValue(undefined);
-    const screen = render(JobsPage);
+    const screen = await render(JobsPage);
     const deletes = screen.getByRole('button', { name: 'Delete' });
     // An expired job cannot be retried, but it can be deleted.
     await expect.element(deletes.nth(1)).toBeEnabled();
@@ -209,7 +209,7 @@ describe('job queue list', () => {
 
   it('keeps the job when the deletion is cancelled', async () => {
     mocks.listJobs.mockResolvedValue({ jobs: [job('kept')], nextCursor: '' });
-    const screen = render(JobsPage);
+    const screen = await render(JobsPage);
     await screen.getByRole('button', { name: 'Delete' }).click();
     const dialog = screen.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
@@ -228,7 +228,7 @@ describe('job queue list', () => {
         nextCursor: ''
       });
     mocks.deleteJob.mockRejectedValue(new ConnectError('changed', Code.FailedPrecondition));
-    const screen = render(JobsPage);
+    const screen = await render(JobsPage);
     await screen.getByRole('button', { name: 'Delete' }).click();
     await screen.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
     await expect.element(screen.getByRole('cell', { name: 'Queued' })).toBeVisible();
@@ -240,7 +240,7 @@ describe('job queue list', () => {
       .mockResolvedValueOnce({ jobs: [job('gone')], nextCursor: '' })
       .mockResolvedValue({ jobs: [], nextCursor: '' });
     mocks.deleteJob.mockRejectedValue(new ConnectError('missing', Code.NotFound));
-    const screen = render(JobsPage);
+    const screen = await render(JobsPage);
     await screen.getByRole('button', { name: 'Delete' }).click();
     await screen.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
     await expect.element(screen.getByText('No jobs yet')).toBeVisible();
@@ -253,14 +253,14 @@ describe('job queue list', () => {
       jobs: [job('queued', { status: JobStatus.QUEUED, retry: JobRetryAvailability.NOT_FAILED })],
       nextCursor: ''
     });
-    const screen = render(JobsPage);
+    const screen = await render(JobsPage);
     await expect.element(screen.getByRole('link', { name: 'Webhook delivery' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Delete' }).query()).toBeNull();
   });
 
   it('keeps the selected status filter in the URL', async () => {
     mocks.listJobs.mockResolvedValue({ jobs: [job('failed')], nextCursor: '' });
-    const screen = render(JobsPage);
+    const screen = await render(JobsPage);
     await expect.element(screen.getByRole('link', { name: 'Webhook delivery' })).toBeVisible();
     expect(mocks.listJobs.mock.calls[0][0]).toMatchObject({ status: JobStatus.UNSPECIFIED });
     await screen.getByRole('radio', { name: 'Failed' }).click();
@@ -273,7 +273,7 @@ describe('job queue list', () => {
   it('requests the status filter of the URL and clears it for All', async () => {
     mocks.url = new URL(`${JOBS_URL}?status=failed`);
     mocks.listJobs.mockResolvedValue({ jobs: [job('failed')], nextCursor: '' });
-    const screen = render(JobsPage);
+    const screen = await render(JobsPage);
     await expect.element(screen.getByRole('radio', { name: 'Failed' })).toBeChecked();
     expect(mocks.listJobs.mock.calls[0][0]).toMatchObject({ status: JobStatus.FAILED });
     await screen.getByRole('radio', { name: 'All' }).click();
@@ -286,7 +286,7 @@ describe('job queue list', () => {
   it('lists all jobs for an unknown status filter', async () => {
     mocks.url = new URL(`${JOBS_URL}?status=succeeded`);
     mocks.listJobs.mockResolvedValue({ jobs: [job('failed')], nextCursor: '' });
-    const screen = render(JobsPage);
+    const screen = await render(JobsPage);
     await expect.element(screen.getByRole('radio', { name: 'All' })).toBeChecked();
     expect(mocks.listJobs.mock.calls[0][0]).toMatchObject({ status: JobStatus.UNSPECIFIED });
   });

@@ -17,7 +17,7 @@ function input(container: Element): HTMLInputElement {
 describe('Combobox', () => {
   it('keeps freeform text as the value and can clear it', async () => {
     const ontextchange = vi.fn();
-    const { container } = render(Combobox<(typeof items)[number]>, {
+    const { container } = await render(Combobox<(typeof items)[number]>, {
       props: {
         id: 'event-type',
         label: 'Event type',
@@ -46,7 +46,7 @@ describe('Combobox', () => {
 
   it('keeps keyboard selection working when the page scrolls by itself', async () => {
     const onselect = vi.fn();
-    const { container } = render(Combobox<(typeof items)[number]>, {
+    const { container } = await render(Combobox<(typeof items)[number]>, {
       props: {
         id: 'event-type',
         label: 'Event type',
@@ -73,10 +73,10 @@ describe('Combobox', () => {
     expect(field.value).toBe('UserJoinedRoomEvent');
   });
 
-  it('skips disabled options in both directions and rejects mouse selection', () => {
+  it('skips disabled options in both directions and rejects mouse selection', async () => {
     const onselect = vi.fn();
     const choices = [items[0], { value: 'disabled', label: 'Unavailable' }, items[1]];
-    const { container } = render(Combobox<(typeof items)[number]>, {
+    const { container } = await render(Combobox<(typeof items)[number]>, {
       props: {
         id: 'disabled-options',
         label: 'Choice',
@@ -102,9 +102,9 @@ describe('Combobox', () => {
     expect(onselect).toHaveBeenCalledWith(items[0]);
   });
 
-  it('does not select or submit when every result is disabled', () => {
+  it('does not select or submit when every result is disabled', async () => {
     const onselect = vi.fn();
-    const { container } = render(Combobox<(typeof items)[number]>, {
+    const { container } = await render(Combobox<(typeof items)[number]>, {
       props: {
         id: 'all-disabled',
         label: 'Choice',
@@ -129,7 +129,7 @@ describe('Combobox', () => {
 
   it('selects multiple values without duplicates and removes pills with the keyboard', async () => {
     const onselect = vi.fn();
-    const { container, getByRole } = render(Combobox<(typeof items)[number]>, {
+    const { container, getByRole } = await render(Combobox<(typeof items)[number]>, {
       props: {
         id: 'multiple-events',
         label: 'Events',
@@ -175,7 +175,7 @@ describe('Combobox', () => {
       { value: 'long', label: 'A very long member name that must not widen the dialog' },
       ...items
     ];
-    const { container } = render(Combobox<(typeof items)[number]>, {
+    const { container } = await render(Combobox<(typeof items)[number]>, {
       props: {
         id: 'narrow-multiple',
         label: 'Members',
@@ -194,7 +194,7 @@ describe('Combobox', () => {
 
   it('scrolls a long list inside the section so the menu frame stays whole', async () => {
     const many = Array.from({ length: 30 }, (_, i) => ({ value: `v${i}`, label: `Option ${i}` }));
-    const { container } = render(Combobox<(typeof many)[number]>, {
+    const { container } = await render(Combobox<(typeof many)[number]>, {
       props: {
         id: 'many',
         label: 'Many',

@@ -29,7 +29,7 @@ beforeEach(() => {
 describe('server sign-out scope', () => {
   it.each([false, true])('defaults to this device with server support=%s', async (support) => {
     if (support) supported.add('remote');
-    const view = render(ServerSignOutModal, { serverId: 'remote', onclose: mocks.close });
+    const view = await render(ServerSignOutModal, { serverId: 'remote', onclose: mocks.close });
     expect(view.container.querySelectorAll('[role="radio"]')).toHaveLength(support ? 2 : 0);
     if (support)
       await expect
@@ -41,7 +41,7 @@ describe('server sign-out scope', () => {
 
   it('confirms all devices and apps only after the user selects that scope', async () => {
     supported.add('remote');
-    const view = render(ServerSignOutModal, { serverId: 'remote', onclose: mocks.close });
+    const view = await render(ServerSignOutModal, { serverId: 'remote', onclose: mocks.close });
     await view.getByRole('radio', { name: 'All devices and apps' }).click();
     await expect
       .element(
@@ -57,7 +57,7 @@ describe('server sign-out scope', () => {
 
   it('does not send global logout after support disappears', async () => {
     supported.add('remote');
-    const view = render(ServerSignOutModal, { serverId: 'remote', onclose: mocks.close });
+    const view = await render(ServerSignOutModal, { serverId: 'remote', onclose: mocks.close });
     await view.getByRole('radio', { name: 'All devices and apps' }).click();
     supported.clear();
     await expect
@@ -68,7 +68,7 @@ describe('server sign-out scope', () => {
   });
 
   it('cancels without signing out', async () => {
-    const view = render(ServerSignOutModal, { serverId: 'remote', onclose: mocks.close });
+    const view = await render(ServerSignOutModal, { serverId: 'remote', onclose: mocks.close });
     await view.getByRole('button', { name: 'Cancel', exact: true }).click();
     await vi.waitFor(() => expect(mocks.close).toHaveBeenCalled());
     expect(mocks.signOut).not.toHaveBeenCalled();

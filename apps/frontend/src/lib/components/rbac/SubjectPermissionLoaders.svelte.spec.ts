@@ -130,7 +130,7 @@ describe('subject permission loaders', () => {
           finishMutation = resolve;
         })
     );
-    const { container } = render(UserPermissionsMatrix, { props: { userId: 'user-a' } });
+    const { container } = await render(UserPermissionsMatrix, { props: { userId: 'user-a' } });
     await expect.poll(() => cellButton(container, 'message.post')).toBeTruthy();
     cellButton(container, 'message.post').click();
     await settle();
@@ -148,7 +148,7 @@ describe('subject permission loaders', () => {
   });
 
   it('keeps the role filter and cells mounted while permissions refresh', async () => {
-    const { container } = render(RolePermissionsMatrix, { props: { roleName: 'role-a' } });
+    const { container } = await render(RolePermissionsMatrix, { props: { roleName: 'role-a' } });
     await expect.poll(() => cellButton(container, 'message.post')).toBeTruthy();
     const filter = container.querySelector<HTMLInputElement>('[data-testid="permission-filter"]')!;
     filter.value = 'message';
@@ -177,7 +177,7 @@ describe('subject permission loaders', () => {
     const initial = matrix({ userId: 'user-a' });
     initial.scopes[0].label = 'Private scope';
     permissionMocks.getUserPermissionMatrix.mockResolvedValue(initial);
-    const { container } = render(UserPermissionsMatrix, { props: { userId: 'user-a' } });
+    const { container } = await render(UserPermissionsMatrix, { props: { userId: 'user-a' } });
     await expect.poll(() => container.querySelector('td[data-permission]')).toBeTruthy();
     const panel = container.querySelector<HTMLElement>(
       '[data-testid="subject-permissions-matrix"]'
@@ -221,7 +221,7 @@ describe('subject permission loaders', () => {
 
   it('keeps the same matrix elements mounted while refreshed data replaces their cells', async () => {
     let resolveRefresh: ((value: ReturnType<typeof matrix>) => void) | undefined;
-    const rendered = render(RolePermissionsMatrix, { props: { roleName: 'role-a' } });
+    const rendered = await render(RolePermissionsMatrix, { props: { roleName: 'role-a' } });
     await settle();
     await vi.waitFor(() => expect(rendered.container.querySelector('table')).not.toBeNull());
     const originalTable = rendered.container.querySelector('table');
@@ -265,7 +265,7 @@ describe('subject permission loaders', () => {
           mutations.push({ resolve, reject });
         })
     );
-    const rendered = render(RolePermissionsMatrix, { props: { roleName: 'role-a' } });
+    const rendered = await render(RolePermissionsMatrix, { props: { roleName: 'role-a' } });
     await settle();
     await vi.waitFor(() => expect(rendered.container.querySelector('table')).not.toBeNull());
 
@@ -306,7 +306,7 @@ describe('subject permission loaders', () => {
           mutations.push({ resolve, reject });
         })
     );
-    const rendered = render(UserPermissionsMatrix, { props: { userId: 'user-a' } });
+    const rendered = await render(UserPermissionsMatrix, { props: { userId: 'user-a' } });
     await settle();
     await vi.waitFor(() => expect(rendered.container.querySelector('table')).not.toBeNull());
 
@@ -337,7 +337,7 @@ describe('subject permission loaders', () => {
   });
 
   it('scrubs a mounted user matrix without refetching after realtime user removal', async () => {
-    const rendered = render(UserPermissionsMatrix, { props: { userId: 'user-a' } });
+    const rendered = await render(UserPermissionsMatrix, { props: { userId: 'user-a' } });
     await settle();
     await vi.waitFor(() => expect(rendered.container.querySelector('table')).not.toBeNull());
     expect(rendered.container.querySelector('table')).not.toBeNull();
@@ -354,7 +354,7 @@ describe('subject permission loaders', () => {
     permissionMocks.setUserPermission.mockImplementation(
       () => new Promise<object>((resolve) => (resolveMutation = resolve))
     );
-    const rendered = render(UserPermissionsMatrix, { props: { userId: 'user-a' } });
+    const rendered = await render(UserPermissionsMatrix, { props: { userId: 'user-a' } });
     await settle();
     await vi.waitFor(() => expect(rendered.container.querySelector('table')).not.toBeNull());
     rendered.container.style.height = '80px';
@@ -379,7 +379,7 @@ describe('subject permission loaders', () => {
     permissionMocks.setUserPermission.mockImplementation(
       () => new Promise<object>((resolve) => (resolveMutation = resolve))
     );
-    const rendered = render(UserPermissionsMatrix, {
+    const rendered = await render(UserPermissionsMatrix, {
       props: { userId: 'user-a', decisionMode: 'binary' }
     });
     await settle();
@@ -448,7 +448,7 @@ describe('subject permission loaders', () => {
         }
       ]
     });
-    const rendered = render(UserPermissionsMatrix, {
+    const rendered = await render(UserPermissionsMatrix, {
       props: { userId: 'bot-inheritance', decisionMode: 'binary', ownerCapped: true }
     });
     await expect
@@ -501,7 +501,7 @@ describe('subject permission loaders', () => {
         }
       ]
     });
-    const rendered = render(UserPermissionsMatrix, {
+    const rendered = await render(UserPermissionsMatrix, {
       props: { userId: 'bot-read', decisionMode: 'binary', ownerCapped: true }
     });
     await settle();
@@ -518,7 +518,7 @@ describe('subject permission loaders', () => {
     permissionMocks.setRolePermission.mockImplementation(
       () => new Promise<object>((resolve) => (resolveMutation = resolve))
     );
-    const rendered = render(RolePermissionsMatrix, { props: { roleName: 'role-a' } });
+    const rendered = await render(RolePermissionsMatrix, { props: { roleName: 'role-a' } });
     await settle();
     await vi.waitFor(() => expect(rendered.container.querySelector('table')).not.toBeNull());
 
@@ -544,7 +544,7 @@ describe('subject permission loaders', () => {
       'user-a'
     );
     queryClient.setQueryData(userPermissionKey, matrix({ userId: 'user-a' }));
-    const rendered = render(RolePermissionsMatrix, { props: { roleName: 'role-a' } });
+    const rendered = await render(RolePermissionsMatrix, { props: { roleName: 'role-a' } });
     await settle();
     await vi.waitFor(() => expect(rendered.container.querySelector('table')).not.toBeNull());
 
@@ -560,7 +560,7 @@ describe('subject permission loaders', () => {
     permissionMocks.setUserPermission.mockImplementation(
       () => new Promise<object>((resolve) => (resolveMutation = resolve))
     );
-    const rendered = render(UserPermissionsMatrix, { props: { userId: 'user-a' } });
+    const rendered = await render(UserPermissionsMatrix, { props: { userId: 'user-a' } });
     await settle();
     await vi.waitFor(() => expect(rendered.container.querySelector('table')).not.toBeNull());
 
@@ -580,7 +580,7 @@ describe('subject permission loaders', () => {
   });
 
   it('shows the owner ceiling and writes bot decisions through the user permission API', async () => {
-    const rendered = render(UserPermissionsMatrix, {
+    const rendered = await render(UserPermissionsMatrix, {
       props: { userId: 'bot-a', subjectKind: 'bot', ownerCapped: true }
     });
     await settle();
@@ -650,7 +650,7 @@ describe('account membership mutations', () => {
       ]
     });
     permissionMocks.getUserPermissionMatrix.mockImplementation(async () => snapshot());
-    const { container } = render(UserPermissionsMatrix, {
+    const { container } = await render(UserPermissionsMatrix, {
       props: { userId: 'membership-bot', ownerCapped: true, decisionMode: 'binary' }
     });
     const join = () =>
@@ -681,7 +681,7 @@ describe('account membership mutations', () => {
         });
       })
       .mockResolvedValue(botMatrix());
-    const { container } = render(UserPermissionsMatrix, {
+    const { container } = await render(UserPermissionsMatrix, {
       props: { userId: 'membership-bot', ownerCapped: true, decisionMode: 'binary' }
     });
     await expect.poll(() => permissionMocks.getUserPermissionMatrix.mock.calls.length).toBe(1);
@@ -707,7 +707,7 @@ describe('account membership mutations', () => {
       permissionMocks.batchGetRoomMembers.mockResolvedValue([]);
       return true;
     });
-    const { container } = render(UserPermissionsMatrix, {
+    const { container } = await render(UserPermissionsMatrix, {
       props: { userId: 'membership-bot', ownerCapped: false, decisionMode: 'tri-state' }
     });
     await expect
@@ -748,7 +748,7 @@ describe('account membership mutations', () => {
       { id: 'work', isConversation: true, isPrivate: true, canManageRoom: true }
     ]);
     permissionMocks.getUserPermissionMatrix.mockResolvedValue({ ...botMatrix(), userId: 'human' });
-    const { container } = render(UserPermissionsMatrix, { props: { userId: 'human' } });
+    const { container } = await render(UserPermissionsMatrix, { props: { userId: 'human' } });
     const button = () =>
       container.querySelector<HTMLButtonElement>('button[aria-label="Add account to work"]');
     await expect.poll(() => button()?.disabled).toBe(false);
@@ -765,7 +765,7 @@ describe('account membership mutations', () => {
     ]);
     permissionMocks.getUserPermissionMatrix.mockResolvedValue({ ...botMatrix(), userId: 'human' });
     permissionMocks.addMember.mockResolvedValue({});
-    const { container } = render(UserPermissionsMatrix, { props: { userId: 'human' } });
+    const { container } = await render(UserPermissionsMatrix, { props: { userId: 'human' } });
     await expect
       .poll(
         () =>
@@ -790,7 +790,9 @@ describe('account membership mutations', () => {
       permissionMocks.batchGetRoomMembers.mockResolvedValue(
         joined ? [{ id: 'membership-bot' }] : []
       );
-      const { container } = render(UserPermissionsMatrix, { props: { userId: 'membership-bot' } });
+      const { container } = await render(UserPermissionsMatrix, {
+        props: { userId: 'membership-bot' }
+      });
       const label = joined ? 'Remove account from #work' : 'Add account to #work';
       await expect
         .poll(() => container.querySelector(`button[aria-label="${label}"]`))
@@ -812,7 +814,7 @@ describe('account membership mutations', () => {
     permissionMocks.getUserPermissionMatrix.mockImplementation((userId: string) =>
       Promise.resolve({ ...botMatrix(), userId })
     );
-    const rendered = render(UserPermissionsMatrix, { props: { userId: 'membership-bot' } });
+    const rendered = await render(UserPermissionsMatrix, { props: { userId: 'membership-bot' } });
     await expect
       .poll(() => rendered.container.querySelector('button[aria-label="Add account to #work"]'))
       .toBeTruthy();
@@ -831,7 +833,9 @@ describe('account membership mutations', () => {
 
   it('rechecks membership availability when confirming', async () => {
     permissionMocks.getUserPermissionMatrix.mockResolvedValue(botMatrix());
-    const { container } = render(UserPermissionsMatrix, { props: { userId: 'membership-bot' } });
+    const { container } = await render(UserPermissionsMatrix, {
+      props: { userId: 'membership-bot' }
+    });
     await expect
       .poll(() => container.querySelector('button[aria-label="Add account to #work"]'))
       .toBeTruthy();
@@ -875,7 +879,7 @@ describe('account membership mutations', () => {
         }
       ]);
       permissionMocks.getUserPermissionMatrix.mockResolvedValue(botMatrix());
-      const { container } = render(UserPermissionsMatrix, {
+      const { container } = await render(UserPermissionsMatrix, {
         props: { userId: 'membership-bot', ownerCapped: true, decisionMode: 'binary' }
       });
       const join = () =>
@@ -903,7 +907,7 @@ describe('account membership mutations', () => {
         { permission: 'room.join', scopeId: 'room:work', override: 'ALLOW', effective: 'ALLOW' }
       ]
     });
-    const { container } = render(UserPermissionsMatrix, {
+    const { container } = await render(UserPermissionsMatrix, {
       props: { userId: 'membership-bot', ownerCapped: true }
     });
     await expect
@@ -919,7 +923,7 @@ describe('account membership mutations', () => {
   it('retains authoritative membership after a failed join and allows retry', async () => {
     permissionMocks.getUserPermissionMatrix.mockResolvedValue(botMatrix());
     permissionMocks.addMember.mockRejectedValue(new Error('denied'));
-    const { container } = render(UserPermissionsMatrix, {
+    const { container } = await render(UserPermissionsMatrix, {
       props: { userId: 'membership-bot', ownerCapped: true, decisionMode: 'binary' }
     });
     await expect
@@ -951,7 +955,7 @@ describe('account membership mutations', () => {
           rejectJoin = reject;
         })
     );
-    const rendered = render(UserPermissionsMatrix, {
+    const rendered = await render(UserPermissionsMatrix, {
       props: { userId: 'membership-bot', ownerCapped: true, decisionMode: 'binary' }
     });
     await expect
@@ -1000,8 +1004,8 @@ it.each(['role', 'user'] as const)(
     });
     const rendered =
       kind === 'role'
-        ? render(RolePermissionsMatrix, { props: { roleName: 'first' } })
-        : render(UserPermissionsMatrix, { props: { userId: 'first' } });
+        ? await render(RolePermissionsMatrix, { props: { roleName: 'first' } })
+        : await render(UserPermissionsMatrix, { props: { userId: 'first' } });
     await vi.waitFor(() => expect(resolveNext).toBeTypeOf('function'));
     expect(rendered.container.querySelector('[data-scope="server"]')).toBeNull();
     const signal = read.mock.calls.find(([id]) => id === 'first')?.[1].signal as AbortSignal;
@@ -1045,8 +1049,8 @@ it.each(['role', 'user'] as const)(
     try {
       const rendered =
         kind === 'role'
-          ? render(RolePermissionsMatrix, { target: host, props: { roleName: 'large' } })
-          : render(UserPermissionsMatrix, {
+          ? await render(RolePermissionsMatrix, { target: host, props: { roleName: 'large' } })
+          : await render(UserPermissionsMatrix, {
               target: host,
               props: { userId: 'large', fillHeight: true }
             });

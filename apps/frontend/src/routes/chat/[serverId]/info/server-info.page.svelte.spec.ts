@@ -65,7 +65,7 @@ describe('public feature catalog on Server information', () => {
 
   it('loads on entry, reuses the cache, and changes keys with locale and server version', async () => {
     expect(requests).toHaveLength(0);
-    const first = render(ServerInfoPage);
+    const first = await render(ServerInfoPage);
     await expect
       .element(first.getByRole('heading', { name: 'Future feature', level: 3 }))
       .toBeVisible();
@@ -76,7 +76,7 @@ describe('public feature catalog on Server information', () => {
       .element(first.getByRole('heading', { name: 'Future feature', level: 5 }))
       .toBeVisible();
     await first.unmount();
-    const second = render(ServerInfoPage);
+    const second = await render(ServerInfoPage);
     await expect
       .element(second.getByRole('heading', { name: 'Future feature', level: 3 }))
       .toBeVisible();
@@ -95,7 +95,7 @@ describe('public feature catalog on Server information', () => {
     origin.loading = false;
     origin.lastDiscoveredAt = Date.now();
     createTestServerScope({ store: { serverInfo: origin } });
-    const screen = render(ServerInfoPage);
+    const screen = await render(ServerInfoPage);
     await expect.element(screen.getByText('No known compatibility issues')).toBeVisible();
     await expect
       .element(screen.getByRole('heading', { name: 'Future feature', level: 3 }))
@@ -111,7 +111,7 @@ describe('public feature catalog on Server information', () => {
     createTestServerScope({ viewer: null, store: { serverInfo: origin } });
     const pending = Promise.withResolvers<Response>();
     vi.mocked(globalThis.fetch).mockReturnValueOnce(pending.promise);
-    const screen = render(ServerInfoPage);
+    const screen = await render(ServerInfoPage);
     await expect
       .element(screen.getByRole('link', { name: 'Sign in' }))
       .toHaveAttribute('href', '/login');

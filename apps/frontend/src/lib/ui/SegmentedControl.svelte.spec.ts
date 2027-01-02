@@ -12,7 +12,7 @@ describe('SegmentedControl', () => {
 
   it('renders one native radio group and reports selection changes', async () => {
     const onchange = vi.fn();
-    const { container } = render(SegmentedControl, {
+    const { container } = await render(SegmentedControl, {
       props: { label: 'Sort messages', options, value: 'relevance', onchange }
     });
     const radios = [...container.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
@@ -29,8 +29,8 @@ describe('SegmentedControl', () => {
     expect(onchange).toHaveBeenCalledWith('newest');
   });
 
-  it('disables every option with the group', () => {
-    const { container } = render(SegmentedControl, {
+  it('disables every option with the group', async () => {
+    const { container } = await render(SegmentedControl, {
       props: {
         label: 'Sort messages',
         options,
@@ -49,7 +49,7 @@ describe('SegmentedControl', () => {
 
   it('moves the selected indicator between unequal options', async () => {
     const onchange = vi.fn();
-    const rendered = render(SegmentedControl, {
+    const rendered = await render(SegmentedControl, {
       props: { label: 'Sort messages', options, value: 'relevance', onchange }
     });
     const fieldset = rendered.container.querySelector<HTMLElement>('[role="radiogroup"]')!;
@@ -67,7 +67,7 @@ describe('SegmentedControl', () => {
   });
 
   it('centres the option faces and selected indicator vertically in the track', async () => {
-    const { container } = render(SegmentedControl, {
+    const { container } = await render(SegmentedControl, {
       props: { label: 'Sort messages', options, value: 'relevance', onchange: vi.fn() }
     });
     const group = container.querySelector<HTMLElement>('[role="radiogroup"]')!;
@@ -86,7 +86,7 @@ describe('SegmentedControl', () => {
 
   it('keeps native radio arrow-key navigation', async () => {
     const onchange = vi.fn();
-    const { container } = render(SegmentedControl, {
+    const { container } = await render(SegmentedControl, {
       props: { label: 'Sort messages', options, value: 'relevance', onchange }
     });
     container.querySelector<HTMLInputElement>('input')!.focus();
@@ -102,7 +102,7 @@ describe('SegmentedControl', () => {
     target.dir = dir;
     target.style.width = '200px';
     const props = { label: 'Type', options: long, onchange: vi.fn() };
-    const rendered = render(SegmentedControl, {
+    const rendered = await render(SegmentedControl, {
       target,
       props: { ...props, value: 'Fourth option' }
     });

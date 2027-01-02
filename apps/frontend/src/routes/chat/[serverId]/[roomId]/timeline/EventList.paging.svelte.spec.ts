@@ -40,8 +40,8 @@ describe('EventList paging', () => {
     });
   });
 
-  function renderTimeline(props: Record<string, unknown> & { eventIds: string[] }) {
-    const view = render(EventListTestHarness, { props: { scrollToEventId: null, ...props } });
+  async function renderTimeline(props: Record<string, unknown> & { eventIds: string[] }) {
+    const view = await render(EventListTestHarness, { props: { scrollToEventId: null, ...props } });
     view.container.style.cssText = 'display: flex; flex-direction: column; height: 200px;';
     const scroller = view.container.querySelector<HTMLElement>(
       '[data-testid="messages-container"]'
@@ -68,7 +68,7 @@ describe('EventList paging', () => {
           hasReachedStart: true
         });
       });
-      const { view, scroller } = renderTimeline({
+      const { view, scroller } = await renderTimeline({
         eventIds: [...head, ...recent],
         permalinkThreadRootEventId: thread ? 'root' : null,
         rowsInThread: thread,
@@ -114,7 +114,7 @@ describe('EventList paging', () => {
             : { olderPageError: new Error('') }
         );
       });
-      const { view, scroller } = renderTimeline({
+      const { view, scroller } = await renderTimeline({
         eventIds: [...head, ...recent],
         permalinkThreadRootEventId: thread ? 'root' : null,
         rowsInThread: thread,
@@ -171,7 +171,7 @@ describe('EventList paging', () => {
         eventKinds: Object.fromEntries(hidden.map((id) => [id, 'join' as const]))
       });
     });
-    const { view, scroller } = renderTimeline({ eventIds: recent, onLoadMore });
+    const { view, scroller } = await renderTimeline({ eventIds: recent, onLoadMore });
     await settle();
     await vi.waitFor(async () => {
       await scrollTo(scroller, 0);
@@ -185,7 +185,7 @@ describe('EventList paging', () => {
 
   it('does not repeat a failed page at the start without another scroll', async () => {
     const onLoadMore = vi.fn(async () => {});
-    const { scroller } = renderTimeline({ eventIds: ids('recent', 60), onLoadMore });
+    const { scroller } = await renderTimeline({ eventIds: ids('recent', 60), onLoadMore });
     await settle();
     await vi.waitFor(async () => {
       await scrollTo(scroller, 0);
@@ -213,7 +213,7 @@ describe('EventList paging', () => {
       });
       return { status: 'loaded' as const, hasNewer: false };
     });
-    const { view, scroller } = renderTimeline({
+    const { view, scroller } = await renderTimeline({
       eventIds: ['target'],
       scrollToEventId: 'target',
       needsLatestWindow: true,
@@ -250,7 +250,7 @@ describe('EventList paging', () => {
       );
       return { status: 'loaded' as const, hasNewer: pages === 1 };
     });
-    const { view } = renderTimeline({
+    const { view } = await renderTimeline({
       eventIds: ['target'],
       needsLatestWindow: true,
       hasReachedStart: true,

@@ -32,7 +32,7 @@ async function settleLayout(scroll: HTMLElement) {
 }
 
 it('keeps focus inside visible accent swatches after scrolling', async () => {
-  const screen = render(AppearancePage);
+  const screen = await render(AppearancePage);
   // Match the constrained flex column used by the settings route.
   screen.container.style.cssText = 'display:flex;flex-direction:column;width:390px;height:600px';
   await settle();

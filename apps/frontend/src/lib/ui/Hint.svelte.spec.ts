@@ -8,8 +8,8 @@ const children = createRawSnippet(() => ({
   render: () => '<span data-testid="text">Request a new link.</span>'
 }));
 
-it('shows its tone on the icon and keeps the text in the normal color', () => {
-  const { container } = render(Hint, {
+it('shows its tone on the icon and keeps the text in the normal color', async () => {
+  const { container } = await render(Hint, {
     props: { tone: 'danger', title: 'Invalid link', children }
   });
   const color = (selector: string) => getComputedStyle(container.querySelector(selector)!).color;
@@ -21,7 +21,7 @@ it('shows its tone on the icon and keeps the text in the normal color', () => {
   expect(color('.iconify')).not.toBe(getComputedStyle(box).color);
 });
 
-it('has no heading without a title', () => {
-  const { container } = render(Hint, { props: { children } });
+it('has no heading without a title', async () => {
+  const { container } = await render(Hint, { props: { children } });
   expect(container.querySelector('p')).toBeNull();
 });

@@ -10,7 +10,7 @@ import SettingsCardArtwork from './SettingsCardArtwork.svelte';
 beforeAll(() => loadLocaleMessages('en-GB'));
 
 describe('SettingsCardArtwork', () => {
-  it('draws a scene for each settings destination', () => {
+  it('draws a scene for each settings destination', async () => {
     const permissions = Object.fromEntries(
       Object.keys(NO_SERVER_PERMISSIONS).map((name) => [name, true])
     ) as unknown as ServerPermissions;
@@ -26,17 +26,18 @@ describe('SettingsCardArtwork', () => {
       expect.arrayContaining(['Keyboard shortcuts', 'Roles', 'Jobs'])
     );
 
-    const empty = destinations.filter(({ href, icon }) => {
-      const { container } = render(SettingsCardArtwork, { href, icon });
-      return !container.querySelector('[aria-hidden="true"] > div > * > *');
-    });
-    expect(empty.map((item) => item.label)).toEqual([]);
+    const empty: string[] = [];
+    for (const { href, icon, label } of destinations) {
+      const { container } = await render(SettingsCardArtwork, { href, icon });
+      if (!container.querySelector('[aria-hidden="true"] > div > * > *')) empty.push(label);
+    }
+    expect(empty).toEqual([]);
   });
 
   it.each(['composer', 'shortcuts'])(
     'keeps the %s scene still until the card is hovered',
-    (kind) => {
-      const { container } = render(DestinationCard, {
+    async (kind) => {
+      const { container } = await render(DestinationCard, {
         href: `/chat/preferences/${kind}`,
         icon: '',
         label: kind

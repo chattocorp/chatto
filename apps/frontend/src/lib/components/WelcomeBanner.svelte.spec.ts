@@ -47,7 +47,7 @@ describe('WelcomeBanner', () => {
         ...(source !== 'query' ? { welcome: true } : {})
       };
 
-      const screen = render(WelcomeBanner);
+      const screen = await render(WelcomeBanner);
       await tick();
       await vi.advanceTimersByTimeAsync(0);
       await expect.element(screen.getByText('welcome.verified')).toBeVisible();
@@ -64,7 +64,7 @@ describe('WelcomeBanner', () => {
     mocks.page.url = new URL(
       'https://chatto.test/community/chat?welcome=true&filter=unread#latest'
     );
-    render(WelcomeBanner);
+    await render(WelcomeBanner);
     await tick();
     await vi.advanceTimersByTimeAsync(0);
     expect(mocks.replaceState).toHaveBeenCalledExactlyOnceWith(
@@ -76,7 +76,7 @@ describe('WelcomeBanner', () => {
   it('does not show or replace navigation state without a true welcome flag', async () => {
     mocks.page.url.searchParams.set('welcome', 'false');
     mocks.page.state = { welcome: false };
-    const screen = render(WelcomeBanner);
+    const screen = await render(WelcomeBanner);
     await tick();
     await vi.advanceTimersByTimeAsync(0);
 
@@ -87,7 +87,7 @@ describe('WelcomeBanner', () => {
 
   it('dismisses after five seconds', async () => {
     mocks.page.state = { welcome: true };
-    const screen = render(WelcomeBanner);
+    const screen = await render(WelcomeBanner);
     await tick();
     await vi.advanceTimersByTimeAsync(0);
 
@@ -99,7 +99,7 @@ describe('WelcomeBanner', () => {
 
   it('cancels the dismissal timer when manually dismissed', async () => {
     mocks.page.state = { welcome: true };
-    const screen = render(WelcomeBanner);
+    const screen = await render(WelcomeBanner);
     await tick();
     await vi.advanceTimersByTimeAsync(0);
     expect(vi.getTimerCount()).toBe(1);
@@ -112,20 +112,20 @@ describe('WelcomeBanner', () => {
 
   it('does not consume navigation flags after an immediate unmount', async () => {
     mocks.page.state = { welcome: true };
-    const screen = render(WelcomeBanner);
-    screen.unmount();
+    const screen = await render(WelcomeBanner);
+    await screen.unmount();
     await vi.advanceTimersByTimeAsync(0);
     expect(mocks.replaceState).not.toHaveBeenCalled();
   });
 
   it('cancels the dismissal timer when unmounted', async () => {
     mocks.page.state = { welcome: true };
-    const screen = render(WelcomeBanner);
+    const screen = await render(WelcomeBanner);
     await tick();
     await vi.advanceTimersByTimeAsync(0);
     expect(vi.getTimerCount()).toBe(1);
 
-    screen.unmount();
+    await screen.unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
 });

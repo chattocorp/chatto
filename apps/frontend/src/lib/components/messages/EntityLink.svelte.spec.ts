@@ -120,7 +120,7 @@ afterEach(() => {
 it('keeps native navigation for ordinary web links', async () => {
   const href = 'https://spiegel.de/politik/article';
   const open = vi.spyOn(window, 'open').mockReturnValue(null);
-  const { container, rerender } = render(UrlLink, { href });
+  const { container, rerender } = await render(UrlLink, { href });
   const anchor = container.querySelector('a')!;
   expect(anchor.target).toBe('_blank');
   expect(anchor.textContent).toBe(href);
@@ -131,9 +131,9 @@ it('keeps native navigation for ordinary web links', async () => {
   expect(anchor.hasAttribute('target')).toBe(false);
 });
 
-it.each(['ltr', 'rtl'])('wraps long URLs within a narrow %s message', (dir) => {
+it.each(['ltr', 'rtl'])('wraps long URLs within a narrow %s message', async (dir) => {
   const href = 'https://example.test/' + 'long-path/'.repeat(30) + '?q=value#section';
-  const { container } = render(UrlLink, { href });
+  const { container } = await render(UrlLink, { href });
   container.style.width = '240px';
   container.classList.add('prose');
   container.dir = dir;
@@ -152,8 +152,8 @@ describe('entity links in messages', () => {
       let api: ComposerEditorApi | undefined;
       const { container } =
         surface === 'message'
-          ? render(MessageContent, { body })
-          : render(TipTapEditor, { onReady: (ready) => (api = ready) });
+          ? await render(MessageContent, { body })
+          : await render(TipTapEditor, { onReady: (ready) => (api = ready) });
       if (surface === 'composer') {
         await vi.waitFor(() => expect(api).toBeDefined());
         api!.setContent(body);
@@ -179,7 +179,7 @@ describe('entity links in messages', () => {
       `${origin}/chat/-/user/${userId}`,
       `${origin}/chat/-/${roomId}/m/Eabc123DEF456gh`
     ];
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       body: urls.map((url) => `${url}: next`).join('\n')
     });
     await vi.waitFor(() => expect(container.querySelectorAll('.entity-link')).toHaveLength(4));
@@ -201,7 +201,7 @@ describe('entity links in messages', () => {
         memberUserIds: ['viewer', userId]
       })
     );
-    const { container } = render(MessageContent, { body: `${origin}/chat/-/${roomId}` });
+    const { container } = await render(MessageContent, { body: `${origin}/chat/-/${roomId}` });
     const pill = await vi.waitFor(() => {
       const link = container.querySelector<HTMLAnchorElement>('.entity-link');
       expect(link).not.toBeNull();
@@ -215,7 +215,9 @@ describe('entity links in messages', () => {
 
   it('uses the same prose style for automatic URLs and authored links', async () => {
     const href = 'https://example.test/guide';
-    const { container } = render(MessageContent, { body: `${href} [Read the guide](${href})` });
+    const { container } = await render(MessageContent, {
+      body: `${href} [Read the guide](${href})`
+    });
     await vi.waitFor(() => expect(container.querySelectorAll('a')).toHaveLength(2));
     const links = Array.from(container.querySelectorAll('a'));
     // Compare settled states, independent of the previous test's pointer position.
@@ -244,7 +246,7 @@ describe('entity links in messages', () => {
     async (serverId) => {
       const store = client.registry.getStore('known');
       mocks.scope = { serverId, store, connection: store.connection, isCurrent: () => true };
-      const { container } = render(MessageContent, {
+      const { container } = await render(MessageContent, {
         body: `${origin}/chat/-/${roomId} ${origin}/chat/-/user/${userId}`
       });
       await vi.waitFor(() => expect(container.querySelectorAll('.entity-link')).toHaveLength(2));
@@ -256,7 +258,9 @@ describe('entity links in messages', () => {
 
   it('opens a known server root in-app from the pill, its hover card, and an authored link', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    const { container } = render(MessageContent, { body: `${origin} [our server](${origin})` });
+    const { container } = await render(MessageContent, {
+      body: `${origin} [our server](${origin})`
+    });
     await vi.waitFor(() => expect(container.querySelector('.entity-link')).not.toBeNull());
     const pill = container.querySelector<HTMLAnchorElement>('.entity-link')!;
     pill.click();
@@ -278,7 +282,7 @@ describe('entity links in messages', () => {
   });
 
   it('opens a known destination from its hover card using local navigation', async () => {
-    const { container } = render(MessageContent, { body: `${origin}/chat/-/${roomId}` });
+    const { container } = await render(MessageContent, { body: `${origin}/chat/-/${roomId}` });
     const pill = await vi.waitFor(() => {
       const link = container.querySelector<HTMLAnchorElement>('.entity-link');
       expect(link).not.toBeNull();
@@ -300,7 +304,9 @@ describe('entity links in messages', () => {
     const threadId = 'Eabcdefghijklm0';
     const href = `${origin}/chat/-/${roomId}/${threadId}/m/${messageId}`;
     const createTimeline = vi.spyOn(store.rooms, 'messages');
-    const { container } = render(MessageContent, { body: `${href} [the original post](${href})` });
+    const { container } = await render(MessageContent, {
+      body: `${href} [the original post](${href})`
+    });
     await vi.waitFor(() => expect(container.querySelector('[data-message-link]')).not.toBeNull());
     expect(container.querySelector('[data-message-link]')?.textContent).toContain('General');
     expect(container.querySelector('[data-message-link]')?.getAttribute('data-content-href')).toBe(
@@ -343,7 +349,7 @@ describe('entity links in messages', () => {
         }
       }
     ];
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       body: `${origin}/chat/-/${roomId}/m/${messageId}`
     });
     await vi.waitFor(() =>
@@ -365,7 +371,7 @@ describe('entity links in messages', () => {
   });
 
   it('uses the entity identifier when local profile data is unavailable', async () => {
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       body: `${origin}/chat/-/user/missing`
     });
     await vi.waitFor(() => expect(container.querySelector('.url-link')).not.toBeNull());
@@ -380,7 +386,7 @@ describe('entity links in messages', () => {
   });
 
   it('replaces bare and angle-bracket URLs with known names and images', async () => {
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       body: `${origin}\n\n<${origin}/chat/-/${roomId}> and ${origin}/chat/-/user/${userId}`
     });
     await vi.waitFor(() => expect(container.querySelectorAll('.entity-link')).toHaveLength(3));
@@ -397,7 +403,7 @@ describe('entity links in messages', () => {
   });
 
   it('preserves explicit labels, including formatted labels and labels equal to their URL', async () => {
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       body: `Please join [the **wonderful** development channel](${origin}/chat/-/${roomId}). [${origin}](${origin})`
     });
     await vi.waitFor(() => expect(container.querySelectorAll('a')).toHaveLength(2));
@@ -407,7 +413,7 @@ describe('entity links in messages', () => {
   });
 
   it('previews authored links without replacing their text, formatting, or title', async () => {
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       body: `Please join [the **wonderful** channel](${origin}/chat/-/${roomId} "Our development room").`
     });
     await vi.waitFor(() => expect(container.querySelector('a strong')).not.toBeNull());
@@ -442,7 +448,7 @@ describe('entity links in messages', () => {
       origin + '/?token=example',
       origin + '/#section'
     ];
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       body: links.join(' ') + ` \`${origin}\``
     });
     await vi.waitFor(() =>
@@ -461,7 +467,7 @@ describe('entity links in messages', () => {
   });
 
   it('updates names and restores the URL after deletion, then resolves new data', async () => {
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       body: `${origin}/chat/-/user/${userId}`
     });
     await vi.waitFor(() =>
@@ -490,7 +496,7 @@ describe('entity links in messages', () => {
   it('bounds long web links, preserves the full destination, and leaves authored labels and email alone', async () => {
     const href = `https://docs.example.test:8443/${'long-path/'.repeat(30)}?q=value#section`;
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       body: `${href} [read the docs](${href}) <reader@example.test>`
     });
     await vi.waitFor(() => expect(container.querySelector('.url-link')).not.toBeNull());
@@ -508,7 +514,7 @@ describe('entity links in messages', () => {
 
   it('keeps the full hostname, port, and path visible', async () => {
     const href = 'http://chatto.ws55110.localhost:55110/chat/-/user/UT9SQd0NQaXj3pc';
-    const { container } = render(MessageContent, { body: href });
+    const { container } = await render(MessageContent, { body: href });
     await vi.waitFor(() => expect(container.querySelector('.url-link')).not.toBeNull());
     const link = container.querySelector<HTMLAnchorElement>('.url-link')!;
     expect(link.textContent).toBe(href);
@@ -518,7 +524,7 @@ describe('entity links in messages', () => {
 
   it('upgrades an unknown URL after server registration without rendering the message again', async () => {
     const href = 'https://new.example.test';
-    const { container } = render(MessageContent, { body: href });
+    const { container } = await render(MessageContent, { body: href });
     await vi.waitFor(() => expect(container.querySelector('.url-link')).not.toBeNull());
     client.registry.addServer({
       ...client.registry.getServer('known')!,
@@ -534,7 +540,7 @@ describe('entity links in messages', () => {
 
   it('navigates once, supports modifier clicks, and replaces links when a message is edited', async () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
-    const rendered = render(MessageContent, { body: origin });
+    const rendered = await render(MessageContent, { body: origin });
     await vi.waitFor(() => expect(rendered.container.querySelector('.entity-link')).not.toBeNull());
     const link = rendered.container.querySelector<HTMLAnchorElement>('.entity-link')!;
     link.click();
@@ -562,7 +568,7 @@ describe('entity links in messages', () => {
   });
 
   it('keeps Shift-right-click native and opens ordinary entity actions that clear on access loss', async () => {
-    const rendered = render(MessageContent, { body: `${origin}/chat/-/${roomId}` });
+    const rendered = await render(MessageContent, { body: `${origin}/chat/-/${roomId}` });
     const parentMenu = vi.fn();
     rendered.container.addEventListener('contextmenu', parentMenu);
     await vi.waitFor(() => expect(rendered.container.querySelector('.entity-link')).not.toBeNull());
@@ -593,7 +599,7 @@ describe('entity links in messages', () => {
     ['server', origin, 'Server information'],
     ['user', `${origin}/chat/-/user/${userId}`, 'Copy user ID']
   ])('keeps the %s actions below a touch preview in one sheet', async (_kind, href, action) => {
-    const { container } = render(MessageContent, { body: href });
+    const { container } = await render(MessageContent, { body: href });
     await vi.waitFor(() => expect(container.querySelector('.entity-link')).not.toBeNull());
     const link = container.querySelector('.entity-link')!;
     link.dispatchEvent(
@@ -624,7 +630,7 @@ describe('entity links in messages', () => {
     ['server', origin, 'Server information'],
     ['user', `${origin}/chat/-/user/${userId}`, 'Copy user ID']
   ])('opens the %s menu in the linked server scope', async (_kind, href, action) => {
-    const { container } = render(MessageContent, { body: href });
+    const { container } = await render(MessageContent, { body: href });
     await vi.waitFor(() => expect(container.querySelector('.entity-link')).not.toBeNull());
     container
       .querySelector('.entity-link')!
@@ -641,7 +647,7 @@ describe('entity links in messages', () => {
   });
 
   it('returns focus to the server pill on Escape from its menu', async () => {
-    const screen = render(MessageContent, { body: origin });
+    const screen = await render(MessageContent, { body: origin });
     await vi.waitFor(() => expect(screen.container.querySelector('.entity-link')).not.toBeNull());
     const link = screen.container.querySelector<HTMLAnchorElement>('.entity-link')!;
     link.focus();
@@ -656,7 +662,7 @@ describe('entity links in messages', () => {
 
   it('keeps server menu links out of prose styling and copies the public server URL', async () => {
     const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
-    const { container } = render(MessageContent, { body: origin });
+    const { container } = await render(MessageContent, { body: origin });
     await vi.waitFor(() => expect(container.querySelector('.entity-link')).not.toBeNull());
     container.querySelector('.markdown-html')!.classList.add('prose');
     container
@@ -680,7 +686,7 @@ describe('entity links in messages', () => {
       ...store.permissions,
       canStartDMs: allowed
     });
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       body: `${origin}/chat/-/user/${userId}`
     });
     await vi.waitFor(() => expect(container.querySelector('.entity-link')).not.toBeNull());
@@ -694,7 +700,7 @@ describe('entity links in messages', () => {
   });
 
   it('falls back to a neutral chip when its server is removed', async () => {
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       body: `${origin}/chat/-/user/${userId}`
     });
     await vi.waitFor(() => expect(container.querySelector('.entity-link')).not.toBeNull());
@@ -713,7 +719,7 @@ it.each([TipTapEditor, MarkdownEditor])(
   async (Editor) => {
     let api: ComposerEditorApi | undefined;
     let markdown = '';
-    const { container } = render(Editor, {
+    const { container } = await render(Editor, {
       onUpdate: (value) => {
         markdown = value;
       },
@@ -749,7 +755,7 @@ it.each([TipTapEditor, MarkdownEditor])(
 describe('Markdown composer link previews', () => {
   it('deletes a Markdown pill forwards without removing following text', async () => {
     let api: ComposerEditorApi | undefined;
-    const { container } = render(MarkdownEditor, { onReady: (ready) => (api = ready) });
+    const { container } = await render(MarkdownEditor, { onReady: (ready) => (api = ready) });
     await vi.waitFor(() => expect(api).toBeDefined());
     api!.setContent(`${origin} after`);
     api!.focus('start');
@@ -762,7 +768,10 @@ describe('Markdown composer link previews', () => {
     'respects Markdown read-only state for native pill deletion (%s)',
     async (readOnly) => {
       let api: ComposerEditorApi | undefined;
-      const { container } = render(MarkdownEditor, { readOnly, onReady: (ready) => (api = ready) });
+      const { container } = await render(MarkdownEditor, {
+        readOnly,
+        onReady: (ready) => (api = ready)
+      });
       await vi.waitFor(() => expect(api).toBeDefined());
       api!.setContent(origin);
       api!.focus('end');
@@ -787,7 +796,7 @@ describe('Markdown composer link previews', () => {
     'deletes the complete Markdown pill with Backspace and restores it with Undo: %s',
     async (source) => {
       let api: ComposerEditorApi | undefined;
-      const { container } = render(MarkdownEditor, { onReady: (ready) => (api = ready) });
+      const { container } = await render(MarkdownEditor, { onReady: (ready) => (api = ready) });
       await vi.waitFor(() => expect(api).toBeDefined());
       api!.setContent(`Before ${source}`);
       api!.focus('end');
@@ -808,7 +817,7 @@ describe('Markdown composer link previews', () => {
 
   it('disposes a reused pill when its URL is removed', async () => {
     let api: ComposerEditorApi | undefined;
-    const { container } = render(MarkdownEditor, { onReady: (ready) => (api = ready) });
+    const { container } = await render(MarkdownEditor, { onReady: (ready) => (api = ready) });
     await vi.waitFor(() => expect(api).toBeDefined());
     api!.setContent(`${origin}/chat/-/user/${userId}`);
     await vi.waitFor(() =>
@@ -834,7 +843,7 @@ describe('Markdown composer link previews', () => {
   ])('previews pasted %s and keeps its source editable', async (source, selector, label) => {
     let api: ComposerEditorApi | undefined;
     let markdown = '';
-    const { container } = render(MarkdownEditor, {
+    const { container } = await render(MarkdownEditor, {
       onReady: (ready) => (api = ready),
       onUpdate: (value) => (markdown = value)
     });
@@ -868,7 +877,7 @@ describe('Markdown composer link previews', () => {
 
   it('copies the URL source and supports undo after deleting a selected pill', async () => {
     let api: ComposerEditorApi | undefined;
-    const { container } = render(MarkdownEditor, { onReady: (ready) => (api = ready) });
+    const { container } = await render(MarkdownEditor, { onReady: (ready) => (api = ready) });
     await vi.waitFor(() => expect(api).toBeDefined());
     api!.setContent(origin);
     api!.focus('end');
@@ -903,7 +912,7 @@ describe('Markdown composer link previews', () => {
     `${origin}/chat/-/R00000000000000`
   ])('keeps %s as source without a pill', async (source) => {
     let api: ComposerEditorApi | undefined;
-    const { container } = render(MarkdownEditor, { onReady: (ready) => (api = ready) });
+    const { container } = await render(MarkdownEditor, { onReady: (ready) => (api = ready) });
     await vi.waitFor(() => expect(api).toBeDefined());
     api!.setContent(source);
     expect(container.querySelector('.composer-pill-preview')).toBeNull();
@@ -913,7 +922,7 @@ describe('Markdown composer link previews', () => {
 
 it('keeps composer link styling out of hover cards', async () => {
   let api: ComposerEditorApi | undefined;
-  const { container } = render(TipTapEditor, {
+  const { container } = await render(TipTapEditor, {
     onReady: (ready) => {
       api = ready;
     }
@@ -942,7 +951,7 @@ it('keeps composer link styling out of hover cards', async () => {
 it('keeps typing after a known URL outside its link', async () => {
   let api: ComposerEditorApi | undefined;
   let markdown = '';
-  const { container } = render(TipTapEditor, {
+  const { container } = await render(TipTapEditor, {
     onReady: (ready) => {
       api = ready;
     },
@@ -969,7 +978,7 @@ it.each([
   async (href, selector, label) => {
     let api: ComposerEditorApi | undefined;
     let markdown = '';
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       onReady: (ready) => {
         api = ready;
       },
@@ -1008,7 +1017,7 @@ it.each([
   async (href, suffix) => {
     let api: ComposerEditorApi | undefined;
     let markdown = '';
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       onReady: (ready) => {
         api = ready;
       },
@@ -1040,7 +1049,7 @@ it.each([
   async (position, key, selecting) => {
     let api: ComposerEditorApi | undefined;
     const href = `${origin}/chat/-/${roomId}`;
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       onReady: (ready) => {
         api = ready;
       }
@@ -1072,7 +1081,7 @@ it.each([
   [`${origin}/chat/-/${roomId}/m/E123456789abcde`, 'Before ']
 ])('deletes a visual composer pill with Backspace: %s', async (href, prefix) => {
   let api: ComposerEditorApi | undefined;
-  const { container } = render(TipTapEditor, { onReady: (ready) => (api = ready) });
+  const { container } = await render(TipTapEditor, { onReady: (ready) => (api = ready) });
   await vi.waitFor(() => expect(api).toBeDefined());
   api!.setContent(`${prefix}${href}`);
   api!.focus('end');
@@ -1091,7 +1100,7 @@ it.each(['keyboard', 'beforeinput'] as const)(
   'deletes a visual composer pill forwards and supports undo through %s',
   async (input) => {
     let api: ComposerEditorApi | undefined;
-    const { container } = render(TipTapEditor, { onReady: (ready) => (api = ready) });
+    const { container } = await render(TipTapEditor, { onReady: (ready) => (api = ready) });
     await vi.waitFor(() => expect(api).toBeDefined());
     api!.setContent(origin);
     api!.focus('start');
@@ -1120,7 +1129,10 @@ it.each([false, true])(
   'respects visual composer read-only state for pill deletion (%s)',
   async (readOnly) => {
     let api: ComposerEditorApi | undefined;
-    const { container } = render(TipTapEditor, { readOnly, onReady: (ready) => (api = ready) });
+    const { container } = await render(TipTapEditor, {
+      readOnly,
+      onReady: (ready) => (api = ready)
+    });
     await vi.waitFor(() => expect(api).toBeDefined());
     api!.setContent(origin);
     api!.focus('end');
@@ -1137,7 +1149,7 @@ it.each([false, true])(
 
 it('keeps normal character deletion when the visual composer reveals URL source', async () => {
   let api: ComposerEditorApi | undefined;
-  const { container } = render(TipTapEditor, { onReady: (ready) => (api = ready) });
+  const { container } = await render(TipTapEditor, { onReady: (ready) => (api = ready) });
   await vi.waitFor(() => expect(api).toBeDefined());
   api!.setContent(origin);
   api!.focus('end');
@@ -1159,7 +1171,7 @@ it.each([
   'https://unknown.example.test/chat/-/user/U123456789abcde'
 ])('keeps %s as editable URL text without composer preview widgets', async (href) => {
   let api: ComposerEditorApi | undefined;
-  const { container } = render(TipTapEditor, {
+  const { container } = await render(TipTapEditor, {
     onReady: (ready) => {
       api = ready;
     }

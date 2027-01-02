@@ -6,8 +6,8 @@ import ShortcutTextInput from './ShortcutTextInput.svelte';
 
 afterEach(() => vi.restoreAllMocks());
 
-it('focuses and selects its value when its Command/Control shortcut is pressed', () => {
-  const { container } = render(ShortcutTextInput, {
+it('focuses and selects its value when its Command/Control shortcut is pressed', async () => {
+  const { container } = await render(ShortcutTextInput, {
     props: {
       id: 'permission-filter',
       label: 'Filter permissions',
@@ -32,8 +32,8 @@ it('focuses and selects its value when its Command/Control shortcut is pressed',
   expect(input.selectionEnd).toBe(4);
 });
 
-it('leaves disabled inputs alone', () => {
-  const { container } = render(ShortcutTextInput, {
+it('leaves disabled inputs alone', async () => {
+  const { container } = await render(ShortcutTextInput, {
     props: {
       id: 'disabled-filter',
       label: 'Filter permissions',
@@ -56,13 +56,13 @@ it('leaves disabled inputs alone', () => {
   expect(document.activeElement).not.toBe(input);
 });
 
-it('hides the shortcut hint on touch-only devices', () => {
+it('hides the shortcut hint on touch-only devices', async () => {
   const matchMedia = window.matchMedia.bind(window);
   vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
     // `all` always matches, so the touch query reads as true.
     matchMedia(query.includes(TOUCH_ONLY_QUERY) ? 'all' : query)
   );
-  const { container } = render(ShortcutTextInput, {
+  const { container } = await render(ShortcutTextInput, {
     props: {
       id: 'touch-filter',
       label: 'Filter permissions',

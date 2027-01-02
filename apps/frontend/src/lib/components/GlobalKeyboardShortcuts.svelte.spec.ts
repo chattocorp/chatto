@@ -140,21 +140,21 @@ describe('production reload shortcuts', () => {
     { key: 'F5' },
     { key: 'F5', ctrlKey: true },
     { key: 'F5', shiftKey: true }
-  ])('allows browser reload from a focused editor: %j', (shortcut) => {
-    const { container } = render(Harness);
+  ])('allows browser reload from a focused editor: %j', async (shortcut) => {
+    const { container } = await render(Harness);
     container.querySelector('textarea')!.focus();
     expect(press({ altKey: false, shiftKey: false, ...shortcut }).defaultPrevented).toBe(false);
   });
 
-  it('keeps ordinary typing available', () => {
-    render(Harness);
+  it('keeps ordinary typing available', async () => {
+    await render(Harness);
     expect(press({ key: 'r', altKey: false, shiftKey: false }).defaultPrevented).toBe(false);
   });
 });
 
 describe('global keyboard shortcuts', () => {
   it('keeps the quick switcher open when an earlier native close event arrives', async () => {
-    render(Harness);
+    await render(Harness);
     quickSwitcher.open();
     flushSync();
     const dialog = document.querySelector<HTMLDialogElement>('dialog.quick-switcher')!;
@@ -178,7 +178,7 @@ describe('global keyboard shortcuts', () => {
     await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: touch });
     const viewport = Object.assign(new EventTarget(), { height: 800, offsetTop: 0 });
     vi.stubGlobal('visualViewport', viewport);
-    const { container } = render(Harness);
+    const { container } = await render(Harness);
     const opener = container.querySelector('textarea')!;
     opener.value = 'Keep the room draft';
     opener.focus();
@@ -245,7 +245,7 @@ describe('global keyboard shortcuts', () => {
   it.each(['metaKey', 'ctrlKey'] as const)(
     'opens shortcut help with %s+Shift+K without changing a draft',
     async (modifier) => {
-      render(Harness);
+      await render(Harness);
       const draft = document.querySelector('textarea')!;
       draft.value = 'Keep my draft';
       draft.focus();
@@ -272,7 +272,7 @@ describe('global keyboard shortcuts', () => {
     const previousEditor = userPreferences.composerEditor;
     userPreferences.composerSendMode = 'modifier-enter';
     userPreferences.composerEditor = 'visual';
-    const view = render(Harness, { showFilter: true, showEditor: true });
+    const view = await render(Harness, { showFilter: true, showEditor: true });
     const help = async () => {
       document.querySelector('textarea')!.focus();
       press({ key: 'k', altKey: false, ctrlKey: true, shiftKey: true });
@@ -315,8 +315,8 @@ describe('global keyboard shortcuts', () => {
     }
   });
 
-  it('leaves editor and navigation keys available to their local handlers', () => {
-    render(Harness);
+  it('leaves editor and navigation keys available to their local handlers', async () => {
+    await render(Harness);
     const draft = document.querySelector('textarea')!;
     const localHandler = vi.fn();
     draft.addEventListener('keydown', localHandler);
@@ -343,9 +343,9 @@ describe('global keyboard shortcuts', () => {
 
   it.each(['metaKey', 'ctrlKey'] as const)(
     'preserves the filter input shortcut with %s',
-    (modifier) => {
-      render(Harness);
-      render(ShortcutTextInput, {
+    async (modifier) => {
+      await render(Harness);
+      await render(ShortcutTextInput, {
         id: 'shortcut-filter',
         label: 'Filter',
         value: 'Find me',
@@ -364,8 +364,8 @@ describe('global keyboard shortcuts', () => {
 
   it.each(['metaKey', 'ctrlKey'] as const)(
     'opens the palette before editor bindings with %s',
-    (modifier) => {
-      render(Harness);
+    async (modifier) => {
+      await render(Harness);
       const draft = document.querySelector('textarea')!;
       const editorShortcut = vi.fn();
       draft.addEventListener('keydown', editorShortcut);
@@ -381,8 +381,8 @@ describe('global keyboard shortcuts', () => {
 
   it.each(['metaKey', 'ctrlKey'] as const)(
     'submits forms only after local handlers decline %s+Enter',
-    (modifier) => {
-      render(Harness);
+    async (modifier) => {
+      await render(Harness);
       const form = document.createElement('form');
       const input = document.createElement('input');
       form.append(input);
@@ -451,7 +451,7 @@ describe('global keyboard shortcuts', () => {
   it('navigates from a draft, preserves it, and uses the remaining attention on the next press', async () => {
     const store = makeStore([occurrence('a'), occurrence('b')]);
     mocks.stores.set('origin', store);
-    render(Harness);
+    await render(Harness);
     const draft = document.querySelector('textarea')!;
     draft.value = 'Keep my draft';
     const editorShortcut = vi.fn(() => {
@@ -480,7 +480,7 @@ describe('global keyboard shortcuts', () => {
   it('ignores repeat, composition, extra modifiers, and modal dialogs', async () => {
     const store = makeStore([occurrence('a')]);
     mocks.stores.set('origin', store);
-    render(Harness);
+    await render(Harness);
     press({ repeat: true });
     press({ isComposing: true });
     press({ ctrlKey: true });
@@ -498,7 +498,7 @@ describe('global keyboard shortcuts', () => {
     const store = makeStore([occurrence('a')]);
     store.notifications.hasLoaded = false;
     mocks.stores.set('origin', store);
-    render(Harness);
+    await render(Harness);
     press();
     await expect.poll(() => mocks.goto.mock.calls.length).toBe(1);
     expect(store.notifications.fetchPage).not.toHaveBeenCalled();
@@ -511,7 +511,7 @@ describe('global keyboard shortcuts', () => {
     store.roomUnread.roomIsUnread.mockReturnValue(true);
     store.readViews.covers.mockImplementation((roomId: string) => roomId === 'a');
     mocks.stores.set('origin', store);
-    render(Harness);
+    await render(Harness);
     press();
     await expect.poll(() => mocks.goto.mock.calls.length).toBe(1);
     expect(mocks.goto.mock.calls[0]![0]).toMatch(/\/b$/);
@@ -528,7 +528,7 @@ describe('global keyboard shortcuts', () => {
     second.roomUnread.roomIsUnread.mockImplementation((roomId: string) => roomId === 'b');
     mocks.stores.set('first', first);
     mocks.stores.set('second', second);
-    render(Harness);
+    await render(Harness);
     press();
     await expect.poll(() => mocks.goto.mock.calls.length).toBe(1);
     expect(mocks.goto.mock.calls[0]![0]).toBe('/chat/first.example.test/a');
@@ -551,7 +551,7 @@ describe('global keyboard shortcuts', () => {
     ]);
     store.roomUnread.roomIsUnread.mockReturnValue(true);
     mocks.stores.set('origin', store);
-    render(Harness);
+    await render(Harness);
     press();
     await expect.poll(() => mocks.goto.mock.calls.length).toBe(1);
     expect(store.pendingHighlights.set).toHaveBeenCalledWith(
@@ -563,7 +563,7 @@ describe('global keyboard shortcuts', () => {
   });
 
   it('offers the action in the quick switcher and closes the dialog before navigation', async () => {
-    render(Harness);
+    await render(Harness);
     quickSwitcher.open();
     flushSync();
     const button = [...document.querySelectorAll('button')].find((node) =>
@@ -576,8 +576,8 @@ describe('global keyboard shortcuts', () => {
 });
 
 it('records, rejects conflicting keys, and restores an app shortcut from preferences', async () => {
-  render(Harness);
-  const settings = render(ShortcutSettings);
+  await render(Harness);
+  const settings = await render(ShortcutSettings);
   const edit = settings.getByRole('button', { name: /^Open quick switcher ·/ });
   try {
     await edit.click();
@@ -588,7 +588,7 @@ it('records, rejects conflicting keys, and restores an app shortcut from prefere
       shiftKey: true,
       altKey: false
     });
-    await expect.element(settings.getByRole('alert')).toHaveTextContent('Shortcut unavailable');
+    await expect.element(settings.getByRole('alert')).toMatchTextContent('Shortcut unavailable');
     press({
       key: 'j',
       ctrlKey: !usesAppleShortcutModifier(),
@@ -619,8 +619,8 @@ it('records, rejects conflicting keys, and restores an app shortcut from prefere
   }
 });
 
-it('leaves Option characters to text fields and the rich-text editor', () => {
-  render(Harness);
+it('leaves Option characters to text fields and the rich-text editor', async () => {
+  await render(Harness);
   const input = document.createElement('input');
   const editor = document.createElement('div');
   editor.contentEditable = 'true';
@@ -648,7 +648,7 @@ it('checks a system-wide binding before saving it and can clear it', async () =>
   const available = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
   window.chattoDesktop = { muteShortcut: { available, set: vi.fn(), onPress: vi.fn() } };
   try {
-    const settings = render(ShortcutSettings);
+    const settings = await render(ShortcutSettings);
     await expect
       .element(settings.getByRole('heading', { name: 'System-wide shortcuts' }))
       .toBeVisible();
@@ -657,7 +657,7 @@ it('checks a system-wide binding before saving it and can clear it', async () =>
     expect(available).not.toHaveBeenCalled();
     press({ key: 'µ', code: 'KeyM', metaKey: true, shiftKey: false });
     expect(available).toHaveBeenCalledWith('Super+Alt+M');
-    await expect.element(settings.getByRole('alert')).toHaveTextContent('Shortcut unavailable');
+    await expect.element(settings.getByRole('alert')).toMatchTextContent('Shortcut unavailable');
     expect(shortcutPreferences.bindings.mute).toBe('');
     press({
       key: 'Unidentified',
@@ -690,7 +690,7 @@ it('offers an unassigned push-to-talk shortcut and rejects a mute shortcut colli
     pushToTalk: { set, onEdge: vi.fn() }
   };
   try {
-    const settings = render(ShortcutSettings);
+    const settings = await render(ShortcutSettings);
     await settings.getByRole('button', { name: 'Push to talk · Edit' }).click();
     expect(shortcutPreferences.bindings.pushToTalk).toBe('');
     press({ key: 'm', ctrlKey: true, shiftKey: false });

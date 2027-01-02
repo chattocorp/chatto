@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
 
   const componentDescription = `
 		Headless timers whose setup and cleanup follow Svelte's component lifecycle. Use Interval for

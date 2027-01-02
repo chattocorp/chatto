@@ -66,7 +66,7 @@ afterEach(() => {
 });
 
 it('keeps PiP through panel remounts and closes it when the call ends', async () => {
-  const screen = renderCallPanelHarness({ scenario: 'screen', playableMedia: true });
+  const screen = await renderCallPanelHarness({ scenario: 'screen', playableMedia: true });
   await expect.poll(() => mediaCards(screen.container).length).toBeGreaterThan(0);
   const video = mediaCards(screen.container)[0].querySelector('video')!;
   pipButton(mediaCards(screen.container)[0]).click();
@@ -116,7 +116,7 @@ it('moves the active video without restarting playback when moveBefore is availa
 it.each([false, true])('falls back to insertion while preserving paused=%s', async (paused) => {
   Object.defineProperty(Element.prototype, 'moveBefore', { configurable: true, value: undefined });
   vi.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockReturnValue(paused);
-  const screen = renderCallPanelHarness({ scenario: 'camera' });
+  const screen = await renderCallPanelHarness({ scenario: 'camera' });
   await expect.poll(() => mediaCards(screen.container).length).toBeGreaterThan(0);
   const video = mediaCards(screen.container)[0].querySelector('video')!;
   enterPictureInPicture(video);
@@ -128,7 +128,7 @@ it.each([false, true])('falls back to insertion while preserving paused=%s', asy
 it.each(['browser', 'call'] as const)(
   'sizes retained video to native PiP and removes resize listeners on %s closure',
   async (closure) => {
-    const screen = renderCallPanelHarness({ scenario: 'screen', playableMedia: true });
+    const screen = await renderCallPanelHarness({ scenario: 'screen', playableMedia: true });
     await expect.poll(() => mediaCards(screen.container).length).toBeGreaterThan(0);
     const video = mediaCards(screen.container)[0].querySelector('video')!;
     const pipWindow = enterPictureInPicture(video);
@@ -199,7 +199,7 @@ it.each([false, true])(
         });
       });
     }
-    const screen = renderCallPanelHarness({
+    const screen = await renderCallPanelHarness({
       layout: 'sidebar',
       scenario: 'screen',
       playableMedia: true
@@ -249,7 +249,11 @@ it.each(['sidebar', 'stage'] as const)(
         return pipWindow;
       }
     );
-    const screen = renderCallPanelHarness({ scenario: 'screen', layout, playableMedia: true });
+    const screen = await renderCallPanelHarness({
+      scenario: 'screen',
+      layout,
+      playableMedia: true
+    });
     const tileVideo = (index: number) =>
       screen.container.querySelectorAll<HTMLVideoElement>('video')[index];
     await expect.poll(() => screen.container.querySelector('video')).not.toBeNull();
@@ -304,7 +308,7 @@ it('shares readiness and pending state between the user menu and header', async 
         completeRequest = () => resolve(enterPictureInPicture(this));
       });
     });
-  const screen = renderCallPanelHarness({ scenario: 'camera', layout: 'sidebar' });
+  const screen = await renderCallPanelHarness({ scenario: 'camera', layout: 'sidebar' });
   await expect.poll(() => mediaCards(screen.container).length).toBeGreaterThan(0);
   const card = mediaCards(screen.container)[0];
   const video = card.querySelector('video')!;
@@ -340,7 +344,7 @@ it.each(['same', 'another'] as const)(
         completeRequest = () => resolve(enterPictureInPicture(this));
       });
     });
-    const screen = renderCallPanelHarness({ scenario: 'screen', layout: 'sidebar' });
+    const screen = await renderCallPanelHarness({ scenario: 'screen', layout: 'sidebar' });
     await expect.poll(() => mediaCards(screen.container).length).toBeGreaterThan(1);
     const [first, second] = screen.container.querySelectorAll('video');
     (await openVideoMenu(first)).click();
@@ -353,7 +357,7 @@ it.each(['same', 'another'] as const)(
 );
 
 it('releases retained video state when the browser closes PiP after a panel remount', async () => {
-  const screen = renderCallPanelHarness({ scenario: 'screen', playableMedia: true });
+  const screen = await renderCallPanelHarness({ scenario: 'screen', playableMedia: true });
   await expect.poll(() => screen.container.querySelector('video')).not.toBeNull();
   const original = screen.container.querySelector('video')!;
   (await openVideoMenu(original)).click();
@@ -375,7 +379,7 @@ it.each(['enter', 'exit'] as const)(
   'keeps the menu usable after a rejected PiP %s request',
   async (operation) => {
     const error = vi.spyOn(toast, 'error').mockReturnValue('pip-error');
-    const screen = renderCallPanelHarness({ scenario: 'camera' });
+    const screen = await renderCallPanelHarness({ scenario: 'camera' });
     await expect.poll(() => screen.container.querySelector('video')).not.toBeNull();
     const video = screen.container.querySelector('video')!;
     if (operation === 'exit') {
@@ -406,7 +410,7 @@ it('discards a late menu PiP request after its call stream ends', async () => {
     });
   });
   const error = vi.spyOn(toast, 'error').mockReturnValue('pip-error');
-  const screen = renderCallPanelHarness({ scenario: 'camera', playableMedia: true });
+  const screen = await renderCallPanelHarness({ scenario: 'camera', playableMedia: true });
   await expect.poll(() => screen.container.querySelector('video')).not.toBeNull();
   const video = screen.container.querySelector('video')!;
   (await openVideoMenu(video)).click();
@@ -418,7 +422,7 @@ it('discards a late menu PiP request after its call stream ends', async () => {
 });
 
 it('disables a selected stream that ends while its menu is open', async () => {
-  const screen = renderCallPanelHarness({ scenario: 'camera' });
+  const screen = await renderCallPanelHarness({ scenario: 'camera' });
   await expect.poll(() => screen.container.querySelector('video')).not.toBeNull();
   const video = screen.container.querySelector('video')!;
   const button = await openVideoMenu(video);
@@ -430,7 +434,7 @@ it('disables a selected stream that ends while its menu is open', async () => {
 });
 
 it('omits video actions from voice-only participant menus', async () => {
-  const screen = renderCallPanelHarness({ scenario: 'voice' });
+  const screen = await renderCallPanelHarness({ scenario: 'voice' });
   await expect
     .poll(() => screen.container.querySelector('[data-testid="call-participant-menu-button"]'))
     .not.toBeNull();
@@ -445,7 +449,7 @@ it('flips the video element when the thumbnail is mirrored', async () => {
   const track = new LocalVideoTrack(
     document.createElement('canvas').captureStream().getVideoTracks()[0]
   );
-  const screen = render(VideoThumbnail, {
+  const screen = await render(VideoThumbnail, {
     props: {
       track,
       name: 'Participant',
@@ -483,7 +487,7 @@ it('retains the original PiP stream when a tile is reused for another track', as
   const replacement = new LocalVideoTrack(
     document.createElement('canvas').captureStream().getVideoTracks()[0]
   );
-  const screen = render(VideoThumbnail, {
+  const screen = await render(VideoThumbnail, {
     props: {
       track: original,
       name: 'Participant',
@@ -523,7 +527,7 @@ it.each([
   ['sidebar', 'camera'],
   ['stage', 'camera']
 ] as const)('opens user menus from video right-clicks in %s %s tiles', async (layout, scenario) => {
-  const screen = renderCallPanelHarness({ layout, scenario });
+  const screen = await renderCallPanelHarness({ layout, scenario });
   await expect.poll(() => mediaCards(screen.container).length).toBeGreaterThan(0);
   const cards = Array.from(
     screen.container.querySelectorAll<HTMLElement>('[data-call-tile]')
@@ -562,7 +566,7 @@ it.each([
 });
 
 it('preserves touch long-press and suppresses its duplicate native menu', async () => {
-  const screen = renderCallPanelHarness({ scenario: 'screen' });
+  const screen = await renderCallPanelHarness({ scenario: 'screen' });
   await expect.poll(() => screen.container.querySelector('video')).not.toBeNull();
   const video = screen.container.querySelector('video')!;
   video.dispatchEvent(
@@ -586,7 +590,7 @@ it('preserves touch long-press and suppresses its duplicate native menu', async 
 });
 
 it('toggles the selected video and follows browser closure in the sidebar', async () => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'screen' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'screen' });
   screen.container.style.width = '800px';
   await expect
     .poll(() => screen.container.querySelectorAll('[data-testid="call-feed-pip-button"]').length)
@@ -610,7 +614,7 @@ it('toggles the selected video and follows browser closure in the sidebar', asyn
 });
 
 it('keeps media controls on the featured stage source and off the filmstrip', async () => {
-  const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
+  const screen = await renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
   await expect
     .poll(() => screen.container.querySelector('[data-testid="call-feed-pip-button"]'))
     .not.toBeNull();
@@ -640,7 +644,7 @@ it.each(['policy', 'method'] as const)(
         configurable: true
       });
     }
-    const screen = renderCallPanelHarness({ scenario: 'screen' });
+    const screen = await renderCallPanelHarness({ scenario: 'screen' });
     await expect.poll(() => screen.container.querySelector('video')).not.toBeNull();
     flushSync();
     expect(screen.container.querySelector('[data-testid="call-feed-pip-button"]')).toBeNull();
@@ -663,7 +667,7 @@ it('waits for media and prevents duplicate requests while a request is pending',
           resolveRequest = resolve;
         })
     );
-  const screen = renderCallPanelHarness({ scenario: 'camera' });
+  const screen = await renderCallPanelHarness({ scenario: 'camera' });
   await expect
     .poll(() => screen.container.querySelector('[data-testid="call-feed-pip-button"]'))
     .not.toBeNull();
@@ -688,7 +692,7 @@ it.each(['enter', 'exit'] as const)(
   'reports rejected %s requests without raw browser errors',
   async (operation) => {
     const error = vi.spyOn(toast, 'error').mockReturnValue('pip-error');
-    const screen = renderCallPanelHarness({ scenario: 'camera' });
+    const screen = await renderCallPanelHarness({ scenario: 'camera' });
     await expect
       .poll(() => screen.container.querySelector('[data-testid="call-feed-pip-button"]'))
       .not.toBeNull();
@@ -722,7 +726,7 @@ it('closes its PiP window when unmounted, including a late successful request', 
       };
     });
   });
-  const screen = renderCallPanelHarness({ scenario: 'camera' });
+  const screen = await renderCallPanelHarness({ scenario: 'camera' });
   await expect
     .poll(() => screen.container.querySelector('[data-testid="call-feed-pip-button"]'))
     .not.toBeNull();
@@ -736,7 +740,7 @@ it('closes its PiP window when unmounted, including a late successful request', 
 it.each(['sidebar', 'stage'] as const)(
   'retains native PiP after %s tiles unmount',
   async (layout) => {
-    const screen = renderCallPanelHarness({ scenario: 'screen', layout });
+    const screen = await renderCallPanelHarness({ scenario: 'screen', layout });
     await expect
       .poll(() => screen.container.querySelector('[data-testid="call-feed-pip-button"]'))
       .not.toBeNull();
@@ -768,7 +772,7 @@ function rebuildParticipants() {
 it.each(['sidebar', 'stage'] as const)(
   'keeps %s videos attached when participant state changes without new tracks',
   async (layout) => {
-    const screen = renderCallPanelHarness({ layout, scenario: 'camera' });
+    const screen = await renderCallPanelHarness({ layout, scenario: 'camera' });
     await expect.poll(() => mediaCards(screen.container).length).toBeGreaterThan(0);
     const videos = Array.from(screen.container.querySelectorAll('video'));
     // Harness tracks remove the poster on detach and set it again on attach.
@@ -789,7 +793,7 @@ it.each(['sidebar', 'stage'] as const)(
 );
 
 it('keeps a picture-in-picture video in its tile when participant state changes', async () => {
-  const screen = renderCallPanelHarness({ scenario: 'camera' });
+  const screen = await renderCallPanelHarness({ scenario: 'camera' });
   await expect.poll(() => mediaCards(screen.container).length).toBeGreaterThan(0);
   const video = mediaCards(screen.container)[0].querySelector('video')!;
   enterPictureInPicture(video);

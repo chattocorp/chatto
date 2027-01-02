@@ -19,7 +19,7 @@ vi.mock('$lib/client', async () => ({
 
 it('opens a registered Chatto link from the composer through local routing', async () => {
   const readyApis: ComposerEditorApi[] = [];
-  render(TipTapEditor, {
+  await render(TipTapEditor, {
     props: {
       placeholder: 'Write a message',
       onReady: (api: ComposerEditorApi) => readyApis.push(api)
@@ -37,7 +37,10 @@ describe('Composer artifact controls', () => {
   it('highlights a restored unlabelled block without changing the draft', async () => {
     let api: ComposerEditorApi | undefined;
     const onUpdate = vi.fn();
-    const { container } = render(TipTapEditor, { onReady: (ready) => (api = ready), onUpdate });
+    const { container } = await render(TipTapEditor, {
+      onReady: (ready) => (api = ready),
+      onUpdate
+    });
     await vi.waitFor(() => expect(api).toBeDefined());
     const draft = '```\n<svg/>\n```\n\nend';
     api!.setContent(draft);
@@ -61,7 +64,7 @@ describe('Composer artifact controls', () => {
   ])('detects pasted unlabelled code in %s', async (code, selector) => {
     const source = '```\n' + code + '\n```';
     let api: ComposerEditorApi | undefined;
-    const { container } = render(TipTapEditor, { onReady: (ready) => (api = ready) });
+    const { container } = await render(TipTapEditor, { onReady: (ready) => (api = ready) });
     await vi.waitFor(() => expect(api).toBeDefined());
     api!.focus();
     const clipboardData = new DataTransfer();
@@ -81,7 +84,7 @@ describe('Composer artifact controls', () => {
     async (language) => {
       let api: ComposerEditorApi | undefined;
       const updates: string[] = [];
-      const { container } = render(TipTapEditor, {
+      const { container } = await render(TipTapEditor, {
         onReady: (ready) => (api = ready),
         onUpdate: (markdown) => updates.push(markdown)
       });
@@ -122,7 +125,7 @@ describe('Composer artifact controls', () => {
 
   it('keeps code frames visible on the chat composer surface', async () => {
     let api: ComposerEditorApi | undefined;
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       onReady: (ready) => (api = ready)
     });
     container.classList.add('chat-input-surface');
@@ -139,7 +142,7 @@ describe('Composer artifact controls', () => {
   it('uses a top header while keeping code editable', async () => {
     let api: ComposerEditorApi | undefined;
     const updates: string[] = [];
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       onReady: (ready) => (api = ready),
       onUpdate: (markdown) => updates.push(markdown)
     });
@@ -172,7 +175,7 @@ describe('Composer artifact controls', () => {
     async ({ language, visual }) => {
       let api: ComposerEditorApi | undefined;
       const updates: string[] = [];
-      const { container } = render(TipTapEditor, {
+      const { container } = await render(TipTapEditor, {
         onReady: (ready) => (api = ready),
         onUpdate: (markdown) => updates.push(markdown)
       });
@@ -210,7 +213,7 @@ describe('Composer artifact controls', () => {
 describe('Composer underline editing', () => {
   it('converts typed underline syntax and toggles it with the platform shortcut', async () => {
     const updates: string[] = [];
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       placeholder: 'Underline editor',
       onUpdate: (markdown) => updates.push(markdown)
     });
@@ -234,7 +237,7 @@ describe('Composer underline editing', () => {
 
   it('does not apply typed underline syntax inside a code block', async () => {
     let api: ComposerEditorApi | undefined;
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       placeholder: 'Underline editor',
       onReady: (ready) => (api = ready)
     });
@@ -257,7 +260,7 @@ describe('Composer footnote editing', () => {
   ])('focuses editable text without replacing a note that starts with $content', async (note) => {
     const readyApis: ComposerEditorApi[] = [];
     const updates: string[] = [];
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       props: {
         placeholder: 'Footnote editor',
         onReady: (api: ComposerEditorApi) => readyApis.push(api),
@@ -279,7 +282,7 @@ describe('Composer footnote editing', () => {
   it('retains footnote definitions when copying and pasting editor text', async () => {
     const readyApis: ComposerEditorApi[] = [];
     const updates: string[] = [];
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       props: {
         placeholder: 'Footnote editor',
         onReady: (api: ComposerEditorApi) => readyApis.push(api),
@@ -309,7 +312,7 @@ describe('Composer footnote editing', () => {
     async (Component) => {
       const readyApis: ComposerEditorApi[] = [];
       const updates: string[] = [];
-      const { container } = render(Component, {
+      const { container } = await render(Component, {
         props: {
           placeholder: 'Footnote editor',
           onReady: (api: ComposerEditorApi) => readyApis.push(api),
@@ -338,7 +341,7 @@ describe('Composer footnote editing', () => {
     async (navigation) => {
       const readyApis: ComposerEditorApi[] = [];
       const updates: string[] = [];
-      const { container } = render(TipTapEditor, {
+      const { container } = await render(TipTapEditor, {
         props: {
           placeholder: 'Footnote editor',
           onReady: (api: ComposerEditorApi) => readyApis.push(api),
@@ -368,7 +371,7 @@ describe('Composer footnote editing', () => {
 
   it('undoes marker insertion and its new definition together', async () => {
     const readyApis: ComposerEditorApi[] = [];
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       props: {
         placeholder: 'Footnote editor',
         onReady: (api: ComposerEditorApi) => readyApis.push(api)
@@ -391,7 +394,7 @@ describe('Composer footnote editing', () => {
   it('creates a note from typed syntax and renumbers later references', async () => {
     const readyApis: ComposerEditorApi[] = [];
     const updates: string[] = [];
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       props: {
         placeholder: 'Footnote editor',
         onReady: (api: ComposerEditorApi) => readyApis.push(api),
@@ -433,7 +436,7 @@ describe('Composer editor focus', () => {
     'preserves selection on API focus and supports explicit positions (%#)',
     async (Component) => {
       const readyApis: ComposerEditorApi[] = [];
-      const { container } = render(Component, {
+      const { container } = await render(Component, {
         props: {
           placeholder: 'Focus test',
           onReady: (api: ComposerEditorApi) => readyApis.push(api)
@@ -468,7 +471,7 @@ describe('Composer editor focus', () => {
 
 describe('TipTapEditor accessibility', () => {
   it('keeps its accessible name synchronized with the placeholder', async () => {
-    const rendered = render(TipTapEditor, { props: { placeholder: 'Write a message' } });
+    const rendered = await render(TipTapEditor, { props: { placeholder: 'Write a message' } });
 
     const editor = page.getByRole('textbox', { name: 'Write a message' });
     await expect.element(editor).toBeVisible();
@@ -482,7 +485,7 @@ describe('TipTapEditor accessibility', () => {
   });
 
   it('shows a text caret when focused inside the non-selectable app shell', async () => {
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       props: { placeholder: 'Write a message', autofocus: true }
     });
     const editor = page.getByRole('textbox', { name: 'Write a message' }).element();
@@ -499,7 +502,7 @@ describe('TipTapEditor accessibility', () => {
 describe('TipTapEditor literal Markdown text', () => {
   it('preserves typed mentions and backslashes as source text', async () => {
     const updates: string[] = [];
-    render(TipTapEditor, {
+    await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onUpdate: (markdown: string) => updates.push(markdown)
@@ -518,7 +521,7 @@ describe('TipTapEditor literal Markdown text', () => {
     async (source) => {
       const readyApis: ComposerEditorApi[] = [];
       const updates: string[] = [];
-      render(TipTapEditor, {
+      await render(TipTapEditor, {
         props: {
           placeholder: 'Write a message',
           onReady: (api: ComposerEditorApi) => readyApis.push(api),
@@ -541,7 +544,7 @@ describe('TipTapEditor literal Markdown text', () => {
   it('keeps literal emphasis markers visible without creating formatting', async () => {
     const readyApis: ComposerEditorApi[] = [];
     const updates: string[] = [];
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onReady: (api: ComposerEditorApi) => readyApis.push(api),
@@ -564,7 +567,7 @@ describe('TipTapEditor literal Markdown text', () => {
   it('keeps literal asterisks inside words from becoming emphasis', async () => {
     const readyApis: ComposerEditorApi[] = [];
     const updates: string[] = [];
-    render(TipTapEditor, {
+    await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onReady: (api: ComposerEditorApi) => readyApis.push(api),
@@ -583,7 +586,7 @@ describe('TipTapEditor literal Markdown text', () => {
   it('keeps formatting and code while normalizing adjacent literal text', async () => {
     const readyApis: ComposerEditorApi[] = [];
     const updates: string[] = [];
-    render(TipTapEditor, {
+    await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onReady: (api: ComposerEditorApi) => readyApis.push(api),
@@ -608,7 +611,7 @@ describe('TipTapEditor literal Markdown text', () => {
   it('preserves a Markdown link with underscores in its label and URL', async () => {
     const readyApis: ComposerEditorApi[] = [];
     const updates: string[] = [];
-    render(TipTapEditor, {
+    await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onReady: (api: ComposerEditorApi) => readyApis.push(api),
@@ -631,7 +634,7 @@ describe('TipTapEditor literal Markdown text', () => {
 
   it('preserves literal text pasted into the Visual editor', async () => {
     const updates: string[] = [];
-    render(TipTapEditor, {
+    await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onUpdate: (markdown: string) => updates.push(markdown)
@@ -656,7 +659,7 @@ describe('TipTapEditor literal Markdown text', () => {
 describe('TipTapEditor editability', () => {
   it('does not emit content changes when disabled or enabled', async () => {
     const onUpdate = vi.fn();
-    const rendered = render(TipTapEditor, {
+    const rendered = await render(TipTapEditor, {
       props: { placeholder: 'Write a bio', onUpdate }
     });
     const editor = page.getByRole('textbox', { name: 'Write a bio' }).element();
@@ -675,7 +678,7 @@ describe('TipTapEditor editability', () => {
 describe('TipTapEditor wrapping', () => {
   it('formats selected text as inline code when backtick is pressed', async () => {
     const readyApis: ComposerEditorApi[] = [];
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onReady: (api: ComposerEditorApi) => readyApis.push(api)
@@ -706,7 +709,7 @@ describe('TipTapEditor wrapping', () => {
   it('performs the normal structural Enter action through its API', async () => {
     const readyApis: ComposerEditorApi[] = [];
     const onKeyDown = vi.fn(() => true);
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onKeyDown,
@@ -728,7 +731,7 @@ describe('TipTapEditor wrapping', () => {
   it('indents and outdents list items through the shared API', async () => {
     const readyApis: ComposerEditorApi[] = [];
     const indentation: { canIndent: boolean; canOutdent: boolean }[] = [];
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onReady: (api: ComposerEditorApi) => readyApis.push(api),
@@ -754,7 +757,7 @@ describe('TipTapEditor wrapping', () => {
   });
 
   it('uses stable wrapping instead of global prose wrapping', async () => {
-    const { container } = render(TipTapEditor, { props: { placeholder: 'Write a message' } });
+    const { container } = await render(TipTapEditor, { props: { placeholder: 'Write a message' } });
 
     await expect.element(page.getByRole('textbox', { name: 'Write a message' })).toBeVisible();
 
@@ -764,7 +767,7 @@ describe('TipTapEditor wrapping', () => {
   });
 
   it('uses logical prose edges and isolates code as LTR', async () => {
-    const { container } = render(TipTapEditor, { props: { placeholder: 'Write a message' } });
+    const { container } = await render(TipTapEditor, { props: { placeholder: 'Write a message' } });
 
     await expect.element(page.getByRole('textbox', { name: 'Write a message' })).toBeVisible();
 
@@ -791,7 +794,7 @@ describe('TipTapEditor wrapping', () => {
   });
 
   it('aligns RTL ordered-list markers toward their content without start padding', async () => {
-    const { container } = render(TipTapEditor, { props: { placeholder: 'Write a message' } });
+    const { container } = await render(TipTapEditor, { props: { placeholder: 'Write a message' } });
 
     await expect.element(page.getByRole('textbox', { name: 'Write a message' })).toBeVisible();
 
@@ -815,7 +818,7 @@ describe('TipTapEditor Markdown autolinks', () => {
   it('preserves underscores in restored Markdown autolinks', async () => {
     const readyApis: ComposerEditorApi[] = [];
     const updates: string[] = [];
-    render(TipTapEditor, {
+    await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onReady: (api: ComposerEditorApi) => readyApis.push(api),
@@ -837,7 +840,7 @@ describe('TipTapEditor Markdown autolinks', () => {
   it('preserves a restored angle-bracket autolink after a later edit', async () => {
     const readyApis: ComposerEditorApi[] = [];
     const updates: string[] = [];
-    render(TipTapEditor, {
+    await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onReady: (api: ComposerEditorApi) => readyApis.push(api),
@@ -856,7 +859,7 @@ describe('TipTapEditor Markdown autolinks', () => {
 
   it('converts a typed angle-bracket URL into a preserved Markdown autolink', async () => {
     const updates: string[] = [];
-    render(TipTapEditor, {
+    await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onUpdate: (markdown: string) => updates.push(markdown)
@@ -868,12 +871,12 @@ describe('TipTapEditor Markdown autolinks', () => {
     await userEvent.type(editor, '<https://example.com/story>');
 
     await vi.waitFor(() => expect(updates.at(-1)).toBe('<https://example.com/story>'));
-    await expect.element(editor).toHaveTextContent('https://example.com/story');
+    await expect.element(editor).toMatchTextContent('https://example.com/story');
   });
 
   it('preserves a typed autolink when the closing angle bracket is missing', async () => {
     const updates: string[] = [];
-    render(TipTapEditor, {
+    await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onUpdate: (markdown: string) => updates.push(markdown)
@@ -890,7 +893,7 @@ describe('TipTapEditor Markdown autolinks', () => {
   it('preserves a restored autolink with no closing angle bracket', async () => {
     const readyApis: ComposerEditorApi[] = [];
     const updates: string[] = [];
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onReady: (api: ComposerEditorApi) => readyApis.push(api),
@@ -910,7 +913,7 @@ describe('TipTapEditor Markdown autolinks', () => {
 
   it('preserves an angle-bracket URL pasted into the visual editor', async () => {
     const updates: string[] = [];
-    render(TipTapEditor, {
+    await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onUpdate: (markdown: string) => updates.push(markdown)
@@ -941,7 +944,7 @@ describe('TipTapEditor Markdown autolinks', () => {
   ])('applies the protocol policy when its destination changes to %s', async (destination) => {
     const readyApis: ComposerEditorApi[] = [];
     const updates: string[] = [];
-    render(TipTapEditor, {
+    await render(TipTapEditor, {
       props: {
         placeholder: 'Write a message',
         onReady: (api: ComposerEditorApi) => readyApis.push(api),
@@ -973,7 +976,7 @@ describe('TipTapEditor Markdown autolinks', () => {
 describe('visual editor bare email addresses', () => {
   it('keeps typed, pasted, and restored email addresses plain', async () => {
     const apis: ComposerEditorApi[] = [];
-    const { container } = render(TipTapEditor, {
+    const { container } = await render(TipTapEditor, {
       props: { placeholder: 'Email editor', onReady: (api) => apis.push(api) }
     });
     await vi.waitFor(() => expect(apis).toHaveLength(1));
@@ -1001,7 +1004,7 @@ describe('visual editor bare email addresses', () => {
 describe('TipTapEditor read-only state', () => {
   it('rejects pasted text while read-only', async () => {
     const readyApis: ComposerEditorApi[] = [];
-    const rendered = render(TipTapEditor, {
+    const rendered = await render(TipTapEditor, {
       props: {
         placeholder: 'Write a reply',
         readOnly: true,
@@ -1031,7 +1034,7 @@ describe('TipTapEditor read-only state', () => {
 
   it('applies setContent and its plugin follow-ups while read-only', async () => {
     const readyApis: ComposerEditorApi[] = [];
-    render(TipTapEditor, {
+    await render(TipTapEditor, {
       props: {
         placeholder: 'Write a reply',
         readOnly: true,
@@ -1045,7 +1048,7 @@ describe('TipTapEditor read-only state', () => {
     readyApis[0].setContent('```\ncode\n```');
 
     // The trailing paragraph comes from a transaction that a plugin appends.
-    await expect.element(editor).toHaveTextContent('code');
+    await expect.element(editor).toMatchTextContent('code');
     expect(editor.element().lastElementChild?.tagName).toBe('P');
   });
 });
@@ -1056,7 +1059,7 @@ describe('Composer emoji shortcodes', () => {
     async (Component) => {
       let api: ComposerEditorApi | undefined;
       const updates: string[] = [];
-      render(Component, {
+      await render(Component, {
         placeholder: 'Emoji editor',
         onReady: (ready) => (api = ready),
         onUpdate: (markdown) => updates.push(markdown)

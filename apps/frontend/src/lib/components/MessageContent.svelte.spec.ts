@@ -59,7 +59,7 @@ describe('animated message content', () => {
       applyAnimationPreference('enabled');
       const body =
         '```svg rendered\n<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><circle cx="10" cy="50" r="8"><animate attributeName="cx" values="10;190;10" dur="60s" repeatCount="indefinite"/></circle></svg>\n```';
-      const view = render(MessageContent, {
+      const view = await render(MessageContent, {
         body,
         artifactOwner: {},
         members: [],
@@ -432,7 +432,7 @@ describe('renderMarkdown', () => {
 
 describe('MessageContent component', () => {
   it.each([false, true])('leaves Shift=%s context menus to the message owner', async (shiftKey) => {
-    const rendered = renderMessage('[Example **site**](https://example.com/path)');
+    const rendered = await renderMessage('[Example **site**](https://example.com/path)');
     await expect.poll(() => q(rendered.container, 'a strong')).toBeTruthy();
     const nestedText = q(rendered.container, 'a strong')!;
     const contextMenu = vi.fn();
@@ -447,7 +447,7 @@ describe('MessageContent component', () => {
 
   it('does not render encoded non-breaking spaces as tall message content', async () => {
     const body = `Magnets, how\n\ndo they work?\n\n- ONCE\n- TWICE\n- THRICE\n\nA haiku by a professional chef,\n\nthis was\n${'&nbsp;\n'.repeat(500)}`;
-    const { container } = renderMessage(body);
+    const { container } = await renderMessage(body);
 
     await expect.poll(() => q(container, '.prose p')).toBeTruthy();
     const content = q(container, '.prose')!;
@@ -456,7 +456,7 @@ describe('MessageContent component', () => {
   });
 
   it('renders markdown content', async () => {
-    const { container } = renderMessage('**bold** and *italic*');
+    const { container } = await renderMessage('**bold** and *italic*');
 
     // Wait for async markdown rendering by polling for the element
     await expect.poll(() => q(container, 'strong')).toBeTruthy();
@@ -464,7 +464,7 @@ describe('MessageContent component', () => {
   });
 
   it('renders bold content followed immediately by text', async () => {
-    const { container } = renderMessage('fsdfsd **fsdf**fdsf');
+    const { container } = await renderMessage('fsdfsd **fsdf**fdsf');
 
     await expect.poll(() => q(container, 'strong')).toBeTruthy();
     expect(q(container, 'strong')?.textContent).toBe('fsdf');
@@ -472,7 +472,7 @@ describe('MessageContent component', () => {
   });
 
   it('appends an edited marker after inline message text', async () => {
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       props: {
         body: 'fsdfsd **fsdf**fdsf',
         edited: true
@@ -490,7 +490,7 @@ describe('MessageContent component', () => {
   });
 
   it('appends an echoed-to-channel marker after inline message text', async () => {
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       props: { body: 'Visible in the room', echoedToChannel: true }
     });
 
@@ -505,7 +505,7 @@ describe('MessageContent component', () => {
   });
 
   it('places an echoed-to-channel marker in a trailing paragraph after block content', async () => {
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       props: { body: '```\ncode\n```', echoedToChannel: true }
     });
 
@@ -518,7 +518,7 @@ describe('MessageContent component', () => {
   });
 
   it('renders message timestamp tokens as localized time elements', async () => {
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       props: {
         body: 'Call at <t:1745764200:F>',
         timestampSettings: utc24Settings,
@@ -539,7 +539,7 @@ describe('MessageContent component', () => {
   });
 
   it('opens timestamp details from a rendered timestamp', async () => {
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       props: {
         body: 'Call at <t:1745764200:F>',
         timestampSettings: utc24Settings,
@@ -563,7 +563,7 @@ describe('MessageContent component', () => {
   it('updates the relative timestamp detail while the popover is open', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2025-04-27T14:28:59Z'));
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       props: {
         body: 'Call at <t:1745764200:F>',
         timestampSettings: utc24Settings,
@@ -588,7 +588,7 @@ describe('MessageContent component', () => {
   });
 
   it('leaves invalid timestamp tokens literal', async () => {
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       props: {
         body: 'Call at <t:abc:F> or <t:1745764200:R>',
         timestampSettings: utc24Settings,
@@ -602,7 +602,7 @@ describe('MessageContent component', () => {
   });
 
   it('does not render timestamp tokens inside code or blockquotes', async () => {
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       props: {
         body: '`<t:1745764200:F>`\n\n> <t:1745764200:F>',
         timestampSettings: utc24Settings,
@@ -616,7 +616,7 @@ describe('MessageContent component', () => {
   });
 
   it('does not render timestamp tokens inside links', async () => {
-    const { container } = render(MessageContent, {
+    const { container } = await render(MessageContent, {
       props: {
         body: '[<t:1745764200:F>](https://example.com)',
         timestampSettings: utc24Settings,
@@ -630,7 +630,7 @@ describe('MessageContent component', () => {
   });
 
   it('applies prose classes for typography', async () => {
-    const { container } = renderMessage('Hello world');
+    const { container } = await renderMessage('Hello world');
 
     const wrapper = q(container, '.prose');
     await expect.element(wrapper).toBeInTheDocument();
@@ -644,7 +644,7 @@ describe('MessageContent component', () => {
     ).join('\n');
     const startedList = '9. Started item 9\n10. Started item 10';
     const body = `${shortList}\n\nBetween lists\n\n${longList}\n\nAnother break\n\n${startedList}`;
-    const { container } = renderMessage(body);
+    const { container } = await renderMessage(body);
 
     await expect.poll(() => container.querySelectorAll('ol').length).toBe(3);
     const [short, long, started] = Array.from(container.querySelectorAll('ol'));
@@ -664,7 +664,7 @@ describe('MessageContent component', () => {
   });
 
   it('aligns RTL ordered-list markers toward their content without start padding', async () => {
-    const { container } = renderMessage('1. العنصر الأول\n2. العنصر الثاني');
+    const { container } = await renderMessage('1. العنصر الأول\n2. العنصر الثاني');
 
     await expect.poll(() => q(container, 'ol')).toBeTruthy();
     const list = q(container, 'ol')!;
@@ -675,7 +675,7 @@ describe('MessageContent component', () => {
   });
 
   it('isolates inline code as LTR within RTL prose', async () => {
-    const { container } = renderMessage('مرحبا `const direction = "ltr";`');
+    const { container } = await renderMessage('مرحبا `const direction = "ltr";`');
 
     await expect.poll(() => q(container, 'code')).toBeTruthy();
     const styles = window.getComputedStyle(q(container, 'code')!);
@@ -685,7 +685,7 @@ describe('MessageContent component', () => {
   });
 
   it('keeps inline code flowing with ordered-list item text', async () => {
-    const { container } = renderMessage(
+    const { container } = await renderMessage(
       '1. Connect to `/api/realtime` using `chatto.realtime.v1` protobuf frames for live updates.'
     );
 
@@ -703,7 +703,7 @@ describe('MessageContent component', () => {
   });
 
   it('styles blockquotes as distinct quote blocks', async () => {
-    const { container } = renderMessage('> quoted text\n>\n> second line');
+    const { container } = await renderMessage('> quoted text\n>\n> second line');
 
     await expect.poll(() => q(container, 'blockquote')).toBeTruthy();
 
@@ -715,7 +715,7 @@ describe('MessageContent component', () => {
   });
 
   it('shows an inset focus indicator on keyboard-scrollable tables', async () => {
-    const { container } = renderMessage(
+    const { container } = await renderMessage(
       '| Name | Role | Location |\n| --- | --- | --- |\n| Ada Lovelace | Administrator | London, United Kingdom |'
     );
 
@@ -733,7 +733,7 @@ describe('MessageContent component', () => {
   });
 
   it('renders links with security attributes', async () => {
-    const { container } = renderMessage('[link](https://example.com)');
+    const { container } = await renderMessage('[link](https://example.com)');
 
     // Wait for async markdown rendering by polling for the element
     await expect.poll(() => q(container, 'a')).toBeTruthy();
@@ -744,7 +744,7 @@ describe('MessageContent component', () => {
 
   it('navigates allow-listed room links in the current tab', async () => {
     const href = `${window.location.origin}/chat/-/${channelRoomId}`;
-    const { container } = renderMessage(`[room](${href})`);
+    const { container } = await renderMessage(`[room](${href})`);
 
     await expect.poll(() => q(container, 'a')).toBeTruthy();
     q(container, 'a')!.click();
@@ -755,7 +755,7 @@ describe('MessageContent component', () => {
 
   it('navigates allow-listed DM room links in the current tab', async () => {
     const href = `${window.location.origin}/chat/-/${dmRoomId}`;
-    const { container } = renderMessage(`[dm](${href})`);
+    const { container } = await renderMessage(`[dm](${href})`);
 
     await expect.poll(() => q(container, 'a')).toBeTruthy();
     q(container, 'a')!.click();
@@ -766,7 +766,7 @@ describe('MessageContent component', () => {
 
   it('navigates allow-listed thread links in the current tab', async () => {
     const href = `${window.location.origin}/chat/-/${channelRoomId}/${threadRootEventId}`;
-    const { container } = renderMessage(`[thread](${href})`);
+    const { container } = await renderMessage(`[thread](${href})`);
 
     await expect.poll(() => q(container, 'a')).toBeTruthy();
     q(container, 'a')!.click();
@@ -777,7 +777,7 @@ describe('MessageContent component', () => {
 
   it('navigates allow-listed message links through the message resolver route', async () => {
     const href = `${window.location.origin}/chat/-/${channelRoomId}/m/${messageId}`;
-    const { container } = renderMessage(`[message](${href})`);
+    const { container } = await renderMessage(`[message](${href})`);
 
     await expect.poll(() => q(container, 'a')).toBeTruthy();
     q(container, 'a')!.click();
@@ -788,7 +788,7 @@ describe('MessageContent component', () => {
 
   it('navigates registered external Chatto message URLs in the current tab', async () => {
     const href = `https://chat.chatto.run/chat/-/${channelRoomId}/m/${messageId}`;
-    const { container } = renderMessage(`[message](${href})`);
+    const { container } = await renderMessage(`[message](${href})`);
 
     await expect.poll(() => q(container, 'a')).toBeTruthy();
     q(container, 'a')!.click();
@@ -803,7 +803,7 @@ describe('MessageContent component', () => {
     'leaves non-Chatto navigation to the browser for %s',
     async (url) => {
       const href = new URL(url, window.location.origin).href;
-      const { container } = renderMessage(`[external](${href})`);
+      const { container } = await renderMessage(`[external](${href})`);
 
       await expect.poll(() => q(container, 'a')).toBeTruthy();
       const anchor = q(container, 'a') as HTMLAnchorElement;
@@ -829,7 +829,7 @@ describe('MessageContent component', () => {
   it('shows unlabelled SVG as source until Render is selected', async () => {
     const svg =
       '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="8"/></svg>';
-    const view = render(MessageContent, {
+    const view = await render(MessageContent, {
       body: '```\n' + svg + '\n```',
       members: [],
       roleHandles: []
@@ -842,7 +842,7 @@ describe('MessageContent component', () => {
   });
 
   it('renders fenced code blocks with highlighted markup and hides raw fences', async () => {
-    const { container } = renderMessage('```javascript\nconst x = 1;\n```');
+    const { container } = await renderMessage('```javascript\nconst x = 1;\n```');
 
     await expect.poll(() => q(container, 'pre.hljs')).toBeTruthy();
 
@@ -855,7 +855,7 @@ describe('MessageContent component', () => {
 
   it('keeps long fenced code blocks scrollable inside the code element', async () => {
     const longLine = `const result = ${'veryLongVariableName + '.repeat(20)}"end"`;
-    const { container } = renderMessage(`\`\`\`javascript\n${longLine}\n\`\`\``);
+    const { container } = await renderMessage(`\`\`\`javascript\n${longLine}\n\`\`\``);
 
     await expect.poll(() => q(container, 'pre.hljs code.language-javascript')).toBeTruthy();
 
@@ -869,7 +869,7 @@ describe('MessageContent component', () => {
   });
 
   it('renders a highlighted code block after leading text', async () => {
-    const { container } = renderMessage(
+    const { container } = await renderMessage(
       'Check this out:\n```javascript\nconsole.log("hello");\n```'
     );
 
@@ -898,7 +898,7 @@ describe('MessageContent component', () => {
         })
       );
       const mentionStore = new RoomMembersStore('room', api);
-      const { container } = render(MessageContent, { body: 'Hello @alice!', mentionStore });
+      const { container } = await render(MessageContent, { body: 'Hello @alice!', mentionStore });
       await expect.poll(() => q(container, '.mention')?.textContent).toBe('@Alice Smith');
       const profiles = await api.batchGetUsers(['alice']);
       // Hold any redundant read open so a transient fallback cannot pass unnoticed.
@@ -928,13 +928,13 @@ describe('MessageContent component', () => {
       );
       const mentionStore = new RoomMembersStore('room', api);
       const onMentionClick = vi.fn();
-      const first = render(MessageContent, {
+      const first = await render(MessageContent, {
         body: 'Hello @alice!',
         mentionStore,
         viewerLogin: 'alice',
         onMentionClick
       });
-      const second = render(MessageContent, { body: 'Thread reply to @ALICE', mentionStore });
+      const second = await render(MessageContent, { body: 'Thread reply to @ALICE', mentionStore });
       await expect
         .poll(() => q(first.container, '.mention-self')?.textContent)
         .toBe('@Alice Smith');
@@ -958,7 +958,7 @@ describe('MessageContent component', () => {
     // in the rendered DOM when a matching member is present.
     it('keeps a member handle in a web link as literal text', async () => {
       const url = 'https://social.5f9.de/@alice/123';
-      const { container } = renderMessage(`Zum Thema ${url}`, [
+      const { container } = await renderMessage(`Zum Thema ${url}`, [
         { ...member('alice'), displayName: 'Alice Smith' }
       ]);
       await expect.poll(() => q(container, '.url-link')?.textContent?.trim()).toBe(url);
@@ -967,7 +967,7 @@ describe('MessageContent component', () => {
     });
 
     it('wraps a known @mention in span.mention when members include the login', async () => {
-      const { container } = renderMessage('Hello @alice!', [member('alice')]);
+      const { container } = await renderMessage('Hello @alice!', [member('alice')]);
       await expect.poll(() => q(container, 'span.mention')).toBeTruthy();
       const span = q(container, 'span.mention')!;
       expect(span.textContent).toBe('@alice');
@@ -975,7 +975,7 @@ describe('MessageContent component', () => {
     });
 
     it('shows a member display name without changing the mention target', async () => {
-      const { container } = renderMessage('Hello @alice!', [
+      const { container } = await renderMessage('Hello @alice!', [
         { ...member('alice'), displayName: 'Alice Smith' }
       ]);
       await expect.poll(() => q(container, 'span.mention')?.textContent).toBe('@Alice Smith');
@@ -985,7 +985,9 @@ describe('MessageContent component', () => {
     });
 
     it('updates a mention when members arrive and when their profile changes', async () => {
-      const rendered = render(MessageContent, { props: { body: 'Hello @alice!', members: [] } });
+      const rendered = await render(MessageContent, {
+        props: { body: 'Hello @alice!', members: [] }
+      });
       await expect.poll(() => rendered.container.textContent).toContain('Hello @alice!');
       expect(q(rendered.container, 'span.mention')).toBeNull();
 
@@ -1008,7 +1010,7 @@ describe('MessageContent component', () => {
 
     it('opens the target user menu callback when a mention is clicked', async () => {
       const onMentionClick = vi.fn();
-      const { container } = render(MessageContent, {
+      const { container } = await render(MessageContent, {
         props: { body: 'Hello @alice!', members: [member('alice')], onMentionClick }
       });
       await expect.poll(() => q(container, 'span.mention')).toBeTruthy();
@@ -1019,38 +1021,38 @@ describe('MessageContent component', () => {
     });
 
     it('uses the supplied viewer identity for self-mention highlighting', async () => {
-      const { container } = renderMessage('Hello @alice!', [member('alice')], [], 'alice');
+      const { container } = await renderMessage('Hello @alice!', [member('alice')], [], 'alice');
       await expect.poll(() => q(container, 'span.mention-self')).toBeTruthy();
     });
 
     it('does not wrap an @mention when no member matches', async () => {
-      const { container } = renderMessage('Hello @nobody!', [member('alice')]);
+      const { container } = await renderMessage('Hello @nobody!', [member('alice')]);
       // Wait for markdown to render so we know the prose pass completed
       await expect.poll(() => q(container, '.prose')).toBeTruthy();
       expect(q(container, 'span.mention')).toBeNull();
     });
 
     it('does not wrap an @mention inside escaped-backtick inline code', async () => {
-      const { container } = renderMessage('\\`@alice\\`', [member('alice')]);
+      const { container } = await renderMessage('\\`@alice\\`', [member('alice')]);
       await expect.poll(() => q(container, 'code')).toBeTruthy();
       expect(q(container, 'span.mention')).toBeNull();
     });
 
     it('does not wrap an @mention split by markdown formatting', async () => {
-      const { container } = renderMessage('@*alice*', [member('alice')]);
+      const { container } = await renderMessage('@*alice*', [member('alice')]);
       await expect.poll(() => q(container, 'em')).toBeTruthy();
       expect(q(container, 'span.mention')).toBeNull();
     });
 
     it('wraps an @mention immediately after escaped-backtick inline code', async () => {
-      const { container } = renderMessage('\\`cmd\\`@alice', [member('alice')]);
+      const { container } = await renderMessage('\\`cmd\\`@alice', [member('alice')]);
       await expect.poll(() => q(container, 'span.mention')).toBeTruthy();
       expect(q(container, 'code')?.textContent).toContain('cmd');
       expect(q(container, 'span.mention')?.textContent).toBe('@alice');
     });
 
     it('wraps a known role mention when role handles include the name', async () => {
-      const { container } = renderMessage('Hello @admin!', [], ['admin']);
+      const { container } = await renderMessage('Hello @admin!', [], ['admin']);
       await expect.poll(() => q(container, 'span.mention-role')).toBeTruthy();
       const span = q(container, 'span.mention-role')!;
       expect(span.textContent).toBe('@admin');
@@ -1061,7 +1063,7 @@ describe('MessageContent component', () => {
 
 it('hands explicit mailto links to the browser mail handler', async () => {
   const href = 'mailto:foo@bar.com';
-  const { container } = renderMessage(href);
+  const { container } = await renderMessage(href);
   await expect.poll(() => container.querySelector('a')?.getAttribute('href')).toBe(href);
   const anchor = container.querySelector('a')!;
   expect(anchor.hasAttribute('target')).toBe(false);
@@ -1090,7 +1092,7 @@ describe('custom emoji in message prose', () => {
   }
 
   it('keeps emoji in shared previews at the surrounding text size', async () => {
-    const { container } = render(MessageContent, { body: ':wave:' });
+    const { container } = await render(MessageContent, { body: ':wave:' });
     await expect.poll(() => container.textContent?.trim()).toBe('👋');
     expect(container.querySelector('.message-emoji, .emoji-only, .message-prose')).toBeNull();
   });
@@ -1103,7 +1105,11 @@ describe('custom emoji in message prose', () => {
     ['😀 :missing:', 1, false],
     ['😀\n\n:wave:', 2, true]
   ] as const)('sizes %s by its visible emoji count', async (body, count, large) => {
-    const { container } = render(MessageContent, { body, edited: true, messageEmojiSizes: true });
+    const { container } = await render(MessageContent, {
+      body,
+      edited: true,
+      messageEmojiSizes: true
+    });
     await expect.poll(() => container.querySelectorAll('.message-emoji').length).toBe(count);
     const glyph = container.querySelector('.message-emoji')!;
     const font = parseFloat(getComputedStyle(glyph).fontSize);
@@ -1136,7 +1142,7 @@ describe('custom emoji in message prose', () => {
         ])
       }
     });
-    const view = render(MessageContent, {
+    const view = await render(MessageContent, {
       messageEmojiSizes: true,
       body: '**:mYcAt:** `:mycat:` :absent: :wave:',
       emojiSource: null
@@ -1203,7 +1209,7 @@ describe('custom emoji in message prose', () => {
       expect(getComputedStyle(custom()!).cursor).not.toBe('text');
       expect(getComputedStyle(custom()!).pointerEvents).toBe('auto');
     } finally {
-      view.unmount();
+      await view.unmount();
       set.mockRestore();
       motion.mockRestore();
     }

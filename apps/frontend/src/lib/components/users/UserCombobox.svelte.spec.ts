@@ -79,7 +79,7 @@ describe('UserCombobox', () => {
   });
 
   it('searches server members as the actor text changes', async () => {
-    const { container, unmount } = render(UserCombobox, {
+    const { container, unmount } = await render(UserCombobox, {
       props: {
         id: 'actor',
         label: 'Actor'
@@ -95,21 +95,21 @@ describe('UserCombobox', () => {
     });
 
     enterSearch(container, 'bob');
-    unmount();
+    await unmount();
     await vi.advanceTimersByTimeAsync(220);
     expect(mocks.listUsers).toHaveBeenCalledTimes(1);
   });
 
   it('reuses a fresh cached search after remounting', async () => {
-    const first = render(UserCombobox, {
+    const first = await render(UserCombobox, {
       props: { id: 'actor', label: 'Actor' }
     });
     enterSearch(first.container, 'alice');
     await vi.advanceTimersByTimeAsync(220);
     await settle();
-    first.unmount();
+    await first.unmount();
 
-    const second = render(UserCombobox, {
+    const second = await render(UserCombobox, {
       props: { id: 'actor', label: 'Actor' }
     });
     enterSearch(second.container, 'alice');
@@ -139,7 +139,7 @@ describe('UserCombobox', () => {
       totalCount: 1,
       hasMore: false
     });
-    const view = render(UserCombobox, {
+    const view = await render(UserCombobox, {
       props: { id: 'actor', label: 'Actor' }
     });
 
@@ -188,7 +188,7 @@ describe('UserCombobox', () => {
       totalCount: 2,
       hasMore: false
     });
-    const view = render(UserCombobox, {
+    const view = await render(UserCombobox, {
       props: { id: 'owner', label: 'Owner', humanOnly: true }
     });
 
@@ -203,7 +203,7 @@ describe('UserCombobox', () => {
   it('cancels an in-flight search when unmounted', async () => {
     const pending = deferred<never>();
     mocks.listUsers.mockReturnValue(pending.promise);
-    const view = render(UserCombobox, {
+    const view = await render(UserCombobox, {
       props: { id: 'actor', label: 'Actor' }
     });
     enterSearch(view.container, 'alice');
@@ -211,7 +211,7 @@ describe('UserCombobox', () => {
     await settle();
     const options = mocks.listUsers.mock.calls[0]?.[3] as { signal: AbortSignal };
 
-    view.unmount();
+    await view.unmount();
 
     expect(options.signal.aborted).toBe(true);
   });
@@ -235,7 +235,7 @@ describe('UserCombobox', () => {
       totalCount: 1,
       hasMore: false
     });
-    const view = render(UserCombobox, {
+    const view = await render(UserCombobox, {
       props: { id: 'actor', label: 'Actor' }
     });
     enterSearch(view.container, 'alice');

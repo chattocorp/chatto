@@ -34,9 +34,9 @@ function row(id: string) {
   return document.querySelector<HTMLElement>(`[data-event-id="${id}"]`);
 }
 
-function renderTimeline(id: string, thread = false) {
+async function renderTimeline(id: string, thread = false) {
   const eventIds = [...Array.from({ length: 48 }, (_, i) => `msg-${i}`), id];
-  const view = render(EventListTestHarness, {
+  const view = await render(EventListTestHarness, {
     props: {
       eventIds,
       scrollToEventId: null,
@@ -90,7 +90,7 @@ describe('EventList media retention', () => {
   });
 
   it('follows the bottom when a measured row grows after initial scrolling', async () => {
-    const { scroller } = renderTimeline('msg-last');
+    const { scroller } = await renderTimeline('msg-last');
     await vi.waitFor(() => expect(row('msg-last')).toBeTruthy());
     // Outlast the bounded initial convergence loop so it cannot mask a later resize.
     for (let frame = 0; frame < 35; frame++) await nextFrame();
@@ -112,7 +112,7 @@ describe('EventList media retention', () => {
     ['processed', true]
   ] as const)('keeps playing %s mounted (thread: %s)', async (kind, thread) => {
     const id = `${kind}-playing`;
-    const { scroller } = renderTimeline(id, thread);
+    const { scroller } = await renderTimeline(id, thread);
     const media = await startMedia(id);
     await scrollToStart(scroller);
 
@@ -143,7 +143,7 @@ describe('EventList media retention', () => {
     ['processed', 'emptied']
   ])('releases offscreen %s on %s', async (kind, type) => {
     const id = `${kind}-playing`;
-    const { scroller } = renderTimeline(id);
+    const { scroller } = await renderTimeline(id);
     const media = await startMedia(id);
     await scrollToStart(scroller);
     (media.closest('media-player') ?? media).dispatchEvent(new Event(type));
@@ -154,7 +154,7 @@ describe('EventList media retention', () => {
     'keeps offscreen %s mounted after pause until picture-in-picture ends',
     async (kind) => {
       const id = `${kind}-playing`;
-      const { scroller } = renderTimeline(id);
+      const { scroller } = await renderTimeline(id);
       const media = await startMedia(id);
       // Headless browsers cannot open a real picture-in-picture window.
       media.dispatchEvent(new Event('enterpictureinpicture'));
@@ -172,7 +172,7 @@ describe('EventList media retention', () => {
 
   it('retains a row until all of its playing attachments pause', async () => {
     const id = 'multiple-playing';
-    const { scroller } = renderTimeline(id);
+    const { scroller } = await renderTimeline(id);
     const first = await startMedia(id);
     const second = row(id)!.querySelectorAll('audio')[1];
     second.muted = true;
@@ -188,7 +188,7 @@ describe('EventList media retention', () => {
 
   it('keeps buffering and seeking media mounted', async () => {
     const id = 'audio-playing';
-    const { scroller } = renderTimeline(id);
+    const { scroller } = await renderTimeline(id);
     const media = await startMedia(id);
     media.dispatchEvent(new Event('waiting'));
     media.dispatchEvent(new Event('seeking'));
@@ -198,7 +198,7 @@ describe('EventList media retention', () => {
 
   it('does not retain autoplaying converted GIFs', async () => {
     const id = 'gif-loop';
-    const { scroller } = renderTimeline(id);
+    const { scroller } = await renderTimeline(id);
     await vi.waitFor(() => expect(row(id)?.querySelector('video')?.paused).toBe(false));
     await scrollToStart(scroller);
     expect(row(id)).toBeNull();
@@ -208,7 +208,7 @@ describe('EventList media retention', () => {
     'releases a row when its playing %s is removed',
     async (kind) => {
       const id = `${kind}-playing`;
-      const { scroller } = renderTimeline(id);
+      const { scroller } = await renderTimeline(id);
       const media = await startMedia(id);
       await scrollToStart(scroller);
       row(id)!.querySelector<HTMLButtonElement>('[data-testid="remove-attachments"]')!.click();
@@ -219,7 +219,7 @@ describe('EventList media retention', () => {
 
   it('does not retain a deleted message when its key is reused', async () => {
     const id = 'audio-playing';
-    const { scroller, eventIds, rerender } = renderTimeline(id);
+    const { scroller, eventIds, rerender } = await renderTimeline(id);
     const media = await startMedia(id);
     await scrollToStart(scroller);
     await rerender({ eventIds: eventIds.slice(0, -1) });
@@ -233,7 +233,7 @@ describe('EventList media retention', () => {
     'combines selection and %s playback after older rows are prepended',
     async (kind) => {
       const id = `${kind}-playing`;
-      const { scroller, eventIds, rerender } = renderTimeline(id);
+      const { scroller, eventIds, rerender } = await renderTimeline(id);
       const media = await startMedia(id);
       // A tall media row can leave the preceding text outside virtua's mounted range.
       scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: -200, bubbles: true }));
@@ -266,7 +266,7 @@ describe('EventList media retention', () => {
 
   it('removes retained media when the timeline unmounts', async () => {
     const id = 'audio-playing';
-    const { scroller, unmount } = renderTimeline(id);
+    const { scroller, unmount } = await renderTimeline(id);
     const media = await startMedia(id);
     await scrollToStart(scroller);
     await unmount();

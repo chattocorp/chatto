@@ -112,7 +112,7 @@ async function settle(): Promise<void> {
   flushSync();
 }
 
-function renderSettings(user: CurrentUserState = currentUser) {
+async function renderSettings(user: CurrentUserState = currentUser) {
   mocks.accountId = user.user?.id ?? null;
   return render(ExternalIdentitySettings, {
     props: { currentUser: user }
@@ -162,7 +162,7 @@ describe('external identity settings query lifecycle', () => {
 
   it('blocks the last SSO provider despite a stored password on older servers', async () => {
     mocks.directLoginEnabled = false;
-    renderSettings();
+    await renderSettings();
     await expect
       .element(browserPage.getByRole('button', { name: 'Disconnect', exact: true }))
       .toBeDisabled();
@@ -173,7 +173,7 @@ describe('external identity settings query lifecycle', () => {
     const list = linkedIdentityList();
     Object.assign(list.linkedIdentities[0], { accountLabel: 'alice.example' });
     mocks.list.mockResolvedValue(list);
-    renderSettings();
+    await renderSettings();
     await expect.element(browserPage.getByText('alice.example', { exact: true })).toBeVisible();
   });
 
@@ -191,7 +191,7 @@ describe('external identity settings query lifecycle', () => {
       disconnectEligibility: DisconnectEligibility.UNSPECIFIED
     });
     mocks.list.mockResolvedValue(list);
-    renderSettings();
+    await renderSettings();
     await expect
       .element(browserPage.getByRole('button', { name: 'Disconnect', exact: true }).first())
       .toBeDisabled();
@@ -210,7 +210,7 @@ describe('external identity settings query lifecycle', () => {
       disconnectEligibility: reason
     });
     mocks.list.mockResolvedValue(list);
-    renderSettings();
+    await renderSettings();
     await expect
       .element(browserPage.getByRole('button', { name: 'Disconnect', exact: true }))
       .toBeDisabled();
@@ -224,7 +224,7 @@ describe('external identity settings query lifecycle', () => {
       disconnectEligibility: DisconnectEligibility.DISABLED_BY_OPERATOR
     });
     mocks.list.mockResolvedValue(list);
-    renderSettings();
+    await renderSettings();
     await expect
       .element(browserPage.getByRole('button', { name: 'Disconnect', exact: true }))
       .toBeDisabled();
@@ -245,7 +245,7 @@ describe('external identity settings query lifecycle', () => {
       const list = linkedIdentityList();
       Object.assign(list.linkedIdentities[0], { disconnectEligibility });
       mocks.list.mockResolvedValue(list);
-      renderSettings();
+      await renderSettings();
       await browserPage.getByRole('button', { name: 'Disconnect', exact: true }).click();
       await expect
         .element(browserPage.getByRole('dialog', { name: 'Disconnect provider' }))
@@ -267,7 +267,7 @@ describe('external identity settings query lifecycle', () => {
         disconnectEligibility: DisconnectEligibility.ALLOWED
       });
       mocks.list.mockResolvedValue(list);
-      renderSettings();
+      await renderSettings();
       await browserPage.getByRole('button', { name: 'Disconnect', exact: true }).click();
       const refreshed = linkedIdentityList();
       Object.assign(refreshed.linkedIdentities[0], decision);
@@ -294,7 +294,7 @@ describe('external identity settings query lifecycle', () => {
     mocks.disconnect.mockRejectedValue(
       new ConnectError('fresh authentication', Code.FailedPrecondition)
     );
-    renderSettings();
+    await renderSettings();
     await browserPage.getByRole('button', { name: 'Disconnect', exact: true }).click();
     await browserPage
       .getByRole('dialog', { name: 'Disconnect provider' })
@@ -315,16 +315,16 @@ describe('external identity settings query lifecycle', () => {
   });
 
   it('passes cancellation through and revalidates a cached callback snapshot', async () => {
-    const first = renderSettings();
+    const first = await renderSettings();
     await settle();
 
     expect(mocks.list).toHaveBeenCalledWith(
       expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
     expect(first.container.textContent).toContain('GitHub');
-    first.unmount();
+    await first.unmount();
 
-    const second = renderSettings();
+    const second = await renderSettings();
     await settle();
     expect(second.container.textContent).toContain('GitHub');
     expect(mocks.list).toHaveBeenCalledTimes(2);
@@ -335,9 +335,9 @@ describe('external identity settings query lifecycle', () => {
       { serverId: 'origin', connection },
       'user-alice'
     );
-    const view = renderSettings();
+    const view = await renderSettings();
     await settle();
-    view.unmount();
+    await view.unmount();
 
     removeRegisteredServerQueries('origin');
 
@@ -353,15 +353,15 @@ describe('external identity settings query lifecycle', () => {
           new Promise<ReturnType<typeof linkedIdentityList>>((resolve) => (resolveBob = resolve))
       );
 
-    const aliceView = renderSettings();
+    const aliceView = await renderSettings();
     await settle();
     expect(aliceView.container.textContent).toContain('GitHub');
-    aliceView.unmount();
+    await aliceView.unmount();
 
     const bob = {
       user: { id: 'user-bob', hasPassword: true }
     } as unknown as CurrentUserState;
-    const bobView = renderSettings(bob);
+    const bobView = await renderSettings(bob);
     await settle();
 
     expect(bobView.container.textContent).not.toContain('GitHub');
@@ -378,7 +378,7 @@ describe('external identity settings query lifecycle', () => {
         { method: 'atproto', methodLabel: 'AT Protocol', value: 'alice.example' }
       ]
     });
-    const view = renderSettings();
+    const view = await renderSettings();
     await settle();
 
     const disconnectButton = Array.from(view.container.querySelectorAll('button')).find((button) =>
@@ -405,7 +405,7 @@ describe('external identity settings query lifecycle', () => {
         resolveDisconnect = resolve;
       })
     );
-    const view = renderSettings();
+    const view = await renderSettings();
     await settle();
 
     const disconnectButton = Array.from(view.container.querySelectorAll('button')).find((button) =>
@@ -433,7 +433,7 @@ describe('external identity settings query lifecycle', () => {
         resolveDisconnect = resolve;
       })
     );
-    const view = renderSettings();
+    const view = await renderSettings();
     await settle();
 
     const disconnectButton = Array.from(view.container.querySelectorAll('button')).find((button) =>
@@ -448,7 +448,7 @@ describe('external identity settings query lifecycle', () => {
     await vi.waitFor(() => expect(mocks.disconnect).toHaveBeenCalledOnce());
 
     removeRegisteredServerQueries('origin');
-    view.unmount();
+    await view.unmount();
     resolveDisconnect();
     await settle();
 
@@ -467,7 +467,7 @@ describe('external identity settings query lifecycle', () => {
         rejectDisconnect = reject;
       })
     );
-    const view = renderSettings();
+    const view = await renderSettings();
     await settle();
 
     const disconnectButton = Array.from(view.container.querySelectorAll('button')).find((button) =>
@@ -525,7 +525,7 @@ describe('identity link popup', () => {
 
   it('opens remote settings synchronously without submitting credentials to the remote API', async () => {
     const { popup, open } = remote();
-    renderSettings();
+    await renderSettings();
     await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
     expect(open).toHaveBeenCalledOnce();
     expect(popup.opener).toBeNull();
@@ -543,7 +543,7 @@ describe('identity link popup', () => {
     const popup = { closed: false, opener: {} };
     const open = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
     mocks.startLink.mockResolvedValue('https://example.test/auth/start');
-    renderSettings();
+    await renderSettings();
     await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
     expect(open).toHaveBeenCalledWith(
       'https://example.test/auth/start',
@@ -563,7 +563,7 @@ describe('identity link popup', () => {
     const popup = { closed: false, opener: {} };
     vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
     mocks.startLink.mockResolvedValue('https://example.test/auth/start');
-    renderSettings();
+    await renderSettings();
     await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
     popup.closed = true;
     await expect
@@ -583,7 +583,7 @@ describe('identity link popup', () => {
 
   it('keeps password errors in the original page and retries a blocked provider window', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    renderSettings();
+    await renderSettings();
     await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
     const dialog = browserPage.getByRole('dialog', { name: 'Link GitHub' });
     await dialog.getByLabelText('Chatto password').fill('wrong');
@@ -610,7 +610,7 @@ describe('identity link popup', () => {
 
   it('cancels password verification without opening a window', async () => {
     const open = vi.spyOn(window, 'open');
-    renderSettings();
+    await renderSettings();
     await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
     await browserPage.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
     await expect.element(browserPage.getByRole('dialog')).not.toBeInTheDocument();
@@ -621,7 +621,7 @@ describe('identity link popup', () => {
   it('shows a blocked popup error', async () => {
     const { open } = remote();
     open.mockReturnValue(null);
-    renderSettings();
+    await renderSettings();
     await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
     await expect
       .element(browserPage.getByText('Allow pop-ups for this site, then try linking again.'))
@@ -631,7 +631,7 @@ describe('identity link popup', () => {
 
   it('updates settings after linking without a focus event', async () => {
     const { popup } = remote();
-    renderSettings();
+    await renderSettings();
     await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
     mocks.list.mockResolvedValue(linkedIdentityList());
 
@@ -649,7 +649,7 @@ describe('identity link popup', () => {
     const { popup } = remote();
     window.chattoDesktop = { onAuthorizationWindowClosed: () => () => {} };
     try {
-      renderSettings();
+      await renderSettings();
       await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
       // The window handle reports closed while the native window stays open.
       popup.closed = true;
@@ -668,7 +668,7 @@ describe('identity link popup', () => {
 
   it('keeps the popup open when only another provider is linked', async () => {
     const { popup } = remote();
-    renderSettings();
+    await renderSettings();
     await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
     const other = linkedIdentityList().providers[0];
     mocks.list.mockResolvedValue({
@@ -683,7 +683,7 @@ describe('identity link popup', () => {
 
   it('keeps monitoring after a failed read until a successful link read', async () => {
     const { popup } = remote();
-    renderSettings();
+    await renderSettings();
     await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
     mocks.list.mockRejectedValue(new Error('Temporarily unavailable'));
     await expect.element(browserPage.getByText('Temporarily unavailable')).toBeVisible();
@@ -696,7 +696,7 @@ describe('identity link popup', () => {
 
   it('refreshes on focus and closure, then stops monitoring', async () => {
     const { popup } = remote();
-    renderSettings();
+    await renderSettings();
     await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
     mocks.list.mockClear();
     window.dispatchEvent(new Event('focus'));
@@ -713,7 +713,7 @@ describe('identity link popup', () => {
 
   it('replaces an unfinished focus refresh when the popup closes', async () => {
     const { popup } = remote();
-    renderSettings();
+    await renderSettings();
     await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
     let finishStaleRead!: (value: ReturnType<typeof linkedIdentityList>) => void;
     mocks.list.mockClear();
@@ -743,11 +743,11 @@ describe('identity link popup', () => {
     'does not refresh after %s changes',
     async (boundary) => {
       const { popup } = remote();
-      const view = renderSettings();
+      const view = await renderSettings();
       await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
       if (boundary === 'session') removeRegisteredServerQueries('remote');
       if (boundary === 'server') mocks.scopeCurrent = false;
-      if (boundary === 'unmount') view.unmount();
+      if (boundary === 'unmount') await view.unmount();
       mocks.list.mockClear();
       popup.closed = true;
       window.dispatchEvent(new Event('focus'));
@@ -771,7 +771,7 @@ describe('identity link popup', () => {
       attributeFilter: ['disabled']
     });
     try {
-      renderSettings();
+      await renderSettings();
       await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
       await expect
         .element(browserPage.getByLabelText('Chatto password', { exact: true }))
@@ -784,7 +784,7 @@ describe('identity link popup', () => {
   });
 
   it('shows a repeated freshness failure in the password dialog', async () => {
-    renderSettings();
+    await renderSettings();
     await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
     await browserPage.getByLabelText('Chatto password', { exact: true }).fill('test-password');
     await browserPage.getByRole('button', { name: 'Continue with GitHub', exact: true }).click();
@@ -857,7 +857,7 @@ describe('fresh sign-in through a linked provider', () => {
   it('opens the link window on the re-verification explanation', async () => {
     const popup = { closed: false, opener: {} };
     const open = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
-    renderSettings();
+    await renderSettings();
     await browserPage.getByRole('button', { name: 'Link', exact: true }).click();
     await vi.waitFor(() =>
       expect(open).toHaveBeenCalledWith(
@@ -879,7 +879,7 @@ describe('fresh sign-in through a linked provider', () => {
   }
 
   it('explains the re-verification before a disconnect leaves the page', async () => {
-    renderSettings();
+    await renderSettings();
     await confirmDisconnect();
     const dialog = browserPage.getByRole('dialog', { name: 'Confirm it’s you' });
     await expect
@@ -901,7 +901,7 @@ describe('fresh sign-in through a linked provider', () => {
 
   it('lets the user choose when several providers can re-verify', async () => {
     mocks.list.mockResolvedValue(reverifiableIdentityList(1));
-    renderSettings();
+    await renderSettings();
     await confirmDisconnect();
     const dialog = browserPage.getByRole('dialog', { name: 'Confirm it’s you' });
     await dialog.getByRole('button', { name: 'Sign in again with Other SSO 1' }).click();
@@ -919,7 +919,7 @@ describe('fresh sign-in through a linked provider', () => {
     mocks.url.searchParams.set('disconnect_identity', 'sso-subject-0');
     mocks.url.searchParams.set('disconnect_user', 'user-alice');
     mocks.url.searchParams.set('reverified', '1');
-    renderSettings();
+    await renderSettings();
     const dialog = browserPage.getByRole('dialog', { name: 'Disconnect provider' });
     await expect.element(dialog).toBeVisible();
     expect(mocks.url.search).toBe('');
@@ -938,7 +938,7 @@ describe('fresh sign-in through a linked provider', () => {
     mocks.url.searchParams.set('disconnect_identity', 'sso-subject-0');
     mocks.url.searchParams.set('disconnect_user', 'user-alice');
     mocks.url.searchParams.set('reverified', '1');
-    renderSettings();
+    await renderSettings();
     const dialog = browserPage.getByRole('dialog', { name: 'Disconnect provider' });
     await expect.element(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
@@ -962,7 +962,7 @@ describe('fresh sign-in through a linked provider', () => {
     mocks.url.searchParams.set('disconnect_identity', 'sso-subject-0');
     mocks.url.searchParams.set('disconnect_user', 'user-alice');
     mocks.url.searchParams.set('error', 'reverification_mismatch');
-    renderSettings();
+    await renderSettings();
     const dialog = browserPage.getByRole('dialog', { name: 'Confirm it’s you' });
     await expect
       .element(dialog.getByText(/identity that belongs to a different account/))

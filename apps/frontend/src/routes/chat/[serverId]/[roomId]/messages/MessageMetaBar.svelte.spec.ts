@@ -124,13 +124,13 @@ let catalogueStatus = 'complete';
 describe('MessageMetaBar', () => {
   it.each(['loading', 'failed', 'complete'])(
     'checks an unknown reaction only after a complete catalogue (%s)',
-    (status) => {
+    async (status) => {
       catalogueStatus = status;
       onTestFinished(() => {
         catalogueStatus = 'complete';
       });
       const item = reaction({ emoji: 'SomeCat' });
-      const { container } = render(MessageMetaBar, {
+      const { container } = await render(MessageMetaBar, {
         props: {
           ...baseProps,
           reactions: [item],
@@ -142,9 +142,9 @@ describe('MessageMetaBar', () => {
     }
   );
 
-  it('keeps long reaction names inside the message column', () => {
+  it('keeps long reaction names inside the message column', async () => {
     const name = 'x'.repeat(128);
-    const { container } = render(MessageMetaBar, {
+    const { container } = await render(MessageMetaBar, {
       props: { ...baseProps, reactions: [reaction({ emoji: name })] }
     });
     container.style.width = '240px';
@@ -155,7 +155,7 @@ describe('MessageMetaBar', () => {
 
   it('shows unknown reaction names and toggles their exact identity', async () => {
     const unknown = reaction({ emoji: 'Party_Parrot', hasReacted: true });
-    const { container } = render(MessageMetaBar, {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         reactions: [unknown],
@@ -179,7 +179,7 @@ describe('MessageMetaBar', () => {
   });
 
   it('links the Echo badge to the room message route on its server', async () => {
-    const { container } = render(MessageMetaBar, {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         serverId: 'remote-server',
@@ -200,7 +200,7 @@ describe('MessageMetaBar', () => {
   });
 
   it('renders the reply count badge as a native thread link', async () => {
-    const { container } = render(MessageMetaBar, {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         replyCount: 2
@@ -215,7 +215,7 @@ describe('MessageMetaBar', () => {
   });
 
   it('renders an explicitly created empty thread', async () => {
-    const { container } = render(MessageMetaBar, {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         threadExists: true,
@@ -229,16 +229,16 @@ describe('MessageMetaBar', () => {
     expect(link.textContent?.trim()).toContain('Thread');
   });
 
-  it('uses a neutral dot for unread activity and lets notification orange win', () => {
-    const badge = render(MessageMetaBar, {
+  it('uses a neutral dot for unread activity and lets notification orange win', async () => {
+    const badge = await render(MessageMetaBar, {
       props: { ...baseProps, replyCount: 1, hasThreadUnread: true }
     });
     const badgeDot = q(badge.container, '[data-testid="thread-unread-dot"]')!;
     expect(badgeDot.classList).toContain('bg-text');
     expect(q(badge.container, '[data-testid="thread-notification-dot"]')).toBeNull();
-    badge.unmount();
+    await badge.unmount();
 
-    const notification = render(MessageMetaBar, {
+    const notification = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         replyCount: 1,
@@ -252,7 +252,7 @@ describe('MessageMetaBar', () => {
   });
 
   it('renders the echo thread badge as a native thread link', async () => {
-    const { container } = render(MessageMetaBar, {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         isEchoEvent: true
@@ -269,9 +269,9 @@ describe('MessageMetaBar', () => {
     expect(icon?.classList).toContain('rtl:-scale-x-100');
   });
 
-  it('opens the thread through the existing callback for plain primary clicks', () => {
+  it('opens the thread through the existing callback for plain primary clicks', async () => {
     const onOpenThread = vi.fn();
-    const { container } = render(MessageMetaBar, {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         onOpenThread,
@@ -289,9 +289,9 @@ describe('MessageMetaBar', () => {
     expect(onOpenThread).toHaveBeenCalledOnce();
   });
 
-  it('leaves modified clicks to native link behavior', () => {
+  it('leaves modified clicks to native link behavior', async () => {
     const onOpenThread = vi.fn();
-    const { container } = render(MessageMetaBar, {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         onOpenThread,
@@ -318,8 +318,8 @@ describe('MessageMetaBar', () => {
     expect(onOpenThread).not.toHaveBeenCalled();
   });
 
-  it('does not bubble press-start gestures to the message row', () => {
-    const { container } = render(MessageMetaBar, {
+  it('does not bubble press-start gestures to the message row', async () => {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         replyCount: 1
@@ -343,8 +343,8 @@ describe('MessageMetaBar', () => {
     expect(mouseDown).not.toHaveBeenCalled();
   });
 
-  it('keeps follow toggles as buttons', () => {
-    const { container } = render(MessageMetaBar, {
+  it('keeps follow toggles as buttons', async () => {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         replyCount: 1,
@@ -359,9 +359,9 @@ describe('MessageMetaBar', () => {
     expect(followButton?.closest('a')).toBeNull();
   });
 
-  it('disables the follow toggle while a request is pending', () => {
+  it('disables the follow toggle while a request is pending', async () => {
     const onToggleThreadFollow = vi.fn();
-    const { container } = render(MessageMetaBar, {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         replyCount: 1,
@@ -380,7 +380,7 @@ describe('MessageMetaBar', () => {
 
   it('shows a pinned indicator and confirms before removing the pin', async () => {
     const togglePin = vi.fn().mockResolvedValue(undefined);
-    const { container } = render(MessageMetaBar, {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         action: buildAction({ canPin: true, isPinned: true, togglePin })
@@ -402,8 +402,8 @@ describe('MessageMetaBar', () => {
     await vi.waitFor(() => expect(togglePin).toHaveBeenCalledOnce());
   });
 
-  it('does not render a pin indicator for unpinned messages', () => {
-    const { container } = render(MessageMetaBar, {
+  it('does not render a pin indicator for unpinned messages', async () => {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         action: buildAction({ canPin: true, isPinned: false })
@@ -413,8 +413,8 @@ describe('MessageMetaBar', () => {
     expect(q(container, 'button[aria-label="Unpin message"]')).toBeNull();
   });
 
-  it('keeps the pinned indicator visible when the viewer cannot remove the pin', () => {
-    const { container } = render(MessageMetaBar, {
+  it('keeps the pinned indicator visible when the viewer cannot remove the pin', async () => {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         action: buildAction({ isPinned: true })
@@ -425,7 +425,7 @@ describe('MessageMetaBar', () => {
     expect(q(container, 'button[aria-label="Unpin message"]')).toBeNull();
   });
 
-  it.each(['light', 'dark'])('shows readable reaction tooltips in %s mode', (theme) => {
+  it.each(['light', 'dark'])('shows readable reaction tooltips in %s mode', async (theme) => {
     const root = document.documentElement;
     const previousTheme = root.dataset.theme;
     root.dataset.theme = theme;
@@ -433,7 +433,7 @@ describe('MessageMetaBar', () => {
       if (previousTheme === undefined) delete root.dataset.theme;
       else root.dataset.theme = previousTheme;
     });
-    const { container } = render(MessageMetaBar, {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         reactions: [reaction({ emoji: 'thumbsup::skin-tone-4' })]
@@ -463,8 +463,8 @@ describe('MessageMetaBar', () => {
     expect(tooltip.innerHTML).not.toContain('whitespace-nowrap');
   });
 
-  it('caps long reacting user lists and summarizes the remaining users', () => {
-    const { container } = render(MessageMetaBar, {
+  it('caps long reacting user lists and summarizes the remaining users', async () => {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         reactions: [
@@ -506,7 +506,7 @@ describe('MessageMetaBar', () => {
   ] as const)('uses sentence order and list punctuation for %s', async (locale, expected) => {
     await loadLocaleMessages(locale);
     setReactiveLocale(locale);
-    const { container } = render(MessageMetaBar, {
+    const { container } = await render(MessageMetaBar, {
       props: { ...baseProps, reactions: [reaction()] }
     });
     q(container, 'button[aria-label="👍 2"]')!.parentElement!.dispatchEvent(
@@ -516,12 +516,12 @@ describe('MessageMetaBar', () => {
     expect(q(container, '[role="tooltip"] p')?.textContent?.trim()).toBe(expected);
   });
 
-  it('keeps commas with names when the sentence wraps', () => {
+  it('keeps commas with names when the sentence wraps', async () => {
     const users = ['Alice', 'Bob', 'Charles', 'Diana', 'Elliot'].map((displayName, index) => ({
       id: String(index),
       displayName
     }));
-    const { container } = render(MessageMetaBar, {
+    const { container } = await render(MessageMetaBar, {
       props: { ...baseProps, reactions: [reaction({ count: 17, users })] }
     });
     q(container, 'button[aria-label="👍 17"]')!.parentElement!.dispatchEvent(
@@ -548,9 +548,9 @@ describe('MessageMetaBar', () => {
     }
   });
 
-  it('renders account names as text and retains bot identity', () => {
+  it('renders account names as text and retains bot identity', async () => {
     const name = '<img src=x onerror=alert(1)> {emoji}';
-    const { container } = render(MessageMetaBar, {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         reactions: [reaction({ count: 1, users: [{ id: 'bot', displayName: name, isBot: true }] })]
@@ -568,8 +568,8 @@ describe('MessageMetaBar', () => {
     expect(tooltip.querySelectorAll('strong')).toHaveLength(1);
   });
 
-  it('keeps the reaction tooltip available when the reaction button is disabled', () => {
-    const { container } = render(MessageMetaBar, {
+  it('keeps the reaction tooltip available when the reaction button is disabled', async () => {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         reactions: [
@@ -594,7 +594,7 @@ describe('MessageMetaBar', () => {
 
   it('routes reaction pill clicks through shared reaction actions', async () => {
     const messageStore = { beginOptimisticReaction: vi.fn() };
-    const { container } = render(MessageMetaBar, {
+    const { container } = await render(MessageMetaBar, {
       props: {
         ...baseProps,
         reactions: [reaction({ hasReacted: true })],

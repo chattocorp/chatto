@@ -1,5 +1,5 @@
 test-results
-.vitest-attachments
+.vitest/
 **/__screenshots__
 # Frontend
 node_modules

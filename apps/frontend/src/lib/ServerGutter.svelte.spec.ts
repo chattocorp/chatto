@@ -86,7 +86,7 @@ describe('ServerGutter', () => {
     vi.spyOn(userPreferences, 'reducedMotion', 'get').mockReturnValue(false);
     register('origin', 'a', 'b');
     mocks.stores.delete('b');
-    const { container } = render(ServerGutter);
+    const { container } = await render(ServerGutter);
     const zone = container.querySelector<HTMLElement>('[data-testid="server-list"]')!;
     await vi.waitFor(() => expect(zone.dataset.serverDragReady).toBe('true'));
 
@@ -116,7 +116,7 @@ describe('ServerGutter', () => {
   it('removes entries immediately with reduced motion', async () => {
     vi.spyOn(userPreferences, 'reducedMotion', 'get').mockReturnValue(true);
     register('origin', 'a');
-    const { container } = render(ServerGutter);
+    const { container } = await render(ServerGutter);
     mocks.stores.delete('a');
     await tick();
     expect(entries(container)).toEqual(['origin']);
@@ -127,7 +127,7 @@ describe('ServerGutter', () => {
     vi.spyOn(userPreferences, 'reducedMotion', 'get').mockReturnValue(false);
     register('origin', 'a', 'b');
     const store = mocks.stores.get('b')!;
-    const { container } = render(ServerGutter);
+    const { container } = await render(ServerGutter);
     const zone = container.querySelector<HTMLElement>('[data-testid="server-list"]')!;
     await vi.waitFor(() => expect(zone.dataset.serverDragReady).toBe('true'));
     mocks.stores.delete('b');
@@ -139,23 +139,23 @@ describe('ServerGutter', () => {
     expect(entries(container)).toEqual(['origin', 'a', 'b']);
   });
 
-  it('keeps the existing display order when saved order omits the formerly pinned origin', () => {
+  it('keeps the existing display order when saved order omits the formerly pinned origin', async () => {
     register('a', 'b', 'origin', 'new');
     serverGutterOrder.save(['b', 'missing', 'b', 'a']);
-    const { container } = render(ServerGutter);
+    const { container } = await render(ServerGutter);
     expect(entries(container)).toEqual(['origin', 'b', 'a', 'new']);
   });
 
-  it('applies the saved position of the origin within the shared server list', () => {
+  it('applies the saved position of the origin within the shared server list', async () => {
     register('origin', 'a', 'b', 'new');
     serverGutterOrder.save(['b', 'origin', 'a']);
-    const { container } = render(ServerGutter);
+    const { container } = await render(ServerGutter);
     expect(entries(container)).toEqual(['b', 'origin', 'a', 'new']);
   });
 
   it('updates on a storage event without remounting entries or writing back', async () => {
     register('origin', 'a', 'b');
-    const { container } = render(ServerGutter);
+    const { container } = await render(ServerGutter);
     const original = [...container.querySelectorAll('[data-testid="server-entry"]')];
     localStorage.setItem('chatto:serverGutterOrder', JSON.stringify(['b', 'origin', 'a']));
     const write = vi.spyOn(Storage.prototype, 'setItem');
@@ -176,7 +176,7 @@ describe('ServerGutter', () => {
 
   it('keeps drag previews local and saves only a complete drop', async () => {
     register('origin', 'a');
-    const { container } = render(ServerGutter);
+    const { container } = await render(ServerGutter);
     const zone = container.querySelector('[data-testid="server-list"]')!;
     await vi.waitFor(() => expect(zone.getAttribute('data-server-drag-ready')).toBe('true'));
     const items = ['a', 'origin'].map((id) => ({ id, serverId: id }));
@@ -196,7 +196,7 @@ describe('ServerGutter', () => {
 
   it('discards a drop after catalogue membership changes', async () => {
     register('origin', 'a');
-    const { container } = render(ServerGutter);
+    const { container } = await render(ServerGutter);
     const zone = container.querySelector('[data-testid="server-list"]')!;
     await vi.waitFor(() => expect(zone.getAttribute('data-server-drag-ready')).toBe('true'));
     const items = ['a', 'origin'].map((id) => ({ id, serverId: id }));
@@ -246,7 +246,7 @@ describe('ServerGutter', () => {
     ]
   ])('retains the last valid preview after %s', async (_name, invalidItems) => {
     register('origin', 'a');
-    const { container } = render(ServerGutter);
+    const { container } = await render(ServerGutter);
     const zone = container.querySelector('[data-testid="server-list"]')!;
     await vi.waitFor(() => expect(zone.getAttribute('data-server-drag-ready')).toBe('true'));
     const info = { id: 'origin', source: SOURCES.POINTER, trigger: TRIGGERS.DRAG_STARTED };
@@ -271,7 +271,7 @@ describe('ServerGutter', () => {
 
   it('copies a shadow preview before the drag library changes its key', async () => {
     register('origin', 'a');
-    const { container } = render(ServerGutter);
+    const { container } = await render(ServerGutter);
     const zone = container.querySelector('[data-testid="server-list"]')!;
     await vi.waitFor(() => expect(zone.getAttribute('data-server-drag-ready')).toBe('true'));
     const items: GutterItem[] = [
@@ -332,7 +332,7 @@ describe('ServerGutter', () => {
     ['an outside drop', ['a', 'origin'], TRIGGERS.DROPPED_OUTSIDE_OF_ANY]
   ])('restores the committed order after %s', async (_name, ids, trigger) => {
     register('origin', 'a');
-    const { container } = render(ServerGutter);
+    const { container } = await render(ServerGutter);
     const zone = container.querySelector('[data-testid="server-list"]')!;
     await vi.waitFor(() => expect(zone.getAttribute('data-server-drag-ready')).toBe('true'));
     const info = { id: 'origin', source: SOURCES.POINTER, trigger: TRIGGERS.DRAG_STARTED };
@@ -352,22 +352,22 @@ describe('ServerGutter', () => {
     expect(JSON.parse(localStorage.getItem('chatto:serverGutterOrder')!)).toEqual([]);
   });
 
-  it('keeps an unauthenticated registered server available for navigation', () => {
+  it('keeps an unauthenticated registered server available for navigation', async () => {
     mocks.servers = [{ id: 'origin', reauthRequiredAt: null }];
     mocks.stores.set('origin', {
       isAuthenticated: false,
       currentUser: {}
     });
 
-    const { container } = render(ServerGutter);
+    const { container } = await render(ServerGutter);
 
     expect(container.querySelector('[data-testid="server-entry"]')?.textContent).toBe('origin');
   });
 
-  it('does not render a server until its state store exists', () => {
+  it('does not render a server until its state store exists', async () => {
     mocks.servers = [{ id: 'origin', reauthRequiredAt: null }];
 
-    const { container } = render(ServerGutter);
+    const { container } = await render(ServerGutter);
 
     expect(container.querySelector('[data-testid="server-entry"]')).toBeNull();
   });
@@ -378,7 +378,7 @@ describe('ServerGutter', () => {
       isAuthenticated: true,
       currentUser: { user: { id: 'user-1' } }
     });
-    const { container } = render(ServerGutter);
+    const { container } = await render(ServerGutter);
     const originalEntry = container.querySelector('[data-testid="server-entry"]');
 
     mocks.stores.set('remote', {
@@ -391,10 +391,10 @@ describe('ServerGutter', () => {
     });
   });
 
-  it('links the add action to the full Server Directory page', () => {
+  it('links the add action to the full Server Directory page', async () => {
     mocks.routeId = '/chat/servers';
 
-    const { container } = render(ServerGutter);
+    const { container } = await render(ServerGutter);
     const link = container.querySelector<HTMLAnchorElement>('a[href="/chat/servers"]');
 
     expect(link?.getAttribute('aria-current')).toBe('page');
@@ -419,8 +419,8 @@ describe('ServerGutter', () => {
     return cancelledByGutter;
   }
 
-  it('navigates to the Server Directory through an ordinary link', () => {
-    const { container } = render(ServerGutter);
+  it('navigates to the Server Directory through an ordinary link', async () => {
+    const { container } = await render(ServerGutter);
 
     expect(clickAddServer(container)).toBe(false);
     expect(mocks.pushState).not.toHaveBeenCalled();
@@ -432,8 +432,8 @@ describe('ServerGutter', () => {
     ['a Shift click', { shiftKey: true }],
     ['an Alt click', { altKey: true }],
     ['a middle-button click', { button: 1 }]
-  ])('keeps %s as an ordinary link', (_name, init) => {
-    const { container } = render(ServerGutter);
+  ])('keeps %s as an ordinary link', async (_name, init) => {
+    const { container } = await render(ServerGutter);
 
     expect(clickAddServer(container, init)).toBe(false);
     expect(mocks.pushState).not.toHaveBeenCalled();

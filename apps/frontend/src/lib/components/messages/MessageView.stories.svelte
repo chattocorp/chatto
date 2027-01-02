@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import { PresenceStatus } from '@chatto/api-types/api/v1/presence_pb';
   import MessageView from './MessageView.svelte';
 

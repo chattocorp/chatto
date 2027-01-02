@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import MessageAttachments from './MessageAttachments.svelte';
   import type { MessageAttachmentView } from '@chatto/client/timeline/messageAttachments';
   import { VideoProcessingStatus } from '@chatto/client/timeline/messageAttachments';

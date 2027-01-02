@@ -11,8 +11,8 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
 describe('PaneSection', () => {
-  it('centres the disclosure icon above the icons and text symbols of its items', () => {
-    const { container } = render(PaneSection, {
+  it('centres the disclosure icon above the icons and text symbols of its items', async () => {
+    const { container } = await render(PaneSection, {
       label: 'Rooms',
       persistKey: 'test:pane-section:alignment',
       items: [{ id: 'general' }],
@@ -35,7 +35,7 @@ describe('PaneSection', () => {
   });
 
   it('shows untitled content without a disclosure or persistence key', async () => {
-    const { container, rerender } = render(PaneSection, {
+    const { container, rerender } = await render(PaneSection, {
       items,
       defaultCollapsed: true,
       maxHeight: '12rem',
@@ -64,7 +64,7 @@ describe('PaneSection', () => {
 
   it('persists its collapsed state and keeps highlighted entries visible', async () => {
     const persistKey = 'test:pane-section:collapse';
-    const { container } = render(PaneSection, {
+    const { container } = await render(PaneSection, {
       props: {
         label: 'Community',
         items,
@@ -89,7 +89,7 @@ describe('PaneSection', () => {
   });
 
   it('keeps free-form content mounted and inert while collapsed', async () => {
-    const { container } = render(PaneSection, {
+    const { container } = await render(PaneSection, {
       props: {
         label: 'Bio',
         items: [],
@@ -110,8 +110,8 @@ describe('PaneSection', () => {
     expect(content?.closest('[inert]')).toBeNull();
   });
 
-  it('draws a full-width divider when it follows another room group', () => {
-    const { container } = render(PaneSection, {
+  it('draws a full-width divider when it follows another room group', async () => {
+    const { container } = await render(PaneSection, {
       props: {
         label: 'Community',
         items,
@@ -126,8 +126,8 @@ describe('PaneSection', () => {
     expect(section?.classList).toContain('border-border');
   });
 
-  it('mirrors its collapsed inline-end disclosure icon in RTL', () => {
-    const { container } = render(PaneSection, {
+  it('mirrors its collapsed inline-end disclosure icon in RTL', async () => {
+    const { container } = await render(PaneSection, {
       props: {
         label: 'Community',
         items,
@@ -148,7 +148,7 @@ describe('PaneSection', () => {
 describe('section motion', () => {
   it('slides the whole collection', async () => {
     const animate = vi.spyOn(Element.prototype, 'animate');
-    const { container } = render(PaneSection, {
+    const { container } = await render(PaneSection, {
       label: 'Animated',
       items,
       item: testSnippet('<div style="height: 40px">Room</div>'),
@@ -184,7 +184,7 @@ describe('section motion', () => {
 
 it('slides hidden rows while a highlighted row stays visible', async () => {
   const animate = vi.spyOn(Element.prototype, 'animate');
-  const { container } = render(PaneSection, {
+  const { container } = await render(PaneSection, {
     label: 'Highlighted',
     items,
     item: testSnippet('<div style="height: 40px" data-room>Room</div>'),
@@ -207,7 +207,7 @@ it('slides hidden rows while a highlighted row stays visible', async () => {
 });
 
 it('slides a footer-only section and can reverse an unfinished collapse', async () => {
-  const { container } = render(PaneSection, {
+  const { container } = await render(PaneSection, {
     label: 'Footer',
     items: [],
     item: testSnippet(''),
@@ -241,7 +241,7 @@ it('slides a footer-only section and can reverse an unfinished collapse', async 
 
 it('skips spatial animations when reduced motion is requested', async () => {
   vi.spyOn(userPreferences, 'reducedMotion', 'get').mockReturnValue(true);
-  const { container } = render(PaneSection, {
+  const { container } = await render(PaneSection, {
     label: 'Reduced',
     items,
     item: testSnippet('<div style="height: 40px" data-room>Room</div>'),

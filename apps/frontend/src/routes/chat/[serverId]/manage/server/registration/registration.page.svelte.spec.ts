@@ -46,7 +46,7 @@ afterEach(() => queryClient.clear());
 
 describe('Registration settings', () => {
   it('saves admission changes only after submission, without embedding invitation controls', async () => {
-    const view = render(RegistrationPage);
+    const view = await render(RegistrationPage);
     await expect.element(view.getByText('Email and password', { exact: true })).toBeVisible();
     await expect.element(view.getByText('Company SSO', { exact: true })).toBeVisible();
     await expect
@@ -70,7 +70,7 @@ describe('Registration settings', () => {
   });
 
   it('discards an unsaved choice', async () => {
-    const view = render(RegistrationPage);
+    const view = await render(RegistrationPage);
     await userEvent.click(view.getByRole('radio', { name: /^Invite code required/ }));
     await userEvent.click(view.getByRole('button', { name: 'Discard changes' }));
     await expect.element(view.getByRole('radio', { name: /^Open registration/ })).toBeChecked();
@@ -83,7 +83,7 @@ describe('Registration settings', () => {
       directRegistrationEnabled: false,
       authProviders: [{ id: 'existing', label: 'Existing accounts only', autoProvision: false }]
     });
-    const view = render(RegistrationPage);
+    const view = await render(RegistrationPage);
     await expect
       .element(
         view.getByText(
@@ -100,7 +100,7 @@ describe('Registration settings', () => {
     settings.updateServerConfig.mockRejectedValue(
       new ConnectError('Unavailable', Code.Unavailable)
     );
-    const view = render(RegistrationPage);
+    const view = await render(RegistrationPage);
     await userEvent.click(view.getByRole('radio', { name: /^Invite code required/ }));
     await userEvent.click(view.getByRole('button', { name: 'Save changes' }));
     await vi.waitFor(() => expect(settings.updateServerConfig).toHaveBeenCalledOnce());

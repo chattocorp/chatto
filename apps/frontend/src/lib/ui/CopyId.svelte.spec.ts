@@ -13,7 +13,7 @@ describe('CopyId', () => {
 
   it('copies the ID and confirms success', async () => {
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
-    const { container } = render(CopyId, { value: 'USR-7Q9M2N' });
+    const { container } = await render(CopyId, { value: 'USR-7Q9M2N' });
 
     await userEvent.click(container.querySelector('button')!);
 
@@ -29,7 +29,7 @@ describe('CopyId', () => {
       } else {
         vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue(undefined!);
       }
-      const { container } = render(CopyId, { value: 'USR-7Q9M2N' });
+      const { container } = await render(CopyId, { value: 'USR-7Q9M2N' });
 
       await userEvent.click(container.querySelector('button')!);
 

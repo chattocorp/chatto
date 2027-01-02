@@ -32,7 +32,7 @@ describe('InputModalityTracker', () => {
     document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 
   it('sets pointer mode on pointer input and clears it on a key press', async () => {
-    render(InputModalityTracker);
+    await render(InputModalityTracker);
     expect(root.hasAttribute('data-input-modality')).toBe(false);
 
     await userEvent.click(button('plain'));
@@ -46,16 +46,16 @@ describe('InputModalityTracker', () => {
   });
 
   it('removes the attribute when it unmounts', async () => {
-    const { unmount } = render(InputModalityTracker);
+    const { unmount } = await render(InputModalityTracker);
     await userEvent.click(button('plain'));
     expect(root.getAttribute('data-input-modality')).toBe('pointer');
 
-    unmount();
+    await unmount();
     expect(root.hasAttribute('data-input-modality')).toBe(false);
   });
 
   it('hides focus styles after pointer input even when :focus-visible matches', async () => {
-    render(InputModalityTracker);
+    await render(InputModalityTracker);
 
     for (const testId of ['mini', 'plain', 'danger']) {
       const target = button(testId);
@@ -78,7 +78,7 @@ describe('InputModalityTracker', () => {
   });
 
   it('keeps the default focus outline on text fields after pointer input', async () => {
-    render(InputModalityTracker);
+    await render(InputModalityTracker);
     const field = fixture.querySelector<HTMLInputElement>('[data-testid="text"]')!;
     field.focus();
     pointerDown();

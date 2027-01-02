@@ -45,7 +45,7 @@ async function type(input: HTMLInputElement, value: string) {
 
 describe('EmojiPicker', () => {
   it('jumps from search to a category and follows manual scrolling', async () => {
-    const { container } = renderPicker();
+    const { container } = await renderPicker();
     const input = searchInput(container);
     await type(input, 'rocket');
     const last = container.querySelector<HTMLButtonElement>('button[aria-label="Flags"]')!;
@@ -66,7 +66,7 @@ describe('EmojiPicker', () => {
   it.each(['ltr', 'rtl'])(
     'browses results and previews the focused shortcode in %s',
     async (dir) => {
-      const { container } = renderPicker();
+      const { container } = await renderPicker();
       container.dir = dir;
       const input = searchInput(container);
       input.focus();
@@ -81,7 +81,7 @@ describe('EmojiPicker', () => {
 
   it('keeps the column when moving past a short row of recent emoji', async () => {
     localStorage.setItem(`chatto:i:${TEST_SERVER_ID}:recentEmojis`, JSON.stringify(['🔥', '🚀']));
-    const { container } = renderPicker();
+    const { container } = await renderPicker();
     searchInput(container).focus();
     await userEvent.keyboard('{ArrowDown}{ArrowRight}{ArrowDown}');
     const grids = container.querySelectorAll('.grid');
@@ -91,7 +91,7 @@ describe('EmojiPicker', () => {
   });
 
   it('keeps the preview on the focused choice across a category boundary', async () => {
-    const { container } = renderPicker();
+    const { container } = await renderPicker();
     const food = container.querySelector<HTMLButtonElement>('button[aria-label="Food & Drink"]')!;
     await tick();
     food.focus();
@@ -106,7 +106,7 @@ describe('EmojiPicker', () => {
 
   it('chooses the first search match with Enter', async () => {
     const onSelect = vi.fn();
-    const { container } = renderPicker({ onSelect });
+    const { container } = await renderPicker({ onSelect });
     const input = searchInput(container);
     await type(input, 'rocket');
     input.focus();
@@ -115,13 +115,13 @@ describe('EmojiPicker', () => {
   });
 
   it('finds fuzzy names in the full picker search', async () => {
-    const { container } = renderPicker();
+    const { container } = await renderPicker();
     await type(searchInput(container), 'headshakingvertically');
     expect(container.querySelector('button[title="head_shaking_vertically"]')).not.toBeNull();
   });
   it('fits all six touch targets inside a narrow sheet', async () => {
     await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true });
-    const { container } = renderPicker();
+    const { container } = await renderPicker();
     container.style.width = '286px';
     (container.querySelector('button[title="wave"]') as HTMLButtonElement).click();
     flushSync();
@@ -138,7 +138,7 @@ describe('EmojiPicker', () => {
   it('offers the selected emoji variants, saves the tone, and keeps exact recents', async () => {
     const onSelect = vi.fn();
     localStorage.setItem(`chatto:i:${TEST_SERVER_ID}:recentEmojis`, JSON.stringify(['👋🏻']));
-    const { container } = renderPicker({ onSelect });
+    const { container } = await renderPicker({ onSelect });
     expect(container.querySelector('[data-emoji-tone]')).toBeNull();
     const recent = container.querySelector('.grid button') as HTMLButtonElement;
     expect(recent.textContent?.trim()).toBe('👋🏻');
@@ -159,7 +159,7 @@ describe('EmojiPicker', () => {
   it('uses the saved tone immediately for another emoji', async () => {
     emojiPreferences.savedTone = 4;
     const onSelect = vi.fn();
-    const { container } = renderPicker({ onSelect });
+    const { container } = await renderPicker({ onSelect });
     await type(searchInput(container), 'thumb');
     (container.querySelector('button[title="+1::skin-tone-4"]') as HTMLButtonElement).click();
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('👍🏽');
@@ -168,7 +168,7 @@ describe('EmojiPicker', () => {
     'starts on yellow and supports arrows and %s confirmation',
     async (key) => {
       const onSelect = vi.fn();
-      const { container } = renderPicker({ onSelect });
+      const { container } = await renderPicker({ onSelect });
       await type(searchInput(container), 'thumb');
       (container.querySelector('button[title="+1"]') as HTMLButtonElement).click();
       flushSync();
@@ -184,7 +184,7 @@ describe('EmojiPicker', () => {
     async (method) => {
       const onClose = vi.fn();
       const onSelect = vi.fn();
-      const { container } = renderPicker({ onSelect, onClose });
+      const { container } = await renderPicker({ onSelect, onClose });
       await type(searchInput(container), 'thumb');
       const source = container.querySelector('button[title="-1"]') as HTMLButtonElement;
       source.click();
@@ -201,13 +201,13 @@ describe('EmojiPicker', () => {
     }
   );
   describe('default state (no search)', () => {
-    it('renders the search input', () => {
-      const { container } = renderPicker();
+    it('renders the search input', async () => {
+      const { container } = await renderPicker();
       expect(searchInput(container)).toBeTruthy();
     });
 
-    it('renders all category sections', () => {
-      const { container } = renderPicker();
+    it('renders all category sections', async () => {
+      const { container } = await renderPicker();
       const headings = Array.from(container.querySelectorAll('div'))
         .map((d) => d.textContent?.trim())
         .filter(Boolean);
@@ -216,15 +216,15 @@ describe('EmojiPicker', () => {
       }
     });
 
-    it('does not show "No emojis found" when not searching', () => {
-      const { container } = renderPicker();
+    it('does not show "No emojis found" when not searching', async () => {
+      const { container } = await renderPicker();
       expect(container.textContent).not.toContain('No emojis found');
     });
   });
 
   describe('search', () => {
     it('shows search results matching the query', async () => {
-      const { container } = renderPicker();
+      const { container } = await renderPicker();
       await type(searchInput(container), 'smile');
 
       // Hides categories while searching
@@ -240,13 +240,13 @@ describe('EmojiPicker', () => {
     });
 
     it('shows "No emojis found" for queries with no matches', async () => {
-      const { container } = renderPicker();
+      const { container } = await renderPicker();
       await type(searchInput(container), 'zzzzzznotanemoji');
       expect(container.textContent).toContain('No emojis found');
     });
 
     it('treats whitespace-only queries as empty', async () => {
-      const { container } = renderPicker();
+      const { container } = await renderPicker();
       await type(searchInput(container), '   ');
       expect(container.textContent).not.toContain('No emojis found');
       // Categories should still be visible
@@ -258,9 +258,9 @@ describe('EmojiPicker', () => {
   });
 
   describe('selection', () => {
-    it('clicking a category emoji calls onSelect with that emoji', () => {
+    it('clicking a category emoji calls onSelect with that emoji', async () => {
       const onSelect = vi.fn();
-      const { container } = renderPicker({ onSelect });
+      const { container } = await renderPicker({ onSelect });
       const firstButton = container.querySelector('button') as HTMLButtonElement;
       const emojiText = firstButton.textContent?.trim() ?? '';
       firstButton.click();
@@ -269,7 +269,7 @@ describe('EmojiPicker', () => {
 
     it('clicking a search result calls onSelect with that emoji', async () => {
       const onSelect = vi.fn();
-      const { container } = renderPicker({ onSelect });
+      const { container } = await renderPicker({ onSelect });
       await type(searchInput(container), 'smile');
       const firstResult = container.querySelector('.grid button') as HTMLButtonElement;
       const emojiText = firstResult.textContent?.trim() ?? '';
@@ -279,13 +279,13 @@ describe('EmojiPicker', () => {
   });
 
   describe('Recently used section', () => {
-    it('is not rendered when there are no recents', () => {
-      const { container } = renderPicker();
+    it('is not rendered when there are no recents', async () => {
+      const { container } = await renderPicker();
       expect(container.textContent).not.toContain('Recently used');
     });
 
     it('appears after selecting an emoji and shows the selection first', async () => {
-      const { container } = renderPicker();
+      const { container } = await renderPicker();
       const firstButton = container.querySelector('button') as HTMLButtonElement;
       const emojiText = firstButton.textContent?.trim() ?? '';
       firstButton.click();
@@ -297,9 +297,9 @@ describe('EmojiPicker', () => {
       expect(recentGrid.querySelector('button')?.textContent?.trim()).toBe(emojiText);
     });
 
-    it('hydrates from localStorage on mount', () => {
+    it('hydrates from localStorage on mount', async () => {
       localStorage.setItem(`chatto:i:${TEST_SERVER_ID}:recentEmojis`, JSON.stringify(['🚀', '🔥']));
-      const { container } = renderPicker();
+      const { container } = await renderPicker();
       expect(container.textContent).toContain('Recently used');
       const firstGrid = container.querySelector('.grid') as HTMLElement;
       const recentButtons = Array.from(firstGrid.querySelectorAll('button'));
@@ -307,9 +307,9 @@ describe('EmojiPicker', () => {
       expect(recentButtons[1]?.textContent?.trim()).toBe('🔥');
     });
 
-    it('is scoped per server', () => {
+    it('is scoped per server', async () => {
       localStorage.setItem(`chatto:i:server-a:recentEmojis`, JSON.stringify(['🚀']));
-      const { container } = renderPicker({ serverId: 'server-b' });
+      const { container } = await renderPicker({ serverId: 'server-b' });
       expect(container.textContent).not.toContain('Recently used');
     });
   });
@@ -317,7 +317,7 @@ describe('EmojiPicker', () => {
   describe('Escape semantics', () => {
     it('Escape with a non-empty query clears the query (does not close)', async () => {
       const onClose = vi.fn();
-      const { container } = renderPicker({ onClose });
+      const { container } = await renderPicker({ onClose });
       const input = searchInput(container);
       await type(input, 'smile');
       expect(input.value).toBe('smile');
@@ -337,7 +337,7 @@ describe('EmojiPicker', () => {
 
     it('Escape with empty query calls onClose', async () => {
       const onClose = vi.fn();
-      const { container } = renderPicker({ onClose });
+      const { container } = await renderPicker({ onClose });
       const input = searchInput(container);
       input.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
@@ -355,7 +355,7 @@ afterEach(async () => {
 
 it.each([false, true])('sizes emoji targets by touch capability, with touch=%s', async (touch) => {
   await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: touch });
-  const { container } = render(EmojiPicker, {
+  const { container } = await render(EmojiPicker, {
     serverId: 'input-presentation-test',
     onSelect: () => {},
     onClose: () => {}
@@ -390,7 +390,7 @@ it('mixes recent choices by ID, follows replacements and never transfers recency
   const recent = getRecentEmojis(serverId);
   recent.record('🚀');
   uploadAllowed.value = true;
-  const view = render(EmojiPicker, {
+  const view = await render(EmojiPicker, {
     serverId,
     source: catalogue('a', '1'),
     onSelect,

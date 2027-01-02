@@ -53,7 +53,7 @@ describe('MessageUserOverlays', () => {
   async function openAuthorMenu(canBanRoomMembers: boolean, members: RoomMember[] = [member]) {
     const interactions = new MessageUserInteractionState(() => members);
     interactions.showUser(member, document.body);
-    const view = render(MessageUserOverlays, {
+    const view = await render(MessageUserOverlays, {
       props: {
         interactions,
         serverId: 'server-1',
@@ -76,7 +76,7 @@ describe('MessageUserOverlays', () => {
       expect(view.container.textContent?.includes('Moderate…')).toBe(canModerate);
       await view.getByRole('button', { name: 'Remove from conversation' }).click();
       const confirm = view.getByRole('dialog', { name: 'Remove from conversation' });
-      await expect.element(confirm).toHaveTextContent('others can see that you removed them');
+      await expect.element(confirm).toMatchTextContent('others can see that you removed them');
       await confirm.getByRole('button', { name: 'Remove from conversation' }).click();
       await vi.waitFor(() => expect(rooms.removeMember).toHaveBeenCalledOnce());
       expect(receivedRequest(rooms.removeMember)).toMatchObject({
@@ -93,7 +93,7 @@ describe('MessageUserOverlays', () => {
     const dialog = view.getByRole('dialog', { name: 'Remove Alice from the conversation' });
     await expect
       .element(dialog)
-      .toHaveTextContent('The conversation history will not show your name or reason.');
+      .toMatchTextContent('The conversation history will not show your name or reason.');
     const submit = dialog.getByRole('button', { name: 'Remove from conversation' });
     await expect.element(submit).toBeDisabled();
     await dialog.getByRole('textbox', { name: 'Reason' }).fill('Spam');
@@ -126,7 +126,7 @@ describe('MessageUserOverlays', () => {
     const interactions = new MessageUserInteractionState(() => [member]);
     interactions.showUser(member, { position: { x: 25, y: 30 }, presentation: 'auto' });
 
-    render(MessageUserOverlays, {
+    await render(MessageUserOverlays, {
       props: {
         interactions,
         serverId: 'server-1',
@@ -161,7 +161,7 @@ describe('MessageUserOverlays', () => {
     const interactions = new MessageUserInteractionState(() => [member]);
     interactions.showUser(member, document.body);
 
-    render(MessageUserOverlays, {
+    await render(MessageUserOverlays, {
       props: {
         interactions,
         serverId: 'server-1',

@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import EmojiAutocomplete from './EmojiAutocomplete.svelte';
   import icon from '../../../../static/icons/icon-192.png?inline';
 

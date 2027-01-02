@@ -74,13 +74,13 @@ describe('AutocompleteState', () => {
     expect(fakeEditor.getText()).toBe('Hi ❤️ ');
   });
 
-  it('searches once for both popup visibility and all ranked results', () => {
+  it('searches once for both popup visibility and all ranked results', async () => {
     const fakeEditor = editor(':he');
     const state = new AutocompleteState(() => fakeEditor.api);
     vi.mocked(searchEmojis).mockClear();
     state.update();
     expect(state.emoji!.results.length).toBeGreaterThan(10);
-    const { container } = render(EmojiAutocomplete, {
+    const { container } = await render(EmojiAutocomplete, {
       query: state.emoji!.query,
       results: state.emoji!.results,
       onSelect: () => {},

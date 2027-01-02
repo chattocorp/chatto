@@ -9,7 +9,7 @@ beforeEach(async () => {
 const items = ['One', 'Two', 'Three', 'Four'].map((name) => ({ id: name, name }));
 it('drops once relative to the next visible row and restores the handle', async () => {
   const move = vi.fn();
-  const { getByRole } = render(SortableRow, { items, move, label: 'Rooms' });
+  const { getByRole } = await render(SortableRow, { items, move, label: 'Rooms' });
   const handle = getByRole('button', { name: 'Reorder One' });
   (handle.element() as HTMLElement).focus();
   await userEvent.keyboard(' {ArrowDown}{ArrowDown}{Tab}');
@@ -20,7 +20,7 @@ it('drops once relative to the next visible row and restores the handle', async 
 });
 it('cancels keyboard moves without saving', async () => {
   const move = vi.fn();
-  const { container, getByRole } = render(SortableRow, { items, move, label: 'Rooms' });
+  const { container, getByRole } = await render(SortableRow, { items, move, label: 'Rooms' });
   const handle = getByRole('button', { name: 'Reorder One' });
   (handle.element() as HTMLElement).focus();
   await userEvent.keyboard('{Enter}{ArrowDown}{Escape}');
@@ -31,7 +31,7 @@ it('cancels keyboard moves without saving', async () => {
 it('discards queued moves after a failure and allows a new move', async () => {
   const first = Promise.withResolvers<void>();
   const move = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue(undefined);
-  const { getByRole, container } = render(SortableRow, { items, move, label: 'Rooms' });
+  const { getByRole, container } = await render(SortableRow, { items, move, label: 'Rooms' });
   const handle = getByRole('button', { name: 'Reorder One' });
   (handle.element() as HTMLElement).focus();
   await userEvent.keyboard(' {ArrowDown} ');
@@ -50,12 +50,12 @@ it('discards queued moves after a failure and allows a new move', async () => {
 
 it('does not save a keyboard drag when access to the editor ends', async () => {
   const move = vi.fn();
-  const view = render(SortableRow, { items, move, label: 'Rooms' });
+  const view = await render(SortableRow, { items, move, label: 'Rooms' });
   const handle = view.getByRole('button', { name: 'Reorder One' });
   (handle.element() as HTMLElement).focus();
   await userEvent.keyboard(' {ArrowDown}');
   expect(view.container.querySelector('li')?.textContent).toContain('Two');
-  view.unmount();
+  await view.unmount();
   expect(move).not.toHaveBeenCalled();
 });
 it.each([true, false])(
@@ -64,14 +64,14 @@ it.each([true, false])(
     const first = Promise.withResolvers<void>();
     const move = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue(undefined);
     let current = true;
-    const view = render(SortableRow, { items, move, label: 'Rooms', canSave: () => current });
+    const view = await render(SortableRow, { items, move, label: 'Rooms', canSave: () => current });
     for (let index = 1; index <= 3; index++) {
       await view.getByRole('button', { name: 'Actions for One' }).click();
       await view.getByRole('menuitem', { name: 'Move down' }).click();
       expect(view.container.querySelectorAll('li')[index].textContent).toContain('One');
     }
     expect(move).toHaveBeenCalledTimes(1);
-    view.unmount();
+    await view.unmount();
     current = allowed;
     first.resolve();
     await vi.waitFor(() => expect(move).toHaveBeenCalledTimes(allowed ? 3 : 1));
@@ -79,18 +79,18 @@ it.each([true, false])(
 );
 it('cancels a keyboard pickup when pressing another row', async () => {
   const move = vi.fn();
-  const view = render(SortableRow, { items, move, label: 'Rooms' });
+  const view = await render(SortableRow, { items, move, label: 'Rooms' });
   (view.getByRole('button', { name: 'Reorder One' }).element() as HTMLElement).focus();
   await userEvent.keyboard(' {ArrowDown}');
   await view.getByText('Three', { exact: true }).click();
   await userEvent.keyboard('{ArrowDown}');
   expect(view.container.querySelector('li')?.textContent).toContain('One');
   expect(move).not.toHaveBeenCalled();
-  await expect.element(view.getByRole('status')).toHaveTextContent('Move cancelled.');
+  await expect.element(view.getByRole('status')).toMatchTextContent('Move cancelled.');
 });
 
 it('exposes a single named menu trigger and marks it expanded while open', async () => {
-  const view = render(SortableRow, { items, move: vi.fn(), label: 'Groups' });
+  const view = await render(SortableRow, { items, move: vi.fn(), label: 'Groups' });
   const trigger = view.getByRole('button', { name: 'Actions for One', exact: true });
   await expect.element(trigger).toHaveAttribute('aria-haspopup', 'menu');
   await expect.element(trigger).toHaveAttribute('title', 'Actions for One');

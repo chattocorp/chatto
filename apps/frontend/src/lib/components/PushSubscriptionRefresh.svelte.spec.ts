@@ -88,7 +88,7 @@ describe('PushSubscriptionRefresh', () => {
     'does not reconcile on startup while browser permission is %s',
     async (permission) => {
       mocks.getPermission.mockReturnValue(permission);
-      const screen = render(PushSubscriptionRefresh);
+      const screen = await render(PushSubscriptionRefresh);
       await settle();
 
       expect(mocks.refreshPushSubscriptions).not.toHaveBeenCalled();
@@ -106,7 +106,7 @@ describe('PushSubscriptionRefresh', () => {
   );
 
   it('refreshes granted-permission subscriptions on startup', async () => {
-    render(PushSubscriptionRefresh);
+    await render(PushSubscriptionRefresh);
     await settle();
 
     expect(mocks.refreshPushSubscriptions).toHaveBeenCalledOnce();
@@ -115,7 +115,7 @@ describe('PushSubscriptionRefresh', () => {
   });
 
   it('checks for subscriptions that are due for a refresh when the window gets focus', async () => {
-    render(PushSubscriptionRefresh);
+    await render(PushSubscriptionRefresh);
     await settle();
     mocks.refreshPushSubscriptions.mockClear();
 
@@ -128,7 +128,7 @@ describe('PushSubscriptionRefresh', () => {
 
   it('does not reconcile when push is not configured', async () => {
     mocks.stores.origin.serverInfo.pushNotificationsEnabled = false;
-    render(PushSubscriptionRefresh);
+    await render(PushSubscriptionRefresh);
     await settle();
 
     expect(mocks.refreshPushSubscriptions).not.toHaveBeenCalled();
@@ -136,7 +136,7 @@ describe('PushSubscriptionRefresh', () => {
 
   it('reconciles a server that becomes eligible after mount', async () => {
     mocks.stores.origin.serverInfo.pushNotificationsEnabled = false;
-    render(PushSubscriptionRefresh);
+    await render(PushSubscriptionRefresh);
     await settle();
     expect(mocks.refreshPushSubscriptions).not.toHaveBeenCalled();
 
@@ -152,7 +152,7 @@ describe('PushSubscriptionRefresh', () => {
     mocks.stores.origin.isAuthenticated = false;
     mocks.stores.remote.serverInfo.pushNotificationsEnabled = true;
     mocks.stores.remote.serverInfo.vapidPublicKey = 'remote-vapid';
-    render(PushSubscriptionRefresh);
+    await render(PushSubscriptionRefresh);
     await settle();
 
     expect(mocks.refreshPushSubscriptions).toHaveBeenCalledOnce();

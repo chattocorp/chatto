@@ -78,7 +78,7 @@ describe('RoomDirectory', () => {
     host.style.cssText = 'height: 120px; overflow: auto';
     document.body.append(host);
     const rooms = Array.from({ length: 10 }, (_, i) => previewRoom(`project-${i}`));
-    const view = render(RoomDirectory, {
+    const view = await render(RoomDirectory, {
       target: host,
       props: {
         directory: previewDirectory(rooms),
@@ -98,7 +98,7 @@ describe('RoomDirectory', () => {
   });
 
   it('hides the toolbar action without creation access, even for group managers', async () => {
-    const { getByRole } = render(Harness, {
+    const { getByRole } = await render(Harness, {
       initialRooms: [room('general')],
       roomGroups: [{ ...directoryGroup('Lobby', false), roomIds: ['general'] }]
     });
@@ -109,7 +109,7 @@ describe('RoomDirectory', () => {
 
   it('opens the only eligible group directly and restores focus on cancellation', async () => {
     createTestServerScope();
-    const { getByRole } = render(Harness, {
+    const { getByRole } = await render(Harness, {
       initialRooms: [],
       roomGroups: [directoryGroup('Lobby', false), directoryGroup('Projects', true)]
     });
@@ -129,7 +129,7 @@ describe('RoomDirectory', () => {
 
   it('lists only eligible groups in directory order and restores toolbar focus', async () => {
     createTestServerScope();
-    const { getByRole, rerender } = render(Harness, {
+    const { getByRole, rerender } = await render(Harness, {
       initialRooms: [],
       roomGroups: [
         directoryGroup('Zoo', true),
@@ -172,7 +172,7 @@ describe('RoomDirectory', () => {
   });
 
   it('focuses search when creation access is lost while the group menu is open', async () => {
-    const { getByRole, rerender } = render(Harness, {
+    const { getByRole, rerender } = await render(Harness, {
       initialRooms: [],
       roomGroups: [directoryGroup('Zoo', true), directoryGroup('Art', true)]
     });
@@ -192,7 +192,7 @@ describe('RoomDirectory', () => {
     ['bad\u0007name', 'New room']
   ])('does not propose the invalid search %s as a name', async (query, action) => {
     createTestServerScope();
-    const { getByRole } = render(Harness, {
+    const { getByRole } = await render(Harness, {
       initialRooms: [],
       roomGroups: [directoryGroup('Art', true)]
     });
@@ -205,7 +205,7 @@ describe('RoomDirectory', () => {
   });
 
   it('uses each group settings link’s localised name as its hover hint', async () => {
-    const { getByRole } = render(Harness, {
+    const { getByRole } = await render(Harness, {
       initialRooms: [],
       roomGroups: ['Studio', 'Lobby'].map((name) => ({
         ...directoryGroup(name, false),
@@ -236,7 +236,7 @@ describe('RoomDirectory', () => {
       api: { createRoom, joinRoom: vi.fn() },
       store: { ensureRoomAvailable: vi.fn() }
     });
-    const { getByRole } = render(Harness, {
+    const { getByRole } = await render(Harness, {
       initialRooms: [room('other')],
       roomGroups: [
         {
@@ -285,8 +285,8 @@ describe('RoomDirectory', () => {
     await expect.element(getByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('renders a row per non-archived room with a Join button when not joined', () => {
-    const { container } = render(Harness, {
+  it('renders a row per non-archived room with a Join button when not joined', async () => {
+    const { container } = await render(Harness, {
       props: {
         initialRooms: [room('r1'), room('r2', { archived: true }), room('r3')],
         joinedRooms: [],
@@ -305,8 +305,8 @@ describe('RoomDirectory', () => {
     expect(joinButtons.length).toBe(2);
   });
 
-  it('renders "Joined" for rooms in the joined membership set', () => {
-    const { container } = render(Harness, {
+  it('renders "Joined" for rooms in the joined membership set', async () => {
+    const { container } = await render(Harness, {
       props: {
         initialRooms: [room('r1'), room('r2')],
         joinedRooms: [joined('r1')],
@@ -323,8 +323,8 @@ describe('RoomDirectory', () => {
     expect(container.textContent).toContain('Join');
   });
 
-  it('renders universal joined rooms without a leave action', () => {
-    const { container } = render(Harness, {
+  it('renders universal joined rooms without a leave action', async () => {
+    const { container } = await render(Harness, {
       props: {
         initialRooms: [room('general', { isUniversal: true })],
         joinedRooms: [joined('general')],
@@ -344,8 +344,8 @@ describe('RoomDirectory', () => {
     expect(findButton(container, 'Universal')).toBeUndefined();
   });
 
-  it('does not treat listable non-member rooms as joined', () => {
-    const { container } = render(Harness, {
+  it('does not treat listable non-member rooms as joined', async () => {
+    const { container } = await render(Harness, {
       props: {
         initialRooms: [room('moar-stuff')],
         joinedRooms: [listedRoom('moar-stuff', { viewerIsMember: false })],
@@ -359,7 +359,7 @@ describe('RoomDirectory', () => {
   });
 
   it('links every room by name and keeps its membership action separate', async () => {
-    const { getByRole } = render(Harness, {
+    const { getByRole } = await render(Harness, {
       initialRooms: [room('design'), room('voice-lounge', { format: RoomFormat.CALL })],
       joinedRooms: [joined('design')]
     });
@@ -385,7 +385,7 @@ describe('RoomDirectory', () => {
         viewerCanAccept: true
       }
     });
-    const { container, rerender } = render(Harness, { initialRooms: [invitedRoom] });
+    const { container, rerender } = await render(Harness, { initialRooms: [invitedRoom] });
     await expect.element(page.getByText('Invited', { exact: true })).toBeVisible();
     const link = container.querySelector('a');
     expect(link?.getAttribute('href')).toBe('/chat/-/private');
@@ -397,8 +397,8 @@ describe('RoomDirectory', () => {
     expect(container.textContent).not.toContain('Invited');
   });
 
-  it('renders "Restricted" for rooms the viewer cannot join', () => {
-    const { container } = render(Harness, {
+  it('renders "Restricted" for rooms the viewer cannot join', async () => {
+    const { container } = await render(Harness, {
       props: {
         initialRooms: [room('locked', { viewerCanJoinRoom: false })],
         joinedRooms: [],
@@ -411,7 +411,7 @@ describe('RoomDirectory', () => {
   });
 
   it('explains the Restricted label in touch-readable help', async () => {
-    render(Harness, {
+    await render(Harness, {
       props: {
         initialRooms: [room('locked', { viewerCanJoinRoom: false })],
         joinedRooms: [],
@@ -426,7 +426,7 @@ describe('RoomDirectory', () => {
   });
 
   it('reveals the Leave action on keyboard focus, not only on hover', async () => {
-    const { container } = render(Harness, {
+    const { container } = await render(Harness, {
       props: { initialRooms: [room('r1')], joinedRooms: [joined('r1')], roomGroups: null }
     });
     flushSync();
@@ -444,7 +444,7 @@ describe('RoomDirectory', () => {
   });
 
   it.each(['All', 'Joined'])('restores focus after confirming Leave under %s', async (filter) => {
-    const { getByRole } = render(Harness, {
+    const { getByRole } = await render(Harness, {
       initialRooms: [room('design')],
       joinedRooms: [joined('design')]
     });
@@ -473,7 +473,7 @@ describe('RoomDirectory', () => {
         }
       })
     ];
-    const { container, getByRole } = render(Harness, {
+    const { container, getByRole } = await render(Harness, {
       initialRooms: rooms,
       roomGroups: [{ ...directoryGroup('Teams', false), roomIds: rooms.map((r) => r.id) }]
     });
@@ -499,7 +499,7 @@ describe('RoomDirectory', () => {
   it('widens the status column for long translations instead of overflowing', async () => {
     await loadLocaleMessages('ru-RU');
     try {
-      const { container } = render(Harness, {
+      const { container } = await render(Harness, {
         props: {
           initialRooms: [room('r1'), room('r2')],
           joinedRooms: [joined('r1')],
@@ -518,8 +518,8 @@ describe('RoomDirectory', () => {
     }
   });
 
-  it('shows the empty state when there are no visible rooms', () => {
-    const { container } = render(Harness, {
+  it('shows the empty state when there are no visible rooms', async () => {
+    const { container } = await render(Harness, {
       props: {
         initialRooms: [],
         joinedRooms: [],
@@ -531,8 +531,8 @@ describe('RoomDirectory', () => {
     expect(container.textContent).toContain('No rooms in this server yet');
   });
 
-  it('groups rooms by section when a layout is provided', () => {
-    const { container } = render(Harness, {
+  it('groups rooms by section when a layout is provided', async () => {
+    const { container } = await render(Harness, {
       props: {
         initialRooms: [room('r1', { name: 'general' }), room('r2', { name: 'random' })],
         joinedRooms: [],
@@ -552,8 +552,8 @@ describe('RoomDirectory', () => {
 
   // -- "Join all" group action -----------------------------------------------
 
-  it('renders "Join all" on a group card with two joinable, non-joined room', () => {
-    const { container } = render(Harness, {
+  it('renders "Join all" on a group card with two joinable, non-joined room', async () => {
+    const { container } = await render(Harness, {
       props: {
         initialRooms: [room('a'), room('b')],
         joinedRooms: [],
@@ -566,8 +566,8 @@ describe('RoomDirectory', () => {
     expect(findButton(container, 'Join all 2')).toBeDefined();
   });
 
-  it('hides "Join all" when every room in the group is already joined', () => {
-    render(Harness, {
+  it('hides "Join all" when every room in the group is already joined', async () => {
+    await render(Harness, {
       props: {
         initialRooms: [room('a'), room('b')],
         joinedRooms: [joined('a'), joined('b')],
@@ -580,8 +580,8 @@ describe('RoomDirectory', () => {
     expect(page.getByRole('button', { name: /^Join all/ }).elements()).toHaveLength(0);
   });
 
-  it('hides "Join all" when no room in the group is joinable', () => {
-    render(Harness, {
+  it('hides "Join all" when no room in the group is joinable', async () => {
+    await render(Harness, {
       props: {
         initialRooms: [
           room('a', { viewerCanJoinRoom: false }),
@@ -608,7 +608,7 @@ describe('RoomDirectory', () => {
       .spyOn(RoomDirectoryStore.prototype, 'joinGroup')
       .mockResolvedValue({ ok: true, joinedRoomIds: ['a'] });
 
-    const { container } = render(Harness, {
+    const { container } = await render(Harness, {
       props: {
         initialRooms: [room('a'), room('b')],
         joinedRooms: [],
@@ -627,7 +627,7 @@ describe('RoomDirectory', () => {
   // Filter is bound via bind:value; this confirms the search-match derivation
   // wires through to the rendered list.
   it('filters by search query (case-insensitive, matches name or description)', async () => {
-    const { container } = render(Harness, {
+    const { container } = await render(Harness, {
       props: {
         initialRooms: [
           room('r1', { name: 'general' }),
@@ -650,7 +650,7 @@ describe('RoomDirectory', () => {
   });
 
   it('filters by membership and explains an empty filter', async () => {
-    const { container } = render(Harness, {
+    const { container } = await render(Harness, {
       props: {
         initialRooms: [room('general'), room('random')],
         joinedRooms: [joined('general')],
@@ -671,7 +671,7 @@ describe('RoomDirectory', () => {
   });
 
   it('shows a membership empty state instead of the no-results message', async () => {
-    render(Harness, {
+    await render(Harness, {
       props: { initialRooms: [room('general')], joinedRooms: [], roomGroups: null }
     });
 
@@ -679,9 +679,9 @@ describe('RoomDirectory', () => {
     await expect.element(page.getByText("You haven't joined any rooms yet.")).toBeVisible();
   });
 
-  it('labels only new rooms that the viewer has not joined', () => {
+  it('labels only new rooms that the viewer has not joined', async () => {
     const now = new Date().toISOString();
-    const { container } = render(Harness, {
+    const { container } = await render(Harness, {
       props: {
         initialRooms: [
           room('fresh', { createdAt: now }),
@@ -706,7 +706,7 @@ describe('RoomDirectory', () => {
 
 describe('Directory panels', () => {
   it('shows loading instead of empty copy', async () => {
-    const { getByRole } = render(Harness, { initialRooms: [], loading: true });
+    const { getByRole } = await render(Harness, { initialRooms: [], loading: true });
     await expect.element(getByRole('status').last()).toBeVisible();
     await expect.element(page.getByText('No rooms in this server yet.')).not.toBeInTheDocument();
     await getByRole('textbox').fill('project');
@@ -717,7 +717,7 @@ describe('Directory panels', () => {
   it.each([true, false])(
     'recovers focus when a focused creation action disappears (toolbar=%s)',
     async (toolbar) => {
-      const { getByRole, rerender } = render(Harness, {
+      const { getByRole, rerender } = await render(Harness, {
         initialRooms: [],
         roomGroups: [directoryGroup('Art', true)]
       });
@@ -733,7 +733,7 @@ describe('Directory panels', () => {
   );
 
   it('leaves focus alone when a different creation action disappears', async () => {
-    const { getByRole, rerender } = render(Harness, {
+    const { getByRole, rerender } = await render(Harness, {
       initialRooms: [],
       roomGroups: [directoryGroup('Art', true), directoryGroup('Zoo', true)]
     });
@@ -744,7 +744,7 @@ describe('Directory panels', () => {
   });
 
   it('orders rows by name, labels actions and exposes only supplied counts and joined calls', async () => {
-    const { getByRole, container } = render(Harness, {
+    const { getByRole, container } = await render(Harness, {
       initialRooms: [
         room('zoo', { memberCount: 0, description: 'ideas' }),
         room('art', { format: RoomFormat.CALL, memberCount: 1 }),
@@ -771,7 +771,7 @@ describe('ranked discovery', () => {
     vi.restoreAllMocks();
   });
   it('shows only grouped matches in rank order, with accessible marks and a creation proposal', async () => {
-    const { getByRole, container, rerender } = render(Harness, {
+    const { getByRole, container, rerender } = await render(Harness, {
       initialRooms: [
         room('a', { name: 'Café' }),
         room('b', { description: 'An excellent spot to sit and have a café.' }),
@@ -806,7 +806,7 @@ describe('ranked discovery', () => {
     expect(getByRole('link').elements()).toHaveLength(2);
   });
   it('offers All for a filtered miss and keeps joined and left rooms until the next edit', async () => {
-    const { getByRole } = render(Harness, { initialRooms: [room('design')] });
+    const { getByRole } = await render(Harness, { initialRooms: [room('design')] });
     const input = getByRole('textbox');
     await input.fill('des');
     await getByRole('radio', { name: 'Joined', exact: true }).click();
@@ -826,7 +826,7 @@ describe('ranked discovery', () => {
   });
   it('updates the confirmation count live and dismisses it when no Join actions remain', async () => {
     const initialRooms = Array.from({ length: 6 }, (_, i) => room('team' + i));
-    const { getByRole, rerender } = render(Harness, {
+    const { getByRole, rerender } = await render(Harness, {
       initialRooms,
       roomGroups: [{ ...directoryGroup('Teams', true), roomIds: initialRooms.map((r) => r.id) }]
     });
@@ -851,7 +851,7 @@ describe('ranked discovery', () => {
           viewerInvitation: { id: 'i', senderId: 's', expiresAt: new Date(), viewerCanAccept: true }
         })
       ];
-      const { getByRole } = render(Harness, {
+      const { getByRole } = await render(Harness, {
         initialRooms,
         roomGroups: [{ ...directoryGroup('Teams', true), roomIds: initialRooms.map((r) => r.id) }]
       });
@@ -882,19 +882,21 @@ describe('ranked discovery', () => {
 });
 
 it('restores focus on a live removal without announcing the live count', async () => {
-  const { getByRole, rerender } = render(Harness, { initialRooms: [room('plan'), room('plan-b')] });
+  const { getByRole, rerender } = await render(Harness, {
+    initialRooms: [room('plan'), room('plan-b')]
+  });
   const search = getByRole('textbox');
   await search.fill('plan');
   const announcement = getByRole('status');
-  await expect.element(announcement).toHaveTextContent('2 rooms found');
+  await expect.element(announcement).toMatchTextContent('2 rooms found');
   (getByRole('link', { name: 'plan', exact: true }).element() as HTMLElement).focus();
   await rerender({ initialRooms: [room('plan-b')] });
   await expect.element(search).toHaveFocus();
-  await expect.element(announcement).toHaveTextContent('2 rooms found');
+  await expect.element(announcement).toMatchTextContent('2 rooms found');
 });
 
 it('offers creation even when a visible name matches', async () => {
-  const { getByRole } = render(Harness, {
+  const { getByRole } = await render(Harness, {
     initialRooms: [room('Straße'), room('Café'), room('Private', { isPrivate: true })],
     roomGroups: [{ ...directoryGroup('Art', true), roomIds: ['Straße', 'Café', 'Private'] }]
   });
@@ -909,7 +911,7 @@ it('offers creation even when a visible name matches', async () => {
 });
 
 it('does not recover focus from a result the viewer already left', async () => {
-  const { getByRole, rerender } = render(Harness, { initialRooms: [room('plan')] });
+  const { getByRole, rerender } = await render(Harness, { initialRooms: [room('plan')] });
   await getByRole('textbox').fill('plan');
   const link = getByRole('link', { name: 'plan' }).element() as HTMLElement;
   link.focus();
@@ -920,7 +922,7 @@ it('does not recover focus from a result the viewer already left', async () => {
 });
 
 it('uses the description direction and reserves the second line for the group and count at 320px', async () => {
-  const { container, getByRole, rerender } = render(Harness, {
+  const { container, getByRole, rerender } = await render(Harness, {
     initialRooms: [room('project', { memberCount: 2, description: 'العربية' })],
     roomGroups: [{ ...directoryGroup('Projects', true), roomIds: ['project'] }]
   });
@@ -949,7 +951,7 @@ it('uses the description direction and reserves the second line for the group an
 });
 
 it('spaces the two filtered empty state actions equally', async () => {
-  const { container, getByRole } = render(Harness, {
+  const { container, getByRole } = await render(Harness, {
     initialRooms: [room('project')],
     joinedRooms: [joined('project')],
     roomGroups: [{ ...directoryGroup('Projects', true), roomIds: ['project'] }]
@@ -975,7 +977,7 @@ it.each([
 ])(
   'truncates the name in its own direction on a %s page',
   async (pageDir, nameDir, name, query) => {
-    const { container, getByRole } = render(Harness, {
+    const { container, getByRole } = await render(Harness, {
       initialRooms: [room('r', { name })],
       roomGroups: [{ ...directoryGroup('Projects', false), roomIds: ['r'] }]
     });

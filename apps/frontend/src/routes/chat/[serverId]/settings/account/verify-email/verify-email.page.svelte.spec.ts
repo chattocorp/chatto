@@ -91,7 +91,7 @@ describe('Verify email page', () => {
         )
     );
 
-    const { getByRole } = render(VerifyEmailPage);
+    const { getByRole } = await render(VerifyEmailPage);
     await getByRole('textbox', { name: 'Digit 1' }).fill('123456');
     await getByRole('button', { name: 'Verify email' }).click();
 
@@ -115,7 +115,7 @@ describe('Verify email page', () => {
     mocks.confirmEmailVerification.mockResolvedValue(emails);
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
 
-    const { getByRole } = render(VerifyEmailPage);
+    const { getByRole } = await render(VerifyEmailPage);
     await getByRole('textbox', { name: 'Digit 1' }).fill('123456');
     await settle();
     await getByRole('button', { name: 'Verify email' }).click();
@@ -153,7 +153,7 @@ describe('Verify email page', () => {
           )
       );
 
-      const { getByRole, getByText, unmount } = render(VerifyEmailPage);
+      const { getByRole, getByText, unmount } = await render(VerifyEmailPage);
       await getByRole('textbox', { name: 'Digit 1' }).fill('123456');
       await getByRole('button', { name: 'Verify email' }).click();
 
@@ -196,7 +196,7 @@ describe('Verify email page', () => {
       () => new Promise((_resolve, reject) => (rejectConfirmation = reject))
     );
 
-    const { getByRole } = render(VerifyEmailPage);
+    const { getByRole } = await render(VerifyEmailPage);
     await getByRole('textbox', { name: 'Digit 1' }).fill('123456');
     await getByRole('button', { name: 'Verify email' }).click();
 

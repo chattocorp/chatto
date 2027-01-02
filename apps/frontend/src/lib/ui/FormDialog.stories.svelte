@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import { Button, Checkbox, Select, TextArea, TextInput } from '$lib/ui/form';
   import FormDialog from './FormDialog.svelte';
 

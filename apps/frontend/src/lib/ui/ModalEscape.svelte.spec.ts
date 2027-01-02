@@ -6,7 +6,7 @@ import ModalEscapeHarness from './ModalEscapeHarness.svelte';
 
 describe('modal Escape ownership', () => {
   it('closes the modal on the first Escape when the combobox has no visible dropdown', async () => {
-    const { container } = render(ModalEscapeHarness);
+    const { container } = await render(ModalEscapeHarness);
     await page.getByRole('combobox').click();
     await userEvent.keyboard('{Escape}');
     await expect.element(container.querySelector('dialog')).not.toBeVisible();
@@ -14,7 +14,7 @@ describe('modal Escape ownership', () => {
   });
 
   it('dismisses a visible dropdown before the modal and leaves the background pane open', async () => {
-    const { container } = render(ModalEscapeHarness, { props: { items: ['Alice'] } });
+    const { container } = await render(ModalEscapeHarness, { props: { items: ['Alice'] } });
     await page.getByRole('combobox').click();
     await userEvent.keyboard('{ArrowDown}');
     await expect.element(page.getByRole('listbox')).toBeVisible();

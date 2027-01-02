@@ -23,7 +23,7 @@ function available(id: string, input: unknown): MessageUIState {
   return { status: 'available', instanceId: 'preview', view: { id, document: result.document } };
 }
 
-function setup(initial = available('choices', voting), archived = false, onlyContent = true) {
+async function setup(initial = available('choices', voting), archived = false, onlyContent = true) {
   let receive!: (state: MessageUIState) => void;
   let reset!: Parameters<Server['onReset']>[0];
   const submit = vi.fn(async () => ({ interactionId: 'click' }));
@@ -52,7 +52,7 @@ function setup(initial = available('choices', voting), archived = false, onlyCon
       refresh
     }))
   };
-  const rendered = render(MessageUI, {
+  const rendered = await render(MessageUI, {
     props: {
       server,
       author: 'Poll Bot',
@@ -75,7 +75,7 @@ function setup(initial = available('choices', voting), archived = false, onlyCon
 
 it('uses form spacing by default and respects an explicit gap', async () => {
   const form = ui.form('poll', ui.input('question', 'Question'));
-  const { rendered, update } = setup(available('default', ui.document(form)));
+  const { rendered, update } = await setup(available('default', ui.document(form)));
   const frame = rendered.container.querySelector<HTMLElement>('[role="group"]')!;
   const gap = () => getComputedStyle(frame.firstElementChild!).rowGap;
   await tick();
@@ -89,7 +89,7 @@ it('uses form spacing by default and respects an explicit gap', async () => {
 it.each([true, false])(
   'frames live views and hides empty frames (UI only: %s)',
   async (onlyContent) => {
-    const { rendered, update } = setup({ status: 'loading' }, false, onlyContent);
+    const { rendered, update } = await setup({ status: 'loading' }, false, onlyContent);
     const group = rendered.container.querySelector<HTMLElement>('[role="group"]')!;
     await tick();
     expect(group.hidden).toBe(!onlyContent);
@@ -114,7 +114,7 @@ it.each([true, false])(
 );
 
 it('submits the rendered view via keyboard and locks all controls until a new view arrives', async () => {
-  const { rendered, server, submit, update } = setup();
+  const { rendered, server, submit, update } = await setup();
   expect(server.messageUI).toHaveBeenCalledWith({ roomId: 'room', messageId: 'original' });
   const pizza = rendered.getByRole('button', { name: 'Pizza' });
   await expect.element(pizza).toBeEnabled();
@@ -135,7 +135,7 @@ it('submits the rendered view via keyboard and locks all controls until a new vi
 });
 
 it('keeps focus on a surviving action, then drops controls on removal', async () => {
-  const { rendered, update } = setup();
+  const { rendered, update } = await setup();
   const sushi = rendered.getByRole('button', { name: 'Sushi' });
   await expect.element(sushi).toBeEnabled();
   (sushi.element() as HTMLButtonElement).focus();
@@ -148,7 +148,7 @@ it('keeps focus on a surviving action, then drops controls on removal', async ()
 
 it('renders only literal content, wraps long labels in a narrow RTL layout and respects archived rooms', async () => {
   const label = 'long'.repeat(32);
-  const { rendered } = setup(
+  const { rendered } = await setup(
     available(
       'literal',
       ui.document(
@@ -169,10 +169,10 @@ it('renders only literal content, wraps long labels in a narrow RTL layout and r
 });
 
 it('shows stale feedback without resubmitting and retries a failed read explicitly', async () => {
-  const { rendered, submit, refresh, update } = setup();
+  const { rendered, submit, refresh, update } = await setup();
   submit.mockRejectedValueOnce(new ConnectError('stale', Code.FailedPrecondition));
   await rendered.getByRole('button', { name: 'Pizza' }).click();
-  await expect.element(rendered.getByRole('status')).toHaveTextContent('Choices changed');
+  await expect.element(rendered.getByRole('status')).toMatchTextContent('Choices changed');
   expect(submit).toHaveBeenCalledOnce();
   update({ status: 'error', error: new Error('private') });
   await rendered.getByRole('button', { name: 'Try again' }).click();
@@ -185,7 +185,7 @@ it('shows stale feedback without resubmitting and retries a failed read explicit
 });
 
 it('clears private results before a new session subscribes', async () => {
-  const { rendered, update, reset, server, stop } = setup();
+  const { rendered, update, reset, server, stop } = await setup();
   update(available('personal', results));
   await tick();
   expect(rendered.container.textContent).toContain('You voted');
@@ -198,10 +198,10 @@ it('clears private results before a new session subscribes', async () => {
 });
 
 it('reports uncertainty on a lost response and clears it on a late replacement', async () => {
-  const { rendered, submit, update } = setup();
+  const { rendered, submit, update } = await setup();
   submit.mockRejectedValueOnce(new ConnectError('lost', Code.Unavailable));
   await rendered.getByRole('button', { name: 'Pizza' }).click();
-  await expect.element(rendered.getByRole('status')).toHaveTextContent('No confirmation');
+  await expect.element(rendered.getByRole('status')).toMatchTextContent('No confirmation');
   update(available('counts', results));
   await tick();
   expect(rendered.container.textContent).toContain('You voted');
@@ -210,13 +210,13 @@ it('reports uncertainty on a lost response and clears it on a late replacement',
 });
 
 it('does not confirm a vote when no reply arrives', async () => {
-  const { rendered, submit } = setup();
+  const { rendered, submit } = await setup();
   const choice = rendered.getByRole('button', { name: 'Sushi' });
   await choice.click();
   await expect.element(choice).toBeDisabled();
   await expect
     .element(rendered.getByRole('status'), { timeout: 8000 })
-    .toHaveTextContent('No confirmation');
+    .toMatchTextContent('No confirmation');
   await expect.element(choice).toBeEnabled();
   expect(submit).toHaveBeenCalledOnce();
 }, 10000);
@@ -232,7 +232,7 @@ it('keeps multiline Enter local and submits only the selected form', async () =>
       ui.form('b', ui.input('notes', 'Private', { value: 'Other' }))
     )
   );
-  const { rendered, submit } = setup(available('form', doc));
+  const { rendered, submit } = await setup(available('form', doc));
   const field = rendered.getByRole('textbox', { name: 'Notes' });
   await expect.element(field).toBeVisible();
   await field.click();
@@ -248,7 +248,9 @@ it('keeps multiline Enter local and submits only the selected form', async () =>
 it('focuses the added field when an existing row remounts', async () => {
   const row = ui.row(ui.input('first', 'First'));
   const add = ui.button('Add', { id: 'add' });
-  const { rendered, update } = setup(available('one', ui.document(ui.form('poll', row, add))));
+  const { rendered, update } = await setup(
+    available('one', ui.document(ui.form('poll', row, add)))
+  );
   await rendered.getByRole('button', { name: 'Add' }).click();
   update(
     available(
@@ -265,11 +267,11 @@ it('clears delivery feedback when editing before local validation', async () => 
     ui.input('name', 'Name', { required: true, value: 'A' }),
     ui.button('Send', { id: 'send', submit: true })
   );
-  const { rendered, submit } = setup(available('one', ui.document(form)));
+  const { rendered, submit } = await setup(available('one', ui.document(form)));
   submit.mockRejectedValueOnce(new ConnectError('lost', Code.Unavailable));
   const send = rendered.getByRole('button', { name: 'Send' });
   await send.click();
-  await expect.element(rendered.getByRole('status')).toHaveTextContent('No confirmation');
+  await expect.element(rendered.getByRole('status')).toMatchTextContent('No confirmation');
   const field = rendered.getByRole('textbox');
   await field.fill('');
   await send.click();
@@ -295,7 +297,7 @@ it('numbers alternatives, aligns the actions and describes only the submit butto
       ui.button('Create poll', { id: 'create', submit: true }, { variant: 'primary' })
     )
   );
-  const { rendered } = setup(available('grouped', ui.document(form)));
+  const { rendered } = await setup(available('grouped', ui.document(form)));
   const group = rendered.getByRole('group', { name: 'Options' });
   await expect.element(group).toBeVisible();
   const second = group.getByRole('textbox', { name: 'Option 2' });
@@ -318,7 +320,7 @@ it('focuses an unanswered choice and sends only the selected IDs and checkbox st
     { label: 'Morning', value: 'am' },
     { label: 'Afternoon', value: 'pm' }
   ];
-  const { rendered, submit } = setup(
+  const { rendered, submit } = await setup(
     available(
       'choice',
       ui.document(
@@ -354,7 +356,7 @@ it('focuses an unanswered choice and sends only the selected IDs and checkbox st
 });
 
 it('distinguishes measurements, determinate and unknown progress, and renders literal details', async () => {
-  const { rendered } = setup(
+  const { rendered } = await setup(
     available(
       'summary',
       ui.document(

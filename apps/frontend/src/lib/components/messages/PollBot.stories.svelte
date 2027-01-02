@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import { ui, visitGenUI, type GenUIDocument } from '@chatto/client';
   import { preview } from './genUIPreview';
   import create from '../../../../../../schema/genui/v1/examples/poll-create.json';

@@ -86,20 +86,22 @@ describe('Room invitation welcome screen', () => {
         isPrivate: true,
         viewerInvitation: { ...base.viewerInvitation!, includeHistory }
       };
-      render(RoomInvitationScreen, { room: privateRoom, serverSegment: '-' });
+      await render(RoomInvitationScreen, { room: privateRoom, serverSegment: '-' });
       const preview = page.getByTestId('room-invitation-preview');
-      await expect.element(preview).toHaveTextContent('Expires on');
+      await expect.element(preview).toMatchTextContent('Expires on');
       await expect
         .element(preview)
-        .not.toHaveTextContent('New members can read conversations started after you invite them.');
+        .not.toMatchTextContent(
+          'New members can read conversations started after you invite them.'
+        );
       await expect
         .element(preview)
-        .not.toHaveTextContent('This invitation includes earlier conversations.');
+        .not.toMatchTextContent('This invitation includes earlier conversations.');
     }
   );
 
   it('shows the inviter and accepts without requiring the ordinary join permission', async () => {
-    render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
+    await render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
     await expect.element(page.getByTestId('user-identity')).toBeVisible();
     await expect.element(page.getByText('Expires on', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: 'Accept invitation' }).click();
@@ -114,7 +116,7 @@ describe('Room invitation welcome screen', () => {
   it.each([false, true])(
     'explains later access before declining, join permission=%s',
     async (canJoin) => {
-      render(RoomInvitationScreen, {
+      await render(RoomInvitationScreen, {
         room: { ...room(), viewerCanJoinRoom: canJoin },
         serverSegment: '-'
       });
@@ -122,7 +124,7 @@ describe('Room invitation welcome screen', () => {
       const dialog = page.getByRole('dialog');
       await expect
         .element(dialog)
-        .toHaveTextContent(
+        .toMatchTextContent(
           canJoin
             ? 'You can join this room later.'
             : 'You will need a new invitation to join this room.'
@@ -144,7 +146,7 @@ describe('Room invitation welcome screen', () => {
           router.service(UserService, users);
         }
       });
-      render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
+      await render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
       await page.getByTestId('user-identity').click();
       await expect
         .element(page.getByRole('button', { name: 'View profile', exact: true }))
@@ -161,7 +163,7 @@ describe('Room invitation welcome screen', () => {
   );
 
   it('keeps decline available when acceptance is unavailable', async () => {
-    render(RoomInvitationScreen, { room: room(false), serverSegment: '-' });
+    await render(RoomInvitationScreen, { room: room(false), serverSegment: '-' });
     await expect.element(page.getByRole('button', { name: 'Accept invitation' })).toBeDisabled();
     await expect
       .element(page.getByText('This invitation cannot be accepted at present.', { exact: false }))
@@ -183,7 +185,7 @@ describe('Room invitation welcome screen', () => {
     invitations.declineRoomInvitation.mockRejectedValue(
       new ConnectError('Try again', Code.Unavailable)
     );
-    render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
+    await render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
     await page.getByRole('button', { name: 'Decline', exact: true }).click();
     expect(invitations.declineRoomInvitation).not.toHaveBeenCalled();
     await page
@@ -213,7 +215,7 @@ describe('Room invitation welcome screen', () => {
         router.service(UserService, users);
       }
     });
-    render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
+    await render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
     await page.getByRole('button', { name: 'Decline', exact: true }).click();
     expect(invitations.declineRoomInvitation).not.toHaveBeenCalled();
     await page
@@ -233,7 +235,7 @@ describe('Room invitation welcome screen', () => {
     invitations.acceptRoomInvitation.mockRejectedValue(
       new ConnectError('Invitation unavailable', Code.FailedPrecondition)
     );
-    render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
+    await render(RoomInvitationScreen, { room: room(), serverSegment: '-' });
     await page.getByRole('button', { name: 'Accept invitation' }).click();
     await expect.element(page.getByRole('alert')).toBeVisible();
     await expect.element(page.getByRole('button', { name: 'Decline', exact: true })).toBeEnabled();

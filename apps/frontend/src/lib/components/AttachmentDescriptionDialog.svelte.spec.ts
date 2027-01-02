@@ -5,7 +5,7 @@ import AttachmentDescriptionDialog from './AttachmentDescriptionDialog.svelte';
 
 it('saves an edited description and rejects one that is too long', async () => {
   const onsave = vi.fn();
-  render(AttachmentDescriptionDialog, {
+  await render(AttachmentDescriptionDialog, {
     initialDescription: 'A chart',
     onsave,
     onclose: vi.fn()

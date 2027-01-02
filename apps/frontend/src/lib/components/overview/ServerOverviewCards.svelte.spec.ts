@@ -10,7 +10,7 @@ afterEach(() => localStorage.clear());
 
 describe('ServerOverviewWelcome', () => {
   it('renders the welcome message as Markdown', async () => {
-    render(ServerOverviewWelcome, {
+    await render(ServerOverviewWelcome, {
       welcomeMessage: 'Say hi in **introductions**'
     });
 
@@ -18,7 +18,7 @@ describe('ServerOverviewWelcome', () => {
   });
 
   it('keeps a long welcome message in a limited scroll area', async () => {
-    render(ServerOverviewWelcome, { welcomeMessage: 'Line\n\n'.repeat(60) + 'Last line' });
+    await render(ServerOverviewWelcome, { welcomeMessage: 'Line\n\n'.repeat(60) + 'Last line' });
 
     const scroll = page.getByTestId('server-overview-welcome-scroll');
     await expect.element(scroll).toBeInTheDocument();
@@ -33,8 +33,8 @@ describe('ServerOverviewWelcome', () => {
     expect(page.getByRole('button', { name: /hide/i }).elements()).toHaveLength(0);
   });
 
-  it('renders nothing without a welcome message', () => {
-    const { container } = render(ServerOverviewWelcome, {
+  it('renders nothing without a welcome message', async () => {
+    const { container } = await render(ServerOverviewWelcome, {
       welcomeMessage: '  '
     });
     expect(container.querySelector('[data-testid="server-overview-welcome"]')).toBeNull();
@@ -43,7 +43,7 @@ describe('ServerOverviewWelcome', () => {
 
 describe('ServerOverviewSetup', () => {
   it('lists the missing profile fields and links to the General settings', async () => {
-    render(ServerOverviewSetup, {
+    await render(ServerOverviewSetup, {
       serverId: 'origin',
       serverSegment: '-',
       missing: ['logo', 'welcome_message']
@@ -57,7 +57,7 @@ describe('ServerOverviewSetup', () => {
 
   it('puts the link below the text when the notice is narrow', async () => {
     await page.viewport(390, 844);
-    render(ServerOverviewSetup, {
+    await render(ServerOverviewSetup, {
       serverId: 'origin',
       serverSegment: '-',
       missing: ['description', 'welcome_message']
@@ -75,7 +75,11 @@ describe('ServerOverviewSetup', () => {
   });
 
   it('hides the reminder on this device', async () => {
-    render(ServerOverviewSetup, { serverId: 'origin', serverSegment: '-', missing: ['logo'] });
+    await render(ServerOverviewSetup, {
+      serverId: 'origin',
+      serverSegment: '-',
+      missing: ['logo']
+    });
 
     await page.getByRole('button', { name: 'Hide setup reminder' }).click();
 
@@ -83,8 +87,8 @@ describe('ServerOverviewSetup', () => {
     expect(isOverviewCardDismissed('origin', 'setup')).toBe(true);
   });
 
-  it('renders nothing for a complete profile', () => {
-    const { container } = render(ServerOverviewSetup, {
+  it('renders nothing for a complete profile', async () => {
+    const { container } = await render(ServerOverviewSetup, {
       serverId: 'origin',
       serverSegment: '-',
       missing: []

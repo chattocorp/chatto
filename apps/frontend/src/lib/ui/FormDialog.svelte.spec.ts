@@ -7,7 +7,7 @@ import { page, userEvent } from 'vitest/browser';
 describe('FormDialog', () => {
   it('hides only the footer Cancel action and keeps Escape dismissal', async () => {
     const onclose = vi.fn();
-    const { container } = render(FormDialog, {
+    const { container } = await render(FormDialog, {
       visible: true,
       title: 'Ready',
       hideCancel: true,
@@ -24,7 +24,7 @@ describe('FormDialog', () => {
 
   it('announces cancellation before invoking the close callback', async () => {
     const calls: string[] = [];
-    render(FormDialog, {
+    await render(FormDialog, {
       visible: true,
       title: 'Cancel test',
       children: testSnippet('<input />'),
@@ -38,7 +38,7 @@ describe('FormDialog', () => {
 
   it('renders secondary actions in the footer without submitting the form', async () => {
     const onsubmit = vi.fn();
-    const { container } = render(FormDialog, {
+    const { container } = await render(FormDialog, {
       props: {
         visible: true,
         title: 'Set a status',
@@ -62,7 +62,7 @@ describe('FormDialog', () => {
   it('keeps native validation and Enter submission in the mobile sheet', async () => {
     await page.viewport(390, 844);
     const onsubmit = vi.fn();
-    const { container } = render(FormDialog, {
+    const { container } = await render(FormDialog, {
       visible: true,
       title: 'Create Room',
       children: testSnippet(
@@ -80,7 +80,7 @@ describe('FormDialog', () => {
   });
 
   it('renders standard footer actions without a divider or cancel icon', async () => {
-    const { container } = render(FormDialog, {
+    const { container } = await render(FormDialog, {
       props: {
         visible: true,
         title: 'Create Room',
@@ -103,9 +103,9 @@ describe('FormDialog', () => {
     expect(cancel?.querySelector('.iconify')).toBeNull();
   });
 
-  it('submits with Enter through the owned form', () => {
+  it('submits with Enter through the owned form', async () => {
     const onsubmit = vi.fn();
-    const { container } = render(FormDialog, {
+    const { container } = await render(FormDialog, {
       props: {
         visible: true,
         title: 'Create Room',

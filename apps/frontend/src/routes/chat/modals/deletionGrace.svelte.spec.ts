@@ -20,7 +20,7 @@ const target = { roomId: 'room', eventId: 'message', contentVersion: 'one', serv
 const delay = 'Retention in days: 7.';
 
 it('explains the configured review period before reporting', async () => {
-  const view = render(ReportMessageModal, {
+  const view = await render(ReportMessageModal, {
     modal: { ...target, type: 'reportMessage' },
     onclose: vi.fn()
   });
@@ -28,7 +28,7 @@ it('explains the configured review period before reporting', async () => {
 });
 
 it('does not advertise a review period when cleanup starts immediately', async () => {
-  const view = render(ReportMessageModal, {
+  const view = await render(ReportMessageModal, {
     modal: { ...target, type: 'reportMessage', serverId: 'immediate' },
     onclose: vi.fn()
   });
@@ -37,7 +37,7 @@ it('does not advertise a review period when cleanup starts immediately', async (
 });
 
 it('shows the same period before deleting a message', async () => {
-  const view = render(DeleteMessageContentModal, {
+  const view = await render(DeleteMessageContentModal, {
     modal: { ...target, type: 'deleteMessage' },
     onclose: vi.fn()
   });
@@ -45,7 +45,7 @@ it('shows the same period before deleting a message', async () => {
 });
 
 it('shows the same period before deleting an account', async () => {
-  const view = render(DeleteAccountSection, {
+  const view = await render(DeleteAccountSection, {
     days: 7,
     canDeleteAccount: true,
     getAccountAPI: vi.fn()

@@ -225,7 +225,7 @@ describe('notifications page', () => {
         ]
       }
     });
-    const screen = render(NotificationsPage);
+    const screen = await render(NotificationsPage);
     await expect
       .poll(() => screen.container.querySelectorAll('[data-testid="notification-group"]').length)
       .toBe(3);
@@ -250,7 +250,7 @@ describe('notifications page', () => {
   it('reads direct-entry filters and preserves unrelated query parameters when changing them', async () => {
     routeUrl.href =
       'https://chat.example.test/chat/-/notifications?status=unread&type=mentions&other=keep';
-    const screen = render(NotificationsPage);
+    const screen = await render(NotificationsPage);
     await expect.element(screen.getByRole('radio', { name: 'Unread', exact: true })).toBeChecked();
     await expect
       .element(screen.getByRole('radio', { name: 'Mentions', exact: true }))
@@ -281,7 +281,7 @@ describe('notifications page', () => {
   });
 
   it('queues an unread occurrence to be marked read after its target is displayed', async () => {
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const item = await vi.waitFor(() => {
       const element = q(container, '[data-testid="notification-group"] > button');
       expect(element).not.toBeNull();
@@ -318,7 +318,7 @@ describe('notifications page', () => {
         } as NotificationOccurrenceItem['actor']
       }
     ]);
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const button = await vi.waitFor(() => {
       const element = q(container, '[data-testid="notification-group"] > button');
       expect(element?.textContent).toContain('invited you to a room');
@@ -336,7 +336,7 @@ describe('notifications page', () => {
   });
 
   it('keeps unread rows neutral and reveals a quiet delete action from the row', async () => {
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const row = await vi.waitFor(() => {
       const element = q(container, '[data-testid="notification-group"]');
       expect(element).not.toBeNull();
@@ -366,7 +366,7 @@ describe('notifications page', () => {
     } as NotificationOccurrenceItem;
     retainProjection([unsupported]);
 
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const row = await vi.waitFor(() => {
       const element = q(container, '[data-testid="notification-group"]');
       expect(element).not.toBeNull();
@@ -402,7 +402,7 @@ describe('notifications page', () => {
         reactionEmoji: 'thumbsup'
       };
       retainProjection([occurrence]);
-      const { container } = render(NotificationsPage);
+      const { container } = await render(NotificationsPage);
       const desktopStore = {
         notifications: mocks.store.notifications,
         navigation: mocks.store.navigation,
@@ -426,7 +426,7 @@ describe('notifications page', () => {
     };
     retainProjection([mocks.occurrence as NotificationOccurrenceItem, readOccurrence]);
 
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     await vi.waitFor(() => {
       expect(container.querySelectorAll('[data-testid="notification-group"]')).toHaveLength(2);
     });
@@ -467,7 +467,7 @@ describe('notifications page', () => {
         }
       }
     ]);
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const row = await vi.waitFor(() => {
       const element = container.querySelector<HTMLElement>('[data-testid="notification-group"]');
       expect(element).not.toBeNull();
@@ -503,7 +503,7 @@ describe('notifications page', () => {
   });
 
   it('renders a retained occurrence projection without refetching it', async () => {
-    const rendered = render(NotificationsPage);
+    const rendered = await render(NotificationsPage);
     expect(rendered.container.querySelectorAll('[data-testid="notification-group"]')).toHaveLength(
       1
     );
@@ -511,13 +511,13 @@ describe('notifications page', () => {
     await new Promise((resolve) => setTimeout(resolve, 80));
     expect(mocks.store.notifications.fetch).not.toHaveBeenCalled();
     expect(mocks.store.notifications.fetchPage).not.toHaveBeenCalled();
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('renders a retained empty projection without flashing or refetching', async () => {
     retainProjection([]);
 
-    const rendered = render(NotificationsPage);
+    const rendered = await render(NotificationsPage);
     expect(rendered.container.textContent).toContain('No notifications');
     expect(rendered.container.textContent).not.toContain('Loading');
 
@@ -525,7 +525,7 @@ describe('notifications page', () => {
     expect(mocks.store.notifications.fetch).not.toHaveBeenCalled();
     expect(mocks.store.notifications.fetchPage).not.toHaveBeenCalled();
     expect(rendered.container.textContent).toContain('No notifications');
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('keeps initial hydration visually quiet', async () => {
@@ -547,7 +547,7 @@ describe('notifications page', () => {
     const notificationStore = new NotificationStore(api as never);
     (mocks.store as { notifications: unknown }).notifications = notificationStore;
 
-    const rendered = render(NotificationsPage);
+    const rendered = await render(NotificationsPage);
     expect(rendered.container.textContent).not.toContain('Loading');
     expect(rendered.container.textContent).not.toContain('No notifications');
 
@@ -558,7 +558,7 @@ describe('notifications page', () => {
         rendered.container.querySelectorAll('[data-testid="notification-group"]')
       ).toHaveLength(1);
     });
-    rendered.unmount();
+    await rendered.unmount();
     (mocks.store as { notifications: unknown }).notifications = originalStore;
   });
 
@@ -579,7 +579,7 @@ describe('notifications page', () => {
     };
     retainProjection([occurrence]);
 
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const row = await vi.waitFor(() => {
       const element = q(container, '[data-testid="notification-group"]');
       expect(element).not.toBeNull();
@@ -609,7 +609,7 @@ describe('notifications page', () => {
       }
     ]);
 
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const row = await vi.waitFor(() => {
       const element = q(container, '[data-testid="notification-group"]');
       expect(element).not.toBeNull();
@@ -645,7 +645,7 @@ describe('notifications page', () => {
       reaction('reaction-bob', bob, 'heart')
     ]);
 
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const row = await vi.waitFor(() => {
       const rows = container.querySelectorAll('[data-testid="notification-group"]');
       expect(rows).toHaveLength(1);
@@ -669,7 +669,7 @@ describe('notifications page', () => {
       }
     ]);
 
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const glyph = await vi.waitFor(() => {
       const element = container.querySelector<SVGTextElement>(
         '[data-testid="activity-badge"] text'
@@ -710,7 +710,7 @@ describe('notifications page', () => {
         }
       ]);
 
-      const { container } = render(NotificationsPage);
+      const { container } = await render(NotificationsPage);
       const row = await vi.waitFor(() => {
         const element = q(container, '[data-testid="notification-group"]');
         expect(element).not.toBeNull();
@@ -760,7 +760,7 @@ describe('notifications page', () => {
       }
     ] as NotificationOccurrenceItem[]);
 
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const row = await vi.waitFor(() => {
       const element = q(container, '[data-testid="notification-group"]');
       expect(element).not.toBeNull();
@@ -788,7 +788,7 @@ describe('notifications page', () => {
     mocks.servers.push({ id: 'remote', url: 'https://remote.example.test' });
     mocks.stores.set('remote', remoteStore);
 
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
 
     await vi.waitFor(() => {
       expect(container.querySelectorAll('[data-testid="notification-group"]')).toHaveLength(1);
@@ -808,7 +808,7 @@ describe('notifications page', () => {
   it('does not render a stale notification page for a room behind a privacy boundary', async () => {
     mocks.store.notifications.revokedRoomIds.add('room-1');
 
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
 
     await vi.waitFor(() => {
       expect(mocks.store.notifications.fetchPage).not.toHaveBeenCalled();
@@ -828,7 +828,7 @@ describe('notifications page', () => {
     };
     const notificationStore = new NotificationStore(api as never);
     (mocks.store as { notifications: unknown }).notifications = notificationStore;
-    const rendered = render(NotificationsPage);
+    const rendered = await render(NotificationsPage);
     try {
       await vi.waitFor(() => {
         expect(
@@ -844,7 +844,7 @@ describe('notifications page', () => {
         ).toHaveLength(0);
       });
     } finally {
-      rendered.unmount();
+      await rendered.unmount();
       (mocks.store as { notifications: unknown }).notifications = originalStore;
     }
   });
@@ -875,7 +875,7 @@ describe('notifications page', () => {
     };
     const notificationStore = new NotificationStore(api as never);
     (mocks.store as { notifications: unknown }).notifications = notificationStore;
-    const rendered = render(NotificationsPage);
+    const rendered = await render(NotificationsPage);
     try {
       await vi.waitFor(() => {
         expect(rendered.container.textContent).toContain('Alice Example');
@@ -888,7 +888,7 @@ describe('notifications page', () => {
         expect(rendered.container.textContent).toContain('[deleted user] reacted with ❤️');
       });
     } finally {
-      rendered.unmount();
+      await rendered.unmount();
       (mocks.store as { notifications: unknown }).notifications = originalStore;
     }
   });
@@ -906,7 +906,7 @@ describe('notifications page', () => {
     const notificationStore = new NotificationStore(api as never);
     notificationStore.replaceOccurrenceProjection(page());
     (mocks.store as { notifications: unknown }).notifications = notificationStore;
-    const rendered = render(NotificationsPage);
+    const rendered = await render(NotificationsPage);
     try {
       await vi.waitFor(() => {
         expect(
@@ -922,7 +922,7 @@ describe('notifications page', () => {
       });
       expect(api.listNotificationOccurrences).not.toHaveBeenCalled();
     } finally {
-      rendered.unmount();
+      await rendered.unmount();
       (mocks.store as { notifications: unknown }).notifications = originalStore;
     }
   });
@@ -940,7 +940,7 @@ describe('notifications page', () => {
     const notificationStore = new NotificationStore(api as never);
     notificationStore.replaceOccurrenceProjection(page());
     (mocks.store as { notifications: unknown }).notifications = notificationStore;
-    const rendered = render(NotificationsPage);
+    const rendered = await render(NotificationsPage);
     try {
       await vi.waitFor(() => {
         expect(
@@ -956,7 +956,7 @@ describe('notifications page', () => {
       });
       expect(api.listNotificationOccurrences).toHaveBeenCalledTimes(1);
     } finally {
-      rendered.unmount();
+      await rendered.unmount();
       (mocks.store as { notifications: unknown }).notifications = originalStore;
     }
   });
@@ -969,7 +969,7 @@ describe('notifications page', () => {
           rejectMutation = reject;
         })
     );
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const deleteButton = await vi.waitFor(() => {
       const element = q(container, 'button[aria-label="Delete"]');
       expect(element).not.toBeNull();
@@ -1003,7 +1003,7 @@ describe('notifications page', () => {
       }
     ]);
 
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const deleteButton = await vi.waitFor(() => {
       expect(container.querySelectorAll('[data-testid="notification-group"]')).toHaveLength(2);
       return q(
@@ -1044,7 +1044,7 @@ describe('notifications page', () => {
     };
     retainProjection(occurrences);
 
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const headings = await vi.waitFor(() => {
       const elements = container.querySelectorAll('[data-testid="notification-date-heading"]');
       expect(elements.length).toBe(3);
@@ -1093,7 +1093,7 @@ describe('notifications page', () => {
     store.replaceOccurrenceProjection(page([unread], true));
     const previous = mocks.store.notifications;
     (mocks.store as { notifications: unknown }).notifications = store;
-    const { container, unmount } = render(NotificationsPage);
+    const { container, unmount } = await render(NotificationsPage);
     try {
       const button = q(container, 'button[aria-label="Dismiss read"]') as HTMLButtonElement;
       expect(button).not.toBeNull();
@@ -1151,7 +1151,7 @@ describe('notifications page', () => {
     (mocks.store as { notifications: unknown }).notifications = origin;
     mocks.servers.push({ id: 'remote', url: 'https://remote.example.test' });
     mocks.stores.set('remote', { ...mocks.store, notifications: remote });
-    const { container, unmount } = render(NotificationsPage);
+    const { container, unmount } = await render(NotificationsPage);
     try {
       (q(container, 'button[aria-label="Dismiss read"]') as HTMLButtonElement).click();
       await vi.waitFor(() => {
@@ -1190,7 +1190,7 @@ describe('notifications page', () => {
     store.replaceOccurrenceProjection(page([{ ...mocks.occurrence, unread: false }], true));
     const previous = mocks.store.notifications;
     (mocks.store as { notifications: unknown }).notifications = store;
-    const { container, unmount } = render(NotificationsPage);
+    const { container, unmount } = await render(NotificationsPage);
     try {
       (q(container, 'button[aria-label="Dismiss read"]') as HTMLButtonElement).click();
       await vi.waitFor(() => {
@@ -1234,7 +1234,7 @@ describe('notifications page', () => {
     mocks.servers.push({ id: 'remote', url: 'https://remote.example.test' });
     mocks.stores.set('remote', remoteStore);
 
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const dismissRead = await vi.waitFor(() => {
       expect(container.querySelectorAll('[data-testid="notification-group"]')).toHaveLength(3);
       const button = q(container, 'button[aria-label="Dismiss read"]');
@@ -1278,7 +1278,7 @@ describe('notifications page', () => {
     mocks.servers.push({ id: 'remote', url: 'https://remote.example.test' });
     mocks.stores.set('remote', remoteStore);
 
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const dismissRead = await vi.waitFor(() => {
       expect(container.querySelectorAll('[data-testid="notification-group"]')).toHaveLength(2);
       return q(container, 'button[aria-label="Dismiss read"]') as HTMLButtonElement;
@@ -1314,7 +1314,7 @@ describe('notifications page', () => {
     mocks.servers.push({ id: 'remote', url: 'https://remote.example.test' });
     mocks.stores.set('remote', remoteStore);
 
-    const { container } = render(NotificationsPage);
+    const { container } = await render(NotificationsPage);
     const dismissRead = await vi.waitFor(() => {
       expect(container.querySelectorAll('[data-testid="notification-group"]')).toHaveLength(2);
       return q(container, 'button[aria-label="Dismiss read"]') as HTMLButtonElement;
@@ -1374,7 +1374,7 @@ describe('notifications page', () => {
     const fetchPage = vi.spyOn(notificationStore, 'fetchPage');
     (mocks.store as { notifications: unknown }).notifications = notificationStore;
 
-    const { container, unmount } = render(NotificationsPage);
+    const { container, unmount } = await render(NotificationsPage);
     try {
       await vi.waitFor(() => {
         expect(container.querySelectorAll('[data-testid="notification-group"]')).toHaveLength(1);
@@ -1388,7 +1388,7 @@ describe('notifications page', () => {
         expect(container.querySelectorAll('[data-testid="notification-group"]')).toHaveLength(2);
       });
     } finally {
-      unmount();
+      await unmount();
       (mocks.store as { notifications: unknown }).notifications = originalStore;
     }
   });
@@ -1424,7 +1424,7 @@ describe('notifications page', () => {
       const fetchPage = vi.spyOn(notificationStore, 'fetchPage');
       (mocks.store as { notifications: unknown }).notifications = notificationStore;
 
-      const { container, unmount, getByRole } = render(NotificationsPage);
+      const { container, unmount, getByRole } = await render(NotificationsPage);
       try {
         if (filter === 'unread') await getByRole('radio', { name: 'Unread', exact: true }).click();
         await vi.waitFor(() => {
@@ -1432,7 +1432,7 @@ describe('notifications page', () => {
           expect(container.querySelectorAll('[data-testid="notification-group"]')).toHaveLength(1);
         });
       } finally {
-        unmount();
+        await unmount();
         (mocks.store as { notifications: unknown }).notifications = originalStore;
       }
     }
@@ -1489,7 +1489,7 @@ describe('notifications page', () => {
     const deleteOccurrences = vi.spyOn(notificationStore, 'deleteOccurrences');
     (mocks.store as { notifications: unknown }).notifications = notificationStore;
 
-    const { container, unmount } = render(NotificationsPage);
+    const { container, unmount } = await render(NotificationsPage);
     try {
       await vi.waitFor(() => {
         expect(container.querySelectorAll('[data-testid="notification-group"]')).toHaveLength(1);
@@ -1521,7 +1521,7 @@ describe('notifications page', () => {
       });
       expect(deleteOccurrences.mock.calls[0]?.[0]).toHaveLength(2);
     } finally {
-      unmount();
+      await unmount();
       (mocks.store as { notifications: unknown }).notifications = originalStore;
     }
   });

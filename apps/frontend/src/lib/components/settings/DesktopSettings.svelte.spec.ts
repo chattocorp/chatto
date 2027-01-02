@@ -17,7 +17,7 @@ describe('Desktop settings', () => {
       automatic: false,
       channel: 'beta'
     };
-    const view = render(DesktopSettings, { updates });
+    const view = await render(DesktopSettings, { updates });
     await expect.element(view.getByText('Installed version: 0.5.0-beta.27')).toBeVisible();
     await expect
       .element(view.getByText('Automatic updates are not available in this installation.'))
@@ -46,7 +46,7 @@ describe('Desktop settings', () => {
       }
     });
     await expect.poll(() => updates.loading).toBe(false);
-    const view = render(DesktopSettings, { updates });
+    const view = await render(DesktopSettings, { updates });
     await view.getByText('Automatically check and download', { exact: true }).click();
     await expect.element(view.getByText('The update operation failed. Try again.')).toBeVisible();
     await expect.element(view.getByRole('checkbox')).toBeChecked();
@@ -55,7 +55,7 @@ describe('Desktop settings', () => {
   it('shows the unavailable state without update controls', async () => {
     const updates = new DesktopUpdates();
     updates.loading = false;
-    const view = render(DesktopSettings, { updates });
+    const view = await render(DesktopSettings, { updates });
     await expect
       .element(view.getByText('Automatic updates are not available in this installation.'))
       .toBeVisible();
@@ -78,7 +78,7 @@ describe('Desktop settings', () => {
       channel: 'stable'
     };
     const install = vi.spyOn(updates, 'install').mockResolvedValue();
-    const view = render(DesktopSettings, { updates });
+    const view = await render(DesktopSettings, { updates });
     await expect.element(view.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '42');
     await expect.element(view.getByRole('button', { name: 'Check for updates' })).toBeDisabled();
     updates.status = { ...updates.status, revision: 2, status: 'ready', busy: false };

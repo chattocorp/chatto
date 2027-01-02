@@ -67,8 +67,8 @@ function pointer(type: string, target: EventTarget, options: PointerEventInit = 
 
 const element = (id: string) => fixture.querySelector<HTMLElement>(`#${id}`)!;
 
-it('shows immediate feedback only on the innermost action and clears it on release', () => {
-  render(TouchPressFeedback);
+it('shows immediate feedback only on the innermost action and clears it on release', async () => {
+  await render(TouchPressFeedback);
   pointer('pointerdown', element('icon'));
   expect(getComputedStyle(element('action')).opacity).toBe('0.65');
   expect(getComputedStyle(element('outer')).opacity).toBe('1');
@@ -76,22 +76,25 @@ it('shows immediate feedback only on the innermost action and clears it on relea
   expect(element('action').hasAttribute('data-touch-pressed')).toBe(false);
 });
 
-it('shows feedback for primary touch presses', () => {
-  render(TouchPressFeedback);
+it('shows feedback for primary touch presses', async () => {
+  await render(TouchPressFeedback);
   pointer('pointerdown', element('action'));
   expect(element('action').hasAttribute('data-touch-pressed')).toBe(true);
   expect(element('action').querySelector('.touch-ripple')).not.toBeNull();
 });
 
-it.each(['mouse', 'pen', ''])('skips feedback for non-touch pointer type "%s"', (pointerType) => {
-  render(TouchPressFeedback);
-  pointer('pointerdown', element('action'), { pointerType });
-  expect(element('action').hasAttribute('data-touch-pressed')).toBe(false);
-  expect(element('action').querySelector('.touch-ripple')).toBeNull();
-});
+it.each(['mouse', 'pen', ''])(
+  'skips feedback for non-touch pointer type "%s"',
+  async (pointerType) => {
+    await render(TouchPressFeedback);
+    pointer('pointerdown', element('action'), { pointerType });
+    expect(element('action').hasAttribute('data-touch-pressed')).toBe(false);
+    expect(element('action').querySelector('.touch-ripple')).toBeNull();
+  }
+);
 
-it('excludes secondary buttons, disabled controls, editable content, and opted-out surfaces', () => {
-  render(TouchPressFeedback);
+it('excludes secondary buttons, disabled controls, editable content, and opted-out surfaces', async () => {
+  await render(TouchPressFeedback);
   for (const button of [1, 2]) {
     pointer('pointerdown', element('action'), { pointerType: 'mouse', button });
     expect(fixture.querySelector('[data-touch-pressed]')).toBeNull();
@@ -115,8 +118,8 @@ it('excludes secondary buttons, disabled controls, editable content, and opted-o
   expect(getComputedStyle(element('choice')).opacity).toBe('0.65');
 });
 
-it('covers custom inline actions, ARIA menu choices, and standalone native controls', () => {
-  render(TouchPressFeedback);
+it('covers custom inline actions, ARIA menu choices, and standalone native controls', async () => {
+  await render(TouchPressFeedback);
   for (const id of ['custom', 'menu-checkbox', 'menu-radio']) {
     const action = element(id);
     const rect = action.getBoundingClientRect();
@@ -130,8 +133,8 @@ it('covers custom inline actions, ARIA menu choices, and standalone native contr
   expect(element('native-checkbox').childElementCount).toBe(0);
 });
 
-it('moves wrapping inline text without changing its line breaks and restores it on release', () => {
-  render(TouchPressFeedback);
+it('moves wrapping inline text without changing its line breaks and restores it on release', async () => {
+  await render(TouchPressFeedback);
   const wrapper = document.createElement('div');
   wrapper.style.width = '100px';
   const link = document.createElement('a');
@@ -154,8 +157,8 @@ it('moves wrapping inline text without changing its line breaks and restores it 
   expect(link.hasAttribute('data-press-inline')).toBe(false);
 });
 
-it('uses the visible surface for proxy actions and keeps nested controls independent', () => {
-  render(TouchPressFeedback);
+it('uses the visible surface for proxy actions and keeps nested controls independent', async () => {
+  await render(TouchPressFeedback);
   for (const id of ['card-overlay', 'card-description']) {
     pointer('pointerdown', element(id));
     expect(element('card').hasAttribute('data-touch-pressed')).toBe(true);
@@ -166,8 +169,8 @@ it('uses the visible surface for proxy actions and keeps nested controls indepen
   expect(element('card').hasAttribute('data-touch-pressed')).toBe(false);
 });
 
-it('covers linked rows with cell-local ripple layers and leaves other controls alone', () => {
-  render(TouchPressFeedback);
+it('covers linked rows with cell-local ripple layers and leaves other controls alone', async () => {
+  await render(TouchPressFeedback);
   for (const id of ['row-link', 'passive-cell']) {
     pointer('pointerdown', element(id));
     const row = element('linked-row');
@@ -186,9 +189,9 @@ it('covers linked rows with cell-local ripple layers and leaves other controls a
   }
 });
 
-it('clips the segmented-control ripple to its visible shape above the state fill', () => {
-  render(TouchPressFeedback);
-  const { container } = render(SegmentedControl, {
+it('clips the segmented-control ripple to its visible shape above the state fill', async () => {
+  await render(TouchPressFeedback);
+  const { container } = await render(SegmentedControl, {
     label: 'View',
     options: [{ value: 'all', label: 'All' }],
     value: 'all',
@@ -208,8 +211,8 @@ it('clips the segmented-control ripple to its visible shape above the state fill
 it.each(['sheet', 'floating'] as const)(
   'shows feedback inside a native %s menu without blocking its action',
   async (presentation) => {
-    render(TouchPressFeedback);
-    render(MenuItemTestHarness, { presentation });
+    await render(TouchPressFeedback);
+    await render(MenuItemTestHarness, { presentation });
     const item = document.querySelector<HTMLElement>('[data-testid="icon-button"]')!;
     await expect.poll(() => item.getBoundingClientRect().width).toBeGreaterThan(0);
     pointer('pointerdown', item.querySelector('span')!);
@@ -223,8 +226,8 @@ it.each(['sheet', 'floating'] as const)(
   }
 );
 
-it('clears on movement, cancellation, additional touches, blur, and disposal', () => {
-  const { unmount } = render(TouchPressFeedback);
+it('clears on movement, cancellation, additional touches, blur, and disposal', async () => {
+  const { unmount } = await render(TouchPressFeedback);
   const action = element('action');
   pointer('pointerdown', action);
   pointer('pointermove', document, { clientX: 24 });
@@ -246,14 +249,14 @@ it('clears on movement, cancellation, additional touches, blur, and disposal', (
   window.dispatchEvent(new Event('blur'));
   expect(action.hasAttribute('data-touch-pressed')).toBe(false);
   pointer('pointerdown', action);
-  unmount();
+  await unmount();
   expect(action.hasAttribute('data-touch-pressed')).toBe(false);
   expect(action.querySelector('.touch-ripple')).toBeNull();
   expect(action.hasAttribute('data-touch-ripple-host')).toBe(false);
 });
 
 it('starts at the touch point, finishes after release, and removes the decorative layer', async () => {
-  render(TouchPressFeedback);
+  await render(TouchPressFeedback);
   const action = element('action');
   action.style.width = '100px';
   action.style.height = '40px';
@@ -277,8 +280,8 @@ it('starts at the touch point, finishes after release, and removes the decorativ
   expect(action.hasAttribute('data-touch-ripple-host')).toBe(false);
 });
 
-it('restarts for repeated taps and skips the ripple with reduced motion', () => {
-  render(TouchPressFeedback);
+it('restarts for repeated taps and skips the ripple with reduced motion', async () => {
+  await render(TouchPressFeedback);
   const action = element('action');
   pointer('pointerdown', action);
   const first = action.querySelector('.touch-ripple')!;

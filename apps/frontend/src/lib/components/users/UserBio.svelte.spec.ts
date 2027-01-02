@@ -7,7 +7,7 @@ import '../../../app.css';
 
 describe('UserBio', () => {
   it('renders supported Markdown through the shared safe boundary', async () => {
-    const { container } = render(UserBio, {
+    const { container } = await render(UserBio, {
       props: { bio: '**Builds useful bots.** Visit [Chatto](https://chatto.dev).' }
     });
 
@@ -18,7 +18,7 @@ describe('UserBio', () => {
   });
 
   it('renders message Markdown blocks and timestamp controls', async () => {
-    const { container } = render(UserBio, {
+    const { container } = await render(UserBio, {
       props: {
         bio: '# About me\n\nFirst paragraph.\n\nSecond paragraph.\n\n- One\n- Two\n\n> A quote\n\n```js\nconst answer = 42;\n```\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n<t:1700000000:F>'
       }
@@ -37,7 +37,7 @@ describe('UserBio', () => {
   });
 
   it('does not render source HTML', async () => {
-    const { container } = render(UserBio, {
+    const { container } = await render(UserBio, {
       props: { bio: '<img src=x onerror=alert(1)> safe' }
     });
 

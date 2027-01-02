@@ -83,16 +83,16 @@ const user = {
   presenceStatus: PresenceStatus.OFFLINE
 };
 
-let currentRender: ReturnType<typeof render> | null = null;
+let currentRender: Awaited<ReturnType<typeof render>> | null = null;
 
-function renderProfile(
+async function renderProfile(
   props: {
     userId?: string;
     onSendMessage?: (userId: string) => void;
     onMention?: (login: string) => void;
   } = {}
 ) {
-  currentRender = render(RoomSidebarProfile, { props: { userId: 'user-1', ...props } });
+  currentRender = await render(RoomSidebarProfile, { props: { userId: 'user-1', ...props } });
   return currentRender;
 }
 
@@ -134,8 +134,8 @@ describe('RoomSidebarProfile', () => {
     vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2025-04-27T14:30:00Z'));
   });
 
-  afterEach(() => {
-    currentRender?.unmount();
+  afterEach(async () => {
+    await currentRender?.unmount();
     currentRender = null;
     vi.restoreAllMocks();
   });
@@ -147,7 +147,7 @@ describe('RoomSidebarProfile', () => {
       verifiedIdentities: []
     });
     userStore().set(user.id, userProfileFixture(user));
-    const { container } = renderProfile();
+    const { container } = await renderProfile();
 
     const roles = page.getByRole('list', { name: 'Roles' });
     await expect.element(roles).toBeVisible();
@@ -165,15 +165,15 @@ describe('RoomSidebarProfile', () => {
 
   it('shows Open conversation only when the host can open a conversation', async () => {
     userStore().set(user.id, userProfileFixture(user));
-    const withoutHost = renderProfile();
+    const withoutHost = await renderProfile();
     await expect.element(page.getByRole('heading', { name: 'Alice Example' })).toBeVisible();
     expect(
       page.getByRole('button', { name: 'Open conversation', exact: true }).elements()
     ).toHaveLength(0);
-    withoutHost.unmount();
+    await withoutHost.unmount();
 
     const onSendMessage = vi.fn();
-    renderProfile({ onSendMessage });
+    await renderProfile({ onSendMessage });
     await page.getByRole('button', { name: 'Open conversation', exact: true }).click();
     expect(onSendMessage).toHaveBeenCalledWith('user-1');
   });
@@ -184,7 +184,7 @@ describe('RoomSidebarProfile', () => {
       { method: 'custom-directory', methodLabel: 'Community directory', value: 'Member 123' }
     ]);
     userStore().set(user.id, userProfileFixture(user));
-    const { container } = renderProfile();
+    const { container } = await renderProfile();
     await expect.element(page.getByText('alice.example', { exact: true })).toBeVisible();
     await expect.element(page.getByTitle('Community directory · Member 123')).toBeVisible();
     // The full profile lists them in its identity header.
@@ -196,7 +196,7 @@ describe('RoomSidebarProfile', () => {
   it('omits the identities after an empty lookup', async () => {
     getVerifiedIdentities.mockResolvedValue([]);
     userStore().set(user.id, userProfileFixture(user));
-    const { container } = renderProfile();
+    const { container } = await renderProfile();
     await expect
       .poll(() =>
         queryClient.getQueryData([
@@ -213,11 +213,11 @@ describe('RoomSidebarProfile', () => {
     expect(container.textContent).not.toContain('Verified identities');
   });
 
-  it('renders a cached profile while the fresh query is pending', () => {
+  it('renders a cached profile while the fresh query is pending', async () => {
     userStore().set(user.id, userProfileFixture(user));
     batchGetUsers.mockReturnValue(new Promise(() => {}));
 
-    const { container } = renderProfile();
+    const { container } = await renderProfile();
 
     expect(container.textContent).toContain('Alice Example');
     expect(container.textContent).toContain('@alice');
@@ -228,7 +228,7 @@ describe('RoomSidebarProfile', () => {
 
   it('collapses and expands the bio section', async () => {
     userStore().set(user.id, userProfileFixture(user));
-    const { container } = renderProfile();
+    const { container } = await renderProfile();
     await expect.poll(() => q(container, '[data-testid="profile-bio-heading"]')).not.toBeNull();
     const heading = q(container, '[data-testid="profile-bio-heading"]');
 
@@ -243,32 +243,32 @@ describe('RoomSidebarProfile', () => {
     await expect.poll(() => q(container, '[data-testid="user-bio"]')).not.toBeNull();
   });
 
-  it('omits the bio section when no bio is set', () => {
+  it('omits the bio section when no bio is set', async () => {
     userStore().set(user.id, userProfileFixture({ ...user, bio: null }));
-    const { container } = renderProfile();
+    const { container } = await renderProfile();
     expect(q(container, '[data-testid="profile-bio"]')).toBeNull();
   });
 
-  it('shows loading while an uncached profile is loading', () => {
+  it('shows loading while an uncached profile is loading', async () => {
     batchGetUsers.mockReturnValue(new Promise(() => {}));
 
-    const { container } = renderProfile();
+    const { container } = await renderProfile();
 
     expect(q(container, '[data-loading-dots][aria-busy="true"]')).toBeTruthy();
     expect(container.textContent).not.toContain('Loading');
   });
 
-  it('uses the viewer preferred 12-hour time format', () => {
+  it('uses the viewer preferred 12-hour time format', async () => {
     userStore().set(user.id, userProfileFixture(user));
     server.currentUser.user!.settings!.timeFormat = TimeFormat.TIME_FORMAT_12_HOUR;
 
-    const { container } = renderProfile();
+    const { container } = await renderProfile();
 
     expect(container.textContent).toMatch(/04:30\s*pm/i);
   });
 
   it('purges the profile read with the server session cache', async () => {
-    renderProfile();
+    await renderProfile();
     const profileReads = () =>
       queryClient
         .getQueryCache()
@@ -284,31 +284,33 @@ describe('RoomSidebarProfile', () => {
   it('shows the not-found state when the query returns no user', async () => {
     batchGetUsers.mockResolvedValue([]);
 
-    const { container } = renderProfile();
+    const { container } = await renderProfile();
 
     await vi.waitFor(() => {
-      expect(q(container, '[data-tone="danger"]') ?? container).toHaveTextContent('User not found');
+      expect(q(container, '[data-tone="danger"]') ?? container).toMatchTextContent(
+        'User not found'
+      );
     });
   });
 
   it('uses shared profile updates and deletion instead of retained query data', async () => {
     const profiles = userStore();
     profiles.set(user.id, userProfileFixture(user));
-    const { container } = renderProfile();
+    const { container } = await renderProfile();
     profiles.set(user.id, userProfileFixture({ ...user, displayName: 'Updated profile' }));
-    await expect.element(container).toHaveTextContent('Updated profile');
+    await expect.element(container).toMatchTextContent('Updated profile');
     profiles.delete(user.id);
-    await expect.element(container).toHaveTextContent('User not found');
+    await expect.element(container).toMatchTextContent('User not found');
     expect(container.textContent).not.toContain('Alice Example');
   });
 
   it('renders the header as the shared user card', async () => {
     userStore().set(user.id, userProfileFixture(user));
-    const { container } = renderProfile();
+    const { container } = await renderProfile();
 
     const card = q(container, '[data-testid="profile-user-card"]');
-    await expect.element(card).toHaveTextContent('Alice Example');
-    await expect.element(card).toHaveTextContent('@alice');
+    await expect.element(card).toMatchTextContent('Alice Example');
+    await expect.element(card).toMatchTextContent('@alice');
     await expect
       .element(page.getByRole('heading', { level: 2, name: 'Alice Example' }))
       .toBeInTheDocument();
@@ -317,7 +319,7 @@ describe('RoomSidebarProfile', () => {
   it('shows the profile commands without a view-profile action', async () => {
     userStore().set(user.id, userProfileFixture(user));
     const onSendMessage = vi.fn();
-    const { container } = renderProfile({ onSendMessage });
+    const { container } = await renderProfile({ onSendMessage });
 
     const dialog = await profileCommands(container);
 
@@ -332,7 +334,7 @@ describe('RoomSidebarProfile', () => {
 
   it('lets the bot owner open bot management from the profile commands', async () => {
     userStore().set(bot.id, userProfileFixture(bot));
-    const { container } = renderProfile({ userId: bot.id });
+    const { container } = await renderProfile({ userId: bot.id });
 
     const dialog = await profileCommands(container);
 
@@ -343,7 +345,7 @@ describe('RoomSidebarProfile', () => {
   it('hides bot management from viewers who do not own or manage the bot', async () => {
     const othersBot = { ...bot, bot: { ownerUserId: 'someone-else' } };
     userStore().set(bot.id, userProfileFixture(othersBot));
-    const { container } = renderProfile({ userId: bot.id });
+    const { container } = await renderProfile({ userId: bot.id });
 
     const dialog = await profileCommands(container);
 

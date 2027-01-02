@@ -20,7 +20,7 @@ const serverInfo: Pick<
 
 describe('AuthLayout server branding', () => {
   it('shows the welcome message and not the description on sign-in pages', async () => {
-    const rendered = render(AuthLayout, { children, title: 'Sign in', serverInfo });
+    const rendered = await render(AuthLayout, { children, title: 'Sign in', serverInfo });
     await expect
       .element(rendered.getByText('Welcome', { exact: true }).first())
       .toBeInTheDocument();
@@ -28,7 +28,12 @@ describe('AuthLayout server branding', () => {
   });
 
   it('shows the welcome message in a limited viewport in compact sign-in windows', async () => {
-    const rendered = render(AuthLayout, { children, title: 'Sign in', serverInfo, compact: true });
+    const rendered = await render(AuthLayout, {
+      children,
+      title: 'Sign in',
+      serverInfo,
+      compact: true
+    });
     const welcome = rendered.getByTestId('compact-welcome-message');
     await expect.element(welcome).toBeVisible();
     await expect.element(welcome.getByText('Welcome', { exact: true })).toBeVisible();
@@ -36,7 +41,7 @@ describe('AuthLayout server branding', () => {
   });
 
   it('shows no branding area in compact windows without a banner or welcome message', async () => {
-    const rendered = render(AuthLayout, {
+    const rendered = await render(AuthLayout, {
       children,
       title: 'Sign in',
       serverInfo: { ...serverInfo, welcomeMessage: null },
@@ -69,7 +74,7 @@ it('renders only the public welcome emoji and restores the shortcode on failure 
     }
   ];
   try {
-    const view = render(AuthLayout, {
+    const view = await render(AuthLayout, {
       children,
       title: 'Sign In',
       compact: true,

@@ -23,9 +23,9 @@ function renderChrome() {
   });
 }
 
-function renderDrawer() {
-  const view = renderChrome();
-  render(ServerSidebar, {
+async function renderDrawer() {
+  const view = await renderChrome();
+  await render(ServerSidebar, {
     target: q(view.container, '[data-testid="sidebar-child"]')!,
     props: {
       children: testSnippet('<input aria-label="Navigation filter" value="Keep this filter">'),
@@ -68,7 +68,7 @@ describe('MobileSidebarChrome', () => {
   )('moves both columns together during dragging with touch=%s in %s', async (touch, direction) => {
     await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: touch });
     document.documentElement.dir = direction;
-    const { panels, field } = renderDrawer();
+    const { panels, field } = await renderDrawer();
     await expect.poll(() => sidebarNav.panelWidth).toBe(390);
     sidebarNav.startDrag();
     sidebarNav.updateDrag(195);
@@ -102,7 +102,7 @@ describe('MobileSidebarChrome', () => {
       });
       expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(true);
       await expect.poll(() => document.documentElement.dataset.motion).toBe('reduced');
-      const { container, panels } = renderDrawer();
+      const { container, panels } = await renderDrawer();
       const backdrop = q(container, '[data-testid="mobile-sidebar-backdrop"]')!;
       for (const open of [true, false, true, false]) {
         if (open) sidebarNav.toggle();
@@ -122,7 +122,7 @@ describe('MobileSidebarChrome', () => {
     'reverses an unfinished close without replacing content with touch=%s',
     async (touch) => {
       await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: touch });
-      const { panels, field } = renderDrawer();
+      const { panels, field } = await renderDrawer();
       sidebarNav.toggle();
       flushSync();
       await expect.poll(() => translation(panels[1])).toBe(0);
@@ -153,7 +153,7 @@ describe('MobileSidebarChrome', () => {
 
   it('blocks a second tap on the visible drawer until it finishes closing', async () => {
     await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true });
-    const { container, panels } = renderDrawer();
+    const { container, panels } = await renderDrawer();
     const backdrop = q(container, '[data-testid="mobile-sidebar-backdrop"]')!;
     const action = document.createElement('button');
     action.style.cssText = 'position: fixed; inset: 0';
@@ -198,7 +198,7 @@ describe('MobileSidebarChrome', () => {
 
   it('preserves an active drag through capability changes and cancels it at the pane breakpoint', async () => {
     const stopTracking = sidebarNav.initViewportTracking();
-    const { panels, field } = renderDrawer();
+    const { panels, field } = await renderDrawer();
     try {
       await expect.poll(() => sidebarNav.panelWidth).toBe(390);
       sidebarNav.startDrag();
@@ -230,8 +230,8 @@ describe('MobileSidebarChrome', () => {
     async (direction) => {
       document.documentElement.dir = direction;
       await page.viewport(390, 844);
-      const { container } = renderChrome();
-      const { container: navigation } = render(ServerSidebar, {
+      const { container } = await renderChrome();
+      const { container: navigation } = await render(ServerSidebar, {
         target: q(container, '[data-testid="sidebar-child"]')!,
         props: { children: testSnippet('<nav>Navigation</nav>'), showCurrentUserBar: false }
       });
@@ -284,8 +284,8 @@ describe('MobileSidebarChrome', () => {
     }
   );
 
-  it('renders the gutter panel and children in the sidebar row', () => {
-    const { container } = renderChrome();
+  it('renders the gutter panel and children in the sidebar row', async () => {
+    const { container } = await renderChrome();
 
     expect(q(container, '[data-testid="mobile-sidebar-panel"]')).not.toBeNull();
     expect(q(container, '[data-testid="sidebar-child"]')).not.toBeNull();
@@ -297,8 +297,8 @@ describe('MobileSidebarChrome', () => {
     document.documentElement.style.setProperty('--mobile-sidebar-safe-top', '62px');
     document.documentElement.style.setProperty('--mobile-sidebar-safe-bottom', '34px');
     try {
-      const { container } = renderChrome();
-      const { container: navigation } = render(ServerSidebar, {
+      const { container } = await renderChrome();
+      const { container: navigation } = await render(ServerSidebar, {
         target: q(container, '[data-testid="sidebar-child"]')!,
         props: { children: testSnippet('<nav>Navigation</nav>'), showCurrentUserBar: false }
       });
@@ -320,8 +320,8 @@ describe('MobileSidebarChrome', () => {
     }
   });
 
-  it('marks mobile sidebar chrome as closed when the sidebar is closed', () => {
-    const { container } = renderChrome();
+  it('marks mobile sidebar chrome as closed when the sidebar is closed', async () => {
+    const { container } = await renderChrome();
 
     const panel = q(container, '[data-testid="mobile-sidebar-panel"]');
     const backdrop = q(
@@ -341,7 +341,7 @@ describe('MobileSidebarChrome', () => {
   });
 
   it('opens and closes from the backdrop state without unmounting it', async () => {
-    const { container } = renderChrome();
+    const { container } = await renderChrome();
 
     sidebarNav.toggle();
     flushSync();

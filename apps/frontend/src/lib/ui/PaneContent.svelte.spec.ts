@@ -7,7 +7,7 @@ import { page } from 'vitest/browser';
 
 describe('PaneContent', () => {
   it('keeps one narrow page gutter for content outside panels', async () => {
-    const rendered = render(PaneContent, {
+    const rendered = await render(PaneContent, {
       props: { children: testSnippet('<div>Content</div>') }
     });
     const content = rendered.container.querySelector('[data-page-reveal]')!;
@@ -23,8 +23,8 @@ describe('PaneContent', () => {
     }
   });
 
-  it('provides one readable-width, scrollable pane column', () => {
-    const { container } = render(PaneContent, {
+  it('provides one readable-width, scrollable pane column', async () => {
+    const { container } = await render(PaneContent, {
       props: { children: testSnippet('<div data-testid="content">Content</div>') }
     });
     const fader = container.firstElementChild as HTMLElement;
@@ -37,8 +37,8 @@ describe('PaneContent', () => {
     expect(content.classList).toContain('w-full');
   });
 
-  it('keeps the page width without adding gutters to edge-to-edge rows', () => {
-    const { container } = render(PaneContent, {
+  it('keeps the page width without adding gutters to edge-to-edge rows', async () => {
+    const { container } = await render(PaneContent, {
       props: { edgeToEdge: true, children: testSnippet('<section>Workers</section>') }
     });
     const row = container.querySelector('section')!;
@@ -46,8 +46,8 @@ describe('PaneContent', () => {
     expect(getComputedStyle(row.parentElement!).paddingLeft).toBe('0px');
   });
 
-  it('allows a wider column for browsing grids', () => {
-    const { container } = render(PaneContent, {
+  it('allows a wider column for browsing grids', async () => {
+    const { container } = await render(PaneContent, {
       props: { wide: true, children: testSnippet('<div data-testid="content">Content</div>') }
     });
     const content = container.querySelector('[data-testid="content"]')!.parentElement!;
@@ -57,8 +57,8 @@ describe('PaneContent', () => {
     expect(content.dataset.paneContent).toBe('wide');
   });
 
-  it('can give a primary child the available page height', () => {
-    const { container } = render(PaneContent, {
+  it('can give a primary child the available page height', async () => {
+    const { container } = await render(PaneContent, {
       props: {
         fillHeight: true,
         children: testSnippet('<div class="flex-1" data-testid="primary">Content</div>')
@@ -78,8 +78,8 @@ describe('PaneContent', () => {
         Number.parseFloat(style.paddingBottom)
     );
   });
-  it('bounds an overflowing primary child to the available page height', () => {
-    const { container } = render(PaneContent, {
+  it('bounds an overflowing primary child to the available page height', async () => {
+    const { container } = await render(PaneContent, {
       props: {
         fillHeight: true,
         children: testSnippet(

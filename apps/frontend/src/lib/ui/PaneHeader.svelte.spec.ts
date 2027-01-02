@@ -18,8 +18,8 @@ describe('PaneHeader responsive actions', () => {
   it.each([false, true])('sizes back links and buttons for touch=%s', async (touch) => {
     await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: touch });
     try {
-      const link = render(PaneHeader, { props: { title: 'Settings', backHref: '#' } });
-      const button = render(PaneHeader, { props: { title: 'Thread', onBack: () => {} } });
+      const link = await render(PaneHeader, { props: { title: 'Settings', backHref: '#' } });
+      const button = await render(PaneHeader, { props: { title: 'Thread', onBack: () => {} } });
       for (const width of [320, 1280]) {
         await page.viewport(width, 800);
         for (const control of [
@@ -41,8 +41,8 @@ describe('PaneHeader responsive actions', () => {
   it('reclaims only opted-in header space on mobile and restores it on close', async () => {
     await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true });
     await page.viewport(390, 800);
-    const optedIn = render(PaneHeader, { props: { title: 'Room', hideOnKeyboard: true } });
-    const normal = render(PaneHeader, { props: { title: 'Thread', onBack: () => {} } });
+    const optedIn = await render(PaneHeader, { props: { title: 'Room', hideOnKeyboard: true } });
+    const normal = await render(PaneHeader, { props: { title: 'Thread', onBack: () => {} } });
     const header = optedIn.container.firstElementChild!;
     const height = header.getBoundingClientRect().height;
     expect(height).toBeGreaterThan(0);
@@ -66,7 +66,7 @@ describe('PaneHeader responsive actions', () => {
   });
 
   it('expands inline and restores focus on Escape', async () => {
-    const { container, getByRole } = render(PaneHeader, {
+    const { container, getByRole } = await render(PaneHeader, {
       props: { title: 'General', collapseActions: true, actions, collapsedActions }
     });
     container.style.width = '390px';
@@ -92,7 +92,7 @@ describe('PaneHeader responsive actions', () => {
     [true, 32],
     ['wide', 48]
   ] as const)('uses the pane width for collapseActions=%s', async (collapseActions, cutoff) => {
-    const { container, getByRole } = render(PaneHeader, {
+    const { container, getByRole } = await render(PaneHeader, {
       props: { title: 'General', collapseActions, actions, collapsedActions }
     });
     container.style.width = cutoff + 'rem';
@@ -107,7 +107,7 @@ describe('PaneHeader responsive actions', () => {
   });
 
   it('keeps actions inline unless the consumer enables collapse', async () => {
-    const { container, getByRole } = render(PaneHeader, {
+    const { container, getByRole } = await render(PaneHeader, {
       props: { title: 'General', actions }
     });
     container.style.width = '390px';
@@ -119,7 +119,7 @@ describe('PaneHeader responsive actions', () => {
 describe('PaneHeader title truncation', () => {
   it('shrinks the subtitle before the title', async () => {
     await page.viewport(1024, 800);
-    const { container } = render(PaneHeader, {
+    const { container } = await render(PaneHeader, {
       props: {
         title: 'Helper Bot',
         subtitle: '@a_very_long_username_that_does_not_fit_beside_the_title_bot',
@@ -136,7 +136,7 @@ describe('PaneHeader title truncation', () => {
 
   it('truncates a title that alone is wider than the row', async () => {
     await page.viewport(1024, 800);
-    const { container } = render(PaneHeader, {
+    const { container } = await render(PaneHeader, {
       props: { title: 'A display name that is much too long for this narrow header row' }
     });
     (container as HTMLElement).style.width = '240px';

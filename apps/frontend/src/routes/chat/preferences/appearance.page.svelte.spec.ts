@@ -17,7 +17,7 @@ async function settle() {
 
 describe('App Preferences appearance page', () => {
   it('applies and persists animation choices from Appearance', async () => {
-    const screen = render(AppearancePage);
+    const screen = await render(AppearancePage);
     const group = screen.getByRole('radiogroup', { name: 'Animations', exact: true });
     await group.getByRole('radio', { name: /^Disabled/ }).click();
     expect(userPreferences.animations).toBe('disabled');
@@ -31,7 +31,7 @@ describe('App Preferences appearance page', () => {
     expect(userPreferences.animations).toBe('automatic');
   });
   it('uses flat page sections on narrow screens while theme controls keep their borders', async () => {
-    const screen = render(AppearancePage);
+    const screen = await render(AppearancePage);
     screen.container.style.cssText = 'display:flex;flex-direction:column;width:100%;height:700px';
     const pane = screen.container.querySelector<HTMLElement>('.pane-content')!;
     const panels = [...pane.querySelectorAll<HTMLElement>('[data-panel]')];
@@ -69,7 +69,7 @@ describe('App Preferences appearance page', () => {
   });
 
   it('identifies its app-wide scope without server-specific preferences', async () => {
-    const { container } = render(AppearancePage);
+    const { container } = await render(AppearancePage);
     await settle();
 
     expect(container.querySelectorAll('.panel-shell')).toHaveLength(4);
@@ -82,7 +82,7 @@ describe('App Preferences appearance page', () => {
   });
 
   it('applies and saves contrast while the slider moves with the keyboard', async () => {
-    const screen = render(AppearancePage);
+    const screen = await render(AppearancePage);
     await settle();
     // Colours and contrast share one Theme customisation panel.
     const customizationPanel = [...screen.container.querySelectorAll('.panel-shell')].find(
@@ -120,7 +120,7 @@ describe('App Preferences appearance page', () => {
   });
 
   it('persists the theme choice immediately for this app', async () => {
-    const { getByRole } = render(AppearancePage);
+    const { getByRole } = await render(AppearancePage);
     await settle();
 
     await getByRole('radio', { name: /^Dark/ }).click();
@@ -134,7 +134,7 @@ describe('App Preferences appearance page', () => {
   });
 
   it('persists the thread pane presentation immediately for this app', async () => {
-    const { getByRole } = render(AppearancePage);
+    const { getByRole } = await render(AppearancePage);
     await settle();
 
     expect(userPreferences.threadPanePresentation).toBe('overlay');
@@ -148,7 +148,7 @@ describe('App Preferences appearance page', () => {
   });
 
   it('selects and saves an accent with native radio keyboard controls', async () => {
-    const screen = render(AppearancePage);
+    const screen = await render(AppearancePage);
     await settle();
     const accents = screen.getByRole('group', { name: 'Accent colour' });
     expect(accents.element().querySelectorAll('input[type="radio"]')).toHaveLength(9);
@@ -168,7 +168,7 @@ describe('App Preferences appearance page', () => {
 
   it('shows and saves the surface tone of the active theme only', async () => {
     userPreferences.displayTheme = 'light';
-    const screen = render(AppearancePage);
+    const screen = await render(AppearancePage);
     await settle();
     const tones = screen.getByRole('group', { name: 'Background colour' });
     expect(screen.container.querySelectorAll('[data-tone-theme]')).toHaveLength(1);

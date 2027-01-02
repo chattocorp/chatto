@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import { limitedServerFeatures } from '@chatto/client/server/compatibility';
   import FeatureCompatibilityNotice from './FeatureCompatibilityNotice.svelte';
   import { PaneHeader, SegmentedControl } from '$lib/ui';

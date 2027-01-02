@@ -48,7 +48,7 @@ describe('management route admission', () => {
   it('admits Jobs only with server.manage and removes it after revocation', async () => {
     page.url = new URL('https://example.test/chat/origin/manage/server/jobs');
     server.permissions.canManageServer = true;
-    const { container } = render(Layout, {
+    const { container } = await render(Layout, {
       props: { children: testSnippet('<p>Job controls</p>') }
     });
     await tick();
@@ -64,7 +64,7 @@ describe('management route admission', () => {
     async (permission) => {
       page.url = new URL('https://example.test/chat/origin/manage/server/registration');
       server.permissions[permission] = true;
-      const { container } = render(Layout, {
+      const { container } = await render(Layout, {
         props: { children: testSnippet('<p>Registration controls</p>') }
       });
       await tick();
@@ -79,14 +79,14 @@ describe('management route admission', () => {
     async (permission) => {
       server.permissions[permission] = true;
       page.url = new URL('https://example.test/chat/origin/manage/server/invites');
-      const { container, unmount } = render(Layout, {
+      const { container, unmount } = await render(Layout, {
         props: { children: testSnippet('<p>Invite controls</p>') }
       });
       await tick();
       expect(container.textContent).toContain('Invite controls');
       await unmount();
       page.url = new URL('https://example.test/chat/origin/manage/server/registration');
-      const registration = render(Layout, {
+      const registration = await render(Layout, {
         props: { children: testSnippet('<p>Registration controls</p>') }
       });
       await tick();
@@ -99,7 +99,7 @@ describe('management route admission', () => {
       page.url = new URL(`https://example.test/chat/origin/manage/server/roles${suffix}`);
       server.permissions.canAdminManageRoles = false;
       server.permissions.canAssignRoles = true;
-      const { container } = render(Layout, {
+      const { container } = await render(Layout, {
         props: { children: testSnippet('<p>Role roster</p>') }
       });
       await tick();
@@ -117,7 +117,7 @@ describe('management route admission', () => {
       page.url = new URL(`https://example.test/chat/origin/manage/server${suffix}`);
       server.permissions.canAdminManageRoles = false;
       server.permissions.canAssignRoles = true;
-      const { container } = render(Layout, {
+      const { container } = await render(Layout, {
         props: { children: testSnippet('<p>Private editor</p>') }
       });
       await tick();
@@ -127,7 +127,7 @@ describe('management route admission', () => {
   );
 
   it('retains an admitted page through refresh and removes it on confirmed access loss', async () => {
-    const { container } = render(Layout, {
+    const { container } = await render(Layout, {
       props: { children: testSnippet('<input data-testid="filter" />') }
     });
     await tick();
@@ -149,12 +149,12 @@ describe('management route admission', () => {
     sync.markCaughtUp('revoked');
     await tick();
     expect(container.querySelector('[data-testid="filter"]')).toBeNull();
-    await expect.element(container).toHaveTextContent('Access denied');
+    await expect.element(container).toMatchTextContent('Access denied');
   });
 
   it('does not admit private content while initial permissions are unknown', async () => {
     server.permissions.loaded = false;
-    const { container } = render(Layout, {
+    const { container } = await render(Layout, {
       props: { children: testSnippet('<input data-testid="filter" />') }
     });
     await tick();

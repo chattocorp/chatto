@@ -63,11 +63,11 @@ describe('useUnreadMarker', () => {
     vi.restoreAllMocks();
   });
 
-  function renderArrivals() {
+  async function renderArrivals() {
     const markAsRead = vi.fn().mockResolvedValue(NO_MARKER_RESULT);
     let api: HarnessAPI | undefined;
     const props = { targetId: 'room', markAsRead, onReady: (value: HarnessAPI) => (api = value) };
-    const rendered = render(Harness, { props });
+    const rendered = await render(Harness, { props });
     flushSync();
     expect(markAsRead).toHaveBeenCalledOnce();
     markAsRead.mockClear();
@@ -75,7 +75,7 @@ describe('useUnreadMarker', () => {
   }
 
   it.each(['success', 'denied'])('reads the first and last arrival after %s', async (outcome) => {
-    const { rendered, markAsRead, unread } = renderArrivals();
+    const { rendered, markAsRead, unread } = await renderArrivals();
     const first = deferred<void>();
     markAsRead.mockImplementationOnce(async () => {
       await first.promise;
@@ -88,11 +88,11 @@ describe('useUnreadMarker', () => {
     first.resolve();
     await vi.waitFor(() => expect(markAsRead).toHaveBeenCalledTimes(2));
     expect(markAsRead).toHaveBeenLastCalledWith('room', 'a', expect.any(AbortSignal));
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('lets an explicit read finish before reporting a newer arrival', async () => {
-    const { rendered, markAsRead, unread } = renderArrivals();
+    const { rendered, markAsRead, unread } = await renderArrivals();
     const first = deferred<typeof NO_MARKER_RESULT>();
     markAsRead.mockReturnValueOnce(first.promise);
     const read = unread.markAsRead('room');
@@ -101,12 +101,12 @@ describe('useUnreadMarker', () => {
     first.resolve(NO_MARKER_RESULT);
     expect(await read).toEqual(NO_MARKER_RESULT);
     expect(markAsRead).toHaveBeenLastCalledWith('room', 'next', expect.any(AbortSignal));
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('keeps the retry deadline and retries through the newest arrival', async () => {
     vi.useFakeTimers();
-    const { rendered, markAsRead, unread } = renderArrivals();
+    const { rendered, markAsRead, unread } = await renderArrivals();
     markAsRead.mockRejectedValueOnce(new ConnectError('offline', Code.Unavailable));
     unread.markArrivalAsRead('room', 'first');
     await vi.advanceTimersByTimeAsync(499);
@@ -115,33 +115,33 @@ describe('useUnreadMarker', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(markAsRead).toHaveBeenCalledTimes(2);
     expect(markAsRead).toHaveBeenLastCalledWith('room', 'second', expect.any(AbortSignal));
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it.each(['hidden', 'unmount', 'changed', 'denied'])(
     'drops waiting arrivals when %s',
     async (reason) => {
-      const { rendered, markAsRead, unread, props } = renderArrivals();
+      const { rendered, markAsRead, unread, props } = await renderArrivals();
       const first = deferred<typeof NO_MARKER_RESULT>();
       markAsRead.mockReturnValueOnce(first.promise);
       unread.markArrivalAsRead('room', 'first');
       unread.markArrivalAsRead('room', 'second');
       if (reason === 'hidden') setPresent(false);
-      if (reason === 'unmount') rendered.unmount();
+      if (reason === 'unmount') await rendered.unmount();
       if (reason === 'changed') await rendered.rerender({ ...props, targetId: 'other' });
       if (reason === 'denied') await rendered.rerender({ ...props, canMarkAsRead: false });
       expect(markAsRead.mock.calls[0][2].aborted).toBe(true);
       first.resolve(NO_MARKER_RESULT);
       await first.promise;
       expect(markAsRead).not.toHaveBeenCalledWith('room', 'second', expect.anything());
-      if (reason !== 'unmount') rendered.unmount();
+      if (reason !== 'unmount') await rendered.unmount();
     }
   );
 
   it('marks the same target as read again on refocus', async () => {
     const markAsRead = vi.fn().mockResolvedValue(NO_MARKER_RESULT);
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         targetId: 'room-1',
         markAsRead,
@@ -156,7 +156,7 @@ describe('useUnreadMarker', () => {
 
     await vi.waitFor(() => expect(markAsRead).toHaveBeenCalledTimes(2));
     expect(markAsRead).toHaveBeenLastCalledWith('room-1', undefined, expect.any(AbortSignal));
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('marks a visible target on entry without requiring focus', async () => {
@@ -165,21 +165,21 @@ describe('useUnreadMarker', () => {
     flushSync();
     const markAsRead = vi.fn().mockResolvedValue(NO_MARKER_RESULT);
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { targetId: 'room-1', markAsRead, onReady: () => {} }
     });
     flushSync();
 
     await vi.waitFor(() => expect(markAsRead).toHaveBeenCalledOnce());
     expect(markAsRead).toHaveBeenCalledWith('room-1', undefined, expect.any(AbortSignal));
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('waits with the entry read until the owner allows it', async () => {
     const markAsRead = vi.fn().mockResolvedValue(NO_MARKER_RESULT);
     const onLifecycleRead = vi.fn();
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         targetId: 'room-1',
         markAsRead,
@@ -218,7 +218,7 @@ describe('useUnreadMarker', () => {
     flushSync();
     const markAsRead = vi.fn().mockResolvedValue(NO_MARKER_RESULT);
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { targetId: 'room-1', markAsRead, onReady: () => {} }
     });
     flushSync();
@@ -230,12 +230,12 @@ describe('useUnreadMarker', () => {
     flushSync();
 
     await vi.waitFor(() => expect(markAsRead).toHaveBeenCalledOnce());
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('marks the target after pageshow and ignores duplicate foreground signals', async () => {
     const markAsRead = vi.fn().mockResolvedValue(NO_MARKER_RESULT);
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { targetId: 'room-1', markAsRead, onReady: () => {} }
     });
     flushSync();
@@ -252,12 +252,12 @@ describe('useUnreadMarker', () => {
     flushSync();
     await Promise.resolve();
     expect(markAsRead).toHaveBeenCalledTimes(2);
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('recovers missing focus state from a visible interaction', async () => {
     const markAsRead = vi.fn().mockResolvedValue(NO_MARKER_RESULT);
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { targetId: 'room-1', markAsRead, onReady: () => {} }
     });
     flushSync();
@@ -269,12 +269,12 @@ describe('useUnreadMarker', () => {
     flushSync();
 
     await vi.waitFor(() => expect(markAsRead).toHaveBeenCalledTimes(2));
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('recovers foreground state from interaction after pagehide without pageshow', async () => {
     const markAsRead = vi.fn().mockResolvedValue(NO_MARKER_RESULT);
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { targetId: 'room-1', markAsRead, onReady: () => {} }
     });
     flushSync();
@@ -286,7 +286,7 @@ describe('useUnreadMarker', () => {
     flushSync();
 
     await vi.waitFor(() => expect(markAsRead).toHaveBeenCalledTimes(2));
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('retries transient failures with backoff', async () => {
@@ -295,7 +295,7 @@ describe('useUnreadMarker', () => {
       .fn()
       .mockRejectedValueOnce(new ConnectError('temporarily unavailable', Code.Unavailable))
       .mockResolvedValueOnce(NO_MARKER_RESULT);
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { targetId: 'room-1', markAsRead, onReady: () => {} }
     });
     flushSync();
@@ -306,7 +306,7 @@ describe('useUnreadMarker', () => {
     expect(markAsRead).toHaveBeenCalledOnce();
     await vi.advanceTimersByTimeAsync(1);
     expect(markAsRead).toHaveBeenCalledTimes(2);
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('does not retry permanent failures', async () => {
@@ -314,7 +314,7 @@ describe('useUnreadMarker', () => {
     const markAsRead = vi
       .fn()
       .mockRejectedValue(new ConnectError('permission denied', Code.PermissionDenied));
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { targetId: 'room-1', markAsRead, onReady: () => {} }
     });
     flushSync();
@@ -322,7 +322,7 @@ describe('useUnreadMarker', () => {
 
     await vi.advanceTimersByTimeAsync(60_000);
     expect(markAsRead).toHaveBeenCalledOnce();
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('cancels a scheduled retry when the target becomes hidden', async () => {
@@ -330,7 +330,7 @@ describe('useUnreadMarker', () => {
     const markAsRead = vi
       .fn()
       .mockRejectedValueOnce(new ConnectError('temporarily unavailable', Code.Unavailable));
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { targetId: 'room-1', markAsRead, onReady: () => {} }
     });
     flushSync();
@@ -340,7 +340,7 @@ describe('useUnreadMarker', () => {
     flushSync();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(markAsRead).toHaveBeenCalledOnce();
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('cancels a scheduled retry on pagehide without visibilitychange', async () => {
@@ -348,7 +348,7 @@ describe('useUnreadMarker', () => {
     const markAsRead = vi
       .fn()
       .mockRejectedValueOnce(new ConnectError('temporarily unavailable', Code.Unavailable));
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { targetId: 'room-1', markAsRead, onReady: () => {} }
     });
     flushSync();
@@ -359,7 +359,7 @@ describe('useUnreadMarker', () => {
     await vi.advanceTimersByTimeAsync(60_000);
 
     expect(markAsRead).toHaveBeenCalledOnce();
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('aborts an in-flight request and ignores its response after hiding', async () => {
@@ -375,7 +375,7 @@ describe('useUnreadMarker', () => {
       }
     );
     let api: HarnessAPI | undefined;
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         targetId: 'room-1',
         markAsRead,
@@ -399,7 +399,7 @@ describe('useUnreadMarker', () => {
     flushSync();
 
     expect(getApi(api).unreadMarkerWindow).toBeNull();
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('retries immediately after the app returns to the foreground', async () => {
@@ -408,7 +408,7 @@ describe('useUnreadMarker', () => {
       .fn()
       .mockRejectedValueOnce(new ConnectError('temporarily unavailable', Code.Unavailable))
       .mockResolvedValueOnce(NO_MARKER_RESULT);
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { targetId: 'room-1', markAsRead, onReady: () => {} }
     });
     flushSync();
@@ -421,7 +421,7 @@ describe('useUnreadMarker', () => {
     await Promise.resolve();
 
     expect(markAsRead).toHaveBeenCalledTimes(2);
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('cancels a scheduled retry on unmount', async () => {
@@ -429,13 +429,13 @@ describe('useUnreadMarker', () => {
     const markAsRead = vi
       .fn()
       .mockRejectedValueOnce(new ConnectError('temporarily unavailable', Code.Unavailable));
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { targetId: 'room-1', markAsRead, onReady: () => {} }
     });
     flushSync();
     await Promise.resolve();
 
-    rendered.unmount();
+    await rendered.unmount();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(markAsRead).toHaveBeenCalledOnce();
   });
@@ -446,7 +446,7 @@ describe('useUnreadMarker', () => {
       .fn()
       .mockRejectedValueOnce(new ConnectError('temporarily unavailable', Code.Unavailable))
       .mockResolvedValue(NO_MARKER_RESULT);
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { targetId: 'room-1', markAsRead, onReady: () => {} }
     });
     flushSync();
@@ -469,7 +469,7 @@ describe('useUnreadMarker', () => {
         ['room-2', undefined]
       ]
     );
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('cancels retries on permission loss and marks after permission returns', async () => {
@@ -479,7 +479,7 @@ describe('useUnreadMarker', () => {
       .mockRejectedValueOnce(new ConnectError('temporarily unavailable', Code.Unavailable))
       .mockResolvedValue(NO_MARKER_RESULT);
     const onReady = () => {};
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { targetId: 'room-1', markAsRead, canMarkAsRead: true, onReady }
     });
     flushSync();
@@ -508,7 +508,7 @@ describe('useUnreadMarker', () => {
     flushSync();
     await Promise.resolve();
     expect(markAsRead).toHaveBeenCalledTimes(2);
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('retries immediately when the browser comes online', async () => {
@@ -517,7 +517,7 @@ describe('useUnreadMarker', () => {
       .fn()
       .mockRejectedValueOnce(new ConnectError('temporarily unavailable', Code.Unavailable))
       .mockResolvedValueOnce(NO_MARKER_RESULT);
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: { targetId: 'room-1', markAsRead, onReady: () => {} }
     });
     flushSync();
@@ -528,7 +528,7 @@ describe('useUnreadMarker', () => {
     flushSync();
     await Promise.resolve();
     expect(markAsRead).toHaveBeenCalledTimes(2);
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('uses the read-state window returned on refocus', async () => {
@@ -540,7 +540,7 @@ describe('useUnreadMarker', () => {
     });
     let api: HarnessAPI | undefined;
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         targetId: 'room-1',
         markAsRead,
@@ -564,14 +564,14 @@ describe('useUnreadMarker', () => {
       })
     );
     expect(currentApi.unreadMarkerEventId).toBeNull();
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('places the separator at the first message that arrives while away', async () => {
     const markAsRead = vi.fn().mockResolvedValue(NO_MARKER_RESULT);
     let api: HarnessAPI | undefined;
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         targetId: 'room-1',
         markAsRead,
@@ -594,7 +594,7 @@ describe('useUnreadMarker', () => {
     expect(currentApi.unreadMarkerEventId).toBe('first-away');
     expect(markAsRead).toHaveBeenCalledOnce();
 
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('keeps an away separator when an earlier read returns later', async () => {
@@ -605,7 +605,7 @@ describe('useUnreadMarker', () => {
     const markAsRead = vi.fn().mockReturnValue(entryRead.promise);
     let api: HarnessAPI | undefined;
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         targetId: 'room-1',
         markAsRead,
@@ -625,14 +625,14 @@ describe('useUnreadMarker', () => {
     flushSync();
 
     expect(currentApi.unreadMarkerEventId).toBe('arrived-during-read');
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('places a new away separator after the viewer returns and leaves again', async () => {
     const markAsRead = vi.fn().mockResolvedValue(NO_MARKER_RESULT);
     let api: HarnessAPI | undefined;
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         targetId: 'room-1',
         markAsRead,
@@ -656,14 +656,14 @@ describe('useUnreadMarker', () => {
     flushSync();
     expect(currentApi.unreadMarkerEventId).toBe('second-away');
 
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('removes the away separator when another session read the target meanwhile', async () => {
     const markAsRead = vi.fn().mockResolvedValue(NO_MARKER_RESULT);
     let api: HarnessAPI | undefined;
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         targetId: 'room-1',
         markAsRead,
@@ -686,7 +686,7 @@ describe('useUnreadMarker', () => {
     await vi.waitFor(() => expect(markAsRead).toHaveBeenCalledTimes(2));
     await vi.waitFor(() => expect(currentApi.unreadMarkerEventId).toBeNull());
     expect(currentApi.unreadMarkerWindow).toBeNull();
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('keeps the away separator on the same event when the read on return resolves it', async () => {
@@ -703,7 +703,7 @@ describe('useUnreadMarker', () => {
     ];
     let api: HarnessAPI | undefined;
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         targetId: 'room-1',
         markAsRead,
@@ -726,7 +726,7 @@ describe('useUnreadMarker', () => {
     await vi.waitFor(() => expect(markAsRead).toHaveBeenCalledTimes(2));
     await vi.waitFor(() => expect(currentApi.unreadMarkerWindow).toBeNull());
     expect(currentApi.unreadMarkerEventId).toBe('first-away');
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('resolves a marker when eligible timeline events arrive', async () => {
@@ -741,7 +741,7 @@ describe('useUnreadMarker', () => {
       api = nextApi;
     };
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         targetId: 'room-1',
         markAsRead,
@@ -786,7 +786,7 @@ describe('useUnreadMarker', () => {
 
     await vi.waitFor(() => expect(currentApi.unreadMarkerEventId).toBe('first-eligible-event'));
     expect(currentApi.unreadMarkerWindow).toBeNull();
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('clears the marker when refocus returns no previous read state', async () => {
@@ -804,7 +804,7 @@ describe('useUnreadMarker', () => {
       });
     let api: HarnessAPI | undefined;
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         targetId: 'room-1',
         markAsRead,
@@ -829,7 +829,7 @@ describe('useUnreadMarker', () => {
     await vi.waitFor(() => expect(markAsRead).toHaveBeenCalledTimes(2));
     await vi.waitFor(() => expect(currentApi.unreadMarkerWindow).toBeNull());
     expect(currentApi.unreadMarkerEventId).toBeNull();
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('does not create a marker window when the read cursor did not advance', async () => {
@@ -839,7 +839,7 @@ describe('useUnreadMarker', () => {
     });
     let api: HarnessAPI | undefined;
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         targetId: 'room-1',
         markAsRead,
@@ -854,7 +854,7 @@ describe('useUnreadMarker', () => {
     await vi.waitFor(() => expect(markAsRead).toHaveBeenCalledOnce());
     expect(currentApi.unreadMarkerWindow).toBeNull();
     expect(currentApi.unreadMarkerEventId).toBeNull();
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('preserves a pending refocus marker after a newer explicit read', async () => {
@@ -874,7 +874,7 @@ describe('useUnreadMarker', () => {
       .mockResolvedValueOnce(NO_MARKER_RESULT);
     let api: HarnessAPI | undefined;
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         targetId: 'room-1',
         markAsRead,
@@ -906,13 +906,13 @@ describe('useUnreadMarker', () => {
       beforeTime: markedAtMs
     });
     expect(currentApi.unreadMarkerEventId).toBeNull();
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('marks a new target as read when the target changes', async () => {
     const markAsRead = vi.fn().mockResolvedValue(NO_MARKER_RESULT);
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         targetId: 'room-1',
         markAsRead,
@@ -931,7 +931,7 @@ describe('useUnreadMarker', () => {
 
     await vi.waitFor(() => expect(markAsRead).toHaveBeenCalledTimes(2));
     expect(markAsRead).toHaveBeenLastCalledWith('room-2', undefined, expect.any(AbortSignal));
-    rendered.unmount();
+    await rendered.unmount();
   });
 
   it('ignores a stale read-state window after the target changes', async () => {
@@ -951,7 +951,7 @@ describe('useUnreadMarker', () => {
       api = nextApi;
     };
 
-    const rendered = render(Harness, {
+    const rendered = await render(Harness, {
       props: {
         targetId: 'room-1',
         markAsRead,
@@ -979,6 +979,6 @@ describe('useUnreadMarker', () => {
 
     expect(currentApi.unreadMarkerWindow).toBeNull();
     expect(currentApi.unreadMarkerEventId).toBeNull();
-    rendered.unmount();
+    await rendered.unmount();
   });
 });

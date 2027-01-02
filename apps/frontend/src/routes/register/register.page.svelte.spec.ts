@@ -52,7 +52,7 @@ describe('invite-only registration', () => {
       throw new Error('Unexpected request');
     });
     vi.stubGlobal('fetch', fetcher);
-    const page = render(RegisterPage, {
+    const page = await render(RegisterPage, {
       props: {
         data: {
           redirectUrl: '/',
@@ -96,7 +96,7 @@ describe('invite-only registration', () => {
       }
     });
     vi.stubGlobal('fetch', fetcher);
-    const page = render(RegisterPage, {
+    const page = await render(RegisterPage, {
       props: {
         data: {
           redirectUrl: '/',
@@ -135,7 +135,7 @@ describe('invite-only registration', () => {
   });
 
   it('requires an invitation code before showing account creation choices', async () => {
-    const { getByText, getByLabelText } = render(RegisterPage, {
+    const { getByText, getByLabelText } = await render(RegisterPage, {
       props: {
         data: {
           redirectUrl: '/',
@@ -160,7 +160,7 @@ describe('invite-only registration', () => {
       Response.json({ admissionId: 'sso-tab', externalIdentityToken: 'admitted-flow' })
     );
     vi.stubGlobal('fetch', fetcher);
-    const page = render(RegisterPage, {
+    const page = await render(RegisterPage, {
       props: {
         data: {
           user: null,
@@ -185,7 +185,7 @@ describe('invite-only registration', () => {
   });
 
   it('shows account creation choices after a code is accepted', async () => {
-    const { getByRole, getByLabelText } = render(RegisterPage, {
+    const { getByRole, getByLabelText } = await render(RegisterPage, {
       props: {
         data: {
           redirectUrl: '/',
@@ -216,7 +216,7 @@ describe('invite-only registration', () => {
   });
 
   it('does not offer sign-in-only providers as registration options', async () => {
-    const { getByText } = render(RegisterPage, {
+    const { getByText } = await render(RegisterPage, {
       props: {
         data: {
           user: null,
@@ -272,7 +272,7 @@ describe('invite-only registration', () => {
         url: new URL('https://chat.example.test/register?external_identity=verified-flow'),
         fetch: fetcher
       } as never);
-      const page = render(RegisterPage, { props: { data: { ...parentData, ...loaded } } });
+      const page = await render(RegisterPage, { props: { data: { ...parentData, ...loaded } } });
 
       await expect.element(page.getByLabelText('Invitation code')).toBeVisible();
       await expect.element(page.getByLabelText('Email')).not.toBeInTheDocument();
@@ -289,7 +289,7 @@ describe('invite-only registration', () => {
       url: new URL('https://chat.example.test/register?redirect=%2Foauth%2Fauthorize'),
       fetch: async () => Response.json({ admissionId: '' })
     } as never);
-    const page = render(RegisterPage, { props: { data: { ...parentData, ...loaded } } });
+    const page = await render(RegisterPage, { props: { data: { ...parentData, ...loaded } } });
     await expect.element(page.getByLabelText('Invitation code')).toBeVisible();
     await expect
       .element(page.getByRole('link', { name: 'Already a member? Sign in', exact: true }))

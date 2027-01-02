@@ -73,7 +73,7 @@ describe('Time and region settings page', () => {
   });
 
   it('hydrates untouched edit buffers when remote viewer settings finish loading', async () => {
-    const { container } = render(PreferencesPage);
+    const { container } = await render(PreferencesPage);
     await settle();
 
     const timezoneInput = q(container, '[data-testid="timezone-input"]') as HTMLInputElement;
@@ -113,7 +113,7 @@ describe('Time and region settings page', () => {
       shareTimezone: true
     });
 
-    const { container } = render(PreferencesPage);
+    const { container } = await render(PreferencesPage);
     await settle();
     const sharing = q(container, '#share-timezone') as HTMLInputElement;
     sharing.click();
@@ -127,7 +127,7 @@ describe('Time and region settings page', () => {
 
   it('updates untouched values while preserving edits when saved settings change', async () => {
     mocks.currentUser.accept(currentUser(defaultSettings));
-    const { container } = render(PreferencesPage);
+    const { container } = await render(PreferencesPage);
     await settle();
     buttonWithText(container, '24-hour').click();
     mocks.currentUser.update('user-1', () => ({
@@ -165,7 +165,7 @@ describe('Time and region settings page', () => {
     mocks.updateSettings
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValue({ ...settings, shareTimezone: true });
-    const { container } = render(PreferencesPage);
+    const { container } = await render(PreferencesPage);
     await settle();
     (q(container, '#share-timezone') as HTMLInputElement).click();
     await settle();
@@ -191,7 +191,7 @@ describe('Time and region settings page', () => {
         finish = resolve;
       })
     );
-    const { container } = render(PreferencesPage);
+    const { container } = await render(PreferencesPage);
     await settle();
     (q(container, '#share-timezone') as HTMLInputElement).click();
     await settle();
@@ -220,7 +220,7 @@ describe('Time and region settings page', () => {
 
   it('discards edits, also invalid ones, and warns before leaving only while there are edits', async () => {
     mocks.currentUser.accept(currentUser(defaultSettings));
-    const { container } = render(PreferencesPage);
+    const { container } = await render(PreferencesPage);
     await settle();
     const timezone = q(container, '[data-testid="timezone-input"]') as HTMLInputElement;
     const discard = buttonWithText(container, 'Discard changes');
@@ -256,7 +256,7 @@ describe('Time and region settings page', () => {
     });
     mocks.currentUser.loading = false;
 
-    const { container } = render(PreferencesPage);
+    const { container } = await render(PreferencesPage);
     await settle();
 
     expect(container.querySelector('#share-timezone')).toBeNull();
@@ -267,7 +267,7 @@ describe('Time and region settings page', () => {
     const settings = defaultSettings;
     mocks.currentUser.accept(currentUser(settings));
     mocks.updateSettings.mockResolvedValue({ ...settings, timezone: null });
-    const { container } = render(PreferencesPage);
+    const { container } = await render(PreferencesPage);
     const input = q(container, '[data-testid="timezone-input"]') as HTMLInputElement;
     input.value = 'invalid zone';
     input.dispatchEvent(new Event('input', { bubbles: true }));

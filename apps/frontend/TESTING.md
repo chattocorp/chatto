@@ -2,6 +2,9 @@
 
 ## Fixtures and browser tests
 
+- Use `await` with `render`, `rerender`, and `unmount` in Svelte browser tests.
+- Use `toHaveTextContent` for the whole text, including an empty string.
+  Use `toMatchTextContent` for a substring or a regular expression.
 - Do not give one call-order mock (`mockResolvedValueOnce` chains) to work
   that runs concurrently, such as registration on several servers. The order
   can change between runs. Give each caller its own mock, or select the result
@@ -143,15 +146,18 @@ and after cursor expiry. The protobuf tests also exercise `SNAPSHOT` clients.
 - Add or update stories for reusable components in `src/lib/ui/`,
   `src/lib/ui/form/`, and `src/lib/components/admin/`.
 - Update stories when component props, variants, or design tokens change.
-- Use addon-svelte-csf v5 conventions; pass `asChild` on `<Story>` blocks that
-  contain markup.
+- Use Storybook's built-in Svelte CSF. Import `defineMeta` from
+  `@storybook/sveltekit`. Pass `asChild` on `<Story>` blocks that contain markup.
+- If a story sets `$app` mocks, set `parameters.docs.story.inline` to `false` in
+  `defineMeta` so each example on the docs page has its own mocks.
 - Stories should document behavior through realistic variants, not long prose.
 - `.storybook/preview.ts` sets the wait limit of `waitFor` and `findBy*` for all
   play functions. Do not add a limit to a single story.
 - `Screens` stories render the real route page. Wrap a server page in
   `src/stories/screens/ServerScreen.svelte` and supply its data with the `api`,
   `routes`, `store`, or `ui` options of `createTestServerScope`. Set the current
-  route with `routeParameters`. A screen must not send requests to a server.
+  route with `beforeEach={mockRoute(id, params)}`. A screen must not send
+  requests to a server.
   For a settings or administration page, use `SettingsScreen.svelte` and add its
   example data to `settingsServer.ts`.
   The room screen uses a real server store with a fake API from

@@ -153,7 +153,7 @@ describe('role management page identity', () => {
 
   it('shows role metadata and links to separate members and permissions sections', async () => {
     mocks.getRole.mockResolvedValue(details('role-a', 'Role A', ''));
-    const { container } = render(RolePage);
+    const { container } = await render(RolePage);
     await vi.waitFor(() => expect(container.querySelector('#displayName')).not.toBeNull());
     const nav = container.querySelector('nav')!;
     expect([...nav.querySelectorAll('a')].map((link) => link.textContent?.trim())).toEqual([
@@ -171,7 +171,7 @@ describe('role management page identity', () => {
 
   it('shows only the permission matrix in the permissions section', async () => {
     mocks.getRole.mockResolvedValue(details('role-a', 'Role A', ''));
-    const { container } = render(RolePage, { section: 'permissions' });
+    const { container } = await render(RolePage, { section: 'permissions' });
     await vi.waitFor(() =>
       expect(container.querySelector('[data-testid="role-permissions"]')).not.toBeNull()
     );
@@ -188,7 +188,7 @@ describe('role management page identity', () => {
   it('waits for role authority before mounting the permissions section', async () => {
     const pendingRole = deferred<RoleDetails>();
     mocks.getRole.mockReturnValue(pendingRole.promise);
-    const { container } = render(RolePage, { section: 'permissions' });
+    const { container } = await render(RolePage, { section: 'permissions' });
     await vi.waitFor(() => expect(mocks.getRole).toHaveBeenCalledOnce());
     expect(container.querySelector('[data-testid="role-permissions"]')).toBeNull();
 
@@ -205,7 +205,7 @@ describe('role management page identity', () => {
     'shows a failed role read in the %s section',
     async (section) => {
       mocks.getRole.mockRejectedValue(new ConnectError('Denied', Code.PermissionDenied));
-      const { container } = render(RolePage, { section });
+      const { container } = await render(RolePage, { section });
       await vi.waitFor(() =>
         expect(container.querySelector('[role="alert"]')?.textContent).toBe(
           'You do not have permission to do that.'
@@ -223,7 +223,7 @@ describe('role management page identity', () => {
       ...details('everyone', 'Everyone', ''),
       viewerCanAssignRoles: false
     });
-    const { container } = render(RolePage, { section: 'members' });
+    const { container } = await render(RolePage, { section: 'members' });
     await vi.waitFor(() =>
       expect(container.textContent).toContain(
         'All server members have the everyone role implicitly.'
@@ -235,7 +235,7 @@ describe('role management page identity', () => {
 
   it('blocks section navigation when role metadata has unsaved changes', async () => {
     mocks.getRole.mockResolvedValue(details('role-a', 'Role A', ''));
-    const { container } = render(RolePage);
+    const { container } = await render(RolePage);
     await vi.waitFor(() => expect(container.querySelector('#displayName')).not.toBeNull());
     const navigate = mocks.beforeNavigate.mock.calls.at(-1)![0];
     const cancel = vi.fn();
@@ -261,7 +261,7 @@ describe('role management page identity', () => {
       ...details('role-a', 'Role A', ''),
       viewerCanManageRoles: false
     });
-    const { container } = render(RolePage);
+    const { container } = await render(RolePage);
     await vi.waitFor(() => expect(container.textContent).toContain('Role A User'));
     expect(container.textContent).not.toContain('You need');
     expect(container.querySelector('input')).toBeNull();
@@ -279,7 +279,7 @@ describe('role management page identity', () => {
         hasMore: name === 'role-a'
       });
     });
-    const { container } = render(RolePage, { section: 'members' });
+    const { container } = await render(RolePage, { section: 'members' });
     await vi.waitFor(() => expect(container.textContent).toContain('role-a member'));
     (
       Array.from(container.querySelectorAll('button')).find(
@@ -311,7 +311,7 @@ describe('role management page identity', () => {
       ...details('role-a', 'Role A', ''),
       viewerCanAssignRoles: false
     });
-    const { container } = render(RolePage);
+    const { container } = await render(RolePage);
     await vi.waitFor(() => expect(container.querySelector('#displayName')).not.toBeNull());
     expect(mocks.listMembers).not.toHaveBeenCalled();
     expect(container.querySelector('[data-testid="role-users"]')).toBeNull();
@@ -324,7 +324,7 @@ describe('role management page identity', () => {
       name === 'role-a' ? roleA.promise : roleB.promise
     );
 
-    const { container } = render(RolePage);
+    const { container } = await render(RolePage);
     await vi.waitFor(() =>
       expect(mocks.getRole).toHaveBeenCalledWith(
         'role-a',
@@ -363,15 +363,15 @@ describe('role management page identity', () => {
       details('role-a', 'Cached Role', 'Cached description')
     );
 
-    const first = render(RolePage);
+    const first = await render(RolePage);
     await settle();
     expect(first.container.querySelector('dd')?.textContent).toBe('role-a');
     expect((first.container.querySelector('#displayName') as HTMLInputElement).value).toBe(
       'Cached Role'
     );
-    first.unmount();
+    await first.unmount();
 
-    const second = render(RolePage);
+    const second = await render(RolePage);
     await settle();
     expect((second.container.querySelector('#description') as HTMLTextAreaElement).value).toBe(
       'Cached description'
@@ -384,7 +384,7 @@ describe('role management page identity', () => {
     queryClient.setQueryData(tierKey, { roles: [] });
     mocks.getRole.mockResolvedValue(details('role-a', 'Role A', 'Original description'));
     mocks.updateRole.mockResolvedValue(role('role-a', 'Role A updated', 'Original description'));
-    const { container } = render(RolePage);
+    const { container } = await render(RolePage);
     await vi.waitFor(() => expect(container.querySelector('#displayName')).not.toBeNull());
 
     const displayName = container.querySelector('#displayName') as HTMLInputElement;
@@ -410,7 +410,7 @@ describe('role management page identity', () => {
       pingable: true,
       requiresShieldMode: true
     });
-    const { container } = render(RolePage);
+    const { container } = await render(RolePage);
     await vi.waitFor(() => expect(container.querySelector('#requires-shield-mode')).not.toBeNull());
     const shield = container.querySelector<HTMLInputElement>('#requires-shield-mode')!;
     const submit = container.querySelector<HTMLButtonElement>('form button[type="submit"]')!;
@@ -434,7 +434,7 @@ describe('role management page identity', () => {
 
   it('discards all edits without a request', async () => {
     mocks.getRole.mockResolvedValue(details('role-a', 'Role A', 'Original description'));
-    const { container } = render(RolePage);
+    const { container } = await render(RolePage);
     await vi.waitFor(() => expect(container.querySelector('#displayName')).not.toBeNull());
     const displayName = container.querySelector<HTMLInputElement>('#displayName')!;
     const pingable = container.querySelector<HTMLInputElement>('#pingable')!;
@@ -457,7 +457,7 @@ describe('role management page identity', () => {
   it('keeps the draft after a failed save', async () => {
     mocks.getRole.mockResolvedValue(details('role-a', 'Role A', ''));
     mocks.updateRole.mockRejectedValue(new ConnectError('Denied', Code.PermissionDenied));
-    const { container } = render(RolePage);
+    const { container } = await render(RolePage);
     await vi.waitFor(() => expect(container.querySelector('#pingable')).not.toBeNull());
     container.querySelector<HTMLInputElement>('#pingable')!.click();
     await settle();
@@ -473,7 +473,7 @@ describe('role management page identity', () => {
     activeRoleName = 'everyone';
     const everyone = details('everyone', 'Everyone', '');
     mocks.getRole.mockResolvedValue({ ...everyone, role: { ...everyone.role!, isSystem: true } });
-    const { container } = render(RolePage);
+    const { container } = await render(RolePage);
     await vi.waitFor(() => expect(container.querySelector('#requires-shield-mode')).not.toBeNull());
     expect(container.querySelector<HTMLInputElement>('#requires-shield-mode')!.disabled).toBe(true);
     expect(container.querySelector('form')).toBeNull();
@@ -490,7 +490,7 @@ describe('role management page identity', () => {
     queryClient.setQueryData(userKey, { userId: 'user-a' });
     mocks.getRole.mockResolvedValue(details('role-a', 'Role A', 'Description'));
     mocks.deleteRole.mockResolvedValue(true);
-    const { container } = render(RolePage);
+    const { container } = await render(RolePage);
     await vi.waitFor(() => expect(container.querySelector('#displayName')).not.toBeNull());
 
     const openDelete = [...container.querySelectorAll('button')].find(

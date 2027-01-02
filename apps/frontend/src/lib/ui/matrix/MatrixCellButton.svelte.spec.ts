@@ -10,9 +10,9 @@ const baseProps = {
 };
 
 describe('MatrixCellButton', () => {
-  it('renders an explicit tone and activates through the native button', () => {
+  it('renders an explicit tone and activates through the native button', async () => {
     const onActivate = vi.fn();
-    const { container } = render(MatrixCellButton, {
+    const { container } = await render(MatrixCellButton, {
       props: { ...baseProps, tone: 'success', explicit: true, pressed: true, onActivate }
     });
     const button = container.querySelector('button')!;
@@ -26,8 +26,8 @@ describe('MatrixCellButton', () => {
     expect(onActivate).toHaveBeenCalledOnce();
   });
 
-  it('renders inherited intensity and its non-colour marker', () => {
-    const { container } = render(MatrixCellButton, {
+  it('renders inherited intensity and its non-colour marker', async () => {
+    const { container } = await render(MatrixCellButton, {
       props: { ...baseProps, tone: 'warning', inheritedMarker: true }
     });
 
@@ -36,7 +36,7 @@ describe('MatrixCellButton', () => {
   });
 
   it('renders a bare full-size icon and fades inherited values', async () => {
-    const rendered = render(MatrixCellButton, {
+    const rendered = await render(MatrixCellButton, {
       props: { ...baseProps, tone: 'warning', explicit: true, variant: 'icon' }
     });
 
@@ -56,9 +56,9 @@ describe('MatrixCellButton', () => {
     expect(iconShell.className).toContain('opacity-40');
   });
 
-  it('keeps the native button focusable but suppresses activation while loading', () => {
+  it('keeps the native button focusable but suppresses activation while loading', async () => {
     const onActivate = vi.fn();
-    const { container } = render(MatrixCellButton, {
+    const { container } = await render(MatrixCellButton, {
       props: { ...baseProps, loading: true, onActivate }
     });
     const button = container.querySelector('button') as HTMLButtonElement;
@@ -72,8 +72,8 @@ describe('MatrixCellButton', () => {
     expect(onActivate).not.toHaveBeenCalled();
   });
 
-  it('uses native disabled semantics and gives a lock marker precedence', () => {
-    const { container } = render(MatrixCellButton, {
+  it('uses native disabled semantics and gives a lock marker precedence', async () => {
+    const { container } = await render(MatrixCellButton, {
       props: {
         ...baseProps,
         locked: true,
@@ -90,15 +90,15 @@ describe('MatrixCellButton', () => {
     expect(button.querySelector('[class~="icon-[uil--link]"]')).toBeNull();
   });
 
-  it('renders a warning marker for an editable constrained cell', () => {
-    const { container } = render(MatrixCellButton, {
+  it('renders a warning marker for an editable constrained cell', async () => {
+    const { container } = await render(MatrixCellButton, {
       props: { ...baseProps, warning: true }
     });
     expect(container.querySelector('[class~="icon-[uil--exclamation-triangle]"]')).not.toBeNull();
   });
 
-  it('renders a labelled inert placeholder when a cell is not applicable', () => {
-    const { container } = render(MatrixCellButton, {
+  it('renders a labelled inert placeholder when a cell is not applicable', async () => {
+    const { container } = await render(MatrixCellButton, {
       props: { ...baseProps, applicable: false, title: 'Not available at this scope' }
     });
     const placeholder = container.querySelector('[aria-label="Example matrix cell"]')!;
@@ -111,7 +111,7 @@ describe('MatrixCellButton', () => {
   });
 
   it('maps every semantic tone to explicit and inherited surfaces', async () => {
-    const rendered = render(MatrixCellButton, {
+    const rendered = await render(MatrixCellButton, {
       props: { ...baseProps, tone: 'action', explicit: true }
     });
     expect(rendered.container.querySelector('[class~="bg-action"]')).not.toBeNull();

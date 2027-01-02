@@ -21,17 +21,17 @@ describe('localized date metadata', () => {
   });
 
   it('updates precomputed day labels when the active locale changes', async () => {
-    const { container } = render(LocaleDateMetadataHarness);
+    const { container } = await render(LocaleDateMetadataHarness);
     flushSync();
 
     const label = q(container, '[data-testid="day-label"]');
-    await expect.element(label).toHaveTextContent('Thursday 20 November');
+    await expect.element(label).toMatchTextContent('Thursday 20 November');
 
     await loadLocaleMessages('de-DE');
     setReactiveLocale('de-DE');
     flushSync();
 
-    await expect.element(label).toHaveTextContent(/Donnerstag/);
-    await expect.element(label).toHaveTextContent(/November/);
+    await expect.element(label).toMatchTextContent(/Donnerstag/);
+    await expect.element(label).toMatchTextContent(/November/);
   });
 });

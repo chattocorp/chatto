@@ -67,7 +67,7 @@ describe('MyThreadsNavItem', () => {
       occurrence('reply-1', 'root-1', NotificationAttentionLevel.IMPORTANT)
     ];
 
-    const { container } = render(MyThreadsNavItem, { props: { active: false } });
+    const { container } = await render(MyThreadsNavItem, { props: { active: false } });
 
     const badge = await waitForTestId(container, 'my-threads-notification-badge');
     expect(badge.textContent).toBe('1');
@@ -88,7 +88,7 @@ describe('MyThreadsNavItem', () => {
       )
     ];
 
-    const { container } = render(MyThreadsNavItem, { props: { active: false } });
+    const { container } = await render(MyThreadsNavItem, { props: { active: false } });
 
     const badge = await waitForTestId(container, 'my-threads-notification-badge');
     expect(badge.textContent).toBe('1');
@@ -106,7 +106,7 @@ describe('MyThreadsNavItem', () => {
       )
     ];
 
-    const { container } = render(MyThreadsNavItem, { props: { active: false } });
+    const { container } = await render(MyThreadsNavItem, { props: { active: false } });
 
     expect(container.querySelector('[data-testid="my-threads-notification-badge"]')).toBeNull();
   });
@@ -122,7 +122,7 @@ describe('MyThreadsNavItem', () => {
       occurrence('reply-4', 'root-3', NotificationAttentionLevel.IMPORTANT)
     ];
 
-    const { container } = render(MyThreadsNavItem, { props: { active: false } });
+    const { container } = await render(MyThreadsNavItem, { props: { active: false } });
 
     const badge = await waitForTestId(container, 'my-threads-notification-badge');
     expect(badge.textContent).toBe('3');
@@ -136,7 +136,7 @@ describe('MyThreadsNavItem', () => {
       occurrence('reply-1', 'root-1', NotificationAttentionLevel.IMPORTANT)
     ];
 
-    const { container } = render(MyThreadsNavItem, { props: { active: false } });
+    const { container } = await render(MyThreadsNavItem, { props: { active: false } });
 
     expect(container.querySelector('[data-testid="my-threads-notification-badge"]')).toBeNull();
   });
@@ -175,7 +175,7 @@ describe('MyThreadsNavItem', () => {
       occurrence('b', 'in', NotificationAttentionLevel.AMBIENT),
       occurrence('c', 'in', NotificationAttentionLevel.AMBIENT)
     ];
-    const { container } = render(MyThreadsNavItem, { props: { active: false } });
+    const { container } = await render(MyThreadsNavItem, { props: { active: false } });
     const badge = await waitForTestId(container, 'my-threads-notification-badge');
     expect(badge.textContent).toBe('2');
     expect(badge.classList).toContain('bg-text');
@@ -209,19 +209,19 @@ describe('MyThreadsNavItem', () => {
       occurrence('reply-a', 'unfollowed', NotificationAttentionLevel.IMPORTANT),
       occurrence('reply-b', 'followed', NotificationAttentionLevel.AMBIENT)
     ];
-    const { container } = render(MyThreadsNavItem, { props: { active: false } });
+    const { container } = await render(MyThreadsNavItem, { props: { active: false } });
     const badge = await waitForTestId(container, 'my-threads-notification-badge');
     expect(badge.textContent).toBe('1');
   });
 
   it('does not show a badge without unread notifications', async () => {
-    const { container } = render(MyThreadsNavItem, { props: { active: false } });
+    const { container } = await render(MyThreadsNavItem, { props: { active: false } });
 
     expect(container.querySelector('[data-testid="my-threads-notification-badge"]')).toBeNull();
   });
 
   it('marks the active route semantically for the shared sidebar item treatment', async () => {
-    const { container } = render(MyThreadsNavItem, { props: { active: true } });
+    const { container } = await render(MyThreadsNavItem, { props: { active: true } });
 
     const link = container.querySelector('a');
     await expect.element(link).toHaveAttribute('aria-current', 'page');

@@ -47,8 +47,8 @@ const data: MatrixData = {
   ]
 };
 
-it('highlights the hovered permission row and scope column', () => {
-  const { container } = render(SubjectPermissionsMatrix, {
+it('highlights the hovered permission row and scope column', async () => {
+  const { container } = await render(SubjectPermissionsMatrix, {
     props: { data, onCycle: vi.fn() }
   });
   const intersection = container.querySelector(
@@ -84,8 +84,8 @@ it('highlights the hovered permission row and scope column', () => {
   );
 });
 
-it('mutes only the room headings', () => {
-  const { container } = render(SubjectPermissionsMatrix, {
+it('mutes only the room headings', async () => {
+  const { container } = await render(SubjectPermissionsMatrix, {
     props: {
       data: {
         ...data,
@@ -116,8 +116,8 @@ it('mutes only the room headings', () => {
   expect(heading('room:1')).toContain('text-muted');
 });
 
-it('renders one compact matrix grouped and ordered by internal permission IDs', () => {
-  const { container } = render(SubjectPermissionsMatrix, {
+it('renders one compact matrix grouped and ordered by internal permission IDs', async () => {
+  const { container } = await render(SubjectPermissionsMatrix, {
     props: {
       data: {
         ...data,
@@ -166,8 +166,10 @@ it('renders one compact matrix grouped and ordered by internal permission IDs', 
   expect(container.querySelector('tbody th[scope="row"]')?.className).toContain('py-0.5');
 });
 
-it('filters permission names as the query changes', () => {
-  const { container } = render(SubjectPermissionsMatrix, { props: { data, onCycle: vi.fn() } });
+it('filters permission names as the query changes', async () => {
+  const { container } = await render(SubjectPermissionsMatrix, {
+    props: { data, onCycle: vi.fn() }
+  });
   const filter = container.querySelector<HTMLInputElement>('[data-testid="permission-filter"]')!;
 
   filter.value = 'delete';
@@ -179,8 +181,10 @@ it('filters permission names as the query changes', () => {
   ).toEqual(['message.delete']);
 });
 
-it('visually hides the redundant filter label and focuses the filter with Cmd/Ctrl-/', () => {
-  const { container } = render(SubjectPermissionsMatrix, { props: { data, onCycle: vi.fn() } });
+it('visually hides the redundant filter label and focuses the filter with Cmd/Ctrl-/', async () => {
+  const { container } = await render(SubjectPermissionsMatrix, {
+    props: { data, onCycle: vi.fn() }
+  });
   const filter = container.querySelector<HTMLInputElement>('[data-testid="permission-filter"]')!;
   const label = container.querySelector<HTMLLabelElement>('label[for="permission-filter"]')!;
   const shortcut = new KeyboardEvent('keydown', {
@@ -203,9 +207,9 @@ it('visually hides the redundant filter label and focuses the filter with Cmd/Ct
   expect(filter.selectionEnd).toBe(7);
 });
 
-it('locks inherited binary grants and only clears direct grants', () => {
+it('locks inherited binary grants and only clears direct grants', async () => {
   const onCycle = vi.fn();
-  const { container } = render(SubjectPermissionsMatrix, {
+  const { container } = await render(SubjectPermissionsMatrix, {
     props: {
       data,
       onCycle,
@@ -244,9 +248,9 @@ it('locks inherited binary grants and only clears direct grants', () => {
   expect(container.querySelector('[class~="icon-[uil--times]"]')).toBeNull();
 });
 
-it('locks an ungrantable binary permission', () => {
+it('locks an ungrantable binary permission', async () => {
   const onCycle = vi.fn();
-  const { container } = render(SubjectPermissionsMatrix, {
+  const { container } = await render(SubjectPermissionsMatrix, {
     props: {
       data: {
         applicablePermissions: ['message.post'],
@@ -311,7 +315,7 @@ it('locks an inherited room grant while allowing an older denial to be cleared',
       }
     ]
   };
-  const rendered = render(SubjectPermissionsMatrix, {
+  const rendered = await render(SubjectPermissionsMatrix, {
     props: { data: roomData, onCycle, decisionMode: 'binary' }
   });
   const roomCell = () =>
@@ -356,7 +360,7 @@ it('locks an inherited room grant while allowing an older denial to be cleared',
 it('localizes binary cell labels, state details, and owner ceilings', async () => {
   await loadLocaleMessages('de-DE');
   setReactiveLocale('de-DE');
-  const { container } = render(SubjectPermissionsMatrix, {
+  const { container } = await render(SubjectPermissionsMatrix, {
     props: {
       data: {
         applicablePermissions: ['message.post'],
@@ -395,7 +399,7 @@ it('puts bot membership first and keeps it separate from filtered permission row
     parentGroupId: 'general',
     membership: { joined: false, automatic: false, canJoin: true, canLeave: false }
   };
-  const { container } = render(SubjectPermissionsMatrix, {
+  const { container } = await render(SubjectPermissionsMatrix, {
     props: {
       data: {
         ...data,
@@ -431,10 +435,10 @@ it('puts bot membership first and keeps it separate from filtered permission row
   (container.querySelector('button[aria-label="About Joined"]') as HTMLButtonElement).click();
   await expect
     .element(page.getByRole('dialog', { name: 'Joined' }))
-    .toHaveTextContent('Room membership does not grant message permissions.');
+    .toMatchTextContent('Room membership does not grant message permissions.');
   await expect
     .element(page.getByRole('dialog', { name: 'Joined' }))
-    .toHaveTextContent('In a Universal room, room.join controls membership.');
+    .toMatchTextContent('In a Universal room, room.join controls membership.');
 });
 
 it.each([
@@ -442,7 +446,7 @@ it.each([
   { joined: true, automatic: false, canJoin: false, canLeave: true, disabled: false },
   { joined: true, automatic: true, canJoin: false, canLeave: false, disabled: true },
   { joined: false, automatic: true, canJoin: false, canLeave: false, disabled: true }
-])('respects bot membership action availability: %j', (membership) => {
+])('respects bot membership action availability: %j', async (membership) => {
   const onMembershipChange = vi.fn();
   const room = {
     id: 'room:work',
@@ -451,7 +455,7 @@ it.each([
     parentGroupId: '',
     membership: membership
   };
-  const { container } = render(SubjectPermissionsMatrix, {
+  const { container } = await render(SubjectPermissionsMatrix, {
     props: {
       data: {
         ...data,
@@ -484,7 +488,7 @@ it.each([
 it('localizes tri-state cell labels, titles, and scope headings', async () => {
   await loadLocaleMessages('de-DE');
   setReactiveLocale('de-DE');
-  const { container } = render(SubjectPermissionsMatrix, {
+  const { container } = await render(SubjectPermissionsMatrix, {
     props: {
       data: {
         ...data,
@@ -521,7 +525,7 @@ it('localizes tri-state cell labels, titles, and scope headings', async () => {
 
 it('fills the parent and keeps column headings visible while permission rows scroll', async () => {
   const label = 'Testing (Threads Encouraged)';
-  const { container } = render(SubjectPermissionsMatrix, {
+  const { container } = await render(SubjectPermissionsMatrix, {
     props: {
       data: {
         ...data,

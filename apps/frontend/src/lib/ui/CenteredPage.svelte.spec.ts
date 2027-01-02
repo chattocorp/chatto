@@ -5,8 +5,8 @@ import { testSnippet } from '$lib/test-utils';
 import CenteredPage from './CenteredPage.svelte';
 
 /** Render inside a bounded pane to exercise real browser layout and overflow. */
-function renderPage(width: number, height: number, contentHeight: number) {
-  const view = render(CenteredPage, {
+async function renderPage(width: number, height: number, contentHeight: number) {
+  const view = await render(CenteredPage, {
     props: {
       header: testSnippet('<header style="height: 48px">Page navigation</header>'),
       children: testSnippet(
@@ -26,8 +26,8 @@ function renderPage(width: number, height: number, contentHeight: number) {
   };
 }
 
-it('centers content on both axes below the fixed header', () => {
-  const { content, viewport } = renderPage(1600, 900, 200);
+it('centers content on both axes below the fixed header', async () => {
+  const { content, viewport } = await renderPage(1600, 900, 200);
   const body = content.getBoundingClientRect();
   const area = viewport.getBoundingClientRect();
   expect(Math.abs(body.x + body.width / 2 - (area.x + area.width / 2))).toBeLessThan(1);
@@ -35,8 +35,8 @@ it('centers content on both axes below the fixed header', () => {
   expect(body.width).toBeLessThan(area.width);
 });
 
-it('keeps both ends of tall content reachable without scrolling the header', () => {
-  const { content, viewport, header } = renderPage(320, 300, 700);
+it('keeps both ends of tall content reachable without scrolling the header', async () => {
+  const { content, viewport, header } = await renderPage(320, 300, 700);
   const headerTop = header.getBoundingClientRect().top;
   expect(content.getBoundingClientRect().top).toBeGreaterThanOrEqual(
     viewport.getBoundingClientRect().top

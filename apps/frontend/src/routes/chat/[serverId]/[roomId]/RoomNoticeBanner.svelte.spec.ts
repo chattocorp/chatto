@@ -25,7 +25,7 @@ describe('RoomNoticeBanner', () => {
       'R1'
     );
     await store.refresh();
-    const view = render(RoomNoticeBanner, {
+    const view = await render(RoomNoticeBanner, {
       store,
       serverId: 'test-server',
       viewerId: 'viewer',
@@ -64,7 +64,7 @@ describe('RoomNoticeBanner', () => {
       'R1'
     );
     await store.refresh();
-    const view = render(RoomNoticeBanner, {
+    const view = await render(RoomNoticeBanner, {
       store,
       serverId: 'test-server',
       viewerId: 'viewer',
@@ -76,7 +76,7 @@ describe('RoomNoticeBanner', () => {
     const time = view.container.querySelector('time')!;
     const [visible, full] = time.querySelectorAll('span');
     try {
-      await expect.element(visible).toHaveTextContent('14:05');
+      await expect.element(visible).toMatchTextContent('14:05');
       expect(visible.getAttribute('aria-hidden')).toBe('true');
       expect(full).toHaveClass('sr-only');
       expect(full.textContent).toContain('October');
@@ -112,7 +112,7 @@ describe('RoomNoticeBanner', () => {
     );
     await store.refresh();
     await page.viewport(1280, 720);
-    const view = render(RoomNoticeBanner, { store, serverId: 'server', viewerId: 'viewer' });
+    const view = await render(RoomNoticeBanner, { store, serverId: 'server', viewerId: 'viewer' });
     view.container.style.width = '459px';
     try {
       const section = view.container.querySelector('section')!;
@@ -158,7 +158,7 @@ describe('RoomNoticeBanner', () => {
     );
     await store.refresh();
     await page.viewport(width, height);
-    const view = render(RoomNoticeBanner, { store, serverId: 'server', viewerId: 'viewer' });
+    const view = await render(RoomNoticeBanner, { store, serverId: 'server', viewerId: 'viewer' });
     try {
       const section = view.container.querySelector('section')!;
       const content = section.querySelector<HTMLElement>('[role="region"]')!;
@@ -196,7 +196,7 @@ describe('RoomNoticeBanner', () => {
     );
     await store.refresh();
     const props = { store, serverId: 'server', viewerId: 'reader', canManage: true };
-    const view = render(RoomNoticeBanner, props);
+    const view = await render(RoomNoticeBanner, props);
     const heading = view.getByRole('button', { name: 'Room notice', exact: true });
     const landmarks = view.getByRole('region', { name: 'Room notice', exact: true });
     try {
@@ -226,7 +226,7 @@ describe('RoomNoticeBanner', () => {
       'R1'
     );
     await store.refresh();
-    const view = render(RoomNoticeBanner, { store, serverId: 'server', viewerId: 'viewer' });
+    const view = await render(RoomNoticeBanner, { store, serverId: 'server', viewerId: 'viewer' });
     try {
       const { container } = view;
       container.querySelector<HTMLButtonElement>('button[aria-label="Dismiss"]')!.click();
@@ -260,7 +260,7 @@ describe('RoomNoticeBanner', () => {
     );
     await store.refresh();
     const props = { store, serverId: 'test-server', viewerId: 'viewer' };
-    const view = render(RoomNoticeBanner, props);
+    const view = await render(RoomNoticeBanner, props);
     await expect.element(page.getByText('Important notice', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
     current = new RoomNotice({ body: 'Corrected notice', version: 'v2', publicationId: 'p1' });
@@ -269,7 +269,7 @@ describe('RoomNoticeBanner', () => {
       .element(page.getByText('Corrected notice', { exact: true }))
       .not.toBeInTheDocument();
     await view.unmount();
-    const next = render(RoomNoticeBanner, props);
+    const next = await render(RoomNoticeBanner, props);
     await expect
       .element(page.getByRole('button', { name: 'Show notice', exact: true }))
       .not.toBeInTheDocument();

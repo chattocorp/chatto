@@ -262,7 +262,7 @@ describe('room route layout access handling', () => {
     );
     mocks.page.route.id = '/chat/[serverId]/[roomId]/m/[messageId]';
     mocks.page.params.messageId = 'message';
-    renderLayout();
+    await renderLayout();
     await tick();
     expect(mocks.getMessage).toHaveBeenCalledOnce();
     mocks.roomsStore.rooms = [room({ name: 'renamed' })];
@@ -279,7 +279,7 @@ describe('room route layout access handling', () => {
     mocks.roomsStore.rooms = [room({ viewerIsMember: false })];
     mocks.page.route.id = '/chat/[serverId]/[roomId]/m/[messageId]';
     mocks.page.params.messageId = 'message';
-    renderLayout();
+    await renderLayout();
     await tick();
     expect(mocks.getMessage).not.toHaveBeenCalled();
     mocks.roomsStore.rooms = [room()];
@@ -294,7 +294,7 @@ describe('room route layout access handling', () => {
     mocks.roomsStore.rooms = [directRoom()];
     mocks.page.route.id = '/chat/[serverId]/[roomId]/m/[messageId]';
     mocks.page.params.messageId = 'message';
-    renderLayout();
+    await renderLayout();
     await tick();
     expect(mocks.getMessage).toHaveBeenCalledOnce();
     await vi.waitFor(() =>
@@ -309,7 +309,7 @@ describe('room route layout access handling', () => {
     async (leave) => {
       mocks.roomsStore.rooms = [directRoom()];
       mocks.realtimeSync!.reset();
-      const view = renderLayout();
+      const view = await renderLayout();
       expect(mocks.goto).not.toHaveBeenCalled();
       if (leave) {
         navigationVisits.leave();
@@ -353,7 +353,7 @@ describe('room route layout access handling', () => {
     mocks.page.url = new URL(
       'https://chat.example.test/chat/-/room-1/thread/m/message?from=bookmark#fragment'
     );
-    renderLayout();
+    await renderLayout();
     await vi.waitFor(() =>
       expect(mocks.goto).toHaveBeenCalledWith(
         '/chat/-/user/deleted-peer/thread/m/message?from=bookmark#fragment',
@@ -362,7 +362,7 @@ describe('room route layout access handling', () => {
     );
   });
   it('keeps the room instance mounted while the snapshot viewer is unavailable', async () => {
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
     const roomElement = q(container, '[data-testid="room-layout-room"]');
     mocks.realtimeSync!.acceptProjectionEvent(undefined, true);
     mocks.roomsStore.isInitialLoading = true;
@@ -378,7 +378,7 @@ describe('room route layout access handling', () => {
   it('waits for projected rooms to belong to the authenticated viewer', async () => {
     mocks.roomsStore.currentUserId = 'previous-viewer';
 
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
     await tick();
 
     expect(q(container, '[data-testid="room-layout-room"]')).toBeNull();
@@ -386,7 +386,7 @@ describe('room route layout access handling', () => {
   });
 
   it('renders the room without redirecting when the viewer is already a member', async () => {
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
 
     await tick();
 
@@ -397,12 +397,12 @@ describe('room route layout access handling', () => {
   it('renders an inline join screen for a room deep link when the viewer is not a member', async () => {
     mocks.roomsStore.rooms = [room({ viewerIsMember: false })];
 
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
 
-    await expect.element(q(container, 'h1')).toHaveTextContent('#development');
+    await expect.element(q(container, 'h1')).toMatchTextContent('#development');
     await expect
       .element(q(container, 'section'))
-      .toHaveTextContent('Join this room to read and participate.');
+      .toMatchTextContent('Join this room to read and participate.');
     expect(q(container, '[data-testid="room-layout-room"]')).toBeNull();
     expect(mocks.goto).not.toHaveBeenCalled();
   });
@@ -413,12 +413,12 @@ describe('room route layout access handling', () => {
     mocks.page.params.messageId = 'Eabc123DEF456gh';
     mocks.roomsStore.rooms = [room({ viewerIsMember: false })];
 
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
 
-    await expect.element(q(container, 'h1')).toHaveTextContent('#development');
+    await expect.element(q(container, 'h1')).toMatchTextContent('#development');
     await expect
       .element(q(container, 'section'))
-      .toHaveTextContent('Join this room to read and participate.');
+      .toMatchTextContent('Join this room to read and participate.');
     expect(mocks.getMessage).not.toHaveBeenCalled();
     expect(mocks.goto).not.toHaveBeenCalled();
   });
@@ -428,7 +428,7 @@ describe('room route layout access handling', () => {
     mocks.page.params.messageId = 'message-1';
     mocks.roomsStore.rooms = [];
 
-    renderLayout();
+    await renderLayout();
     await tick();
 
     expect(mocks.getMessage).not.toHaveBeenCalled();
@@ -464,14 +464,14 @@ describe('room route layout access handling', () => {
       ]
     });
 
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
 
     await expect
       .element(q(container, '[data-testid="room-join-preview"]'))
-      .toHaveTextContent('Coordination for the launch.');
+      .toMatchTextContent('Coordination for the launch.');
     await expect
       .element(q(container, '[data-testid="room-join-preview"]'))
-      .toHaveTextContent('In Projects');
+      .toMatchTextContent('In Projects');
     await vi.waitFor(() => {
       expect(q(container, '[aria-label="Room members"]')?.textContent).toContain('6 members');
       expect(q(container, '[aria-label="Room members"]')?.textContent).not.toContain('Alice');
@@ -487,12 +487,12 @@ describe('room route layout access handling', () => {
     mocks.roomsStore.rooms = [room({ viewerIsMember: false })];
     mocks.loadJoinPreview.mockResolvedValue({ memberCount: 0, sampleMembers: [] });
 
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
 
     await vi.waitFor(() => {
       expect(q(container, '[aria-label="Room members"]')?.textContent).toContain('0 members');
     });
-    await expect.element(q(container, 'button')).toHaveTextContent('Join room');
+    await expect.element(q(container, 'button')).toMatchTextContent('Join room');
   });
 
   it('clears the pending room preview after a best-effort miss', async () => {
@@ -504,19 +504,19 @@ describe('room route layout access handling', () => {
       })
     );
 
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
 
     expect(q(container, '[aria-label="Room members"][aria-busy="true"]')).not.toBeNull();
     expect(q(container, '[aria-label="Room members"] .skeleton')).toBeNull();
     resolvePreview(null);
     await vi.waitFor(() => expect(q(container, '[aria-label="Room members"]')).toBeNull());
-    await expect.element(q(container, 'button')).toHaveTextContent('Join room');
+    await expect.element(q(container, 'button')).toMatchTextContent('Join room');
   });
 
   it('joins a nonmember room inline and waits for projected membership without changing URLs', async () => {
     mocks.roomsStore.rooms = [room({ viewerIsMember: false })];
 
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
     (q(container, 'button') as HTMLButtonElement).click();
 
     await vi.waitFor(() => {
@@ -530,7 +530,7 @@ describe('room route layout access handling', () => {
   it('joins the call after the preview Join action confirms Call room membership', async () => {
     mocks.roomsStore.rooms = [room({ format: RoomFormat.CALL, viewerIsMember: false })];
 
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
     (q(container, 'button') as HTMLButtonElement).click();
 
     await vi.waitFor(() => {
@@ -556,7 +556,7 @@ describe('room route layout access handling', () => {
     mocks.roomsStore.rooms = [room({ format: RoomFormat.CALL, viewerIsMember: false })];
     mocks.canAutoJoin = false;
 
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
     (q(container, 'button') as HTMLButtonElement).click();
     // The existing call ends while the room join request is still in progress.
     mocks.canAutoJoin = true;
@@ -576,12 +576,12 @@ describe('room route layout access handling', () => {
       })
     ];
 
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
 
     await expect
       .element(q(container, 'section'))
-      .toHaveTextContent('You do not have permission to join this room.');
-    await expect.element(q(container, 'a[href="/chat/-"]')).toHaveTextContent('Return to server');
+      .toMatchTextContent('You do not have permission to join this room.');
+    await expect.element(q(container, 'a[href="/chat/-"]')).toMatchTextContent('Return to server');
     expect(q(container, 'button')).toBeNull();
     expect(container.textContent).not.toContain('Restricted description');
     expect(mocks.loadJoinPreview).not.toHaveBeenCalled();
@@ -601,7 +601,7 @@ describe('room route layout access handling', () => {
       'https://chat.example.test/chat/-/room-1/Ethread123ABC456/m/Ereply123ABC4567'
     );
 
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
     await tick();
 
     const renderedRoom = q(container, '[data-testid="room-layout-room"]') as HTMLElement;
@@ -615,7 +615,7 @@ describe('room route layout access handling', () => {
     mocks.page.url = new URL('https://chat.example.test/chat/-/room-1/Ethread123ABC456');
     mocks.roomsStore.rooms = [room()];
 
-    const { container } = renderLayout();
+    const { container } = await renderLayout();
 
     await tick();
 

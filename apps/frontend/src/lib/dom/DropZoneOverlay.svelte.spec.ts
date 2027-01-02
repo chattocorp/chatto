@@ -3,8 +3,8 @@ import { render } from 'vitest-browser-svelte';
 import DropZoneOverlay from './DropZoneOverlay.svelte';
 
 describe('DropZoneOverlay', () => {
-  it('renders nothing when hidden', () => {
-    const { container } = render(DropZoneOverlay, {
+  it('renders nothing when hidden', async () => {
+    const { container } = await render(DropZoneOverlay, {
       props: { visible: false }
     });
 
@@ -12,7 +12,7 @@ describe('DropZoneOverlay', () => {
   });
 
   it('renders the default drop copy when visible', async () => {
-    const { getByText } = render(DropZoneOverlay, {
+    const { getByText } = await render(DropZoneOverlay, {
       props: { visible: true }
     });
 
@@ -23,7 +23,7 @@ describe('DropZoneOverlay', () => {
   });
 
   it('renders custom drop copy', async () => {
-    const { getByText } = render(DropZoneOverlay, {
+    const { getByText } = await render(DropZoneOverlay, {
       props: {
         visible: true,
         title: 'Drop image',

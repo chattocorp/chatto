@@ -26,7 +26,7 @@ describe('RenderedImage', () => {
     document.body.append(host);
     const image = new Image();
     // Hold the first load so the component must reserve the known dimensions.
-    const view = render(RenderedImage, {
+    const view = await render(RenderedImage, {
       target: panel,
       props: {
         image,
@@ -53,7 +53,7 @@ describe('RenderedImage', () => {
   it('keeps animation playback controls in the viewer footer when zooming', async () => {
     const svgSource =
       '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><text x="10" y="20">動き 🙂</text><circle cx="10" cy="50" r="8"><animate attributeName="cx" values="10;190;10" dur="4s" repeatCount="indefinite"/></circle></svg>';
-    const view = render(ImageViewerModal, {
+    const view = await render(ImageViewerModal, {
       modal: {
         type: 'imageViewer',
         filename: 'diagram.svg',
@@ -98,7 +98,7 @@ describe('RenderedImage', () => {
     const image = new Image();
     image.src = src;
     image.alt = 'Diagram';
-    const view = render(RenderedImage, { image });
+    const view = await render(RenderedImage, { image });
     view.container.classList.add('prose');
     view.container.style.width = '400px';
     try {
@@ -139,7 +139,7 @@ describe('RenderedImage', () => {
 
   it('shows the snapshot with zoom and download controls and delegates dismissal', async () => {
     const onclose = vi.fn();
-    const view = render(ImageViewerModal, {
+    const view = await render(ImageViewerModal, {
       modal: {
         type: 'imageViewer',
         filename: 'diagram.svg',

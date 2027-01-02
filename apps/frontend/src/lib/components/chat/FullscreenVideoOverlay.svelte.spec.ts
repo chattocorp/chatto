@@ -12,14 +12,14 @@ describe('FullscreenVideoOverlay', () => {
   it('requests native fullscreen when the lazily mounted overlay is ready', async () => {
     const request = vi.spyOn(HTMLElement.prototype, 'requestFullscreen').mockResolvedValue();
     fullscreenVideo.open('https://chat.example.test/clip.mp4', null, 0);
-    const { container } = render(FullscreenVideoOverlay);
+    const { container } = await render(FullscreenVideoOverlay);
     await expect.poll(() => request.mock.calls.length).toBe(1);
     expect(request.mock.contexts[0]).toBe(container.querySelector('.fullscreen-overlay'));
   });
 
   it('keeps the close button inside iOS safe areas', async () => {
     fullscreenVideo.open('https://chat.example.test/clip.mp4', null, 0);
-    const { container } = render(FullscreenVideoOverlay);
+    const { container } = await render(FullscreenVideoOverlay);
 
     await expect.poll(() => container.querySelector('button')).toBeTruthy();
     const closeButton = container.querySelector<HTMLButtonElement>('button')!;

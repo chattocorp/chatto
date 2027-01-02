@@ -12,14 +12,18 @@ vi.mock('$lib/client', async () => ({
 }));
 
 it('updates the full rendered MOTD when its content changes', async () => {
-  const rendered = render(MotdModal, { motd: '**First message**', onclose: vi.fn() });
+  const rendered = await render(MotdModal, { motd: '**First message**', onclose: vi.fn() });
   await expect.element(rendered.getByText('First message', { exact: true })).toBeVisible();
   await rendered.rerender({ motd: '**Updated message**' });
   await expect.element(rendered.getByText('Updated message', { exact: true })).toBeVisible();
 });
 
 it('resolves shortcodes with the server that opened the dialog', async () => {
-  const view = render(MotdModal, { serverId: 'owner', motd: ':PartyCheck:', onclose: vi.fn() });
+  const view = await render(MotdModal, {
+    serverId: 'owner',
+    motd: ':PartyCheck:',
+    onclose: vi.fn()
+  });
   await expect.poll(() => lookup.mock.calls).toContainEqual(['partycheck']);
   await expect.element(view.getByText(':PartyCheck:')).toBeVisible();
 });

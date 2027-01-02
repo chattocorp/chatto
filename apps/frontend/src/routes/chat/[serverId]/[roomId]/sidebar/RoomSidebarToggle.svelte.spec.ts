@@ -14,7 +14,7 @@ describe('RoomSidebarToggle', () => {
 
   it('opens the members panel when it is hidden', async () => {
     const onToggle = vi.fn();
-    const { container } = render(RoomSidebarToggle, {
+    const { container } = await render(RoomSidebarToggle, {
       props: {
         activePanel: null,
         onToggle
@@ -31,7 +31,7 @@ describe('RoomSidebarToggle', () => {
   });
 
   it('keeps a stable name and reports the open panel as pressed', async () => {
-    const { container } = render(RoomSidebarToggle, {
+    const { container } = await render(RoomSidebarToggle, {
       props: {
         activePanel: 'members',
         onToggle: vi.fn()
@@ -48,7 +48,7 @@ describe('RoomSidebarToggle', () => {
     async (locale) => {
       await loadLocaleMessages(locale);
       setReactiveLocale(locale);
-      const { container } = render(RoomSidebarToggle, {
+      const { container } = await render(RoomSidebarToggle, {
         props: { activePanel: null, mode: 'always', onToggle: vi.fn() }
       });
       const header = document.createElement('div');
@@ -71,7 +71,7 @@ describe('RoomSidebarToggle', () => {
 
   it('switches to the files panel', async () => {
     const onToggle = vi.fn();
-    const { container } = render(RoomSidebarToggle, {
+    const { container } = await render(RoomSidebarToggle, {
       props: {
         activePanel: 'members',
         onToggle
@@ -87,8 +87,8 @@ describe('RoomSidebarToggle', () => {
     expect(onToggle).toHaveBeenCalledWith('files');
   });
 
-  it('puts room information first and uses the notification colour for unseen pins', () => {
-    const { container } = render(RoomSidebarToggle, {
+  it('puts room information first and uses the notification colour for unseen pins', async () => {
+    const { container } = await render(RoomSidebarToggle, {
       props: {
         activePanel: null,
         panels: ['members', 'pins'],
@@ -110,7 +110,7 @@ describe('RoomSidebarToggle', () => {
 
   it('switches to room-scoped search', async () => {
     const onToggle = vi.fn();
-    const { container } = render(RoomSidebarToggle, {
+    const { container } = await render(RoomSidebarToggle, {
       props: {
         activePanel: 'members',
         onToggle
@@ -131,7 +131,7 @@ describe('RoomSidebarToggle', () => {
   it('updates the search label when the active locale changes', async () => {
     await loadLocaleMessages('en-GB');
     setReactiveLocale('en-GB');
-    const { container } = render(RoomSidebarToggle, {
+    const { container } = await render(RoomSidebarToggle, {
       props: { activePanel: null, onToggle: vi.fn() }
     });
 
@@ -146,7 +146,7 @@ describe('RoomSidebarToggle', () => {
 
   it('switches to the call panel', async () => {
     const onToggle = vi.fn();
-    const { container } = render(RoomSidebarToggle, {
+    const { container } = await render(RoomSidebarToggle, {
       props: {
         activePanel: 'members',
         onToggle
@@ -163,7 +163,7 @@ describe('RoomSidebarToggle', () => {
   });
 
   it('can render only the files panel', async () => {
-    const { container } = render(RoomSidebarToggle, {
+    const { container } = await render(RoomSidebarToggle, {
       props: {
         activePanel: null,
         panels: ['files'],
@@ -176,7 +176,7 @@ describe('RoomSidebarToggle', () => {
   });
 
   it('can render only files and call panels', async () => {
-    const { container } = render(RoomSidebarToggle, {
+    const { container } = await render(RoomSidebarToggle, {
       props: {
         activePanel: null,
         panels: ['files', 'call'],
@@ -190,7 +190,7 @@ describe('RoomSidebarToggle', () => {
   });
 
   it('uses a background-only pressed state for the active panel', async () => {
-    const { container } = render(RoomSidebarToggle, {
+    const { container } = await render(RoomSidebarToggle, {
       props: {
         activePanel: 'files',
         onToggle: vi.fn()
@@ -211,7 +211,7 @@ describe('RoomSidebarToggle', () => {
   });
 
   it('highlights and pulses the call tab when a call is active in the room', async () => {
-    const { container } = render(RoomSidebarToggle, {
+    const { container } = await render(RoomSidebarToggle, {
       props: {
         activePanel: 'members',
         hasActiveCall: true,
@@ -227,7 +227,7 @@ describe('RoomSidebarToggle', () => {
   });
 
   it('keeps the active call tab highlighted without the pulse twin when selected', async () => {
-    const { container } = render(RoomSidebarToggle, {
+    const { container } = await render(RoomSidebarToggle, {
       props: {
         activePanel: 'call',
         hasActiveCall: true,
@@ -244,7 +244,7 @@ describe('RoomSidebarToggle', () => {
   });
 
   it('renders desktop-only by default', async () => {
-    const { container } = render(RoomSidebarToggle, {
+    const { container } = await render(RoomSidebarToggle, {
       props: {
         activePanel: null,
         onToggle: vi.fn()
@@ -258,7 +258,7 @@ describe('RoomSidebarToggle', () => {
   });
 
   it('can render as a mobile-only toggle group', async () => {
-    const { container } = render(RoomSidebarToggle, {
+    const { container } = await render(RoomSidebarToggle, {
       props: {
         activePanel: null,
         onToggle: vi.fn(),

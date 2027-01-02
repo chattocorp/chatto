@@ -4,8 +4,8 @@ import { render } from 'vitest-browser-svelte';
 import { testSnippet } from '$lib/test-utils';
 import ScrollArea from './ScrollArea.svelte';
 
-it('provides a native horizontal and vertical scroll viewport', () => {
-  const { container } = render(ScrollArea, {
+it('provides a native horizontal and vertical scroll viewport', async () => {
+  const { container } = await render(ScrollArea, {
     props: {
       children: testSnippet('<div class="w-[40rem]">Scrollable table content</div>'),
       scrollX: true,
@@ -24,8 +24,8 @@ it('provides a native horizontal and vertical scroll viewport', () => {
   expect(scrollArea.tabIndex).toBe(0);
 });
 
-it('can stay out of the tab order when its content supplies navigation', () => {
-  const { container } = render(ScrollArea, {
+it('can stay out of the tab order when its content supplies navigation', async () => {
+  const { container } = await render(ScrollArea, {
     props: {
       children: testSnippet('<a href="/example">Focusable content</a>'),
       keyboardFocusable: false,

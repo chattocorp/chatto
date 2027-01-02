@@ -27,7 +27,7 @@ const actor = {
 
 describe('MessageReplyAttribution', () => {
   it('renders the active author, body, and call presence', async () => {
-    const { container } = render(MessageReplyAttribution, {
+    const { container } = await render(MessageReplyAttribution, {
       props: {
         preview: {
           name: 'Ada',
@@ -43,7 +43,7 @@ describe('MessageReplyAttribution', () => {
 
     await expect
       .element(q(container, '[data-testid="reply-attribution-author"]'))
-      .toHaveTextContent('Ada');
+      .toMatchTextContent('Ada');
     await expect
       .element(q(container, '[aria-label="in reply to Original message"]'))
       .toBeInTheDocument();
@@ -52,10 +52,10 @@ describe('MessageReplyAttribution', () => {
       .toBeInTheDocument();
   });
 
-  it('keeps author clicks separate from reply-target navigation', () => {
+  it('keeps author clicks separate from reply-target navigation', async () => {
     const onJump = vi.fn();
     const onAuthorClick = vi.fn();
-    const { container } = render(MessageReplyAttribution, {
+    const { container } = await render(MessageReplyAttribution, {
       props: {
         preview: {
           name: 'Ada',
@@ -76,7 +76,7 @@ describe('MessageReplyAttribution', () => {
   });
 
   it('uses the fallback body and deleted-user label when content is unavailable', async () => {
-    const { container } = render(MessageReplyAttribution, {
+    const { container } = await render(MessageReplyAttribution, {
       props: {
         preview: {
           name: 'Deleted user',
@@ -100,7 +100,7 @@ describe('MessageReplyAttribution', () => {
     ['file', 'File', 'icon-[uil--file]'],
     ['attachments', '3 attachments', 'icon-[uil--paperclip]']
   ] as const)('shows the %s label with a decorative icon', async (kind, label, iconClass) => {
-    const { container } = render(MessageReplyAttribution, {
+    const { container } = await render(MessageReplyAttribution, {
       props: {
         preview: {
           name: 'Ada',
@@ -113,7 +113,7 @@ describe('MessageReplyAttribution', () => {
       }
     });
     const button = q(container, `button[aria-label="in reply to ${label}"]`)!;
-    await expect.element(button).toHaveTextContent(label);
+    await expect.element(button).toMatchTextContent(label);
     expect(button.getAttribute('title')).toBe(`in reply to ${label}`);
     expect(button.querySelector('[aria-hidden="true"]')?.classList.contains(iconClass)).toBe(true);
   });
@@ -123,7 +123,7 @@ describe('MessageReplyAttribution', () => {
     async (compact) => {
       const onJump = vi.fn();
       const onAuthorClick = vi.fn();
-      const { container } = render(MessageReplyAttribution, {
+      const { container } = await render(MessageReplyAttribution, {
         props: {
           compact,
           preview: {
@@ -159,7 +159,7 @@ describe('MessageReplyAttribution', () => {
       actor,
       deleted: false
     };
-    const rendered = render(MessageReplyAttribution, { props: { preview, onJump: vi.fn() } });
+    const rendered = await render(MessageReplyAttribution, { props: { preview, onJump: vi.fn() } });
     await expect
       .element(q(rendered.container, '[aria-label="in reply to Image"]'))
       .toBeInTheDocument();
@@ -171,12 +171,12 @@ describe('MessageReplyAttribution', () => {
       .toBeInTheDocument();
     await rendered.rerender({ preview: { ...preview, body: 'Caption', attachmentSummary: null } });
     const button = q(rendered.container, '[aria-label="in reply to Caption"]')!;
-    await expect.element(button).toHaveTextContent('Caption');
+    await expect.element(button).toMatchTextContent('Caption');
     expect(button.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 
   it('shows an image label even when its author is deleted', async () => {
-    const { container } = render(MessageReplyAttribution, {
+    const { container } = await render(MessageReplyAttribution, {
       props: {
         preview: {
           name: 'Deleted user',
@@ -193,7 +193,7 @@ describe('MessageReplyAttribution', () => {
   });
 
   it('keeps missing-target navigation available', async () => {
-    const { container } = render(MessageReplyAttribution, {
+    const { container } = await render(MessageReplyAttribution, {
       props: {
         preview: {
           name: 'a message',

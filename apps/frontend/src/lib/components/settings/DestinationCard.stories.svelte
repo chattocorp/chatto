@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import { expect, fn, within } from 'storybook/test';
   import HelpArtwork from '$lib/help/HelpArtwork.svelte';
   import DestinationCard from './DestinationCard.svelte';

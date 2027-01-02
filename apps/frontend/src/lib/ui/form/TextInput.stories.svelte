@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import TextInput from './TextInput.svelte';
   import IconButton from '../IconButton.svelte';
 

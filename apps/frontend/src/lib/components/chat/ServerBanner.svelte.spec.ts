@@ -7,7 +7,7 @@ import ServerBanner from './ServerBanner.svelte';
 describe('ServerBanner', () => {
   it('renders the complete banner at its original aspect ratio', async () => {
     const url = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="teal"/></svg>')}`;
-    const { container } = render(ServerBanner, { props: { url } });
+    const { container } = await render(ServerBanner, { props: { url } });
 
     const images = container.querySelectorAll('img');
     expect(images).toHaveLength(1);

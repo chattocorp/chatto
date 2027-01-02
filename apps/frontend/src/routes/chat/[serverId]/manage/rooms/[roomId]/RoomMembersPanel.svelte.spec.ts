@@ -165,7 +165,7 @@ function setup(
   return { listRoomMembers, listUsers, batchGetRoomMembers, addMember, removeMember };
 }
 
-function renderPanel(
+async function renderPanel(
   overrides: Partial<{
     serverId: string;
     roomId: string;
@@ -267,7 +267,7 @@ describe('RoomMembersPanel', () => {
       directoryUsers: [alice, bob],
       existingSearchMembers: [alice]
     });
-    const { container } = renderPanel();
+    const { container } = await renderPanel();
     await settle();
 
     const input = container.querySelector('#room-member-picker') as HTMLInputElement;
@@ -301,7 +301,7 @@ describe('RoomMembersPanel', () => {
     const { addMember } = setup({
       directoryUsers: [member('bob', 'Bob'), member('carol', 'Carol')]
     });
-    const { container } = renderPanel({ isPrivate: true });
+    const { container } = await renderPanel({ isPrivate: true });
     await settle();
 
     const picker = container.querySelector<HTMLInputElement>('#room-member-picker')!;
@@ -334,7 +334,7 @@ describe('RoomMembersPanel', () => {
 
   it('names the conversation when confirming removal from an unnamed conversation', async () => {
     setup();
-    const { container } = renderPanel({ memberNames: true, isPrivate: true });
+    const { container } = await renderPanel({ memberNames: true, isPrivate: true });
     await settle();
     buttonByText(container, 'Remove member').click();
     flushSync();
@@ -345,7 +345,7 @@ describe('RoomMembersPanel', () => {
 
   it('requires confirmation before removing a member', async () => {
     const { removeMember } = setup();
-    const { container } = renderPanel();
+    const { container } = await renderPanel();
     await settle();
 
     const navigate = vi.fn((event: Event) => event.preventDefault());
@@ -373,7 +373,7 @@ describe('RoomMembersPanel', () => {
 
   it('marks bots in room membership management', async () => {
     setup({ members: [{ ...member('helper_bot', 'Helper Bot'), isBot: true }] });
-    const { container } = renderPanel();
+    const { container } = await renderPanel();
     await settle();
 
     expect(container.querySelector('[data-testid="bot-badge"]')).not.toBeNull();
@@ -384,7 +384,7 @@ describe('RoomMembersPanel', () => {
 
   it('opens the user link when a passive row cell is clicked', async () => {
     setup();
-    const { container } = renderPanel();
+    const { container } = await renderPanel();
     await settle();
     const link = container.querySelector<HTMLAnchorElement>('a.data-table-row-link')!;
     expect(link.getAttribute('href')).toContain('/manage/server/members/alice');
@@ -399,7 +399,7 @@ describe('RoomMembersPanel', () => {
   it('keeps inaccessible accounts as plain text without disabling room management', async () => {
     mocks.canViewAccounts = false;
     setup({ members: [member('alice', 'Alice'), { ...member('bot'), isBot: true }] });
-    const { container } = renderPanel();
+    const { container } = await renderPanel();
     await settle();
     expect(container.querySelector('a.data-table-row-link')).toBeNull();
     expect(container.textContent).toContain('Alice');
@@ -408,7 +408,7 @@ describe('RoomMembersPanel', () => {
 
   it('hides editing controls without room.manage permission', async () => {
     setup();
-    const { container } = renderPanel({ canManageMembers: false });
+    const { container } = await renderPanel({ canManageMembers: false });
     await settle();
 
     expect(container.textContent).toContain('Alice');
@@ -418,7 +418,7 @@ describe('RoomMembersPanel', () => {
 
   it('explains automatic Universal membership without rendering editing controls', async () => {
     setup();
-    const { container } = renderPanel({ isUniversal: true });
+    const { container } = await renderPanel({ isUniversal: true });
     await settle();
 
     expect(container.textContent).toContain('Membership is automatic in Universal rooms.');
@@ -428,7 +428,7 @@ describe('RoomMembersPanel', () => {
 
   it('keeps archived room membership read-only', async () => {
     setup();
-    const { container } = renderPanel({ archived: true });
+    const { container } = await renderPanel({ archived: true });
     await settle();
 
     expect(container.textContent).toContain(
@@ -440,7 +440,7 @@ describe('RoomMembersPanel', () => {
 
   it('keeps identities dormant after room removal until an authorized remount', async () => {
     const { listRoomMembers } = setup();
-    const rendered = renderPanel();
+    const rendered = await renderPanel();
     const { container } = rendered;
     await settle();
     expect(container.textContent).toContain('Alice');
@@ -454,7 +454,7 @@ describe('RoomMembersPanel', () => {
     expect(container.textContent).not.toContain('Alice');
 
     await rendered.unmount();
-    const remounted = renderPanel();
+    const remounted = await renderPanel();
     await settle();
     expect(listRoomMembers).toHaveBeenCalledTimes(2);
     expect(remounted.container.textContent).toContain('Alice');
@@ -462,7 +462,7 @@ describe('RoomMembersPanel', () => {
 
   it('keeps nonmember managers current after room membership updates', async () => {
     const { listRoomMembers } = setup();
-    renderPanel();
+    await renderPanel();
     await settle();
 
     mocks.projectionHandler?.(
@@ -481,7 +481,7 @@ describe('RoomMembersPanel', () => {
   it('clears a selected add candidate when the server identity changes', async () => {
     const bob = member('bob', 'Bob');
     const { addMember } = setup({ directoryUsers: [bob] });
-    const rendered = renderPanel();
+    const rendered = await renderPanel();
     await settle();
 
     const input = rendered.container.querySelector('#room-member-picker') as HTMLInputElement;
@@ -493,7 +493,7 @@ describe('RoomMembersPanel', () => {
     expect(buttonByText(rendered.container, 'Add member').disabled).toBe(false);
 
     await rendered.unmount();
-    renderPanel({
+    await renderPanel({
       serverId: 'server-2',
       roomId: 'room-1',
       isUniversal: false,
@@ -508,7 +508,7 @@ describe('RoomMembersPanel', () => {
 
   it('closes a removal confirmation when the server identity changes', async () => {
     const { removeMember } = setup();
-    const rendered = renderPanel();
+    const rendered = await renderPanel();
     await settle();
 
     buttonByText(rendered.container, 'Remove member').click();
@@ -516,7 +516,7 @@ describe('RoomMembersPanel', () => {
     expect(document.querySelector('dialog')).not.toBeNull();
 
     await rendered.unmount();
-    renderPanel({
+    await renderPanel({
       serverId: 'server-2',
       roomId: 'room-1',
       isUniversal: false,
@@ -532,7 +532,7 @@ describe('RoomMembersPanel', () => {
   it('clears a selected add candidate when realtime removes the user', async () => {
     const bob = member('bob', 'Bob');
     const { addMember } = setup({ directoryUsers: [bob] });
-    const rendered = renderPanel();
+    const rendered = await renderPanel();
     await settle();
 
     const input = rendered.container.querySelector('#room-member-picker') as HTMLInputElement;
@@ -553,7 +553,7 @@ describe('RoomMembersPanel', () => {
 
   it('closes a removal confirmation when realtime removes the user', async () => {
     const { removeMember } = setup();
-    const rendered = renderPanel();
+    const rendered = await renderPanel();
     await settle();
     buttonByText(rendered.container, 'Remove member').click();
     flushSync();
@@ -572,7 +572,7 @@ describe('RoomMembersPanel', () => {
       directoryUsers: [bob],
       addError: new Error('user is banned')
     });
-    const addRender = renderPanel();
+    const addRender = await renderPanel();
     await settle();
     const input = addRender.container.querySelector('#room-member-picker') as HTMLInputElement;
     input.value = 'bob';
@@ -589,7 +589,7 @@ describe('RoomMembersPanel', () => {
     await addRender.unmount();
     queryClient.clear();
     setup({ removeError: new Error('room is archived') });
-    const removeRender = renderPanel();
+    const removeRender = await renderPanel();
     await settle();
     buttonByText(removeRender.container, 'Remove member').click();
     flushSync();
@@ -605,7 +605,7 @@ describe('RoomMembersPanel', () => {
   it('keeps command success when the canonical membership reread fails', async () => {
     const bob = member('bob', 'Bob');
     const { listRoomMembers } = setup({ directoryUsers: [bob] });
-    const rendered = renderPanel();
+    const rendered = await renderPanel();
     await settle();
     listRoomMembers.mockRejectedValueOnce(
       new ConnectError('projection temporarily unavailable', Code.PermissionDenied)
@@ -635,7 +635,7 @@ describe('RoomMembersPanel', () => {
     const pending = deferred<null>();
     const { addMember } = setup({ directoryUsers: [bob] });
     addMember.mockReturnValueOnce(pending.promise);
-    const rendered = renderPanel();
+    const rendered = await renderPanel();
     await settle();
 
     const input = rendered.container.querySelector('#room-member-picker') as HTMLInputElement;
@@ -661,7 +661,7 @@ describe('RoomMembersPanel', () => {
     const pending = deferred<null>();
     const { addMember } = setup({ directoryUsers: [bob] });
     addMember.mockReturnValueOnce(pending.promise);
-    const rendered = renderPanel();
+    const rendered = await renderPanel();
     await settle();
 
     const input = rendered.container.querySelector('#room-member-picker') as HTMLInputElement;

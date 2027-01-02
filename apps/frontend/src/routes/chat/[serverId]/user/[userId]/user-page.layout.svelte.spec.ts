@@ -38,7 +38,7 @@ describe('user page', () => {
     const pending = new Promise<string>((resolve) => {
       finish = resolve;
     });
-    const view = render(Destination, { data: { conversationRoomId: pending } as LayoutData });
+    const view = await render(Destination, { data: { conversationRoomId: pending } as LayoutData });
     await expect.element(view.getByRole('status', { name: 'Loading...' })).toBeInTheDocument();
     await view.rerender({ data: data('new-room') });
     await expect.element(view.getByText('Conversation: new-room')).toBeVisible();
@@ -49,7 +49,7 @@ describe('user page', () => {
   });
   it('keeps the conversation mounted across thread and message navigation', async () => {
     const resolved = data('dm-room');
-    const view = render(Destination, { data: resolved });
+    const view = await render(Destination, { data: resolved });
     const conversation = view.getByText('Conversation: dm-room');
     await expect.element(conversation).toBeVisible();
     const original = conversation.element();
@@ -68,7 +68,7 @@ describe('user page', () => {
         finish = resolve;
       })
     );
-    const view = render(Destination, { data: data(null) });
+    const view = await render(Destination, { data: data(null) });
     const retry = view.getByRole('button', { name: 'Try again' });
     await retry.click();
     expect(mocks.invalidate).toHaveBeenCalledExactlyOnceWith('chatto:conversation');

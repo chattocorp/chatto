@@ -11,7 +11,7 @@ const isoTime = '2025-04-27T14:30:00.000Z';
 
 async function renderEditor(Editor: typeof TipTapEditor | typeof MarkdownEditor) {
   let api: ComposerEditorApi | undefined;
-  const { container } = render(Editor, { onReady: (ready) => (api = ready) });
+  const { container } = await render(Editor, { onReady: (ready) => (api = ready) });
   await vi.waitFor(() => expect(api).toBeDefined());
   return { api: api!, container };
 }

@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import WipeReveal from './WipeReveal.svelte';
   import PillButtonGroup from './PillButtonGroup.svelte';
   const { Story } = defineMeta({

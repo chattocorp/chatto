@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import Toast from './Toast.svelte';
   import { accountNameToken } from '@chatto/client/timeline/accountName';
 

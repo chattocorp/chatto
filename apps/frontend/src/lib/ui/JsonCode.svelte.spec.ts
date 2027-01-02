@@ -11,7 +11,7 @@ describe('JSON payload', () => {
   it('highlights JSON values and preserves whitespace and HTML-like text', async () => {
     const text =
       '{\n  "html": "<img src=x onerror=alert(1)>",\n  "values": [2, true, false, null]\n}\n';
-    const { container } = render(JsonCode, { text });
+    const { container } = await render(JsonCode, { text });
     await expect.poll(() => container.querySelector('.hljs-attr')?.textContent).toBe('"html"');
     expect(container.querySelector('.hljs-string')?.textContent).toBe(
       '"<img src=x onerror=alert(1)>"'
@@ -30,7 +30,7 @@ describe('JSON payload', () => {
     vi.mocked(highlighting.ensureCodeLanguageLoaded)
       .mockReturnValueOnce(pending.promise)
       .mockReturnValueOnce(pending.promise);
-    const rendered = render(JsonCode, { text: '{"old": 1}' });
+    const rendered = await render(JsonCode, { text: '{"old": 1}' });
     await expect
       .poll(() => rendered.container.querySelector('code')?.textContent)
       .toBe('{"old": 1}');
@@ -50,7 +50,7 @@ describe('JSON payload', () => {
       throw new Error('unavailable');
     });
     const text = '{"value": null}';
-    const { container } = render(JsonCode, { text });
+    const { container } = await render(JsonCode, { text });
     await expect.poll(() => highlighting.lowlight.highlight).toHaveBeenCalled();
     expect(container.querySelector('code')?.textContent).toBe(text);
     expect(container.querySelector('.hljs-attr')).toBeNull();

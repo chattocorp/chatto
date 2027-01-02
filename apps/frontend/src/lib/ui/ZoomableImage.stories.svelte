@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import ZoomableImage from './ZoomableImage.svelte';
 
   const { Story } = defineMeta({

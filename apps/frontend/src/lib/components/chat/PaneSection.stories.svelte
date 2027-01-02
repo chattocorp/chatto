@@ -1,11 +1,11 @@
 <script module lang="ts">
   import { Button } from '$lib/ui/form';
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import PaneSection from './PaneSection.svelte';
 
-  // The generic section exports expand(), which does not match the CSF
-  // component type. Each asChild story renders the component directly.
   const { Story } = defineMeta({
+    // The generic section exports expand(), which does not match the CSF
+    // component type. Each asChild story renders the component directly.
     title: 'UI/Layout/PaneSection',
     tags: ['autodocs'],
     parameters: {

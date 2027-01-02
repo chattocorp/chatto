@@ -149,7 +149,7 @@ describe('server route authentication privacy', () => {
       mocks.servers!.set('remote', { reauthRequiredAt: null });
       mocks.servers!.set('origin', { reauthRequiredAt: null, compatibilityProblem: problem });
       mocks.store.realtimeSync = new RealtimeProjectionSyncState();
-      const screen = render(Layout, {
+      const screen = await render(Layout, {
         props: { children: testSnippet('<main>Compatibility report</main>') }
       });
       await expect.element(screen.getByText('Compatibility report')).toBeVisible();
@@ -162,7 +162,7 @@ describe('server route authentication privacy', () => {
       mocks.activeServerId = 'remote';
       mocks.servers!.set('remote', { reauthRequiredAt: null, token: 'remote-token' });
       mocks.servers!.set('origin', { reauthRequiredAt: null, compatibilityWarning: warning });
-      const { container } = render(Layout, {
+      const { container } = await render(Layout, {
         props: { children: testSnippet('<main data-testid="private-route">Rooms</main>') }
       });
       await expect.element(page.getByTestId('server-chrome')).toBeInTheDocument();
@@ -171,7 +171,7 @@ describe('server route authentication privacy', () => {
     }
   );
   it('keeps the normal chat view and its draft visible during snapshot replacement', async () => {
-    const { container } = render(Layout, {
+    const { container } = await render(Layout, {
       props: {
         children: testSnippet('<input data-testid="draft" />')
       }
@@ -190,7 +190,7 @@ describe('server route authentication privacy', () => {
   });
 
   it('keeps the normal route visible and interactive throughout warm snapshot recovery', async () => {
-    const { container } = render(Layout, {
+    const { container } = await render(Layout, {
       props: { children: testSnippet('<input data-testid="retained-filter" />') }
     });
     const input = container.querySelector<HTMLInputElement>('input')!;
@@ -213,7 +213,7 @@ describe('server route authentication privacy', () => {
   });
 
   it('keeps the normal chat view visible during a transport disconnect', async () => {
-    const { container } = render(Layout, {
+    const { container } = await render(Layout, {
       props: { children: testSnippet('<main data-testid="normal-chat">Chat</main>') }
     });
     mocks.servers!.set('origin', {
@@ -229,7 +229,7 @@ describe('server route authentication privacy', () => {
     expect(container.querySelector('[role="status"]')).toBeNull();
   });
   it('keeps the page mounted, focused, and interactive during an authority check', async () => {
-    const { container } = render(Layout, {
+    const { container } = await render(Layout, {
       props: { children: testSnippet('<input data-testid="filter" />') }
     });
     const filter = container.querySelector<HTMLInputElement>('[data-testid="filter"]')!;
@@ -253,7 +253,7 @@ describe('server route authentication privacy', () => {
   });
 
   it('hides private content throughout a reset and failed reconnect', async () => {
-    const { container } = render(Layout, {
+    const { container } = await render(Layout, {
       props: { children: testSnippet('<main data-testid="private-route">Private data</main>') }
     });
     expect(container.querySelector('[data-testid="private-route"]')).not.toBeNull();
@@ -269,7 +269,7 @@ describe('server route authentication privacy', () => {
     expect(container.querySelector('[data-testid="private-route"]')).not.toBeNull();
   });
   it('keeps the normal route visible when reauthentication becomes required', async () => {
-    const { container } = render(Layout, {
+    const { container } = await render(Layout, {
       props: {
         children: testSnippet('<main data-testid="private-route">Private member data</main>')
       }
@@ -290,7 +290,7 @@ describe('server route authentication privacy', () => {
       compatibilityProblem: 'unreachable'
     });
     mocks.store.realtimeSync = new RealtimeProjectionSyncState();
-    const { container } = render(Layout, {
+    const { container } = await render(Layout, {
       props: { children: testSnippet('<main data-testid="private-route">Rooms</main>') }
     });
 
@@ -319,7 +319,7 @@ describe('server route authentication privacy', () => {
       reauthRequiredAt: null,
       compatibilityProblem: 'server-too-old'
     });
-    render(Layout, {
+    await render(Layout, {
       props: { children: testSnippet('<main data-testid="private-route">Rooms</main>') }
     });
 
@@ -336,7 +336,7 @@ describe('server route authentication privacy', () => {
       url: 'https://remote.example.test',
       iconUrl: null
     });
-    const { container } = render(Layout, {
+    const { container } = await render(Layout, {
       props: { children: testSnippet('<main data-testid="private-route">Rooms</main>') }
     });
 
@@ -358,7 +358,7 @@ describe('server route authentication privacy', () => {
       url: 'https://remote.example.test',
       iconUrl: null
     });
-    const { container } = render(Layout, {
+    const { container } = await render(Layout, {
       props: { children: testSnippet('<main data-testid="private-route">Rooms</main>') }
     });
 
@@ -376,7 +376,7 @@ describe('server route authentication privacy', () => {
       iconUrl: null
     });
     mocks.store.realtimeSync = new RealtimeProjectionSyncState();
-    const { container } = render(Layout, {
+    const { container } = await render(Layout, {
       props: { children: testSnippet('<main data-testid="private-route">Rooms</main>') }
     });
 

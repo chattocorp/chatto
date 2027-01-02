@@ -111,7 +111,7 @@ describe('Profile settings page', () => {
   });
 
   it('renders the current profile and keeps Save disabled until a field changes', async () => {
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
 
     const displayNameInput = q(
@@ -135,7 +135,7 @@ describe('Profile settings page', () => {
     'submits a display name with the %s bio editor',
     async (editorKind) => {
       userPreferences.composerEditor = editorKind;
-      const { container } = render(ProfilePage);
+      const { container } = await render(ProfilePage);
       await settle();
       await expect.poll(() => q(container, '[data-testid="settings-bio"]')).not.toBeNull();
 
@@ -164,7 +164,7 @@ describe('Profile settings page', () => {
   );
 
   it('sends a trimmed sparse bio update', async () => {
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
 
     const bioInput = await pasteBio(container, '  I build analytical engines.  ');
@@ -177,12 +177,12 @@ describe('Profile settings page', () => {
         bio: 'I build analytical engines.'
       });
     });
-    await expect.element(bioInput).toHaveTextContent('I build analytical engines.');
+    await expect.element(bioInput).toMatchTextContent('I build analytical engines.');
   });
 
   it('uses the preferred visual editor and saves Markdown', async () => {
     userPreferences.composerEditor = 'visual';
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
     await expect.poll(() => q(container, '[data-testid="settings-bio"]')).not.toBeNull();
     const bold = q(container, 'button[aria-label="Bold"]') as HTMLButtonElement;
@@ -202,7 +202,7 @@ describe('Profile settings page', () => {
   });
 
   it('preserves an unsaved bio when the preferred editor changes', async () => {
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
     await pasteBio(container, '**Keep this draft**');
     userPreferences.composerEditor = 'visual';
@@ -224,17 +224,17 @@ describe('Profile settings page', () => {
   });
 
   it('rejects bio Markdown over the character limit without discarding the draft', async () => {
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
     const input = await pasteBio(container, 'a'.repeat(1001));
     (q(container, 'button[type="submit"]') as HTMLButtonElement).click();
-    await expect.element(input).toHaveTextContent('a'.repeat(1001));
+    await expect.element(input).toMatchTextContent('a'.repeat(1001));
     expect(mocks.updateProfile).not.toHaveBeenCalled();
   });
 
   it('keeps the bio draft when saving fails', async () => {
     mocks.updateProfile.mockRejectedValue(new Error('Profile changed; reload and try again.'));
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
 
     const bioInput = await pasteBio(container, 'Unsaved profile draft');
@@ -242,12 +242,12 @@ describe('Profile settings page', () => {
 
     await expect
       .element(q(container, 'form'))
-      .toHaveTextContent('Profile changed; reload and try again.');
-    await expect.element(bioInput).toHaveTextContent('Unsaved profile draft');
+      .toMatchTextContent('Profile changed; reload and try again.');
+    await expect.element(bioInput).toMatchTextContent('Unsaved profile draft');
   });
 
   it('shows client validation errors without calling the profile mutation', async () => {
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
 
     const displayNameInput = q(
@@ -258,12 +258,12 @@ describe('Profile settings page', () => {
 
     (q(container, 'button[type="submit"]') as HTMLButtonElement).click();
 
-    await expect.element(q(container, 'form')).toHaveTextContent('Invalid display name');
+    await expect.element(q(container, 'form')).toMatchTextContent('Invalid display name');
     expect(mocks.updateProfile).not.toHaveBeenCalled();
   });
 
   it('confirms a username change before updating the profile', async () => {
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
 
     const usernameInput = q(container, '[data-testid="settings-username"]') as HTMLInputElement;
@@ -298,7 +298,7 @@ describe('Profile settings page', () => {
   });
 
   it('rebuilds confirmation after cancellation and requires confirmation again after failure', async () => {
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
     const username = q(container, '[data-testid="settings-username"]') as HTMLInputElement;
     const displayName = q(
@@ -310,7 +310,7 @@ describe('Profile settings page', () => {
     setInputValue(displayName, 'Canceled name');
     save.click();
     await settle();
-    await expect.element(q(container, 'dialog')).toHaveTextContent('@alice2');
+    await expect.element(q(container, 'dialog')).toMatchTextContent('@alice2');
     [...container.querySelectorAll<HTMLButtonElement>('dialog button')]
       .find((button) => button.textContent?.trim() === 'Cancel')!
       .click();
@@ -322,15 +322,15 @@ describe('Profile settings page', () => {
     mocks.updateProfile.mockRejectedValueOnce(new Error('Offline'));
     save.click();
     await settle();
-    await expect.element(q(container, 'dialog')).toHaveTextContent('@alice3');
+    await expect.element(q(container, 'dialog')).toMatchTextContent('@alice3');
     (q(container, 'dialog button[type="submit"]') as HTMLButtonElement).click();
-    await expect.element(q(container, 'form')).toHaveTextContent('Offline');
+    await expect.element(q(container, 'form')).toMatchTextContent('Offline');
     expect(mocks.updateProfile).toHaveBeenCalledExactlyOnceWith('user-1', { login: 'alice3' });
     await expect.element(username).toHaveValue('alice3');
 
     save.click();
     await settle();
-    await expect.element(q(container, 'dialog')).toHaveTextContent('@alice3');
+    await expect.element(q(container, 'dialog')).toMatchTextContent('@alice3');
     expect(mocks.updateProfile).toHaveBeenCalledOnce();
     (q(container, 'dialog button[type="submit"]') as HTMLButtonElement).click();
     await vi.waitFor(() => expect(mocks.updateProfile).toHaveBeenCalledTimes(2));
@@ -339,23 +339,23 @@ describe('Profile settings page', () => {
   });
 
   it('locks the username after a confirmed change starts the cooldown', async () => {
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
     const username = q(container, '[data-testid="settings-username"]') as HTMLInputElement;
     setInputValue(username, 'alice2');
     (q(container, 'button[type="submit"]') as HTMLButtonElement).click();
     await vi.waitFor(() => expect(q(container, 'dialog')).not.toBeNull());
-    await expect.element(q(container, 'dialog')).toHaveTextContent('@alice2');
+    await expect.element(q(container, 'dialog')).toMatchTextContent('@alice2');
     (q(container, 'dialog button[type="submit"]') as HTMLButtonElement).click();
     await expect
       .element(q(container, 'form'))
-      .toHaveTextContent('You can change your username again in');
+      .toMatchTextContent('You can change your username again in');
     await expect.element(username).toBeDisabled();
     await expect.element(username).toHaveValue('alice2');
   });
 
   it('discards edits and warns before leaving only while there are edits', async () => {
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
     const displayName = q(container, '[data-testid="settings-display-name"]') as HTMLInputElement;
     const discard = [...container.querySelectorAll('button')].find(
@@ -377,7 +377,7 @@ describe('Profile settings page', () => {
   });
 
   it('keeps an edit and does not send back another field that changed elsewhere', async () => {
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
     const displayName = q(container, '[data-testid="settings-display-name"]') as HTMLInputElement;
     setInputValue(displayName, 'Draft');
@@ -395,14 +395,14 @@ describe('Profile settings page', () => {
 
   it('keeps the username cooldown for a regular user', async () => {
     server.currentUser.user!.lastLoginChange = new Date().toISOString();
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
 
     const usernameInput = q(container, '[data-testid="settings-username"]') as HTMLInputElement;
     await expect.element(usernameInput).toBeDisabled();
     await expect
       .element(q(container, 'form'))
-      .toHaveTextContent('You can change your username again in');
+      .toMatchTextContent('You can change your username again in');
   });
 
   it('enables an allowed username when its timestamp passes without refetching', async () => {
@@ -413,7 +413,7 @@ describe('Profile settings page', () => {
         availableAt: new Date(Date.now() + 2000).toISOString()
       }
     };
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await expect.element(q(container, '[data-testid="settings-username"]')).toBeDisabled();
     await expect.element(q(container, '[data-testid="settings-username"]')).toBeEnabled();
     expect(load).not.toHaveBeenCalled();
@@ -427,7 +427,7 @@ describe('Profile settings page', () => {
     server.currentUser.user!.actions = {
       changeUsername: { state, availableAt: '2020-01-01T00:00:00Z' }
     };
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await expect.element(q(container, '[data-testid="settings-username"]')).toBeDisabled();
   });
 
@@ -436,12 +436,12 @@ describe('Profile settings page', () => {
       changeUsername: { state: UsernameChangeState.PROVIDER_MANAGED }
     };
     server.permissions.canAdminManageAccounts = true;
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
     await expect.element(q(container, '[data-testid="settings-username"]')).toBeDisabled();
     await expect
       .element(q(container, 'form'))
-      .toHaveTextContent(
+      .toMatchTextContent(
         'Your username is managed by your sign-in provider and cannot be edited here.'
       );
     expect(mocks.updateProfile).not.toHaveBeenCalled();
@@ -451,13 +451,13 @@ describe('Profile settings page', () => {
     server.currentUser.user!.actions = {
       changeDisplayName: DisplayNameChangeAvailability.PROVIDER_MANAGED
     };
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
     await expect.element(q(container, '[data-testid="settings-display-name"]')).toBeDisabled();
     await expect.element(q(container, '[data-testid="settings-username"]')).toBeEnabled();
     await expect
       .element(q(container, 'form'))
-      .toHaveTextContent(
+      .toMatchTextContent(
         'Your display name is managed by your sign-in provider and cannot be edited here.'
       );
   });
@@ -473,7 +473,7 @@ describe('Profile settings page', () => {
         actions: { changeDisplayName: DisplayNameChangeAvailability.PROVIDER_MANAGED }
       }));
     });
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
 
     const displayNameInput = q(
@@ -497,7 +497,7 @@ describe('Profile settings page', () => {
 
   it('allows display-name edits when an older server omits the decision', async () => {
     server.currentUser.user!.actions = {};
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
     await expect.element(q(container, '[data-testid="settings-display-name"]')).toBeEnabled();
   });
@@ -506,7 +506,7 @@ describe('Profile settings page', () => {
     const lastLoginChange = new Date().toISOString();
     server.currentUser.user!.lastLoginChange = lastLoginChange;
     server.permissions.canAdminManageAccounts = true;
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
 
     const usernameInput = q(container, '[data-testid="settings-username"]') as HTMLInputElement;
@@ -542,7 +542,7 @@ describe('Profile settings page', () => {
   });
 
   it('uploads an avatar through the targeted user API', async () => {
-    const { container } = render(ProfilePage);
+    const { container } = await render(ProfilePage);
     await settle();
 
     const input = q(container, 'input[type="file"]') as HTMLInputElement;

@@ -7,7 +7,7 @@ import ContextMenu from './ContextMenu.svelte';
 import { navigationVisits } from '$lib/navigation/mutationCompletion';
 
 // Use native popovers and dialogs here. ContextMenu.svelte.spec.ts stubs both.
-function openMenu({ point = false, focusCommand = true } = {}) {
+async function openMenu({ point = false, focusCommand = true } = {}) {
   const trigger = document.createElement('button');
   const outside = document.createElement('button');
   outside.textContent = 'Outside';
@@ -19,11 +19,11 @@ function openMenu({ point = false, focusCommand = true } = {}) {
     dialog.remove();
   });
   trigger.focus();
-  const view = render(ContextMenu, {
+  const view = await render(ContextMenu, {
     props: {
       ...(point ? { position: { x: 20, y: 30 } } : { anchor: trigger }),
       presentation: 'floating' as const,
-      onclose: () => view.unmount(),
+      onclose: async () => view.unmount(),
       children: testSnippet('<button type="button">Command</button>')
     }
   });
@@ -41,7 +41,7 @@ async function afterFocusReturn() {
 }
 
 it('returns lost focus once on Escape without scrolling', async () => {
-  const { trigger } = openMenu();
+  const { trigger } = await openMenu();
   const focus = vi.spyOn(trigger, 'focus');
   await userEvent.keyboard('{Escape}');
   await expect.element(trigger).toHaveFocus();
@@ -49,13 +49,13 @@ it('returns lost focus once on Escape without scrolling', async () => {
 });
 
 it('returns focus to the previous control after entering a point menu', async () => {
-  const { trigger } = openMenu({ point: true });
+  const { trigger } = await openMenu({ point: true });
   await userEvent.keyboard('{Escape}');
   await expect.element(trigger).toHaveFocus();
 });
 
 it('does not refocus a control if focus stayed outside the menu', async () => {
-  const { trigger } = openMenu({ focusCommand: false });
+  const { trigger } = await openMenu({ focusCommand: false });
   const focus = vi.spyOn(trigger, 'focus');
   await userEvent.keyboard('{Escape}');
   await afterFocusReturn();
@@ -68,7 +68,7 @@ it('does not refocus the trigger after a blank outside press when focus never en
   blank.style.height = '2rem';
   document.body.prepend(blank);
   onTestFinished(() => blank.remove());
-  const { trigger, command } = openMenu({ focusCommand: false });
+  const { trigger, command } = await openMenu({ focusCommand: false });
   const focus = vi.spyOn(trigger, 'focus');
   await new Promise(requestAnimationFrame);
   expect(trigger).toHaveFocus();
@@ -80,7 +80,7 @@ it('does not refocus the trigger after a blank outside press when focus never en
 });
 
 it('leaves focus with the control pressed outside', async () => {
-  const { command, outside } = openMenu();
+  const { command, outside } = await openMenu();
   await tick();
   await userEvent.click(outside);
   await expect.element(command).not.toBeInTheDocument();
@@ -89,7 +89,7 @@ it('leaves focus with the control pressed outside', async () => {
 });
 
 it('leaves focus with the target of an action', async () => {
-  const { command, outside, close } = openMenu();
+  const { command, outside, close } = await openMenu();
   command.onclick = () => {
     close();
     outside.focus();
@@ -100,7 +100,7 @@ it('leaves focus with the target of an action', async () => {
 });
 
 it('lets an editor take focus on the next frame without first focusing the trigger', async () => {
-  const { trigger, command, outside, close } = openMenu();
+  const { trigger, command, outside, close } = await openMenu();
   const focus = vi.spyOn(trigger, 'focus');
   command.onclick = async () => {
     // The composer waits for the picker to close, then TipTap focuses on a frame.
@@ -115,7 +115,7 @@ it('lets an editor take focus on the next frame without first focusing the trigg
 });
 
 it('leaves focus in a dialog opened by an action', async () => {
-  const { command, dialog, close } = openMenu();
+  const { command, dialog, close } = await openMenu();
   command.onclick = () => {
     close();
     dialog.showModal();
@@ -126,7 +126,7 @@ it('leaves focus in a dialog opened by an action', async () => {
 });
 
 it('does not focus a removed trigger', async () => {
-  const { trigger, close } = openMenu();
+  const { trigger, close } = await openMenu();
   const focus = vi.spyOn(trigger, 'focus');
   trigger.remove();
   close();
@@ -135,7 +135,7 @@ it('does not focus a removed trigger', async () => {
 });
 
 it('cancels the return on navigation even when the trigger persists', async () => {
-  const { trigger, close } = openMenu();
+  const { trigger, close } = await openMenu();
   close();
   navigationVisits.leave();
   await afterFocusReturn();

@@ -10,7 +10,7 @@ describe('ResizeHandle', () => {
     { edge: 'start' as const, edgeClass: 'start-0' }
   ])('keeps the $edge hit target inside its owning sidebar', async ({ edge, edgeClass }) => {
     await page.viewport(800, 600);
-    const { container } = render(ResizeHandle, {
+    const { container } = await render(ResizeHandle, {
       width: 256,
       min: 192,
       max: 384,
@@ -49,7 +49,7 @@ describe('ResizeHandle', () => {
     { edge: 'start' as const, dir: 'rtl' }
   ])('leaves midpoint row actions clickable at the $edge edge in $dir', async ({ edge, dir }) => {
     await page.viewport(800, 600);
-    const { container } = render(ResizeHandle, {
+    const { container } = await render(ResizeHandle, {
       width: 256,
       min: 192,
       max: 384,
@@ -92,7 +92,7 @@ describe('ResizeHandle', () => {
 
   it('supports resize keyboard controls', async () => {
     const onResize = vi.fn();
-    const { container } = render(ResizeHandle, {
+    const { container } = await render(ResizeHandle, {
       width: 256,
       min: 192,
       max: 384,
@@ -112,9 +112,9 @@ describe('ResizeHandle', () => {
     expect(onResize).toHaveBeenNthCalledWith(4, 224);
   });
 
-  it('finishes a drag when pointerup reaches the window outside the handle', () => {
+  it('finishes a drag when pointerup reaches the window outside the handle', async () => {
     const onResize = vi.fn();
-    const { container } = render(ResizeHandle, {
+    const { container } = await render(ResizeHandle, {
       width: 256,
       min: 192,
       max: 384,

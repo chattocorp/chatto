@@ -49,7 +49,7 @@ describe('server OAuth callback page', () => {
       channel.onmessage = (event) => resolve(event.data);
     });
 
-    render(CallbackPage);
+    await render(CallbackPage);
 
     await expect(response).resolves.toEqual({
       type: 'chatto:oauth-popup-response',
@@ -69,7 +69,7 @@ describe('server OAuth callback page', () => {
       'https://app.example/servers/callback?mode=popup&code=cht_ACcode&state=state-open';
     vi.spyOn(window, 'close').mockImplementation(() => {});
 
-    render(CallbackPage);
+    await render(CallbackPage);
 
     await expect.element(browserPage.getByText('You can close this window now.')).toBeVisible();
   });

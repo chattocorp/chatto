@@ -32,8 +32,8 @@ const signal: TypingSignal = { roomId: 'room', threadRootEventId: null, userId: 
 const defaultConfig = { roomId: 'room', threadRootEventId: null, currentUserId: 'viewer' };
 
 /** Mount a real owner so timer destruction and derived rendering run in Svelte. */
-function mount(getConfig: Parameters<typeof createTypingIndicator>[0] = () => defaultConfig) {
-  const screen = render(UseTypingIndicatorHarness, { getConfig });
+async function mount(getConfig: Parameters<typeof createTypingIndicator>[0] = () => defaultConfig) {
+  const screen = await render(UseTypingIndicatorHarness, { getConfig });
   return { indicator: screen.component.indicator, screen };
 }
 
@@ -50,7 +50,7 @@ afterEach(() => vi.useRealTimers());
 
 describe('createTypingIndicator', () => {
   it('reads an unknown typer once per burst and retries after expiry or a message', async () => {
-    const { indicator, screen } = mount();
+    const { indicator, screen } = await mount();
     mocks.batchGetUsers.mockRejectedValueOnce(new Error('offline'));
     mocks.typingHandler?.(signal);
     mocks.typingHandler?.(signal);
@@ -68,7 +68,7 @@ describe('createTypingIndicator', () => {
   it('ignores other conversations and the viewer, and does not hydrate known or deleted users', async () => {
     profiles.delete('removed');
     profiles.set('known', new DirectoryMember({ user: { id: 'known' } }));
-    const { indicator, screen } = mount();
+    const { indicator, screen } = await mount();
     mocks.typingHandler?.({ ...signal, roomId: 'other' });
     mocks.typingHandler?.({ ...signal, threadRootEventId: 'thread' });
     mocks.typingHandler?.({ ...signal, userId: 'viewer' });
@@ -81,7 +81,7 @@ describe('createTypingIndicator', () => {
 
   it('updates rendered typers without discarding bursts when the viewer resolves', async () => {
     let currentUserId = $state<string | null>('viewer');
-    const { indicator, screen } = mount(() => ({ ...defaultConfig, currentUserId }));
+    const { indicator, screen } = await mount(() => ({ ...defaultConfig, currentUserId }));
     mocks.typingHandler?.(signal);
     flushSync();
     expect(screen.container.textContent).toBe('late');
@@ -109,7 +109,7 @@ describe('createTypingIndicator', () => {
       threadRootEventId: string | null;
       currentUserId: string;
     }>(defaultConfig);
-    const { indicator, screen } = mount(() => config);
+    const { indicator, screen } = await mount(() => config);
     mocks.typingHandler?.(signal);
     await indicator.sendTypingIndicator();
     config = { ...target, currentUserId: 'viewer' };
@@ -132,7 +132,7 @@ describe('createTypingIndicator', () => {
   });
 
   it('throttles sends within a conversation and resets after a message', async () => {
-    const { indicator, screen } = mount();
+    const { indicator, screen } = await mount();
     await indicator.sendTypingIndicator();
     await indicator.sendTypingIndicator();
     expect(mocks.refreshTypingIndicator).toHaveBeenCalledTimes(1);
@@ -147,7 +147,7 @@ describe('createTypingIndicator', () => {
 
   it('releases the expiry timer when its component is destroyed', async () => {
     const timersBefore = vi.getTimerCount();
-    const { screen } = mount();
+    const { screen } = await mount();
     expect(vi.getTimerCount()).toBe(timersBefore + 1);
     await screen.unmount();
     expect(vi.getTimerCount()).toBe(timersBefore);

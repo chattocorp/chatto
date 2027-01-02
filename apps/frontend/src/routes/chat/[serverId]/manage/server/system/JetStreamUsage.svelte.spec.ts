@@ -55,8 +55,8 @@ function renderUsage(natsStats: AdminNatsStats) {
 }
 
 describe('JetStreamUsage', () => {
-  it('shows a meter only for limited resources and clamps its value to the limit', () => {
-    const { container } = renderUsage(nats());
+  it('shows a meter only for limited resources and clamps its value to the limit', async () => {
+    const { container } = await renderUsage(nats());
     const meters = container.querySelectorAll('[role="meter"]');
 
     expect(meters).toHaveLength(1);
@@ -65,21 +65,21 @@ describe('JetStreamUsage', () => {
     expect(container.textContent).not.toContain('no limit');
   });
 
-  it('explains replica copies only when a file stream is replicated', () => {
-    const replicatedMemory = renderUsage(
+  it('explains replica copies only when a file stream is replicated', async () => {
+    const replicatedMemory = await renderUsage(
       nats({ streams: [stream('EVT', 'File', 1), stream('PRESENCE', 'Memory', 3)] })
     );
     expect(replicatedMemory.container.textContent).not.toContain('copy on each stream replica');
-    replicatedMemory.unmount();
+    await replicatedMemory.unmount();
 
-    const replicatedFile = renderUsage(nats({ streams: [stream('EVT', 'File', 3, 400)] }));
+    const replicatedFile = await renderUsage(nats({ streams: [stream('EVT', 'File', 3, 400)] }));
     expect(replicatedFile.container.textContent).toContain(
       'Includes a copy on each stream replica. The file streams hold 400 B of data.'
     );
   });
 
-  it('omits the meters when no limits apply', () => {
-    const { container } = render(JetStreamUsage, {
+  it('omits the meters when no limits apply', async () => {
+    const { container } = await render(JetStreamUsage, {
       props: {
         account: { ...account, storage: -1 },
         accountAvailable: true,

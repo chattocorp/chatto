@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import { resolve } from '$app/paths';
   import { getSettingsNavGroups } from '$lib/navigation/settingsNav';
   import SettingsSidebar from './SettingsSidebar.svelte';

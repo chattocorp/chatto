@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import ConnectionQualityHint from './ConnectionQualityHint.svelte';
   const { Story } = defineMeta({
     title: 'Features/Voice/ConnectionQualityHint',

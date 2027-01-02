@@ -24,7 +24,7 @@ const children = createRawSnippet(() => ({ render: () => '<span>Search result</s
 
 describe('SearchResults', () => {
   it('preserves the full page prompt and the shorter sidebar prompt', async () => {
-    const view = render(SearchResults, { store: searchStore(), children });
+    const view = await render(SearchResults, { store: searchStore(), children });
     await expect.element(view.getByText(m('search.prompt.description'))).toBeVisible();
     await view.rerender({ compact: true });
     await expect.element(view.getByText(m('search.prompt.title'))).toBeVisible();
@@ -32,7 +32,7 @@ describe('SearchResults', () => {
   });
 
   it('shows loading before empty results in the sidebar and errors before loading', async () => {
-    const view = render(SearchResults, {
+    const view = await render(SearchResults, {
       store: searchStore({ hasSearched: true, loading: true }),
       compact: true,
       children
@@ -50,7 +50,7 @@ describe('SearchResults', () => {
 
   it('loads a visible continuation even when the first page has no visible results', async () => {
     const store = searchStore({ hasSearched: true, nextCursor: 'next-page' });
-    const view = render(SearchResults, { store, children });
+    const view = await render(SearchResults, { store, children });
     await expect.poll(() => vi.mocked(store.loadMore).mock.calls.length).toBe(1);
     await expect.element(view.getByText(m('search.no_results.title'))).not.toBeInTheDocument();
     await view.rerender({ store: searchStore({ hasSearched: true }) });

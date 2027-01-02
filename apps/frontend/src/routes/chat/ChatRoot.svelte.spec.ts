@@ -245,30 +245,30 @@ describe('ChatRoot', () => {
     vi.clearAllMocks();
   });
 
-  it('opens sign-in when the origin rejected its viewer and nothing remains to read', () => {
+  it('opens sign-in when the origin rejected its viewer and nothing remains to read', async () => {
     mocks.originSignInRequired = true;
-    const { unmount } = render(ChatRoot, {
+    const { unmount } = await render(ChatRoot, {
       props: { children }
     });
 
     expect(mocks.beginOriginReauthentication).toHaveBeenCalledOnce();
-    unmount();
+    await unmount();
   });
 
-  it('keeps the current page while the origin session is usable or still readable', () => {
-    const { unmount } = render(ChatRoot, {
+  it('keeps the current page while the origin session is usable or still readable', async () => {
+    const { unmount } = await render(ChatRoot, {
       props: { children }
     });
 
     expect(mocks.beginOriginReauthentication).not.toHaveBeenCalled();
-    unmount();
+    await unmount();
   });
 
   it('uses the origin viewer and bus installed by the application-root coordinator', async () => {
     mocks.originCurrentUser.user = originUser;
     mocks.originCurrentUser.loading = false;
     mocks.originCurrentUser.verifiedUserId = originUser.id;
-    const { container, unmount } = render(ChatRoot, {
+    const { container, unmount } = await render(ChatRoot, {
       props: { children }
     });
 
@@ -292,7 +292,7 @@ describe('ChatRoot', () => {
     expect(mocks.firstAuthenticatedServerId).toHaveBeenCalledWith('origin');
     expect(mocks.hardRedirectAfterSignOut).toHaveBeenCalledWith('/chat/remote.example.test');
 
-    unmount();
+    await unmount();
 
     expect(mocks.originCurrentUser.user).toEqual(originUser);
     expect(mocks.stopPresenceTracking).toHaveBeenCalledOnce();
@@ -301,7 +301,7 @@ describe('ChatRoot', () => {
   });
 
   it('installs origin session handling when the viewer becomes verified', async () => {
-    const { container, unmount } = render(ChatRoot, { props: { children } });
+    const { container, unmount } = await render(ChatRoot, { props: { children } });
     const child = container.querySelector('[data-testid="chat-root-child"]');
 
     expect(mocks.onSessionTerminated).not.toHaveBeenCalled();
@@ -321,13 +321,13 @@ describe('ChatRoot', () => {
     expect(mocks.clearServerAuthentication).toHaveBeenCalledWith('origin');
     expect(mocks.hardRedirectAfterSignOut).toHaveBeenCalledWith('/chat/remote.example.test');
 
-    unmount();
+    await unmount();
     expect(mocks.stopSessionTermination).toHaveBeenCalledOnce();
     expect(mocks.stopSessionChannel).toHaveBeenCalledOnce();
   });
 
   it('keeps remote realtime and presence active without installing origin-only behavior', async () => {
-    const { container, unmount } = render(ChatRoot, {
+    const { container, unmount } = await render(ChatRoot, {
       props: { children }
     });
 
@@ -350,14 +350,14 @@ describe('ChatRoot', () => {
       expect(container.querySelectorAll('[data-testid="chat-root-component-stub"]')).toHaveLength(2)
     );
 
-    unmount();
+    await unmount();
 
     expect(mocks.stopPresenceTracking).toHaveBeenCalledOnce();
     expect(mocks.stopSessionChannel).not.toHaveBeenCalled();
   });
 
-  it("reads the viewer's presence choice again when another device changed it", () => {
-    const { unmount } = render(ChatRoot, { props: { children } });
+  it("reads the viewer's presence choice again when another device changed it", async () => {
+    const { unmount } = await render(ChatRoot, { props: { children } });
     const [[setup]] = mocks.watchStores.mock.calls as [[(store: unknown) => void]];
     let listener!: (update: unknown) => void;
     setup({
@@ -375,7 +375,7 @@ describe('ChatRoot', () => {
       serverId: 'remote',
       userId: 'remote-user'
     });
-    unmount();
+    await unmount();
     expect(mocks.stopWatchingStores).toHaveBeenCalledOnce();
   });
 
@@ -391,7 +391,7 @@ describe('ChatRoot', () => {
         });
       const settings = { timezone, timeFormat: TimeFormat.TIME_FORMAT_AUTO, shareTimezone: false };
       mocks.remoteCurrentUser.user = { ...originUser, id: 'remote-user', settings };
-      const { unmount } = render(ChatRoot, { props: { children } });
+      const { unmount } = await render(ChatRoot, { props: { children } });
       try {
         // Viewer loading after mount must not turn browser default into an account choice.
         mocks.originCurrentUser.user = { ...originUser, settings };
@@ -402,7 +402,7 @@ describe('ChatRoot', () => {
         expect(mocks.remoteCurrentUser.user.settings).toEqual(settings);
         expect(mocks.originCurrentUser.user.settings).toEqual(settings);
       } finally {
-        unmount();
+        await unmount();
         zoneSpy.mockRestore();
       }
     }

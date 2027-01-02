@@ -51,8 +51,8 @@ describe('SystemEventGroup', () => {
     setReactiveLocale('en-GB');
   });
 
-  it('names the conversation for grouped membership activity', () => {
-    const { container } = render(
+  it('names the conversation for grouped membership activity', async () => {
+    const { container } = await render(
       SystemEventGroup,
       {
         props: {
@@ -67,8 +67,8 @@ describe('SystemEventGroup', () => {
     expect(renderedCopy(container)).toBe('Alice and Bob joined the conversation');
   });
 
-  it('separates two actors with the localized conjunction', () => {
-    const { container } = render(SystemEventGroup, {
+  it('separates two actors with the localized conjunction', async () => {
+    const { container } = await render(SystemEventGroup, {
       props: {
         events: systemEvents(['Alice', 'Bob']),
         kind: 'join',
@@ -83,8 +83,8 @@ describe('SystemEventGroup', () => {
     ).toEqual(['Alice', 'Bob']);
   });
 
-  it('uses comma-separated formatting for three actors', () => {
-    const { container } = render(SystemEventGroup, {
+  it('uses comma-separated formatting for three actors', async () => {
+    const { container } = await render(SystemEventGroup, {
       props: {
         events: systemEvents(['Alice', 'Bob', 'Charlie']),
         kind: 'join',
@@ -96,8 +96,8 @@ describe('SystemEventGroup', () => {
     expect(renderedCopy(container)).toBe('Alice, Bob, and Charlie joined the room');
   });
 
-  it('renders grouped leave wording', () => {
-    const { container } = render(SystemEventGroup, {
+  it('renders grouped leave wording', async () => {
+    const { container } = await render(SystemEventGroup, {
       props: {
         events: systemEvents(['Alice', 'Bob']),
         kind: 'leave',
@@ -109,11 +109,11 @@ describe('SystemEventGroup', () => {
     expect(renderedCopy(container)).toBe('Alice and Bob left the room');
   });
 
-  it('filters deleted actors before formatting names and pluralization', () => {
+  it('filters deleted actors before formatting names and pluralization', async () => {
     const events = systemEvents(['Alice', 'Deleted User']);
     if (events[1].actor) events[1].actor.deleted = true;
 
-    const { container } = render(SystemEventGroup, {
+    const { container } = await render(SystemEventGroup, {
       props: {
         events,
         kind: 'join',
@@ -127,11 +127,11 @@ describe('SystemEventGroup', () => {
     expect(container.textContent).not.toContain('Deleted User');
   });
 
-  it('omits missing actors from mixed groups', () => {
+  it('omits missing actors from mixed groups', async () => {
     const events = systemEvents(['Alice', 'Deleted User', 'Bob']);
     events[1].actor = null;
 
-    const { container } = render(SystemEventGroup, {
+    const { container } = await render(SystemEventGroup, {
       props: {
         events,
         kind: 'join',
@@ -144,12 +144,12 @@ describe('SystemEventGroup', () => {
     expect(container.textContent).not.toContain('[deleted user]');
   });
 
-  it('renders no row when every actor is deleted or missing', () => {
+  it('renders no row when every actor is deleted or missing', async () => {
     const events = systemEvents(['Deleted User', 'Missing User']);
     if (events[0].actor) events[0].actor.deleted = true;
     events[1].actor = null;
 
-    const { container } = render(SystemEventGroup, {
+    const { container } = await render(SystemEventGroup, {
       props: {
         events,
         kind: 'leave',
@@ -164,7 +164,7 @@ describe('SystemEventGroup', () => {
   it('localizes the conjunction and plural action wording in German', async () => {
     await loadLocaleMessages('de-DE');
     setReactiveLocale('de-DE');
-    const { container } = render(SystemEventGroup, {
+    const { container } = await render(SystemEventGroup, {
       props: {
         events: systemEvents(['Alice', 'Bob']),
         kind: 'join',
@@ -179,7 +179,7 @@ describe('SystemEventGroup', () => {
   it('opens the user menu for the clicked actor name', async () => {
     const onOpenUser = vi.fn();
     const events = systemEvents(['Alice', 'Bob']);
-    const { container } = render(SystemEventGroup, {
+    const { container } = await render(SystemEventGroup, {
       props: { events, kind: 'join', expanded: false, onExpandedChange: vi.fn(), onOpenUser }
     });
 
@@ -188,8 +188,8 @@ describe('SystemEventGroup', () => {
     expect(onOpenUser).toHaveBeenCalledExactlyOnceWith(events[1].actor, expect.any(HTMLElement));
   });
 
-  it('keeps the overlapping actor avatars static', () => {
-    render(SystemEventGroup, {
+  it('keeps the overlapping actor avatars static', async () => {
+    await render(SystemEventGroup, {
       props: {
         events: systemEvents(['Alice', 'Bob']),
         kind: 'join',
@@ -205,7 +205,7 @@ describe('SystemEventGroup', () => {
   it('reports expansion changes through its controlled interface', async () => {
     const onExpandedChange = vi.fn();
     const events = systemEvents(['Alice', 'Bob', 'Charlie', 'Dora', 'Eve']);
-    const rendered = render(SystemEventGroup, {
+    const rendered = await render(SystemEventGroup, {
       props: { events, kind: 'join', expanded: false, onExpandedChange }
     });
 

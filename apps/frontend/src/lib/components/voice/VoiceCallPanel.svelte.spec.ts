@@ -20,7 +20,7 @@ afterEach(() => vi.restoreAllMocks());
 
 it('allows an explicit switch from the wide pane while a call is open on another server', async () => {
   vi.spyOn(idleState, 'isInAnyCall', 'get').mockReturnValue(true);
-  const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'idle' });
+  const screen = await renderCallPanelHarness({ layout: 'stage', scenario: 'idle' });
   await expect.element(screen.getByTestId('call-observer-panel')).toBeVisible();
   const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
   const join = vi.spyOn(call, 'join').mockResolvedValue(undefined);
@@ -40,7 +40,7 @@ it('allows an explicit switch from the wide pane while a call is open on another
 });
 
 it.each([319, 320])('uses card width for overflow at %spx in a wide window', async (width) => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
   await expect.element(screen.getByTestId('call-participant-panel')).toBeInTheDocument();
   const card = screen.container.querySelector<HTMLElement>('[title="Alice"]')!;
   card.style.width = `${width}px`;
@@ -60,7 +60,7 @@ it.each([319, 320])('uses card width for overflow at %spx in a wide window', asy
 });
 
 it('keeps mute toggles live in compact menus and keeps mute status visible', async () => {
-  const screen = renderCallPanelHarness({
+  const screen = await renderCallPanelHarness({
     layout: 'sidebar',
     scenario: 'voice',
     initiallyMuted: true
@@ -119,7 +119,7 @@ it('keeps mute toggles live in compact menus and keeps mute status visible', asy
 });
 
 it('dismisses overflow on resizing or removal and restores keyboard focus', async () => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
   await expect.element(screen.getByTestId('call-participant-panel')).toBeInTheDocument();
   const card = screen.container.querySelector<HTMLElement>('[title="Bob"]')!;
   const trigger = card.querySelector<HTMLButtonElement>(
@@ -164,7 +164,7 @@ it('dismisses overflow on resizing or removal and restores keyboard focus', asyn
 });
 
 it('puts compact call actions in a touch sheet without opening a duplicate menu', async () => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
   screen.container.style.width = '280px';
   await expect.element(screen.getByTestId('call-participant-panel')).toBeInTheDocument();
   const card = screen.container.querySelector<HTMLElement>('[title="Bob"]')!;
@@ -202,7 +202,7 @@ it('puts compact call actions in a touch sheet without opening a duplicate menu'
 });
 
 it('offers unpin first in a compact featured menu and restores focus after unpinning', async () => {
-  const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
+  const screen = await renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
   await screen.getByRole('button', { name: 'Pin Bob to the stage' }).click();
   const featured = screen.container.querySelector<HTMLElement>(
     '[data-testid="call-featured-stage-card"]'
@@ -232,7 +232,7 @@ it('offers unpin first in a compact featured menu and restores focus after unpin
 });
 
 it('updates network warnings independently of microphone activity and clears them on recovery', async () => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
   const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
   await expect
     .element(screen.getByRole('button', { name: 'Poor connection', exact: true }))
@@ -262,7 +262,7 @@ it('updates network warnings independently of microphone activity and clears the
 });
 
 it('opens voice preferences from the toolbar gear', async () => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
   await screen.getByTestId('call-device-menu-button').click();
   expect(goto).toHaveBeenCalledWith(
     `/chat/${serverIdToSegment(serverRegistry.originServer!.id)}/settings/voice`
@@ -270,7 +270,7 @@ it('opens voice preferences from the toolbar gear', async () => {
 });
 
 it('removes voice activity and participant controls when a call becomes observed', async () => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
   await expect.element(screen.getByTestId('call-participant-panel')).toBeInTheDocument();
   const store = serverRegistry.getStore(serverRegistry.originServer!.id);
   vi.spyOn(serverUi(store).voiceCall, 'getAudioLevel').mockReturnValue({
@@ -299,7 +299,7 @@ it('removes voice activity and participant controls when a call becomes observed
 });
 
 it('settles voice activity when the participant mutes their microphone', async () => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
   await expect.element(screen.getByTestId('call-participant-panel')).toBeInTheDocument();
   const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
   vi.spyOn(call, 'getAudioLevel').mockReturnValue({ isSpeaking: true, audioLevel: 0.5 });
@@ -314,7 +314,7 @@ it('settles voice activity when the participant mutes their microphone', async (
 });
 
 it('gates entry and media controls from the current room permissions', async () => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
   await expect.element(screen.getByTestId('call-participant-panel')).toBeInTheDocument();
   const store = serverRegistry.getStore(serverRegistry.originServer!.id);
   const roomId = serverUi(store).voiceCall.roomId!;
@@ -358,7 +358,7 @@ it('gates entry and media controls from the current room permissions', async () 
 });
 
 it('includes volume controls in the remote user context menu', async () => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
   await expect.element(screen.getByTestId('call-participant-panel')).toBeInTheDocument();
   const store = serverRegistry.getStore(serverRegistry.originServer!.id);
   const change = vi.spyOn(serverUi(store).voiceCall, 'setParticipantVolume');
@@ -383,7 +383,7 @@ it('includes volume controls in the remote user context menu', async () => {
 });
 
 it('opens the user menu and volume controls by right-clicking a media card', async () => {
-  const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
+  const screen = await renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
   await expect.element(screen.getByTestId('call-featured-stage-card')).toBeInTheDocument();
   const card = screen.container.querySelector('[data-testid="call-featured-stage-card"]')!;
   const event = new MouseEvent('contextmenu', {
@@ -407,7 +407,7 @@ it('opens the user menu and volume controls by right-clicking a media card', asy
 it.each(['sidebar', 'stage'] as const)(
   'uses screen audio independently in the %s screen tile',
   async (layout) => {
-    const screen = renderCallPanelHarness({ layout, scenario: 'screen' });
+    const screen = await renderCallPanelHarness({ layout, scenario: 'screen' });
     await expect.element(screen.getByTestId('call-participant-panel')).toBeInTheDocument();
     const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
     const mic = vi
@@ -427,7 +427,7 @@ it.each(['sidebar', 'stage'] as const)(
 );
 
 it('keeps the current user menu free of listener volume controls', async () => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
   await expect.element(screen.getByTestId('call-participant-panel')).toBeInTheDocument();
   screen.container
     .querySelector<HTMLButtonElement>(
@@ -439,7 +439,7 @@ it('keeps the current user menu free of listener volume controls', async () => {
 });
 
 it('places the overflow menu in the screen-share card header', async () => {
-  const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
+  const screen = await renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
   await expect.element(screen.getByTestId('call-featured-stage-card')).toBeInTheDocument();
   const card = screen.container.querySelector('[data-testid="call-featured-stage-card"]')!;
   expect(card.querySelector('[data-testid="call-participant-menu-button"]')).not.toBeNull();
@@ -447,7 +447,7 @@ it('places the overflow menu in the screen-share card header', async () => {
 });
 
 it('keeps voice cards equal in height with compact direct mute controls', async () => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'voice' });
   await expect.element(screen.getByTestId('call-participant-panel')).toBeInTheDocument();
   const store = serverRegistry.getStore(serverRegistry.originServer!.id);
   const muteRemote = vi.spyOn(serverUi(store).voiceCall, 'toggleParticipantLocalMute');
@@ -509,7 +509,7 @@ it('keeps voice cards equal in height with compact direct mute controls', async 
 it.each([2, 3, 4])(
   'uses two sidebar columns only above three participants (%s people)',
   async (count) => {
-    const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'screen' });
+    const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'screen' });
     screen.container.style.width = '500px';
     await expect.element(screen.getByTestId('call-participant-panel')).toBeInTheDocument();
     const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
@@ -554,48 +554,48 @@ it.each([2, 3, 4])(
 );
 
 it('pins a filmstrip tile to the stage until the viewer unpins it or its source ends', async () => {
-  const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
+  const screen = await renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
   const featured = screen.getByTestId('call-featured-stage-card');
-  await expect.element(featured).toHaveTextContent("Dana's screen");
+  await expect.element(featured).toMatchTextContent("Dana's screen");
   const strip = screen.getByTestId('call-secondary-stage-list');
   await expect.element(strip.getByTestId('call-stage-tile')).toHaveLength(4);
 
   await strip.getByRole('button', { name: 'Pin Bob to the stage' }).click();
-  await expect.element(featured).toHaveTextContent('Bob');
-  await expect.element(strip).toHaveTextContent("Dana's screen");
-  await expect.element(strip).not.toHaveTextContent('Bob');
+  await expect.element(featured).toMatchTextContent('Bob');
+  await expect.element(strip).toMatchTextContent("Dana's screen");
+  await expect.element(strip).not.toMatchTextContent('Bob');
 
   await featured.getByTestId('call-stage-unpin-button').click();
-  await expect.element(featured).toHaveTextContent('Bob');
+  await expect.element(featured).toMatchTextContent('Bob');
 
   await strip.getByRole('button', { name: 'Pin Chloe to the stage' }).click();
-  await expect.element(featured).toHaveTextContent('Chloe');
+  await expect.element(featured).toMatchTextContent('Chloe');
   const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
   const chloe = call.participants.find((p) => p.identity === 'chloe')!;
   flushSync(() => {
     call.participants = call.participants.filter((p) => p.identity !== 'chloe');
   });
-  await expect.element(featured).toHaveTextContent('Bob');
+  await expect.element(featured).toMatchTextContent('Bob');
 
   // The ended source's pin is cleared, so a returning participant stays in the strip.
   flushSync(() => {
     call.participants = [...call.participants, chloe];
   });
-  await expect.element(strip).toHaveTextContent('Chloe');
-  await expect.element(featured).toHaveTextContent('Bob');
+  await expect.element(strip).toMatchTextContent('Chloe');
+  await expect.element(featured).toMatchTextContent('Bob');
 });
 
 it.each(['Bob', 'Chloe', "Dana's screen"])(
   'unpins %s when the featured tile is clicked again',
   async (name) => {
-    const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
+    const screen = await renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
     const featured = screen.getByTestId('call-featured-stage-card');
     const strip = screen.getByTestId('call-secondary-stage-list');
     if (name === "Dana's screen") {
       await strip.getByRole('button', { name: 'Pin Bob to the stage' }).click();
     }
     await strip.getByRole('button', { name: `Pin ${name} to the stage` }).click();
-    await expect.element(featured).toHaveTextContent(name);
+    await expect.element(featured).toMatchTextContent(name);
 
     // The media button is separate from the title bar's unpin action.
     const media = featured.element().querySelector<HTMLButtonElement>(':scope > button')!;
@@ -603,7 +603,7 @@ it.each(['Bob', 'Chloe', "Dana's screen"])(
     expect(media.getAttribute('aria-pressed')).toBe('true');
     media.click();
 
-    await expect.element(featured).toHaveTextContent('Bob');
+    await expect.element(featured).toMatchTextContent('Bob');
     await expect.element(featured.getByTestId('call-stage-unpin-button')).not.toBeInTheDocument();
     expect(document.querySelector('[data-testid="copy-user-id"]')).toBeNull();
     await expect
@@ -613,7 +613,7 @@ it.each(['Bob', 'Chloe', "Dana's screen"])(
 );
 
 it('toggles the automatic featured tile with left-click and opens its menu with right-click', async () => {
-  const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'camera' });
+  const screen = await renderCallPanelHarness({ layout: 'stage', scenario: 'camera' });
   const featured = screen.getByTestId('call-featured-stage-card');
   const media = featured.getByRole('button', { name: 'Pin Alice to the stage' });
   await expect.element(media).toHaveAttribute('aria-pressed', 'false');
@@ -630,7 +630,7 @@ it('toggles the automatic featured tile with left-click and opens its menu with 
 });
 
 it('keeps keyboard focus on the reversing control when pinning and unpinning', async () => {
-  const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
+  const screen = await renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
   const strip = screen.getByTestId('call-secondary-stage-list');
   await strip.getByRole('button', { name: 'Pin Bob to the stage' }).click();
   await expect
@@ -644,7 +644,7 @@ it('keeps keyboard focus on the reversing control when pinning and unpinning', a
 });
 
 it('features a remote screen share before the viewer screen share', async () => {
-  const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
+  const screen = await renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
   await expect.element(screen.getByTestId('call-featured-stage-card')).toBeInTheDocument();
   const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
   const dana = call.participants.find((p) => p.identity === 'dana')!;
@@ -662,23 +662,23 @@ it('features a remote screen share before the viewer screen share', async () => 
   });
   await expect
     .element(screen.getByTestId('call-featured-stage-card'))
-    .toHaveTextContent("Dana's screen");
+    .toMatchTextContent("Dana's screen");
 });
 
 it('features remote camera feeds before the viewer camera', async () => {
-  const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
+  const screen = await renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
   await expect.element(screen.getByTestId('call-featured-stage-card')).toBeInTheDocument();
   const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
   flushSync(() => {
     call.participants = call.participants.filter((p) => p.identity !== 'dana');
   });
-  await expect.element(screen.getByTestId('call-featured-stage-card')).toHaveTextContent('Bob');
+  await expect.element(screen.getByTestId('call-featured-stage-card')).toMatchTextContent('Bob');
 });
 
 it.each(['sidebar', 'stage'] as const)(
   'mirrors only the viewer’s front or desktop camera in the %s layout',
   async (layout) => {
-    const screen = renderCallPanelHarness({ layout, scenario: 'screen' });
+    const screen = await renderCallPanelHarness({ layout, scenario: 'screen' });
     await expect.element(screen.getByTestId('call-participant-panel')).toBeInTheDocument();
     const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
     const viewer = call.participants.find((p) => p.isLocal)!;
@@ -722,7 +722,7 @@ it.each([
 ])(
   'places the other stage tiles where the featured card gets more room: $placement',
   async ({ width, height, placement }) => {
-    const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
+    const screen = await renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
     Object.assign(screen.container.style, {
       display: 'flex',
       width: `${width}px`,
@@ -745,20 +745,20 @@ it.each([
 );
 
 it('keeps focus on the stage when an unpinned source stays featured', async () => {
-  const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
+  const screen = await renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
   const featured = screen.getByTestId('call-featured-stage-card');
   await screen
     .getByTestId('call-secondary-stage-list')
     .getByRole('button', { name: 'Pin Bob to the stage' })
     .click();
-  await expect.element(featured).toHaveTextContent('Bob');
+  await expect.element(featured).toMatchTextContent('Bob');
   const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
   flushSync(() => {
     call.participants = call.participants.filter((p) => p.identity !== 'dana');
   });
 
   await featured.getByTestId('call-stage-unpin-button').click();
-  await expect.element(featured).toHaveTextContent('Bob');
+  await expect.element(featured).toMatchTextContent('Bob');
   await expect
     .poll(() => document.activeElement?.getAttribute('data-testid'))
     .toBe('call-stage-pin-button');
@@ -766,28 +766,28 @@ it('keeps focus on the stage when an unpinned source stays featured', async () =
 });
 
 it('features a remote active speaker without a camera over the viewer camera', async () => {
-  const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'camera' });
+  const screen = await renderCallPanelHarness({ layout: 'stage', scenario: 'camera' });
   const featured = screen.getByTestId('call-featured-stage-card');
-  await expect.element(featured).toHaveTextContent('Alice');
+  await expect.element(featured).toMatchTextContent('Alice');
   const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
 
   flushSync(() => {
     call.activeSpeakerIdentity = 'chloe';
   });
-  await expect.element(featured).toHaveTextContent('Chloe');
+  await expect.element(featured).toMatchTextContent('Chloe');
 
   // A pin still wins over the active speaker.
   await screen
     .getByTestId('call-secondary-stage-list')
     .getByRole('button', { name: 'Pin Bob to the stage' })
     .click();
-  await expect.element(featured).toHaveTextContent('Bob');
+  await expect.element(featured).toMatchTextContent('Bob');
 });
 
 it('shows each sidebar person once as the featured speaker changes', async () => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'camera' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'camera' });
   const featured = screen.getByTestId('call-featured-stage-card');
-  await expect.element(featured).toHaveTextContent('Alice');
+  await expect.element(featured).toMatchTextContent('Alice');
   const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
   const list = screen.getByTestId('call-participants-list');
 
@@ -812,7 +812,7 @@ it('shows each sidebar person once as the featured speaker changes', async () =>
 });
 
 it('keeps the sidebar person and screen share as separate sources', async () => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'screen-voice' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'screen-voice' });
   const featured = screen.getByTestId('call-featured-stage-card');
   await expect.element(featured).toHaveAttribute('data-stage-tile-key', 'bob:screen');
   const list = screen.getByTestId('call-participants-list');
@@ -834,18 +834,18 @@ it('keeps the sidebar person and screen share as separate sources', async () => 
 });
 
 it('keeps screen shares ahead of the active speaker', async () => {
-  const screen = renderCallPanelHarness({
+  const screen = await renderCallPanelHarness({
     layout: 'stage',
     scenario: 'screen',
     activeSpeaker: 'chloe'
   });
   await expect
     .element(screen.getByTestId('call-featured-stage-card'))
-    .toHaveTextContent("Dana's screen");
+    .toMatchTextContent("Dana's screen");
 });
 
 it('keeps the voice-only grid when someone speaks', async () => {
-  const screen = renderCallPanelHarness({
+  const screen = await renderCallPanelHarness({
     layout: 'stage',
     scenario: 'voice',
     activeSpeaker: 'bob'
@@ -855,43 +855,47 @@ it('keeps the voice-only grid when someone speaks', async () => {
 });
 
 it('features the remote active speaker over another remote camera', async () => {
-  const screen = renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
+  const screen = await renderCallPanelHarness({ layout: 'stage', scenario: 'screen' });
   const featured = screen.getByTestId('call-featured-stage-card');
   const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
   flushSync(() => {
     call.participants = call.participants.filter((p) => p.identity !== 'dana');
   });
-  await expect.element(featured).toHaveTextContent('Bob');
+  await expect.element(featured).toMatchTextContent('Bob');
 
   flushSync(() => {
     call.activeSpeakerIdentity = 'chloe';
   });
-  await expect.element(featured).toHaveTextContent('Chloe');
+  await expect.element(featured).toMatchTextContent('Chloe');
 
   // A speaker who is no longer in the call does not block the fallback.
   flushSync(() => {
     call.participants = call.participants.filter((p) => p.identity !== 'chloe');
   });
-  await expect.element(featured).toHaveTextContent('Bob');
+  await expect.element(featured).toMatchTextContent('Bob');
 });
 
 it.each(['sidebar', 'stage'] as const)(
   'acquires only new screen shares when the %s pin is empty',
   async (layout) => {
-    const screen = renderCallPanelHarness({ layout, scenario: 'screen', activeSpeaker: 'chloe' });
+    const screen = await renderCallPanelHarness({
+      layout,
+      scenario: 'screen',
+      activeSpeaker: 'chloe'
+    });
     const featured = screen.getByTestId('call-featured-stage-card');
-    await expect.element(featured).toHaveTextContent("Dana's screen");
+    await expect.element(featured).toMatchTextContent("Dana's screen");
     const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
     const dana = call.participants.find((p) => p.identity === 'dana')!;
 
     // Unpin is a viewer choice. Ordinary participant and speaker updates must respect it.
     await featured.getByTestId('call-stage-pin-button').click();
-    await expect.element(featured).toHaveTextContent('Chloe');
+    await expect.element(featured).toMatchTextContent('Chloe');
     flushSync(() => {
       call.activeSpeakerIdentity = 'bob';
       call.participants = call.participants.map((p) => ({ ...p, connectionQuality: 'good' }));
     });
-    await expect.element(featured).toHaveTextContent('Bob');
+    await expect.element(featured).toMatchTextContent('Bob');
     expect(
       featured.element().querySelector('[aria-pressed="true"][data-testid="call-stage-pin-button"]')
     ).toBeNull();
@@ -904,7 +908,7 @@ it.each(['sidebar', 'stage'] as const)(
           : p
       );
     });
-    await expect.element(featured).toHaveTextContent("Chloe's screen");
+    await expect.element(featured).toMatchTextContent("Chloe's screen");
 
     // Ending that source returns to the speaker, not the older share.
     flushSync(() => {
@@ -912,7 +916,7 @@ it.each(['sidebar', 'stage'] as const)(
         p.identity === 'chloe' ? { ...p, isScreenShareEnabled: false, screenShareTrack: null } : p
       );
     });
-    await expect.element(featured).toHaveTextContent('Bob');
+    await expect.element(featured).toMatchTextContent('Bob');
 
     // A stopped share can acquire the pin when it starts again.
     flushSync(() => {
@@ -921,14 +925,18 @@ it.each(['sidebar', 'stage'] as const)(
     flushSync(() => {
       call.participants = [...call.participants, dana];
     });
-    await expect.element(featured).toHaveTextContent("Dana's screen");
+    await expect.element(featured).toMatchTextContent("Dana's screen");
   }
 );
 
 it.each(['sidebar', 'stage'] as const)(
   'preserves a camera pin against new shares in %s and clears it when the camera stops',
   async (layout) => {
-    const screen = renderCallPanelHarness({ layout, scenario: 'screen', activeSpeaker: 'chloe' });
+    const screen = await renderCallPanelHarness({
+      layout,
+      scenario: 'screen',
+      activeSpeaker: 'chloe'
+    });
     const featured = screen.getByTestId('call-featured-stage-card');
     await screen.getByRole('button', { name: 'Pin Bob to the stage' }).click();
     const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
@@ -940,13 +948,13 @@ it.each(['sidebar', 'stage'] as const)(
           : p
       );
     });
-    await expect.element(featured).toHaveTextContent('Bob');
+    await expect.element(featured).toMatchTextContent('Bob');
     flushSync(() => {
       call.participants = call.participants.map((p) =>
         p.identity === 'bob' ? { ...p, isCameraEnabled: false, videoTrack: null } : p
       );
     });
-    await expect.element(featured).toHaveTextContent('Chloe');
+    await expect.element(featured).toMatchTextContent('Chloe');
     expect(
       featured
         .element()
@@ -957,10 +965,10 @@ it.each(['sidebar', 'stage'] as const)(
 );
 
 it('keeps a newly shared screen and call controls visible while the sidebar list is scrolled', async () => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'screen' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'screen' });
   Object.assign(screen.container.style, { display: 'flex', width: '360px', height: '600px' });
   const featured = screen.getByTestId('call-featured-stage-card');
-  await expect.element(featured).toHaveTextContent("Dana's screen");
+  await expect.element(featured).toMatchTextContent("Dana's screen");
   const call = serverUi(serverRegistry.getStore(serverRegistry.originServer!.id)).voiceCall;
   const dana = call.participants.find((p) => p.identity === 'dana')!;
   const bob = call.participants.find((p) => p.identity === 'bob')!;
@@ -981,7 +989,7 @@ it('keeps a newly shared screen and call controls visible while the sidebar list
   flushSync(() => {
     call.participants = [...call.participants, dana];
   });
-  await expect.element(featured).toHaveTextContent("Dana's screen");
+  await expect.element(featured).toMatchTextContent("Dana's screen");
   expect(scroller.scrollTop).toBeGreaterThan(0);
   expect(featured.element().getBoundingClientRect().top).toBe(top);
   const pane = screen.getByTestId('call-participant-panel').element().getBoundingClientRect();
@@ -993,13 +1001,13 @@ it('keeps a newly shared screen and call controls visible while the sidebar list
 
   await screen.getByRole('button', { name: 'Pin Bob to the stage' }).click();
   await screen.rerender({ layout: 'stage' });
-  await expect.element(featured).toHaveTextContent('Bob');
+  await expect.element(featured).toMatchTextContent('Bob');
   await screen.rerender({ layout: 'sidebar' });
-  await expect.element(featured).toHaveTextContent('Bob');
+  await expect.element(featured).toMatchTextContent('Bob');
 });
 
 it('leaves room for participants and controls in a short wide sidebar', async () => {
-  const screen = renderCallPanelHarness({ layout: 'sidebar', scenario: 'screen' });
+  const screen = await renderCallPanelHarness({ layout: 'sidebar', scenario: 'screen' });
   Object.assign(screen.container.style, { display: 'flex', width: '600px', height: '300px' });
   await expect.element(screen.getByTestId('call-featured-stage-card')).toBeInTheDocument();
   const scroller = screen.getByTestId('call-sidebar-participants').element();
@@ -1013,7 +1021,7 @@ it('leaves room for participants and controls in a short wide sidebar', async ()
 it.each(['sidebar', 'stage'] as const)(
   'keeps a screen share available after unpinning in a camera-free %s call',
   async (layout) => {
-    const screen = renderCallPanelHarness({ layout, scenario: 'screen-voice' });
+    const screen = await renderCallPanelHarness({ layout, scenario: 'screen-voice' });
     const featured = screen.getByTestId('call-featured-stage-card');
     await featured.getByTestId('call-stage-pin-button').click();
     await expect.element(featured).not.toBeInTheDocument();
@@ -1023,7 +1031,7 @@ it.each(['sidebar', 'stage'] as const)(
     });
     await expect.element(share).toBeInTheDocument();
     await share.click();
-    await expect.element(featured).toHaveTextContent("Bob's screen");
+    await expect.element(featured).toMatchTextContent("Bob's screen");
     await expect
       .element(featured.getByTestId('call-stage-pin-button'))
       .toHaveAttribute('aria-pressed', 'true');
@@ -1033,7 +1041,7 @@ it.each(['sidebar', 'stage'] as const)(
 it.each(['sidebar', 'stage'] as const)(
   'shows the featured %s pin action on keyboard focus and updates it after toggling',
   async (layout) => {
-    const screen = renderCallPanelHarness({ layout, scenario: 'camera' });
+    const screen = await renderCallPanelHarness({ layout, scenario: 'camera' });
     if (layout === 'sidebar') {
       Object.assign(screen.container.style, { display: 'flex', width: '360px', height: '600px' });
     }

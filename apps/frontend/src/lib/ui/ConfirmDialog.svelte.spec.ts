@@ -7,7 +7,7 @@ import ConfirmDialog from './ConfirmDialog.svelte';
 describe('ConfirmDialog', () => {
   it('wraps a long unbroken group name inside the confirmation', async () => {
     const name = 'W'.repeat(80);
-    const view = render(ConfirmDialog, {
+    const view = await render(ConfirmDialog, {
       props: {
         visible: true,
         title: 'Delete group',
@@ -24,7 +24,7 @@ describe('ConfirmDialog', () => {
     expect(text.clientHeight).toBeGreaterThan(parseFloat(getComputedStyle(text).lineHeight));
   });
   it('uses the caller-provided loading label and locks both actions', async () => {
-    const { getByRole } = render(ConfirmDialog, {
+    const { getByRole } = await render(ConfirmDialog, {
       props: {
         visible: true,
         title: 'Delete role',

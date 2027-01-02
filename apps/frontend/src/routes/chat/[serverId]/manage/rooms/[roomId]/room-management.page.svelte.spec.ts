@@ -84,7 +84,7 @@ let routeId = '/chat/[serverId]/manage/rooms/[roomId]';
 type Section = 'general' | 'members' | 'permissions';
 
 /** Renders the sections on the route of the first one. */
-function renderSections(...sections: Section[]) {
+async function renderSections(...sections: Section[]) {
   routeId =
     sections[0] === 'general'
       ? '/chat/[serverId]/manage/rooms/[roomId]'
@@ -292,7 +292,7 @@ function roomRemoved(): RealtimeProjectionUpdate {
 describe('room management page identity and realtime authority', () => {
   it('saves and discards only the membership display setting', async () => {
     serveRoom(managedRoom('general', { showMembershipEvents: true }));
-    const view = renderSections('general');
+    const view = await renderSections('general');
     await expect
       .element(view.getByLabelText('Show invitations, joins and departures'))
       .toBeChecked();
@@ -324,7 +324,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('disables membership display editing on older servers', async () => {
     serveRoom(managedRoom('general'));
-    const view = renderSections('general');
+    const view = await renderSections('general');
     await expect
       .element(view.getByLabelText('Show invitations, joins and departures'))
       .toBeDisabled();
@@ -376,7 +376,7 @@ describe('room management page identity and realtime authority', () => {
         isUniversal: true
       })
     );
-    const { container } = renderSections('general', 'members');
+    const { container } = await renderSections('general', 'members');
     await settle();
     expect(container.querySelector('#room-member-picker')).not.toBeNull();
 
@@ -396,7 +396,7 @@ describe('room management page identity and realtime authority', () => {
         isUniversal: true
       })
     );
-    const first = renderSections('general', 'members');
+    const first = await renderSections('general', 'members');
     await settle();
 
     const nameInput = first.container.querySelector('#room-settings-name') as HTMLInputElement;
@@ -412,10 +412,10 @@ describe('room management page identity and realtime authority', () => {
       'local-draft'
     );
     expect(first.container.textContent).toContain('Membership is automatic in Universal rooms.');
-    first.unmount();
+    await first.unmount();
 
     mocks.getRoom.mockResolvedValue(managedRoom('remote-name', { isUniversal: true }));
-    const second = renderSections('general', 'members');
+    const second = await renderSections('general', 'members');
     await settle();
     expect(mocks.getRoom).toHaveBeenCalledTimes(3);
     expect((second.container.querySelector('#room-settings-name') as HTMLInputElement).value).toBe(
@@ -425,7 +425,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('accepts spaces, punctuation, emoji, and normalizes Unicode room names', async () => {
     mocks.getRoom.mockResolvedValue(managedRoom('general'));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
 
     const nameInput = container.querySelector('#room-settings-name') as HTMLInputElement;
@@ -453,7 +453,7 @@ describe('room management page identity and realtime authority', () => {
       format: RoomFormat.CHAT,
       isConversation: true
     });
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     expect(container.querySelector('#room-settings-name')).toBeNull();
     expect(container.textContent).toContain('Members can add people directly.');
@@ -466,7 +466,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('removes the name of a private room', async () => {
     mocks.getRoom.mockResolvedValue(managedRoom('general', { isPrivate: true }));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
 
     const nameInput = container.querySelector('#room-settings-name') as HTMLInputElement;
@@ -484,7 +484,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('keeps the save action disabled when an open room name is cleared', async () => {
     mocks.getRoom.mockResolvedValue(managedRoom('general'));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
 
     const nameInput = container.querySelector('#room-settings-name') as HTMLInputElement;
@@ -498,7 +498,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('saves a numeric slow-mode draft only on submission as a sparse patch', async () => {
     mocks.getRoom.mockResolvedValue(managedRoom('general'));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     expect(container.querySelector('#room-settings-thread-slow-mode')).toBeNull();
     expect(container.querySelector('a[href$="/info#independentSlowMode"]')).not.toBeNull();
@@ -522,7 +522,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('saves independent thread slow mode including explicit Off without changing the channel interval', async () => {
     serveRoom(managedRoom('general', { threadSlowModeSeconds: 60 }));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     const thread = container.querySelector('#room-settings-thread-slow-mode') as HTMLSelectElement;
     const root = container.querySelector('#room-settings-slow-mode') as HTMLSelectElement;
@@ -545,7 +545,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('discards both slow-mode drafts together and submits both changed intervals in one request', async () => {
     serveRoom(managedRoom('general', { threadSlowModeSeconds: 60 }));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     const channel = container.querySelector('#room-settings-slow-mode') as HTMLSelectElement;
     const thread = container.querySelector('#room-settings-thread-slow-mode') as HTMLSelectElement;
@@ -585,7 +585,7 @@ describe('room management page identity and realtime authority', () => {
       mocks.getRoom.mockResolvedValue({ ...room, format: RoomFormat.CALL });
       return { id: room.id, name: room.name, format: RoomFormat.CALL };
     });
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
 
     const select = container.querySelector('#room-format') as HTMLSelectElement;
@@ -617,7 +617,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('saves a threading mode only when its form submits', async () => {
     serveRoom(managedRoom('general'));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
 
     const choices = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
@@ -641,7 +641,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('rejects invisible-only room names', async () => {
     mocks.getRoom.mockResolvedValue(managedRoom('general'));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
 
     const nameInput = container.querySelector('#room-settings-name') as HTMLInputElement;
@@ -659,7 +659,7 @@ describe('room management page identity and realtime authority', () => {
   it('purges room metadata synchronously when realtime removes access', async () => {
     mocks.getRoom.mockResolvedValueOnce(managedRoom('private-room'));
     const pendingReload = deferred<ReturnType<typeof managedRoom>>();
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     expect(container.textContent).toContain('#private-room');
 
@@ -678,7 +678,7 @@ describe('room management page identity and realtime authority', () => {
     mocks.getRoom
       .mockResolvedValueOnce(managedRoom('general'))
       .mockResolvedValueOnce(managedRoom('general', { archived: true }));
-    const { container } = renderSections('members');
+    const { container } = await renderSections('members');
     await vi.waitFor(() => expect(mocks.listRoomMembers).toHaveBeenCalledOnce());
 
     dispatchProjection(roomRemoved());
@@ -697,7 +697,7 @@ describe('room management page identity and realtime authority', () => {
     mocks.getRoom
       .mockResolvedValueOnce(managedRoom('general'))
       .mockReturnValueOnce(deletedRoom.promise);
-    const { container } = renderSections('members');
+    const { container } = await renderSections('members');
     await vi.waitFor(() => expect(mocks.listRoomMembers).toHaveBeenCalledOnce());
 
     dispatchProjection(roomRemoved());
@@ -718,7 +718,7 @@ describe('room management page identity and realtime authority', () => {
       .mockResolvedValueOnce(managedRoom('general'))
       .mockReturnValueOnce(staleRoom.promise)
       .mockReturnValueOnce(deletedRoom.promise);
-    renderSections('members');
+    await renderSections('members');
     await vi.waitFor(() => expect(mocks.listRoomMembers).toHaveBeenCalledOnce());
 
     const removal = () => dispatchProjection(roomRemoved());
@@ -746,7 +746,7 @@ describe('room management page identity and realtime authority', () => {
     }>();
     mocks.getRoom.mockResolvedValue(managedRoom('general'));
     mocks.updateRoom.mockReturnValueOnce(pendingSave.promise);
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
 
     const nameInput = container.querySelector('#room-settings-name') as HTMLInputElement;
@@ -790,7 +790,7 @@ describe('room management page identity and realtime authority', () => {
     }>();
     mocks.getRoom.mockResolvedValue(managedRoom('general'));
     mocks.updateRoom.mockReturnValueOnce(pendingSave.promise);
-    const view = renderSections('general');
+    const view = await renderSections('general');
     await settle();
 
     const input = view.container.querySelector('#room-settings-name') as HTMLInputElement;
@@ -801,7 +801,7 @@ describe('room management page identity and realtime authority', () => {
     await vi.waitFor(() => expect(mocks.updateRoom).toHaveBeenCalledOnce());
 
     removeRegisteredAdminQueries('server-a');
-    view.unmount();
+    await view.unmount();
     pendingSave.resolve({
       id: 'shared-room',
       name: 'private-name',
@@ -824,7 +824,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('offers every section to a room manager and marks the current one', async () => {
     mocks.getRoom.mockResolvedValue(managedRoom('general'));
-    const { container } = renderSections('permissions');
+    const { container } = await renderSections('permissions');
     await settle();
 
     expect(sectionLinks(container)).toEqual([
@@ -837,7 +837,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('sends a viewer who cannot change the settings to the members section', async () => {
     mocks.getRoom.mockResolvedValue(managedRoom('general', { canManageRoom: false }));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
 
     expect(container.querySelector('#room-settings-name')).toBeNull();
@@ -857,7 +857,7 @@ describe('room management page identity and realtime authority', () => {
     async (isUniversal) => {
       serveRoom(managedRoom('general', { isUniversal }));
       server.permissions.loaded = false;
-      const { container } = renderSections('general');
+      const { container } = await renderSections('general');
       await settle();
       const checkbox = container.querySelector('#room-settings-universal') as HTMLInputElement;
       expect(checkbox.disabled).toBe(true);
@@ -895,7 +895,7 @@ describe('room management page identity and realtime authority', () => {
   it('lets a room manager rename a Universal room without sending Universal', async () => {
     server.permissions.canManageServer = false;
     serveRoom(managedRoom('general', { isUniversal: true }));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     const name = container.querySelector('#room-settings-name') as HTMLInputElement;
     name.value = 'renamed';
@@ -913,7 +913,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('saves only the default room setting and respects server management permission', async () => {
     serveRoom(managedRoom('general', { defaultRoom: false }));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     const checkbox = container.querySelector('#room-settings-default') as HTMLInputElement;
     checkbox.click();
@@ -930,7 +930,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('lets a server and room manager disable Universal', async () => {
     serveRoom(managedRoom('general', { isUniversal: true }));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     const checkbox = container.querySelector('#room-settings-universal') as HTMLInputElement;
     checkbox.click();
@@ -945,7 +945,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('omits Universal for private rooms even with server.manage', async () => {
     serveRoom(managedRoom('private', { isPrivate: true }));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     expect(container.querySelector('#room-settings-name')).not.toBeNull();
     expect(container.querySelector('#room-settings-universal')).toBeNull();
@@ -953,7 +953,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('keeps a pending default room choice when the name is saved', async () => {
     serveRoom(managedRoom('general', { defaultRoom: false }));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     const setting = container.querySelector('#room-settings-default') as HTMLInputElement;
     setting.click();
@@ -975,7 +975,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('submits Universal without resetting a dirty name draft', async () => {
     serveRoom(managedRoom('general'));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
 
     const nameInput = container.querySelector('#room-settings-name') as HTMLInputElement;
@@ -1003,7 +1003,7 @@ describe('room management page identity and realtime authority', () => {
   it('retains the Universal draft after a failed save and allows retry', async () => {
     mocks.getRoom.mockResolvedValue(managedRoom('general'));
     mocks.updateRoom.mockRejectedValueOnce(new Error('offline'));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
 
     const checkbox = container.querySelector('#room-settings-universal') as HTMLInputElement;
@@ -1025,7 +1025,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('does not let an older concurrent save restore another panel value', async () => {
     const room = serveRoom(managedRoom('general'));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
 
     const releaseUniversal = room.hold();
@@ -1054,7 +1054,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('discards only its section and clears navigation protection after all drafts are discarded', async () => {
     serveRoom(managedRoom('general'));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     const name = container.querySelector('#room-settings-name') as HTMLInputElement;
     const universal = container.querySelector('#room-settings-universal') as HTMLInputElement;
@@ -1104,7 +1104,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('keeps a pending section disabled and rejects duplicate submissions while other sections stay usable', async () => {
     const room = serveRoom(managedRoom('general'));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     const release = room.hold();
     const checkbox = container.querySelector('#room-settings-universal') as HTMLInputElement;
@@ -1130,7 +1130,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('preserves edited settings across refreshes and discards to the latest server values', async () => {
     mocks.getRoom.mockResolvedValueOnce({ ...managedRoom('general'), slowModeSeconds: 7 });
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     const universal = container.querySelector('#room-settings-universal') as HTMLInputElement;
     const interval = container.querySelector('#room-settings-slow-mode') as HTMLSelectElement;
@@ -1164,7 +1164,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('keeps invalid drafts on modal cancellation and resumes only the confirmed destination', async () => {
     serveRoom(managedRoom('general'));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     const guard = mocks.beforeNavigate.mock.calls.at(-1)![0];
     const cancel = vi.fn();
@@ -1217,7 +1217,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('resumes back navigation with its history delta instead of adding a history entry', async () => {
     serveRoom(managedRoom('general'));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     (container.querySelector('#room-settings-universal') as HTMLInputElement).click();
     await settle();
@@ -1245,7 +1245,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('uses the native unload warning without opening a modal for tab close or reload', async () => {
     serveRoom(managedRoom('general'));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     (container.querySelector('#room-settings-universal') as HTMLInputElement).click();
     await settle();
@@ -1258,7 +1258,7 @@ describe('room management page identity and realtime authority', () => {
 
   it('removes dirty drafts on permission loss without blocking the redirect', async () => {
     mocks.getRoom.mockResolvedValue(managedRoom('general'));
-    const { container } = renderSections('general');
+    const { container } = await renderSections('general');
     await settle();
     (container.querySelector('#room-settings-universal') as HTMLInputElement).click();
     await settle();

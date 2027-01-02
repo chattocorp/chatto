@@ -1,5 +1,4 @@
 /// <reference types="@vitest/browser/matchers" />
-/// <reference types="@vitest/browser/providers/playwright" />
 
 import '@chatto/client/svelte';
 import { afterEach, vi } from 'vitest';

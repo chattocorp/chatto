@@ -81,7 +81,7 @@ describe('RoomNoticePanel', () => {
         ),
         onMentionClick
       };
-      const view = render(RoomNoticePanel, {
+      const view = await render(RoomNoticePanel, {
         store,
         serverId: 'test-server',
         canManage: true,
@@ -97,20 +97,20 @@ describe('RoomNoticePanel', () => {
       await editor.fill('@');
       await expect
         .element(page.getByTestId('mention-autocomplete'))
-        .toHaveTextContent('Bob Example');
+        .toMatchTextContent('Bob Example');
       await userEvent.keyboard('{Enter}');
-      await expect.element(editor).toHaveTextContent('@bob');
+      await expect.element(editor).toMatchTextContent('@bob');
       await expect.element(page.getByTestId('mention-autocomplete')).not.toBeInTheDocument();
       await editor.fill('@ali');
       await expect
         .element(page.getByTestId('mention-autocomplete'))
-        .toHaveTextContent('Alice Remote');
+        .toMatchTextContent('Alice Remote');
       expect(mentions.searchMembers).toHaveBeenCalledWith('ali');
       await page.getByText('Alice Remote', { exact: true }).click();
-      await expect.element(editor).toHaveTextContent('@alice');
+      await expect.element(editor).toMatchTextContent('@alice');
       expect(handlers.publishNotice).not.toHaveBeenCalled();
       await view.unmount();
-      const banner = render(RoomNoticeBanner, {
+      const banner = await render(RoomNoticeBanner, {
         store,
         serverId: 'test-server',
         viewerId: 'bob-id',
@@ -141,7 +141,7 @@ describe('RoomNoticePanel', () => {
       'R1'
     );
     await store.refresh();
-    render(RoomNoticeBanner, {
+    await render(RoomNoticeBanner, {
       store,
       serverId: 'test-server',
       viewerId: 'viewer',
@@ -151,7 +151,7 @@ describe('RoomNoticePanel', () => {
     const editor = page.getByRole('textbox', { name: 'Notice (Markdown)', exact: true });
     await editor.fill('x'.repeat(3999) + '\n\n');
     await expect.element(page.getByText('4001 / 4000', { exact: true })).toBeVisible();
-    await expect.element(page.getByRole('alert')).toHaveTextContent('including whitespace');
+    await expect.element(page.getByRole('alert')).toMatchTextContent('including whitespace');
     await expect
       .element(page.getByRole('button', { name: 'Announce', exact: true }))
       .toBeDisabled();
@@ -160,25 +160,25 @@ describe('RoomNoticePanel', () => {
     const surface = document.querySelector('.origin-top');
     const modalState = route.state.get();
     store.reset();
-    await expect.element(editor).toHaveTextContent('Unsaved draft');
+    await expect.element(editor).toMatchTextContent('Unsaved draft');
     expect(document.querySelector('.origin-top')).toBe(surface);
     expect(route.state.get()).toBe(modalState);
     await store.refresh();
-    await expect.element(editor).toHaveTextContent('Unsaved draft');
+    await expect.element(editor).toMatchTextContent('Unsaved draft');
     expect(document.querySelector('.origin-top')).toBe(surface);
     handlers.getNotice.mockReturnValue({ notice: { body: '', version: 'v2' } });
     await store.refresh();
     await expect
       .element(page.getByRole('button', { name: 'Dismiss', exact: true }))
       .not.toBeInTheDocument();
-    await expect.element(editor).toHaveTextContent('Unsaved draft');
+    await expect.element(editor).toMatchTextContent('Unsaved draft');
     await page.getByRole('button', { name: 'Announce', exact: true }).click();
-    await expect.element(page.getByRole('alert')).toHaveTextContent('Your draft is still here');
+    await expect.element(page.getByRole('alert')).toMatchTextContent('Your draft is still here');
     expect(receivedRequest(handlers.publishNotice)).toMatchObject({
       expectedVersion: 'v1',
       body: 'Unsaved draft'
     });
-    await expect.element(editor).toHaveTextContent('Unsaved draft');
+    await expect.element(editor).toMatchTextContent('Unsaved draft');
     // Browser Back removes the still-owned editor route instead of a phantom step.
     route.state.set({});
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
@@ -202,8 +202,8 @@ describe('RoomNoticePanel', () => {
       'R1'
     );
     await store.refresh();
-    render(RoomNoticePanel, { store, serverId: 'test-server', canManage: true });
-    const banner = render(RoomNoticeBanner, {
+    await render(RoomNoticePanel, { store, serverId: 'test-server', canManage: true });
+    const banner = await render(RoomNoticeBanner, {
       store,
       serverId: 'test-server',
       viewerId: 'viewer',
@@ -217,7 +217,7 @@ describe('RoomNoticePanel', () => {
     await expect.poll(() => document.querySelectorAll('dialog[open]').length).toBe(1);
     await page.getByRole('button', { name: 'Clear', exact: true }).click();
     const confirmation = page.getByRole('dialog', { name: 'Clear room notice', exact: true });
-    await expect.element(confirmation).toHaveTextContent('immediately removes the active notice');
+    await expect.element(confirmation).toMatchTextContent('immediately removes the active notice');
     expect(handlers.clearNotice).not.toHaveBeenCalled();
     await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect.element(confirmation).not.toBeInTheDocument();
@@ -226,7 +226,7 @@ describe('RoomNoticePanel', () => {
     await confirmation.getByRole('button', { name: 'Clear notice', exact: true }).click();
     await vi.waitFor(() => expect(handlers.clearNotice).toHaveBeenCalledTimes(1));
     expect(receivedRequest(handlers.clearNotice)).toMatchObject({ expectedVersion: 'v1' });
-    await expect.element(page.getByRole('alert')).toHaveTextContent('Network error');
+    await expect.element(page.getByRole('alert')).toMatchTextContent('Network error');
 
     route.state.set({});
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
@@ -259,7 +259,7 @@ describe('RoomNoticePanel', () => {
         'R1'
       );
       await store.refresh();
-      render(RoomNoticePanel, { store, serverId: 'test-server', canManage: true });
+      await render(RoomNoticePanel, { store, serverId: 'test-server', canManage: true });
       await page.getByRole('button', { name: 'Edit notice', exact: true }).click();
       await expect.element(page.getByRole('dialog')).toBeVisible();
       await expect
@@ -282,10 +282,10 @@ describe('RoomNoticePanel', () => {
         .filter((label) => ['Cancel', 'Clear', 'Update', 'Announce'].includes(label ?? ''));
       expect(actions).toEqual(['Cancel', 'Clear', 'Update', 'Announce']);
       await page.getByRole('button', { name: 'Update', exact: true }).click();
-      await expect.element(page.getByRole('alert')).toHaveTextContent('Your draft is still here');
-      await expect.element(page.getByRole('textbox')).toHaveTextContent('My correction');
+      await expect.element(page.getByRole('alert')).toMatchTextContent('Your draft is still here');
+      await expect.element(page.getByRole('textbox')).toMatchTextContent('My correction');
       userPreferences.composerEditor = editorKind === 'markdown' ? 'visual' : 'markdown';
-      await expect.element(page.getByRole('textbox')).toHaveTextContent('My correction');
+      await expect.element(page.getByRole('textbox')).toMatchTextContent('My correction');
       await vi.waitFor(() =>
         expect(
           document.querySelector(

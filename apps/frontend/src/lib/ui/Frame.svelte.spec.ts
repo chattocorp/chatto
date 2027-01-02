@@ -11,7 +11,7 @@ afterEach(async () => {
 });
 
 it('updates control density when the primary input changes without remounting', async () => {
-  const { container } = render(Frame, {
+  const { container } = await render(Frame, {
     children: testSnippet('<button class="menu-entry">Command</button>')
   });
   const command = container.querySelector<HTMLElement>('.menu-entry')!;
@@ -25,7 +25,7 @@ it.each([false, true])(
   'keeps menu targets and hover controls accessible with touch=%s',
   async (touch) => {
     await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: touch });
-    const { container } = render(Frame, {
+    const { container } = await render(Frame, {
       children: testSnippet(
         '<div class="group/preview relative h-40 w-64"><button class="menu-entry">Command</button><div class="preview-actions"><button aria-label="Open attachment">Open</button></div></div>'
       )
@@ -46,7 +46,7 @@ it.each([false, true])(
   'keeps frame and timeline presentation in sync with touch=%s',
   async (touch) => {
     await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: touch });
-    const { container } = render(Frame, {
+    const { container } = await render(Frame, {
       children: testSnippet('<div class="message-row">Message content</div>')
     });
     const frame = container.firstElementChild!;
@@ -72,7 +72,7 @@ it.each([false, true])(
     // A mouse hides the actions at rest; touch input always shows them. CI's
     // headless browser reports no hover, so there they always show.
     const hiddenAtRest = !touch && matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
-    const { container } = render(Frame, {
+    const { container } = await render(Frame, {
       children: testSnippet(
         '<div><div class="group/preview relative h-40 w-64"><div class="preview-actions"><button aria-label="Open attachment">Open</button></div></div><button data-testid="outside-preview">Outside preview</button></div>'
       )

@@ -19,7 +19,7 @@ function modal(videoUrl: string | null = null): ImageViewerModalState {
 
 describe('ImageViewerModal with link-preview media', () => {
   it('shows the stored image and downloads the original', async () => {
-    render(ImageViewerModal, { modal: modal(), onclose: vi.fn() });
+    await render(ImageViewerModal, { modal: modal(), onclose: vi.fn() });
 
     await vi.waitFor(() =>
       expect(document.querySelector('img[alt="Cat dance"]')?.getAttribute('src')).toBe(
@@ -31,7 +31,7 @@ describe('ImageViewerModal with link-preview media', () => {
   });
 
   it('plays a converted GIF as a muted loop', async () => {
-    render(ImageViewerModal, {
+    await render(ImageViewerModal, {
       modal: modal('/assets/server/public/Aconvertedmp41'),
       onclose: vi.fn()
     });

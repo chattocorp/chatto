@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { defineMeta } from '@storybook/sveltekit';
   import { resolve } from '$app/paths';
   import { DataTable, MotdContent, SegmentedControl } from '$lib/ui';
   import { Button } from '$lib/ui/form';

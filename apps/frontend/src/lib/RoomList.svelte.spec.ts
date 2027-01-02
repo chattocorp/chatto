@@ -452,7 +452,7 @@ describe('RoomList', () => {
     const badgeRoom = rooms.find((entry) => entry.id === 'dm-phone-only')!;
     badgeRoom.viewerNotificationCount = 1;
     badgeRoom.viewerImportantNotificationCount = 1;
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = container.querySelector<HTMLAnchorElement>(
       '[href="/chat/-/dm-with-participants"]'
     )!;
@@ -496,14 +496,14 @@ describe('RoomList', () => {
     )!;
     room.lastMessageAt = new Date(Date.now() - Number(minutes) * 60000).toISOString();
     room.lastRootMessageAt = new Date(Date.now() - 120 * 86400000).toISOString();
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     if (Number(minutes) > 7 * 1440) {
       await browserPage.getByRole('button', { name: 'Show older (1)', exact: true }).click();
     }
     const time = container.querySelector<HTMLTimeElement>(
       '[href="/chat/-/dm-with-participants"] time'
     )!;
-    await expect.element(time).toHaveTextContent(String(age));
+    await expect.element(time).toMatchTextContent(String(age));
     expect(time.getAttribute('datetime')).toBe(room.lastMessageAt);
     expect(time.getAttribute('title')).toBeTruthy();
     expect(time.getAttribute('dir')).toBe('auto');
@@ -523,12 +523,12 @@ describe('RoomList', () => {
       )!;
       room.lastMessageAt = new Date(now - Number(minutes) * 60000).toISOString();
       const intervals = vi.spyOn(window, 'setInterval');
-      const { container, unmount } = render(RoomList);
+      const { container, unmount } = await render(RoomList);
       try {
         const time = container.querySelector<HTMLTimeElement>(
           '[href="/chat/-/dm-with-participants"] time'
         )!;
-        await expect.element(time).toHaveTextContent(String(initialAge));
+        await expect.element(time).toMatchTextContent(String(initialAge));
         const interval = intervals.mock.calls.find((args) => args[1] === 60000)![0] as () => void;
         const dateNow = vi.spyOn(Date, 'now').mockReturnValue(now + Number(elapsed));
         try {
@@ -536,7 +536,7 @@ describe('RoomList', () => {
         } finally {
           dateNow.mockRestore();
         }
-        await expect.element(time).toHaveTextContent(String(updatedAge));
+        await expect.element(time).toMatchTextContent(String(updatedAge));
         expect(
           (mocks.store.navigation.rooms as RoomsListItem[]).find((r) => r.id === room.id)
         ).toBe(room);
@@ -552,7 +552,7 @@ describe('RoomList', () => {
       (entry) => entry.id === 'dm-with-participants'
     )!;
     room.lastMessageAt = new Date(Date.now() - 59 * 60000).toISOString();
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     container.style.width = '280px';
     const age = container.querySelector<HTMLTimeElement>('[data-testid="dm-activity-age"]')!;
     const row = age.closest('a')!;
@@ -577,7 +577,7 @@ describe('RoomList', () => {
         container.dir = direction;
         setReactiveLocale(locale);
         await expect.element(age).toBeVisible();
-        await expect.element(age).toHaveTextContent(label(locale));
+        await expect.element(age).toMatchTextContent(label(locale));
         expect(getComputedStyle(age).direction).toBe(direction);
         const rowBounds = row.getBoundingClientRect();
         const ageBounds = age.getBoundingClientRect();
@@ -590,14 +590,17 @@ describe('RoomList', () => {
     }
   });
 
-  it.each([undefined, null, 'invalid'])('omits unknown or invalid activity %s', (timestamp) => {
-    const room = (mocks.store.navigation.rooms as RoomsListItem[]).find(
-      (r) => r.id === 'dm-with-participants'
-    )!;
-    room.lastMessageAt = timestamp;
-    const { container } = render(RoomList);
-    expect(container.querySelector('[data-testid="dm-activity-age"]')).toBeNull();
-  });
+  it.each([undefined, null, 'invalid'])(
+    'omits unknown or invalid activity %s',
+    async (timestamp) => {
+      const room = (mocks.store.navigation.rooms as RoomsListItem[]).find(
+        (r) => r.id === 'dm-with-participants'
+      )!;
+      room.lastMessageAt = timestamp;
+      const { container } = await render(RoomList);
+      expect(container.querySelector('[data-testid="dm-activity-age"]')).toBeNull();
+    }
+  );
 
   it.each([0, 1])(
     'gives notification badges priority over age with %s important occurrences',
@@ -608,7 +611,7 @@ describe('RoomList', () => {
       room.lastMessageAt = new Date(Date.now() - 3 * 86400000).toISOString();
       room.viewerNotificationCount = 1;
       room.viewerImportantNotificationCount = important;
-      const { container } = render(RoomList);
+      const { container } = await render(RoomList);
       expect(container.querySelector('[data-testid="dm-activity-age"]')).toBeNull();
       await expect
         .element(
@@ -629,7 +632,7 @@ describe('RoomList', () => {
       room.lastMessageAt = new Date(Date.now() - 3 * 86400000).toISOString();
     mocks.unreadRoomIds.add('dm-with-participants');
     mocks.activeCallRoomIds.add('dm-with-participants');
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/dm-with-participants"]')!;
     await expect
       .element(row.querySelector<HTMLElement>('[data-testid="dm-unread-dot"]'))
@@ -637,7 +640,7 @@ describe('RoomList', () => {
     await expect
       .element(row.querySelector<HTMLElement>('[data-testid="room-call-icon"]'))
       .toBeInTheDocument();
-    await expect.element(row.querySelector('time')).toHaveTextContent('3d');
+    await expect.element(row.querySelector('time')).toMatchTextContent('3d');
     expect(container.querySelector('[href="/chat/-/channel-1"] time')).toBeNull();
   });
 
@@ -651,7 +654,7 @@ describe('RoomList', () => {
       id: `dm-old-${index}`,
       lastMessageAt: new Date(Date.now() - (20 - index) * 86400000).toISOString()
     })) as never;
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const visibleIds = () =>
       Array.from(container.querySelectorAll('a[href^="/chat/-/dm-old-"]'), (link) =>
         link.getAttribute('href')!.split('/').at(-1)
@@ -673,7 +676,7 @@ describe('RoomList', () => {
     { ages: [12, 1, 2, 8, 10], visibleIds: [1, 2, 3], hiddenCount: 2 },
     { ages: [12, 1, 1, 1, 8, 10], visibleIds: [1, 2, 3], hiddenCount: 3 },
     { ages: [12, 1, 1, 1, 1, 8, 10], visibleIds: [1, 2, 3, 4], hiddenCount: 3 }
-  ])('fills the minimum for DM ages $ages', ({ ages, visibleIds, hiddenCount }) => {
+  ])('fills the minimum for DM ages $ages', async ({ ages, visibleIds, hiddenCount }) => {
     // Equal ages must produce equal timestamps even when fixture creation crosses a millisecond.
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-10-27T12:00:00Z'));
@@ -685,12 +688,12 @@ describe('RoomList', () => {
       id: `dm-mixed-${index}`,
       lastMessageAt: new Date(Date.now() - days * 86400000).toISOString()
     })) as never;
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const visible = Array.from(container.querySelectorAll('a[href^="/chat/-/dm-mixed-"]'), (link) =>
       link.getAttribute('href')
     );
     expect(visible).toEqual(visibleIds.map((id) => `/chat/-/dm-mixed-${id}`));
-    expect(container.querySelector('[data-testid="older-conversations"]')).toHaveTextContent(
+    expect(container.querySelector('[data-testid="older-conversations"]')).toMatchTextContent(
       `Show older (${hiddenCount})`
     );
   });
@@ -742,7 +745,7 @@ describe('RoomList', () => {
         })
       ) as unknown as typeof originalNavigation;
       try {
-        const { container } = render(RoomList);
+        const { container } = await render(RoomList);
         const ids = () =>
           Array.from(container.querySelectorAll('a[href^="/chat/-/dm-"]'), (link) =>
             link.getAttribute('href')!.split('/').at(-1)
@@ -756,7 +759,7 @@ describe('RoomList', () => {
         projection.apply(
           new RealtimeProjectionUpdate({
             event: new RealtimeEvent({
-              createdAt: Timestamp.fromDate(new Date(Date.now() - 3600000)),
+              createdAt: Timestamp.fromDate(new Date(Date.now() - 65 * 60_000)),
               event: {
                 case: 'messagePosted',
                 value: new MessagePostedEvent({ roomId: 'dm-revived', threadRootEventId: 'root' })
@@ -769,7 +772,7 @@ describe('RoomList', () => {
         );
         await expect
           .element(container.querySelector<HTMLTimeElement>('[href="/chat/-/dm-revived"] time'))
-          .toHaveTextContent('1h');
+          .toMatchTextContent('1h');
       } finally {
         mocks.store.navigation = originalNavigation;
       }
@@ -782,11 +785,11 @@ describe('RoomList', () => {
       (entry) => entry.id === 'dm-with-participants'
     )!;
     room.lastMessageAt = new Date(Date.now() - 8 * 86400000).toISOString();
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     expect(container.querySelector('[href="/chat/-/dm-with-participants"]')).toBeNull();
     await expect.element(q(container, '[href="/chat/-/dm-phone-only"]')).toBeInTheDocument();
     const toggle = browserPage.getByRole('button', { name: 'Show older (1)', exact: true });
-    await expect.element(toggle).toHaveTextContent('Show older (1)');
+    await expect.element(toggle).toMatchTextContent('Show older (1)');
     await toggle.click();
     await expect.element(q(container, '[href="/chat/-/dm-with-participants"]')).toBeInTheDocument();
     const showLess = browserPage.getByRole('button', { name: 'Show less', exact: true });
@@ -812,7 +815,7 @@ describe('RoomList', () => {
       if (reason === 'current') mocks.activeRoomId = room.id;
       if (reason === 'call') mocks.activeCallRoomIds.add(room.id);
       if (reason === 'invalid') room.lastMessageAt = 'invalid';
-      const { container } = render(RoomList);
+      const { container } = await render(RoomList);
       await expect
         .element(q(container, '[href="/chat/-/dm-with-participants"]'))
         .toBeInTheDocument();
@@ -825,7 +828,7 @@ describe('RoomList', () => {
       (entry) => entry.id === 'dm-with-participants'
     )!;
     room.lastMessageAt = new Date(Date.now() - 8 * 86400000).toISOString();
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     await browserPage.getByRole('button', { name: 'Direct messages', exact: true }).click();
     await vi.waitFor(() =>
       expect(container.querySelector('[data-testid="older-conversations"]')).toBeNull()
@@ -843,7 +846,7 @@ describe('RoomList', () => {
     room.lastMessageAt = new Date(now - 7 * 86400000 + 60000).toISOString();
     const intervals = vi.spyOn(window, 'setInterval');
     const clearInterval = vi.spyOn(window, 'clearInterval');
-    const { container, unmount } = render(RoomList);
+    const { container, unmount } = await render(RoomList);
     try {
       await expect
         .element(q(container, '[href="/chat/-/dm-with-participants"]'))
@@ -852,7 +855,7 @@ describe('RoomList', () => {
         .element(
           container.querySelector<HTMLTimeElement>('[href="/chat/-/dm-with-participants"] time')
         )
-        .toHaveTextContent('6d');
+        .toMatchTextContent('6d');
       const timerIndex = intervals.mock.calls.findIndex((args) => args[1] === 60000);
       expect(timerIndex).toBeGreaterThanOrEqual(0);
       const timer = intervals.mock.calls[timerIndex][0] as () => void;
@@ -870,7 +873,7 @@ describe('RoomList', () => {
         .element(
           container.querySelector<HTMLTimeElement>('[href="/chat/-/dm-with-participants"] time')
         )
-        .toHaveTextContent('7d');
+        .toMatchTextContent('7d');
       const timerId = intervals.mock.results[timerIndex].value;
       await unmount();
       expect(clearInterval).toHaveBeenCalledWith(timerId);
@@ -886,7 +889,7 @@ describe('RoomList', () => {
     ) as unknown as { hasMessageHistory?: boolean };
     empty.hasMessageHistory = false;
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     expect(container.querySelector('[href="/chat/-/dm-with-participants"]')).toBeNull();
     await expect.element(q(container, '[href="/chat/-/dm-phone-only"]')).toBeInTheDocument();
@@ -907,14 +910,14 @@ describe('RoomList', () => {
     ];
     setRoomUnread('channel-1', true);
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const groupHeaders = container.querySelectorAll<HTMLButtonElement>(
       'button[aria-expanded]:not([data-testid="room-group-more"])'
     );
     const groupHeader = groupHeaders[0];
 
     expect(groupHeaders).toHaveLength(1);
-    await expect.element(groupHeader).toHaveTextContent('Projects');
+    await expect.element(groupHeader).toMatchTextContent('Projects');
     await expect.element(groupHeader).toHaveAttribute('aria-expanded', 'true');
     expect(groupHeader?.parentElement?.parentElement?.classList.contains('mt-4')).toBe(false);
 
@@ -946,7 +949,7 @@ describe('RoomList', () => {
       }
     ] as never;
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     const section = await vi.waitFor(() => {
       const found = [...container.querySelectorAll('[data-testid="pane-section"]')].find((item) =>
@@ -963,10 +966,10 @@ describe('RoomList', () => {
     row!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     await expect
       .element(browserPage.getByTestId('copy-room-id'))
-      .toHaveTextContent('Copy conversation ID');
+      .toMatchTextContent('Copy conversation ID');
     await expect
       .element(browserPage.getByTestId('copy-room-link'))
-      .toHaveTextContent('Copy conversation link');
+      .toMatchTextContent('Copy conversation link');
     await expect
       .element(browserPage.getByRole('menuitem', { name: 'Leave conversation' }))
       .toBeVisible();
@@ -977,7 +980,7 @@ describe('RoomList', () => {
     mocks.roomCommandAPI.createRoom.mockResolvedValueOnce({ id: 'new-conversation' });
     const ready = Promise.withResolvers<void>();
     mocks.store.ensureRoomAvailable.mockReturnValueOnce(ready.promise);
-    const { getByTestId, getByRole } = render(RoomList);
+    const { getByTestId, getByRole } = await render(RoomList);
     await getByTestId('new-conversation-button').click();
     await getByRole('dialog', { name: 'New group conversation' })
       .getByRole('button', { name: 'Start conversation' })
@@ -995,7 +998,7 @@ describe('RoomList', () => {
     mocks.store.serverInfo.supportsPrivateRooms = true;
     mocks.store.permissions.canStartDMs = false;
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     await expect.element(q(container, '[href="/chat/-/channel-1"]')).toBeInTheDocument();
     expect(container.querySelector('[data-testid="new-conversation-button"]')).toBeNull();
@@ -1007,14 +1010,14 @@ describe('RoomList', () => {
     );
     mocks.store.navigation.rooms = [dm] as never;
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const groupHeaders = container.querySelectorAll<HTMLButtonElement>(
       'button[aria-expanded]:not([data-testid="room-group-more"])'
     );
     const groupHeader = groupHeaders[0];
 
     expect(groupHeaders).toHaveLength(1);
-    await expect.element(groupHeader).toHaveTextContent('Direct messages');
+    await expect.element(groupHeader).toMatchTextContent('Direct messages');
     await expect.element(groupHeader).toHaveAttribute('aria-expanded', 'true');
     expect(groupHeader?.parentElement?.parentElement?.classList.contains('mt-4')).toBe(false);
 
@@ -1047,10 +1050,10 @@ describe('RoomList', () => {
       }
     ] as never;
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/large-conversation"]')!;
     const title = 'Ana Example, Ben Example and 9 others';
-    await expect.element(row).toHaveTextContent(title);
+    await expect.element(row).toMatchTextContent(title);
     row.style.width = '240px';
     const label = row.querySelector<HTMLElement>(`[title="${title}"]`)!;
     const count = browserPage.getByText('and 9 others', { exact: true }).element();
@@ -1077,9 +1080,9 @@ describe('RoomList', () => {
       }
     ] as never;
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/dm-self"]')!;
-    await expect.element(row).toHaveTextContent('My name');
+    await expect.element(row).toMatchTextContent('My name');
     expect(row.querySelector('[data-testid="you-badge"]')).not.toBeNull();
   });
 
@@ -1095,16 +1098,16 @@ describe('RoomList', () => {
       }
     ] as never;
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/dm-deleted"]')!;
-    await expect.element(row).toHaveTextContent('[deleted user]');
+    await expect.element(row).toMatchTextContent('[deleted user]');
     expect(row.textContent).not.toContain('My name');
     expect(row.querySelector('[data-testid="you-badge"]')).toBeNull();
     expect(row.querySelector('[role="img"][aria-label="[deleted user]"]')).not.toBeNull();
   });
 
-  it('renders a full-width separator between adjacent room and DM sections', () => {
-    const { container } = render(RoomList);
+  it('renders a full-width separator between adjacent room and DM sections', async () => {
+    const { container } = await render(RoomList);
     const roomList = q(container, 'nav.room-list') as HTMLElement;
     const groupHeaders = container.querySelectorAll<HTMLButtonElement>(
       'button[aria-expanded]:not([data-testid="room-group-more"])'
@@ -1121,7 +1124,7 @@ describe('RoomList', () => {
 
   it('opens room actions on right-click and marks an unread room as read', async () => {
     setRoomUnread('channel-1', true);
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
 
     row.dispatchEvent(
@@ -1148,11 +1151,11 @@ describe('RoomList', () => {
 
   it.each([false, true])('copies the room link and reports clipboard failure=%s', async (fails) => {
     if (fails) mocks.writeClipboardText.mockRejectedValue(new Error('denied'));
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
     row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     const action = browserPage.getByTestId('copy-room-link');
-    await expect.element(action).toHaveTextContent('Copy room link');
+    await expect.element(action).toMatchTextContent('Copy room link');
     await action.click();
     expect(mocks.writeClipboardText).toHaveBeenCalledWith(
       'https://chat.example.test/chat/-/channel-1'
@@ -1167,7 +1170,7 @@ describe('RoomList', () => {
 
   it('reports a rejected room ID copy and closes the menu', async () => {
     mocks.writeClipboardText.mockRejectedValueOnce(new Error('denied'));
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
     row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     const action = browserPage.getByTestId('copy-room-id');
@@ -1193,7 +1196,7 @@ describe('RoomList', () => {
       const room = rooms.find((room) => room.id === 'channel-1')!;
       room.isUniversal = isUniversal;
       room.viewerCanInvite = true;
-      const { container } = render(RoomList);
+      const { container } = await render(RoomList);
       const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
 
       row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
@@ -1202,7 +1205,7 @@ describe('RoomList', () => {
       );
 
       const copyRoomId = q(document.body, '[data-testid="copy-room-id"]') as HTMLButtonElement;
-      await expect.element(copyRoomId).toHaveTextContent('Copy room ID');
+      await expect.element(copyRoomId).toMatchTextContent('Copy room ID');
       const sections = copyRoomId.closest('[role="menu"]')!.querySelectorAll('.menu-section');
       expect(
         Array.from(sections, (section) =>
@@ -1232,7 +1235,7 @@ describe('RoomList', () => {
       expiresAt: new Date('2099-01-01'),
       viewerCanAccept: true
     };
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/restricted-channel"]') as HTMLAnchorElement;
     await expect.element(row).toBeVisible();
     expect(row.classList.contains('opacity-60')).toBe(false);
@@ -1262,7 +1265,7 @@ describe('RoomList', () => {
         invited.viewerNotificationCount = 1;
         invited.viewerImportantNotificationCount = 1;
       }
-      const { container } = render(RoomList);
+      const { container } = await render(RoomList);
       const row = q(container, '[href="/chat/-/restricted-channel"]')!;
       await expect
         .element(
@@ -1282,7 +1285,7 @@ describe('RoomList', () => {
     async (allowed) => {
       const rooms = mocks.store.navigation.rooms as RoomsListItem[];
       rooms.find((room) => room.id === 'channel-1')!.viewerCanInvite = allowed;
-      const { container } = render(RoomList);
+      const { container } = await render(RoomList);
       const row = q(container, '[href="/chat/-/channel-1"]')!;
       row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
       await expect.element(browserPage.getByTestId('copy-room-id')).toBeVisible();
@@ -1293,7 +1296,7 @@ describe('RoomList', () => {
   );
 
   it('offers a join action for a visible non-member room', async () => {
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     q(container, '[data-testid="room-group-more"]')?.click();
     await vi.waitFor(() =>
       expect(container.querySelector('[href="/chat/-/joinable-channel"]')).not.toBeNull()
@@ -1331,7 +1334,7 @@ describe('RoomList', () => {
     if (!channel) throw new Error('Missing mocked room joinable-channel');
     channel.viewerCanManageRoom = true;
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     q(container, '[data-testid="room-group-more"]')?.click();
     await vi.waitFor(() =>
       expect(container.querySelector('[href="/chat/-/joinable-channel"]')).not.toBeNull()
@@ -1356,7 +1359,7 @@ describe('RoomList', () => {
   });
 
   it('shows a disabled join action for a visible restricted room', async () => {
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     q(container, '[data-testid="room-group-more"]')?.click();
     await vi.waitFor(() =>
       expect(container.querySelector('[href="/chat/-/restricted-channel"]')).not.toBeNull()
@@ -1375,7 +1378,7 @@ describe('RoomList', () => {
   it('opens room actions after a touch long-press and suppresses its synthetic click', async () => {
     vi.useFakeTimers();
     mocks.activeCallRoomIds.add('channel-1');
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
     const callIcon = q(row, '[data-testid="room-call-icon"]') as HTMLElement;
 
@@ -1415,7 +1418,7 @@ describe('RoomList', () => {
     const write = Promise.withResolvers<void>();
     mocks.roomCommandAPI.updateScopedNotificationPolicy.mockReturnValueOnce(write.promise);
     vi.useFakeTimers();
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/channel-1"]')!;
     row.dispatchEvent(
       new PointerEvent('pointerdown', {
@@ -1444,7 +1447,7 @@ describe('RoomList', () => {
 
   it('cancels a pending long-press when touch movement indicates scrolling', async () => {
     vi.useFakeTimers();
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
 
     row.dispatchEvent(
@@ -1475,7 +1478,7 @@ describe('RoomList', () => {
 
   it('keeps a touch-native contextmenu in the sheet presentation', async () => {
     vi.useFakeTimers();
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
 
     row.dispatchEvent(
@@ -1502,7 +1505,7 @@ describe('RoomList', () => {
   it('opens the other user menu for a DM and copies the user ID', async () => {
     // Participant order must not determine whose profile opens.
     setDMParticipants([user('teal', 'teal', 'Teal'), user('me', 'me', 'Me')]);
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const menu = await openDMMenu(container);
     expect(menu.textContent).toContain('Teal');
     expect(menu.textContent).toContain('@teal');
@@ -1516,13 +1519,13 @@ describe('RoomList', () => {
   });
 
   it('restores focus to the latest DM trigger when switching profiles', async () => {
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const menu = await openDMMenu(container);
     const next = q(container, '[href="/chat/-/dm-phone-only"]')!;
     next.dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 44, clientY: 72 })
     );
-    await expect.element(menu).toHaveTextContent('@river');
+    await expect.element(menu).toMatchTextContent('@river');
     await userEvent.keyboard('{Escape}');
     await expect.element(next).toHaveFocus();
   });
@@ -1534,7 +1537,7 @@ describe('RoomList', () => {
     await browserPage.viewport(360, 540);
     onTestFinished(() => browserPage.viewport(innerWidth, innerHeight));
     setDMParticipants([user('teal', 'teal', 'Teal'), user('me', 'me', 'Me')]);
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const dialog = await openDMMenu(container);
     const open = browserPage.getByRole('button', { name: 'Change notifications' });
     const back = browserPage.getByRole('menuitem', { name: 'Back' });
@@ -1542,7 +1545,7 @@ describe('RoomList', () => {
 
     await open.click();
     await expect.element(off).toBeVisible();
-    await expect.element(back).toHaveTextContent('Teal');
+    await expect.element(back).toMatchTextContent('Teal');
     await expect.element(q(dialog, '[data-testid="user-menu-profile"]')).not.toBeVisible();
     // The menu sets its initial focus on the next animation frame.
     await expect.element(back).toHaveFocus();
@@ -1573,7 +1576,7 @@ describe('RoomList', () => {
     await browserPage.viewport(1280, 900);
     onTestFinished(() => browserPage.viewport(innerWidth, innerHeight));
     setDMParticipants([user('teal', 'teal', 'Teal'), user('me', 'me', 'Me')]);
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     await openDMMenu(container);
     const open = browserPage.getByRole('button', { name: /Change notifications/ });
     await open.click();
@@ -1593,7 +1596,7 @@ describe('RoomList', () => {
     await userEvent.keyboard('{End}{ArrowUp}');
     await expect.element(off).toHaveFocus();
     await userEvent.keyboard('{Enter}');
-    await expect.element(browserPage.getByRole('alert')).toHaveTextContent('offline');
+    await expect.element(browserPage.getByRole('alert')).toMatchTextContent('offline');
     await expect.element(off).toHaveFocus();
     await userEvent.keyboard('{ArrowUp}');
     await expect
@@ -1613,7 +1616,7 @@ describe('RoomList', () => {
 
   it('opens the viewer menu for a self-DM', async () => {
     setDMParticipants([user('me', 'me', 'Me')]);
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const menu = await openDMMenu(container);
     expect(menu.textContent).toContain('@me');
     q(menu, '[data-testid="copy-user-id"]')!.click();
@@ -1622,7 +1625,7 @@ describe('RoomList', () => {
 
   it('shows a deleted DM partner without a messaging action', async () => {
     setDMParticipants([user('me', 'me', 'Me'), deletedDirectMessageParticipant('deleted-peer')]);
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const menu = await openDMMenu(container);
     expect(menu.textContent).toContain('[deleted user]');
     expect(menu.textContent).not.toContain('Open conversation');
@@ -1637,7 +1640,7 @@ describe('RoomList', () => {
     ['unresolved participant IDs', []]
   ])('keeps the conversation menu for %s', async (_name, participantIds) => {
     setDMParticipants([user('me', 'me', 'Me'), user('teal', 'teal', 'Teal')], participantIds);
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     q(container, '[href="/chat/-/dm-with-participants"]')!.dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
     );
@@ -1648,7 +1651,7 @@ describe('RoomList', () => {
 
   it('does not treat a loading DM partner as a self-DM', async () => {
     setDMParticipants([user('me', 'me', 'Me')], ['me', 'teal']);
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     q(container, '[href="/chat/-/dm-with-participants"]')!.dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
     );
@@ -1658,7 +1661,7 @@ describe('RoomList', () => {
 
   it.each([true, false])('gates the DM messaging action with permission=%s', async (allowed) => {
     mocks.store.permissions.canStartDMs = allowed;
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const menu = await openDMMenu(container);
     const send = Array.from(menu.querySelectorAll('button')).find(
       (button) => button.textContent?.trim() === 'Open conversation'
@@ -1676,14 +1679,14 @@ describe('RoomList', () => {
     async (allowed) => {
       mocks.store.permissions.canManageBots = allowed;
       setDMParticipants([user('me', 'me', 'Me'), { ...user('teal', 'teal', 'Teal'), isBot: true }]);
-      const { container } = render(RoomList);
+      const { container } = await render(RoomList);
       const menu = await openDMMenu(container);
       expect(!!menu.querySelector('[data-testid="manage-bot"]')).toBe(allowed);
     }
   );
 
   it('dismisses the DM user menu and replaces it with channel actions', async () => {
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const menu = await openDMMenu(container);
     await userEvent.keyboard('{Escape}');
     await expect.element(menu).not.toBeInTheDocument();
@@ -1698,7 +1701,7 @@ describe('RoomList', () => {
   it('opens the DM user menu as a sheet after long-press without navigating', async () => {
     vi.useFakeTimers();
     mocks.activeCallRoomIds.add('dm-with-participants');
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/dm-with-participants"]')!;
     const callIcon = q(row, '[data-testid="room-call-icon"]')!;
     callIcon.dispatchEvent(
@@ -1743,7 +1746,7 @@ describe('RoomList', () => {
   });
 
   it('opens the existing leave-room confirmation flow from room actions', async () => {
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
     row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(document.body.textContent).toContain('Leave room'));
@@ -1759,7 +1762,7 @@ describe('RoomList', () => {
   });
 
   it('opens room settings for viewers who can manage the room', async () => {
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
     row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(document.body.textContent).toContain('Open room settings'));
@@ -1785,17 +1788,17 @@ describe('RoomList', () => {
         members: [user('ana', 'ana', 'Ana'), user('ben', 'ben', 'Ben')]
       }
     ] as never;
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/conversation"]')!;
     row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     await browserPage.getByRole('menuitem', { name: 'Archive conversation' }).click();
     await expect
       .element(browserPage.getByRole('dialog'))
-      .toHaveTextContent('Are you sure you want to archive the conversation with Ana, Ben?');
+      .toMatchTextContent('Are you sure you want to archive the conversation with Ana, Ben?');
   });
 
   it('archives a managed room through the lazily loaded sidebar confirmation', async () => {
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
     row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(document.body.textContent).toContain('Archive room'));
@@ -1825,7 +1828,7 @@ describe('RoomList', () => {
     const channel = rooms.find((room) => room.id === 'channel-1');
     if (!channel) throw new Error('Missing mocked room channel-1');
     channel.viewerCanManageRoom = false;
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
     row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(document.body.textContent).toContain('Leave room'));
@@ -1838,14 +1841,14 @@ describe('RoomList', () => {
     expect(document.body.textContent).not.toContain('Archive room');
   });
 
-  it('labels a bot beside its name in the DM list', () => {
+  it('labels a bot beside its name in the DM list', async () => {
     const rooms = mocks.store.navigation.rooms as Array<{
       id: string;
       members: Array<{ id: string; isBot?: boolean }>;
     }>;
     const dm = rooms.find((room) => room.id === 'dm-with-participants')!;
     dm.members.find((member) => member.id === 'teal')!.isBot = true;
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const row = q(container, '[href="/chat/-/dm-with-participants"]')!;
     expect(
       row.querySelector('[data-testid="bot-badge"]')?.previousElementSibling?.textContent
@@ -1864,7 +1867,7 @@ describe('RoomList', () => {
       }
     ]);
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     await expect.element(q(container, '[href="/chat/-/dm-with-participants"]')).toBeInTheDocument();
     const dmRow = q(container, '[href="/chat/-/dm-with-participants"]');
@@ -1889,7 +1892,7 @@ describe('RoomList', () => {
   it('renders the active-call phone icon when participants are not loaded', async () => {
     mocks.activeCallRoomIds.add('dm-phone-only');
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     await expect.element(q(container, '[href="/chat/-/dm-phone-only"]')).toBeInTheDocument();
     const dmRow = q(container, '[href="/chat/-/dm-phone-only"]');
@@ -1911,7 +1914,7 @@ describe('RoomList', () => {
       }
     ]);
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     await expect.element(q(container, '[href="/chat/-/channel-1"]')).toBeInTheDocument();
     const channelRow = q(container, '[href="/chat/-/channel-1"]');
@@ -1944,7 +1947,7 @@ describe('RoomList', () => {
       { userId: 'moon', login: 'moon', displayName: 'Moon', avatarUrl: null }
     ]);
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     await expect.element(q(container, '[href="/chat/-/channel-1"]')).toBeInTheDocument();
     const channelRow = q(container, '[href="/chat/-/channel-1"]');
@@ -1953,7 +1956,7 @@ describe('RoomList', () => {
     ).toHaveLength(4);
     await expect
       .element(q(channelRow!, '[data-testid="room-call-overflow"]'))
-      .toHaveTextContent('+2');
+      .toMatchTextContent('+2');
   });
 
   it('joins the call and opens its panel when an active-call room icon is clicked', async () => {
@@ -1961,7 +1964,7 @@ describe('RoomList', () => {
     mocks.store.serverInfo.livekitUrl = 'wss://livekit.invalid';
     mocks.store.voiceCall.permissionsFor.mockReturnValue({ join: true });
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     await expect.element(q(container, '[href="/chat/-/channel-1"]')).toBeInTheDocument();
     const channelRow = q(container, '[href="/chat/-/channel-1"]');
@@ -1990,7 +1993,7 @@ describe('RoomList', () => {
     mocks.activeCallRoomIds.add('channel-1');
     mocks.store.serverInfo.livekitUrl = 'wss://livekit.invalid';
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     await expect.element(q(container, '[href="/chat/-/channel-1"]')).toBeInTheDocument();
     const channelRow = q(container, '[href="/chat/-/channel-1"]');
@@ -2011,7 +2014,7 @@ describe('RoomList', () => {
   it('opens the call panel when an active-call DM icon is clicked', async () => {
     mocks.activeCallRoomIds.add('dm-with-participants');
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     await expect.element(q(container, '[href="/chat/-/dm-with-participants"]')).toBeInTheDocument();
     const dmRow = q(container, '[href="/chat/-/dm-with-participants"]');
@@ -2041,7 +2044,7 @@ describe('RoomList', () => {
       mocks.store.serverInfo.livekitUrl = 'wss://livekit.invalid';
       mocks.store.voiceCall.permissionsFor.mockReturnValue({ join: true });
 
-      const { container } = render(RoomList);
+      const { container } = await render(RoomList);
 
       await expect.element(q(container, '[href="/chat/-/channel-1"]')).toBeInTheDocument();
       const channelRow = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
@@ -2064,14 +2067,14 @@ describe('RoomList', () => {
   );
 
   it('hides unjoined rooms until expanded and can hide them again', async () => {
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const more = q(container, '[data-testid="room-group-more"]');
-    await expect.element(more).toHaveTextContent('2 more');
+    await expect.element(more).toMatchTextContent('2 more');
     expect(container.querySelector('[href="/chat/-/joinable-channel"]')).toBeNull();
     await expect.element(q(container, '[href="/chat/-/channel-1"]')).toBeInTheDocument();
     more?.click();
     await expect.element(more).toHaveAttribute('aria-expanded', 'true');
-    await expect.element(more).toHaveTextContent('Show less');
+    await expect.element(more).toMatchTextContent('Show less');
     await vi.waitFor(() =>
       expect(container.querySelector('[href="/chat/-/joinable-channel"]')).not.toBeNull()
     );
@@ -2110,7 +2113,7 @@ describe('RoomList', () => {
         roomIds: ['channel-1']
       }
     ];
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const sections = container.querySelectorAll('[data-testid="pane-section"]');
     const first = sections[0]?.querySelector<HTMLButtonElement>('[data-testid="room-group-more"]');
     const second = sections[1]?.querySelector<HTMLButtonElement>('[data-testid="room-group-more"]');
@@ -2137,10 +2140,10 @@ describe('RoomList', () => {
         roomIds: ['channel-1', 'joinable-channel']
       }
     ];
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     expect(container.querySelector('[href="/chat/-/joinable-channel"]')).toBeNull();
     const more = q(container, '[data-testid="room-group-more"]');
-    await expect.element(more).toHaveTextContent('1 more');
+    await expect.element(more).toMatchTextContent('1 more');
     more?.click();
     await expect.element(more).toHaveAttribute('aria-expanded', 'true');
     await expect
@@ -2150,16 +2153,16 @@ describe('RoomList', () => {
 
   it('keeps the current unjoined room visible and hides the remaining room', async () => {
     mocks.activeRoomId = 'joinable-channel';
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     await expect.element(q(container, '[href="/chat/-/joinable-channel"]')).toBeInTheDocument();
     expect(container.querySelector('[href="/chat/-/restricted-channel"]')).toBeNull();
     await expect
       .element(q(container, '[data-testid="room-group-more"]'))
-      .toHaveTextContent('1 more');
+      .toMatchTextContent('1 more');
   });
 
   it('lets faded joinable non-member channel rows navigate to the room route', async () => {
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     q(container, '[data-testid="room-group-more"]')?.click();
     await vi.waitFor(() =>
@@ -2175,7 +2178,7 @@ describe('RoomList', () => {
   });
 
   it('lets faded non-joinable channel rows navigate to the inline access screen', async () => {
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     q(container, '[data-testid="room-group-more"]')?.click();
     await vi.waitFor(() =>
@@ -2196,7 +2199,7 @@ describe('RoomList', () => {
   it('renders unread channel rows and icons in full-contrast text', async () => {
     setRoomUnread('channel-1', true);
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
     await expect.element(row).toBeInTheDocument();
@@ -2209,7 +2212,7 @@ describe('RoomList', () => {
   it('marks the current room with the shared action-coloured route treatment', async () => {
     mocks.activeRoomId = 'channel-1';
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
     await expect.element(row).toHaveAttribute('aria-current', 'page');
@@ -2223,7 +2226,7 @@ describe('RoomList', () => {
     const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
 
     try {
-      render(RoomList);
+      await render(RoomList);
 
       await vi.waitFor(() =>
         expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' })
@@ -2252,7 +2255,7 @@ describe('RoomList', () => {
     const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
 
     try {
-      const { container } = render(RoomList);
+      const { container } = await render(RoomList);
       await tick();
       expect(scrollIntoView).not.toHaveBeenCalled();
 
@@ -2274,7 +2277,7 @@ describe('RoomList', () => {
     const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
 
     try {
-      const { container } = render(RoomList);
+      const { container } = await render(RoomList);
       await expect.element(q(container, 'a[aria-current="page"]')).toBeInTheDocument();
       await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
 
@@ -2294,7 +2297,7 @@ describe('RoomList', () => {
     const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
 
     try {
-      const { container } = render(RoomList);
+      const { container } = await render(RoomList);
 
       await vi.waitFor(() => {
         expect(q(container, '[href="/chat/-/dm-with-participants"]')).not.toBeNull();
@@ -2307,7 +2310,7 @@ describe('RoomList', () => {
 
   it('leaves an already visible selected row at its current scroll position', async () => {
     mocks.activeRoomId = 'channel-1';
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     container.style.height = '800px';
     container.style.overflowY = 'auto';
     expect(container.scrollTop).toBe(0);
@@ -2321,7 +2324,7 @@ describe('RoomList', () => {
 
   it('scrolls an offscreen selected DM into the sidebar viewport', async () => {
     mocks.activeRoomId = 'channel-1';
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     container.style.height = '72px';
     container.style.overflowY = 'auto';
     const pageScroll = window.scrollY;
@@ -2339,7 +2342,7 @@ describe('RoomList', () => {
     const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
 
     try {
-      const { container } = render(RoomList);
+      const { container } = await render(RoomList);
       await expect.element(q(container, 'a[aria-current="page"]')).toBeInTheDocument();
       await tick();
       expect(scrollIntoView).not.toHaveBeenCalled();
@@ -2357,7 +2360,7 @@ describe('RoomList', () => {
     const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
 
     try {
-      render(RoomList);
+      await render(RoomList);
 
       await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
       expect(sidebarNav.isOpen).toBe(false);
@@ -2371,7 +2374,7 @@ describe('RoomList', () => {
     const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
 
     try {
-      render(RoomList);
+      await render(RoomList);
 
       await tick();
       expect(scrollIntoView).not.toHaveBeenCalled();
@@ -2386,7 +2389,7 @@ describe('RoomList', () => {
     const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
 
     try {
-      render(RoomList);
+      await render(RoomList);
 
       await tick();
       expect(scrollIntoView).not.toHaveBeenCalled();
@@ -2405,7 +2408,7 @@ describe('RoomList', () => {
       expect(room).toBeDefined();
       Object.assign(room!, { format: RoomFormat.CALL, isUniversal });
 
-      const { container } = render(RoomList);
+      const { container } = await render(RoomList);
       if (!isUniversal) q(container, '[data-testid="room-group-more"]')?.click();
 
       const selector = `[href="/chat/-/${id}"]`;
@@ -2437,7 +2440,7 @@ describe('RoomList', () => {
         };
       }
 
-      const { container } = render(RoomList);
+      const { container } = await render(RoomList);
       if (!invited) q(container, '[data-testid="room-group-more"]')?.click();
 
       const row = browserPage
@@ -2454,7 +2457,7 @@ describe('RoomList', () => {
     ) as unknown as { isUniversal: boolean };
     universal.isUniversal = true;
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     const row = q(container, '[href="/chat/-/channel-1"]') as HTMLAnchorElement;
     await expect.element(row).toBeInTheDocument();
@@ -2475,7 +2478,7 @@ describe('RoomList', () => {
     ];
     localStorage.setItem('chatto:i:origin:collapsible:set:community', '1');
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     await expect.element(q(container, '[data-testid="pane-section"]')).toBeInTheDocument();
     await expect
@@ -2502,7 +2505,7 @@ describe('RoomList', () => {
       }
     ];
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     const link = q(container, '[href="https://chat.example.test/docs"]') as HTMLAnchorElement;
     await expect.element(link).toBeInTheDocument();
@@ -2520,7 +2523,7 @@ describe('RoomList', () => {
       viewerCanCreateRoom: true,
       viewerCanManageGroup: true
     }));
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const trigger = q(container, '[aria-label="New room in second"]') as HTMLButtonElement;
     await userEvent.click(trigger);
     await vi.waitFor(() => expect(document.querySelector('#room-name')).not.toBeNull());
@@ -2554,7 +2557,7 @@ describe('RoomList', () => {
         roomIds: ['channel-1']
       }
     ];
-    const screen = render(RoomList);
+    const screen = await render(RoomList);
     const trigger = screen.getByRole('button', { name: /Private Group/ }).first();
     (trigger.element() as HTMLElement).focus();
     await userEvent.keyboard('{ContextMenu}');
@@ -2575,7 +2578,7 @@ describe('RoomList', () => {
       }
     ];
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     const groupHeader = Array.from(container.querySelectorAll('button')).find((button) =>
       button.textContent?.includes('Private Group')
@@ -2615,7 +2618,7 @@ describe('RoomList', () => {
       }
     ];
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     await expect.element(q(container, 'a[href$="/rooms"]')).toBeInTheDocument();
     expect(container.querySelector('[data-testid="pane-section"]')).toBeNull();
@@ -2644,7 +2647,7 @@ describe('RoomList', () => {
       }
     ];
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     const shows = (name: string) =>
       [...container.querySelectorAll('[data-testid="pane-section"]')].some((section) =>
@@ -2676,7 +2679,7 @@ describe('RoomList', () => {
       }
     ];
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
     const link = q(
       container,
       '[href="/chat/remote.example.test/R123456789abcde"]'
@@ -2711,7 +2714,7 @@ describe('RoomList', () => {
         }
       ];
 
-      const { container } = render(RoomList);
+      const { container } = await render(RoomList);
 
       const link = q(container, `[href="${url}"]`) as HTMLAnchorElement;
       await expect.element(link).toBeInTheDocument();
@@ -2741,7 +2744,7 @@ describe('RoomList', () => {
       }
     ];
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     const link = q(container, '[href="https://docs.example.test/"]') as HTMLAnchorElement;
     await expect.element(link).toBeInTheDocument();
@@ -2760,7 +2763,7 @@ describe('RoomList', () => {
     mocks.notificationPath.mockReturnValue('/chat/-/channel-1/thread-1');
     mocks.store.notifications.markRead.mockResolvedValue(true);
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     const badge = q(container, '[data-testid="room-notification-badge"]');
     await expect.element(badge).toBeInTheDocument();
@@ -2790,36 +2793,36 @@ describe('RoomList', () => {
   it('uses a neutral room badge when only ambient notifications are unread', async () => {
     setRoomNotificationCount('channel-1', 2, 0);
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     const badge = q(container, '[data-testid="room-ambient-notification-badge"]');
     await expect.element(badge).toHaveClass('bg-text');
-    await expect.element(badge).toHaveTextContent('2');
+    await expect.element(badge).toMatchTextContent('2');
     expect(q(container, '[data-testid="room-notification-badge"]')).toBeNull();
   });
 
   it('shows only the orange room badge when every notification is important', async () => {
     setRoomNotificationCount('channel-1', 3);
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     const badge = q(container, '[data-testid="room-notification-badge"]');
     await expect.element(badge).toHaveClass('bg-attention');
-    await expect.element(badge).toHaveTextContent('3');
+    await expect.element(badge).toMatchTextContent('3');
     expect(q(container, '[data-testid="room-ambient-notification-badge"]')).toBeNull();
   });
 
   it('shows important and ambient counts side by side', async () => {
     setRoomNotificationCount('channel-1', 5, 2);
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     const important = q(container, '[data-testid="room-notification-badge"]');
     const ambient = q(container, '[data-testid="room-ambient-notification-badge"]');
     await expect.element(important).toHaveClass('bg-attention');
-    await expect.element(important).toHaveTextContent('2');
+    await expect.element(important).toMatchTextContent('2');
     await expect.element(ambient).toHaveClass('bg-text');
-    await expect.element(ambient).toHaveTextContent('3');
+    await expect.element(ambient).toMatchTextContent('3');
     expect(
       ambient!.compareDocumentPosition(important!) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
@@ -2834,7 +2837,7 @@ describe('RoomList', () => {
     });
     mocks.notificationPath.mockReturnValue('/chat/-/channel-1');
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     const badge = q(container, '[data-testid="room-ambient-notification-badge"]');
     await expect.element(badge).toBeInTheDocument();
@@ -2860,7 +2863,7 @@ describe('RoomList', () => {
     mocks.notificationPath.mockReturnValue('/chat/-/dm-with-participants');
     mocks.store.notifications.markRead.mockResolvedValue(true);
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     const badge = q(container, '[data-testid="dm-notification-badge"]');
     await expect.element(badge).toBeInTheDocument();
@@ -2897,7 +2900,7 @@ describe('RoomList', () => {
       notification: null
     });
 
-    const { container } = render(RoomList);
+    const { container } = await render(RoomList);
 
     const badge = q(container, '[data-testid="room-notification-badge"]');
     await expect.element(badge).toBeInTheDocument();

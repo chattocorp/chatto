@@ -47,7 +47,7 @@ describe('OAuth consent client identity', () => {
       )
     );
 
-    const { getByText } = render(ConsentPage);
+    const { getByText } = await render(ConsentPage);
 
     await expect
       .element(getByText('It can list the rooms that are available to you.'))
@@ -93,7 +93,7 @@ describe('OAuth consent client identity', () => {
       )
     );
 
-    const { getByText } = render(ConsentPage);
+    const { getByText } = await render(ConsentPage);
 
     await expect
       .element(getByText('It can list the rooms that are available to you.'))
@@ -143,7 +143,7 @@ describe('OAuth consent client identity', () => {
           )
       )
     );
-    const { getByText } = render(ConsentPage);
+    const { getByText } = await render(ConsentPage);
     await expect.element(getByText(allowed)).toBeVisible();
     await expect.element(getByText(absent)).not.toBeInTheDocument();
     if (scope !== 'chatto:profile:read') {
@@ -172,7 +172,7 @@ describe('OAuth consent client identity', () => {
       vi.fn(async () => new Response(JSON.stringify(consentResponse()), { status: 200 }))
     );
 
-    const { getByText } = render(ConsentPage);
+    const { getByText } = await render(ConsentPage);
 
     await expect.element(getByText('Example Client')).toBeVisible();
     await expect.element(getByText('client.example')).toBeVisible();
@@ -201,7 +201,7 @@ describe('OAuth consent client identity', () => {
     mocks.csrfFetch.mockResolvedValue(
       new Response(JSON.stringify({ error: 'expected test response' }), { status: 400 })
     );
-    const { getByText, getByRole } = render(ConsentPage);
+    const { getByText, getByRole } = await render(ConsentPage);
     await expect.element(getByText('Chatto Mobile')).toBeVisible();
     await expect.element(getByText('eu.chattocorp.chatto.mobile', { exact: true })).toBeVisible();
     await getByRole('button', { name: 'Allow access', exact: true }).click();
@@ -232,7 +232,7 @@ describe('OAuth consent client identity', () => {
           )
       )
     );
-    const { getByText, getByRole } = render(ConsentPage);
+    const { getByText, getByRole } = await render(ConsentPage);
     await expect
       .element(getByText('This authorisation request could not be verified.'))
       .toBeVisible();
@@ -263,7 +263,7 @@ describe('OAuth consent client identity', () => {
       new Response(JSON.stringify({ error: 'expected test response' }), { status: 400 })
     );
 
-    const { getByText, getByRole } = render(ConsentPage);
+    const { getByText, getByRole } = await render(ConsentPage);
 
     await expect.element(getByText('Example Mobile')).toBeVisible();
     const deny = getByRole('button', { name: 'Cancel' });
@@ -289,7 +289,7 @@ describe('OAuth consent client identity', () => {
         new Response(JSON.stringify({ error: 'server text' }), { status: 409 })
       );
 
-      const { getByText, getByRole } = render(ConsentPage);
+      const { getByText, getByRole } = await render(ConsentPage);
       await getByRole('button', { name: action, exact: true }).click();
 
       await expect
@@ -325,7 +325,7 @@ describe('OAuth consent client identity', () => {
       )
     );
 
-    const { getByText } = render(ConsentPage);
+    const { getByText } = await render(ConsentPage);
 
     await expect
       .element(
@@ -359,7 +359,7 @@ describe('OAuth consent client identity', () => {
       )
     );
 
-    const { getByText } = render(ConsentPage);
+    const { getByText } = await render(ConsentPage);
 
     await expect.element(getByText('Unverified app on this device')).toBeVisible();
     await expect

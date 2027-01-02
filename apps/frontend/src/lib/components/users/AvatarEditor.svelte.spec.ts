@@ -7,8 +7,8 @@ import AvatarEditor from './AvatarEditor.svelte';
 beforeAll(() => loadLocaleMessages('en-GB'));
 
 describe('AvatarEditor', () => {
-  it.each([296, 366, 600])('keeps all controls inside a panel of %i px', (width) => {
-    const { container } = render(AvatarEditor, {
+  it.each([296, 366, 600])('keeps all controls inside a panel of %i px', async (width) => {
+    const { container } = await render(AvatarEditor, {
       props: {
         user: {
           id: 'user-1',
