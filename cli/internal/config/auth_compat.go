@@ -76,24 +76,30 @@ func applyAuthProviderEnvField(provider *AuthProviderConfig, name, field, value 
 			return true, fmt.Errorf("%s must be a boolean", name)
 		}
 		provider.RequestEmail = &requestEmail
-	case "ALLOWED_GROUPS":
+	case "ALLOWED_GROUPS", "MATCH_EMAIL_DOMAINS":
 		// An empty value, for example from an unset deployment template value,
 		// would remove the restriction and allow every provider user.
-		groups := splitCommaSeparatedEnv(value)
-		if len(groups) == 0 {
+		values := splitCommaSeparatedEnv(value)
+		if len(values) == 0 {
 			return true, fmt.Errorf("%s must list at least one value", name)
 		}
-		provider.AllowedGroups = groups
+		if field == "MATCH_EMAIL_DOMAINS" {
+			provider.MatchEmailDomains = values
+		} else {
+			provider.AllowedGroups = values
+		}
 	case "GROUPS_CLAIM":
 		provider.GroupsClaim = value
 	case "USERNAME_CLAIM":
 		provider.UsernameClaim = value
-	case "MANAGE_USERNAMES", "UPDATE_USERNAMES", "MANAGE_DISPLAY_NAMES", "UPDATE_DISPLAY_NAMES", "ALLOW_UNLINKING":
+	case "MATCH_BY_VERIFIED_EMAIL", "MANAGE_USERNAMES", "UPDATE_USERNAMES", "MANAGE_DISPLAY_NAMES", "UPDATE_DISPLAY_NAMES", "ALLOW_UNLINKING":
 		flag, err := strconv.ParseBool(value)
 		if err != nil {
 			return true, fmt.Errorf("%s must be a boolean", name)
 		}
 		switch field {
+		case "MATCH_BY_VERIFIED_EMAIL":
+			provider.MatchByVerifiedEmail = flag
 		case "MANAGE_USERNAMES":
 			provider.ManageUsernames = flag
 		case "UPDATE_USERNAMES":

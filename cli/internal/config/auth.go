@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"net/mail"
 	"slices"
 	"strings"
 	"time"
@@ -45,6 +46,8 @@ type AuthProviderConfig struct {
 	Scopes                  []string `toml:"scopes,commented" comment:"Optional OAuth scopes. Defaults are provider-specific."`
 	RequestEmail            *bool    `toml:"request_email,commented" comment:"Whether to request email scopes for providers that support it. Default: false. Chatto still matches by provider subject without an email claim."`
 	AutoProvision           *bool    `toml:"auto_provision,commented" comment:"Whether unlinked external identities may create a new passwordless account after explicit confirmation. Default: false. The linked provider identity counts as a verified sign-in factor."`
+	MatchByVerifiedEmail    bool     `toml:"match_by_verified_email,commented" comment:"Trust this provider to link an unknown identity to an existing account by verified email at sign-in. Includes owners. Requires request_email = true with default scopes or an explicit email scope. Default: false."`
+	MatchEmailDomains       []string `toml:"match_email_domains,commented" comment:"Limit verified email matching to these exact domains. Omit to allow all domains. Does not limit other sign-ins or account creation."`
 	ManageUsernames         bool     `toml:"manage_usernames,commented" comment:"Assign usernames from this provider and prevent local username edits for linked accounts. Default: false."`
 	UsernameClaim           string   `toml:"username_claim,commented" comment:"OIDC top-level string claim for managed usernames. Default: preferred_username. No email or display-name fallback."`
 	UpdateUsernames         bool     `toml:"update_usernames,commented" comment:"Update managed usernames at sign-in. Requires manage_usernames. Default: false; existing names remain unchanged."`
@@ -57,6 +60,22 @@ type AuthProviderConfig struct {
 	AllowedGroups []string `toml:"allowed_groups,commented" comment:"OIDC only. Allow only users who are in at least one of these groups. Names must match exactly."`
 	GroupsClaim   string   `toml:"groups_claim,commented" comment:"OIDC only. Top-level ID token or UserInfo claim that contains the user's groups. Default: groups."`
 	GroupRoles    string   `toml:"group_roles,commented" comment:"OIDC only. Whitespace-separated group:role pairs, for example 'chat-mods:moderator it-ops:admin'. Users in a group get the role at sign-in. Chatto removes a role only if this provider assigned it."`
+}
+
+// CanMatchVerifiedEmail checks the scope of the provider's authority to link
+// accounts. The caller must supply only an address verified by this provider.
+func (c AuthProviderConfig) CanMatchVerifiedEmail(email string) bool {
+	if !c.MatchByVerifiedEmail || strings.Count(email, "@") != 1 {
+		return false
+	}
+	address, err := mail.ParseAddress(email)
+	if err != nil || address.Address != email {
+		return false
+	}
+	_, domain, _ := strings.Cut(email, "@")
+	return c.MatchEmailDomains == nil || slices.ContainsFunc(c.MatchEmailDomains, func(allowed string) bool {
+		return strings.EqualFold(domain, allowed)
+	})
 }
 
 // LabelOrDefault returns the configured label, or a provider-specific default.
@@ -75,6 +94,22 @@ func (c AuthProviderConfig) RequestEmailOrDefault() bool {
 		return false
 	}
 	return *c.RequestEmail
+}
+
+// requestsEmail follows providerScopes: explicit scopes replace the defaults.
+// A provider can still omit the address or decline to verify it.
+func (c AuthProviderConfig) requestsEmail() bool {
+	if len(c.Scopes) == 0 {
+		return c.RequestEmailOrDefault()
+	}
+	switch c.Type {
+	case AuthProviderTypeGitHub:
+		return slices.Contains(c.Scopes, "user:email") || slices.Contains(c.Scopes, "user")
+	case AuthProviderTypeGoogle:
+		return slices.Contains(c.Scopes, "email") || slices.Contains(c.Scopes, "https://www.googleapis.com/auth/userinfo.email")
+	default:
+		return slices.Contains(c.Scopes, "email")
+	}
 }
 
 func (c AuthProviderConfig) AutoProvisionOrDefault() bool {

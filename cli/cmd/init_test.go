@@ -121,6 +121,9 @@ func TestInitGeneratesCoreSecret(t *testing.T) {
 	if !strings.Contains(rawText, "\n# [[auth.providers]]\n# id = 'chatto-hub'\n# type = 'oidc'") {
 		t.Fatal("generated config should include a commented OIDC auth provider example")
 	}
+	if !strings.Contains(rawText, "# match_by_verified_email = false") || !strings.Contains(rawText, "# # match_email_domains = ['example.org']") {
+		t.Fatal("generated OIDC example must keep verified email matching off and domains optional")
+	}
 	if !strings.Contains(rawText, "\n# [[auth.providers]]\n# id = 'github'\n# type = 'github'") {
 		t.Fatal("generated config should include a commented GitHub auth provider example")
 	}

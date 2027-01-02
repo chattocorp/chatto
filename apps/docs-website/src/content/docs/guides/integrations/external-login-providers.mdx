@@ -222,8 +222,8 @@ at that URL.
 
 ## Scopes
 
-Chatto requests only the scopes that identify the account. It requests email
-scopes only when `request_email = true`. The default is `false`.
+With default scopes, set `request_email = true` to request email access.
+The default is `false`. An explicit `scopes` list replaces these defaults.
 
 | Type | Default scopes | With `request_email = true` |
 | ---- | -------------- | --------------------------- |
@@ -245,12 +245,19 @@ Chatto always adds `openid` for OIDC providers.
 
 ## Auto-provisioning
 
-`auto_provision` controls whether a new provider identity can create an
-account.
+Chatto checks existing links first. For an unknown provider identity,
+[verified email matching](#match-by-verified-email) and `auto_provision`
+work independently. Both settings default to `false`.
 
-- `false` (default): Chatto returns the user to the login page with an
-  explanation. Existing users can link the provider from account settings.
-- `true`: the user confirms a username, and then Chatto creates the account.
+| `match_by_verified_email` | `auto_provision` | What happens with an unknown identity |
+| --- | --- | --- |
+| `false` | `false` | Sign in another way and link the provider in account settings. |
+| `false` | `true` | Chatto offers to create an account. |
+| `true` | `false` | Chatto links a matching account. Without a match, sign in another way and link the provider. |
+| `true` | `true` | Chatto links a matching account. Without a match, it offers to create an account. |
+
+A conflict stops sign-in. Chatto never creates an account to resolve a conflict.
+New accounts require confirmation.
 
 With [invite-only account creation](/guides/operations/identity-login/#invite-only-account-creation),
 new accounts also need an invitation code.
@@ -459,7 +466,7 @@ in sessions that already exist.
 
 ## Account matching
 
-Chatto matches a login by provider identity, never by email address:
+Chatto checks the provider identity first. It uses these identifiers:
 
 - OIDC: the verified issuer and the subject.
 - OAuth providers: the provider `id` and the provider user ID.
@@ -472,6 +479,65 @@ sessions.
 An account without an email address has no password until the user sets one.
 Email password reset needs a verified email address. On SSO servers without
 email, make sure that each user keeps at least one working provider link.
+
+### Match by verified email
+
+To let members use a second sign-in provider without linking it first, add
+these settings to that provider's `[[auth.providers]]` entry. Matching is off
+by default. It supports OIDC, GitHub, Google and Discord.
+
+<Aside type="caution" title="Trust the provider with account access">
+  The provider can grant access to any matching account, including an owner
+  account. A reassigned address or an old verification can give the wrong
+  person access. Use a provider that controls the addresses you allow.
+</Aside>
+
+```toml
+request_email = true
+match_by_verified_email = true
+match_email_domains = ["example.org"]
+auto_provision = false
+```
+
+Matching requires explicit email access. It never adds a scope. With default
+scopes, set `request_email = true`. If you set `scopes`, include one of these
+values as a separate entry, even when `request_email` is true.
+
+| Provider | Accepted email scopes |
+| --- | --- |
+| OIDC or Discord | `email` |
+| Google | `email` or `https://www.googleapis.com/auth/userinfo.email` |
+| GitHub | `user:email` or `user` |
+
+Run `chatto config check` before restarting. Chatto rejects matching without
+email access, even if an OIDC provider normally sends the claim unprompted.
+
+When the identity is unknown, Chatto can link it to an active account with
+the same verified address. Both sides must have verified the address.
+Chatto then signs the member in and applies the provider's name and role
+settings. It never merges two accounts.
+
+Omit `match_email_domains` to allow any domain. Each entry matches one exact
+domain, regardless of case. List subdomains separately. This list limits only
+automatic linking. If the address is missing, unverified, outside the list or
+unknown to Chatto, the usual `auto_provision` setting applies.
+
+Chatto refuses an automatic link if the account already has a different identity
+from the same provider. For OIDC, Chatto checks the issuer. If an old OIDC link
+has no issuer information, sign in through that link first to update it.
+For other conflicts, sign in with the original method and check the linked
+providers in account settings.
+
+If the original sign-in method no longer works, verify the member's identity
+independently of the email address. The address might have a new owner.
+Use [the operator CLI](/guides/operations/operator-cli/#manage-external-sign-in-identities)
+to add the new identity with `chatto operator user identity link`. Ask the
+member to check that sign-in opens the original account. Only then remove
+the old identity with `chatto operator user identity unlink`.
+
+Changing the email address or disabling matching leaves existing links in place.
+If a member disconnects a provider while matching is on, the next sign-in can
+link it again.
 
 ## Verified email and verified factors
 

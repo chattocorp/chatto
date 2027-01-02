@@ -34,6 +34,19 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
+func TestProviderScopesEmailMatchingDoesNotChangeRequests(t *testing.T) {
+	for provider, scope := range map[string]string{"github": "user:email", "google": "email", "discord": "email", "oidc": "email"} {
+		t.Run(provider, func(t *testing.T) {
+			cfg := config.AuthProviderConfig{Type: provider, MatchByVerifiedEmail: true}
+			require.NotContains(t, providerScopes(cfg), scope)
+			cfg.RequestEmail = new(true)
+			require.Contains(t, providerScopes(cfg), scope)
+			cfg.Scopes = []string{"profile"}
+			require.NotContains(t, providerScopes(cfg), scope)
+		})
+	}
+}
+
 func TestProviderScopesForOIDC(t *testing.T) {
 	t.Run("default keeps openid profile", func(t *testing.T) {
 		scopes := providerScopes(config.AuthProviderConfig{Type: config.AuthProviderTypeOpenIDConnect})
@@ -1042,6 +1055,11 @@ func completeNoEmailOIDCHandshakeWithQuery(t *testing.T, client *http.Client, ba
 
 func startNoEmailOIDC(t *testing.T, client *http.Client, baseURL, providerID string, query url.Values) string {
 	t.Helper()
+	return startOIDCWithScope(t, client, baseURL, providerID, query, "openid profile")
+}
+
+func startOIDCWithScope(t *testing.T, client *http.Client, baseURL, providerID string, query url.Values, wantScope string) string {
+	t.Helper()
 	reqURL := baseURL + "/auth/providers/" + providerID
 	if len(query) > 0 {
 		reqURL += "?" + query.Encode()
@@ -1059,8 +1077,8 @@ func startNoEmailOIDC(t *testing.T, client *http.Client, baseURL, providerID str
 	if err != nil {
 		t.Fatalf("provider start Location %q did not parse: %v", location, err)
 	}
-	if scope := authURL.Query().Get("scope"); scope != "openid profile" {
-		t.Fatalf("provider start scope = %q, want openid profile", scope)
+	if scope := authURL.Query().Get("scope"); scope != wantScope {
+		t.Fatalf("provider start scope = %q, want %q", scope, wantScope)
 	}
 	if authURL.Query().Get("nonce") == "" {
 		t.Fatalf("provider start Location = %q, missing nonce", location)
@@ -1269,4 +1287,73 @@ func (i *noEmailOIDCIssuer) idToken(_ context.Context) string {
 		panic(err)
 	}
 	return raw
+}
+
+func TestOIDCVerifiedEmailMatch(t *testing.T) {
+	for _, tc := range []struct {
+		name               string
+		enabled, provision bool
+	}{
+		{"default", false, false},
+		{"existing accounts only", true, false},
+		{"with provisioning", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			issuer := newNoEmailOIDCIssuer(t, "client-id")
+			defer issuer.Close()
+			ts, client, c := setupTestHTTPServerWithHook(t, func(s *HTTPServer) {
+				s.config.Webserver.URL = "http://chat.example"
+				s.config.Auth.Providers = []config.AuthProviderConfig{{
+					ID: "company", Type: config.AuthProviderTypeOpenIDConnect, IssuerURL: issuer.URL(),
+					ClientID: "client-id", ClientSecret: "client-secret", RequestEmail: new(true),
+					MatchByVerifiedEmail: tc.enabled, AutoProvision: &tc.provision, AllowedGroups: []string{"staff"},
+				}}
+				if tc.enabled {
+					s.config.Auth.Providers[0].MatchEmailDomains = []string{"example.org"}
+				}
+				s.setupOIDCRoutes()
+			})
+			ctx := t.Context()
+			user, err := c.CreateUser(ctx, core.SystemActorID, "existing", "Existing", "")
+			require.NoError(t, err)
+			require.NoError(t, c.LinkExternalIdentity(ctx, "other", "github", "other", "first", user.Id))
+			require.NoError(t, c.AddVerifiedEmailDirect(ctx, user.Id, "member@example.org"))
+			require.NoError(t, c.AddVerifiedEmailDirect(ctx, user.Id, "member@sub.example.org"))
+			login := func(subject, email, group string, verified bool) string {
+				issuer.SetSubject(subject)
+				issuer.tokenClaims = map[string]any{"email": email, "email_verified": verified, "groups": []string{group}, "name": "Name", "preferred_username": "member"}
+				start := startOIDCWithScope(t, client, ts.URL, "company", url.Values{"redirect": {"/chat"}}, "openid profile email")
+				return finishNoEmailOIDCCallback(t, client, ts.URL, "company", authStateFromLocation(t, start))
+			}
+			const email = "Member@Example.org"
+			const unlinked = "/login?error=external_identity_unlinked"
+			require.Equal(t, "/login?error=provider_access_denied", login("new", email, "outside", true))
+			for _, location := range []string{
+				login("new", email, "staff", false),
+				login("new", "unknown@example.org", "staff", true),
+				login("new", "member@sub.example.org", "staff", true),
+			} {
+				if tc.provision {
+					require.True(t, strings.HasPrefix(location, "/sso/confirm?"))
+				} else {
+					require.Equal(t, unlinked, location)
+				}
+			}
+			location := login("new", email, "staff", true)
+			linked, err := c.GetUserByExternalIdentity(ctx, issuer.URL(), "new")
+			require.NoError(t, err)
+			if !tc.enabled {
+				require.Equal(t, unlinked, location)
+				require.Nil(t, linked)
+				return
+			}
+			require.Equal(t, "/chat", location)
+			require.Equal(t, user.Id, linked.Id)
+			require.Equal(t, "/chat", login("new", "", "staff", false))
+			require.Equal(t, "/login?error=provider_email_conflict", login("replacement", email, "staff", true))
+			other, err := c.GetUserByExternalIdentity(ctx, issuer.URL(), "replacement")
+			require.NoError(t, err)
+			require.Nil(t, other)
+		})
+	}
 }

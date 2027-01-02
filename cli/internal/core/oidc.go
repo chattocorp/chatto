@@ -19,6 +19,8 @@ import (
 var errExternalIdentityAlreadyLinked = errors.New("external identity already linked to this account")
 
 var (
+	// ErrProviderEmailConflict prevents automatic linking of a second identity from the same issuer.
+	ErrProviderEmailConflict = errors.New("account already has an identity from this provider")
 	// ErrExternalIdentityAlreadyClaimed is returned when an external identity is already linked to a different user.
 	ErrExternalIdentityAlreadyClaimed = errors.New("external identity is already linked to another account")
 )
@@ -54,6 +56,55 @@ func (c *ChattoCore) GetUserByExternalIdentityForAuthentication(ctx context.Cont
 		return nil, 0, nil
 	}
 	return user, authGeneration, nil
+}
+
+// ResolveProviderLogin prefers the durable identity. Only a normal sign-in
+// with an address verified by this provider may create an email-based link.
+// A nil user without an error means the usual provisioning policy applies.
+func (c *ChattoCore) ResolveProviderLogin(ctx context.Context, provider config.AuthProviderConfig, issuer, subject, verifiedEmail string) (*readmodel.User, uint64, error) {
+	user, generation, err := c.GetUserByExternalIdentityForAuthentication(ctx, issuer, subject)
+	if err != nil || user != nil || !provider.CanMatchVerifiedEmail(verifiedEmail) {
+		return user, generation, err
+	}
+	if err := c.userModel.waitForUsersCurrent(ctx, "provider email match", evtstream.UserSubjectFilter()); err != nil {
+		return nil, 0, err
+	}
+	userID, ok := c.userModel.emailOwnerID(verifiedEmail)
+	if !ok {
+		return nil, 0, nil
+	}
+	_, err = c.linkExternalIdentityAs(ctx, SystemActorID, provider.ID, provider.Type, issuer, subject, userID, func() error {
+		return c.checkProviderEmailMatch(provider, verifiedEmail, userID)
+	})
+	if err != nil && !errors.Is(err, ErrExternalIdentityAlreadyClaimed) {
+		return nil, 0, err
+	}
+	// A concurrent link wins. Always read the mapping and credential generation
+	// together after the write, never issue a session from the email lookup.
+	user, generation, err = c.GetUserByExternalIdentityForAuthentication(ctx, issuer, subject)
+	if err == nil && user == nil {
+		return nil, 0, ErrNotAuthenticated
+	}
+	return user, generation, err
+}
+
+// checkProviderEmailMatch runs inside every user OCC attempt. An address
+// transfer must invalidate the original decision, not retarget the link.
+func (c *ChattoCore) checkProviderEmailMatch(provider config.AuthProviderConfig, email, userID string) error {
+	if owner, ok := c.userModel.emailOwnerID(email); !ok || owner != userID || c.userModel.deactivated(userID) {
+		return ErrNotAuthenticated
+	}
+	// A new subject in the same namespace can indicate a recycled address.
+	for _, linked := range c.userModel.externalIdentities(userID) {
+		// go-oidc also accepts this issuer without its scheme. Keep the
+		// original lookup keys but consider both forms for this guard.
+		googleAlias := provider.Type == config.AuthProviderTypeOpenIDConnect &&
+			provider.IssuerURL == "https://accounts.google.com" && linked.Issuer == "accounts.google.com"
+		if googleAlias || providerMatchesIdentity(provider, linked) {
+			return ErrProviderEmailConflict
+		}
+	}
+	return nil
 }
 
 // errLegacyIdentityCompleteOrMissing ends completion without writing when a
@@ -115,6 +166,10 @@ func (c *ChattoCore) LinkExternalIdentity(ctx context.Context, providerID, provi
 // waits for authentication projection catch-up. Repeating the same link does
 // not append another event. Issuer and subject are exact, opaque identifiers.
 func (c *ChattoCore) LinkExternalIdentityAs(ctx context.Context, actorID, providerID, providerType, issuer, subject, userID string) (ExternalIdentity, error) {
+	return c.linkExternalIdentityAs(ctx, actorID, providerID, providerType, issuer, subject, userID, nil)
+}
+
+func (c *ChattoCore) linkExternalIdentityAs(ctx context.Context, actorID, providerID, providerType, issuer, subject, userID string, checkNewLink func() error) (ExternalIdentity, error) {
 	if actorID == "" {
 		return ExternalIdentity{}, ErrNotAuthenticated
 	}
@@ -152,6 +207,11 @@ func (c *ChattoCore) LinkExternalIdentityAs(ctx context.Context, actorID, provid
 				}
 			}
 			return errExternalIdentityAlreadyLinked
+		}
+		if checkNewLink != nil {
+			if err := checkNewLink(); err != nil {
+				return err
+			}
 		}
 		if err := c.requireVerifiedAccountCapacity(ctx, userID); err != nil {
 			return err

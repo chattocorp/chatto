@@ -571,9 +571,14 @@ func (s *HTTPServer) handleProviderCallback(c *gin.Context, providerRuntime *aut
 		return
 	}
 
-	user, authGeneration, err := s.core.GetUserByExternalIdentityForAuthentication(ctx, identity.issuer, identity.subject)
+	user, authGeneration, err := s.core.ResolveProviderLogin(ctx, providerRuntime.config, identity.issuer, identity.subject, identity.verifiedEmail)
+	if errors.Is(err, core.ErrProviderEmailConflict) {
+		log.Warn("Provider email match conflicts with an existing link", "provider_id", providerRuntime.config.ID, "provider_type", providerRuntime.config.Type)
+		c.Redirect(http.StatusTemporaryRedirect, "/login?error=provider_email_conflict")
+		return
+	}
 	if err != nil {
-		log.Error("Failed to lookup user by external identity", "provider_id", providerRuntime.config.ID, "provider_type", providerRuntime.config.Type, "error", err)
+		log.Error("Failed to resolve provider login", "provider_id", providerRuntime.config.ID, "provider_type", providerRuntime.config.Type, "error_type", fmt.Sprintf("%T", err))
 		c.Redirect(http.StatusTemporaryRedirect, "/login?error=provider_failed")
 		return
 	}

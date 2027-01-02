@@ -363,21 +363,37 @@ func (c *ChattoConfig) Validate() error {
 			errs = append(errs, prefix+".allowed_groups, groups_claim, and group_roles are only supported for OIDC")
 		}
 		groupRoles, err := ParseGroupRoles(provider.GroupRoles)
+		if provider.MatchByVerifiedEmail {
+			switch {
+			case provider.Type == AuthProviderTypeATProto || provider.Type == AuthProviderTypeGitLab:
+				errs = append(errs, prefix+".match_by_verified_email requires a provider that verifies email addresses")
+			case !provider.requestsEmail():
+				scope := "email"
+				if provider.Type == AuthProviderTypeGitHub {
+					scope = "user:email"
+				}
+				errs = append(errs, prefix+".match_by_verified_email requires email access. Set request_email = true with default scopes or include "+scope+" as a separate entry in scopes")
+			}
+		}
+		if provider.MatchEmailDomains != nil {
+			if !provider.MatchByVerifiedEmail {
+				errs = append(errs, prefix+".match_email_domains requires match_by_verified_email")
+			}
+			if len(provider.MatchEmailDomains) == 0 || slices.ContainsFunc(provider.MatchEmailDomains, func(domain string) bool {
+				address, err := mail.ParseAddress("user@" + domain)
+				return err != nil || address.Address != "user@"+domain || strings.ContainsAny(domain, "*@[]")
+			}) {
+				errs = append(errs, prefix+".match_email_domains must list exact domains")
+			}
+		}
 		if provider.UpdateUsernames && !provider.ManageUsernames {
 			errs = append(errs, prefix+".update_usernames requires manage_usernames")
 		}
 		if provider.UpdateDisplayNames && !provider.ManageDisplayNames {
 			errs = append(errs, prefix+".update_display_names requires manage_display_names")
 		}
-		if provider.Type == AuthProviderTypeGoogle && provider.ManageUsernames {
-			// Explicit scopes replace the defaults selected by request_email.
-			emailRequested := provider.RequestEmailOrDefault()
-			if len(provider.Scopes) > 0 {
-				emailRequested = slices.Contains(provider.Scopes, "email") || slices.Contains(provider.Scopes, "https://www.googleapis.com/auth/userinfo.email")
-			}
-			if !emailRequested {
-				errs = append(errs, prefix+": managed Google usernames require email access; enable request_email or include email in explicit scopes")
-			}
+		if provider.Type == AuthProviderTypeGoogle && provider.ManageUsernames && !provider.requestsEmail() {
+			errs = append(errs, prefix+": managed Google usernames require email access; enable request_email or include email in explicit scopes")
 		}
 		if provider.UsernameClaim != "" && (provider.Type != AuthProviderTypeOpenIDConnect || strings.TrimSpace(provider.UsernameClaim) != provider.UsernameClaim) {
 			errs = append(errs, prefix+".username_claim requires OIDC and must not contain surrounding spaces")
