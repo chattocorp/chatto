@@ -259,8 +259,8 @@
         The memory grows with the history: about 600 bytes for each message.
       </p>
       <p class="text-soft max-w-measure m-0 mt-4 mb-5 leading-relaxed">
-        The cost of live delivery grows with the number of processes, not with the number of
-        clients. Heavy work, such as search and media conversion, can run in separate processes.
+        Each process receives a live event once. The server checks who can see it and sends a copy
+        to each permitted connection. Search and media conversion can run in separate processes.
       </p>
       <RecordRefs ids={SCALING_REFS} records={data.refs} />
       {@render more(SCALING_MORE)}
