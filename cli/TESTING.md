@@ -196,11 +196,14 @@ server.
 From `cli/`, run:
 
 ```sh
-mise x -- go test -timeout 8m -trimpath -tags test_endpoints -run '^$' -bench '^BenchmarkIdleCommunity$' -benchtime=1x ./internal/http_server
+mise x -- go test -timeout 12m -trimpath -tags test_endpoints -run '^$' -bench '^BenchmarkIdleCommunity$' -benchtime=1x ./internal/http_server
 ```
 
 Compare an empty community with one that has 1,000 messages. Two replicas
-share one embedded NATS server. A 35-second warm-up lets the first periodic
+share one embedded NATS server. The third case configures both replicas to
+use the same local LiveKit simulator with no active calls. It reports room
+list requests per minute. To run only this case, use
+`-bench '^BenchmarkIdleCommunity$/^0_messages_livekit$'`. A 35-second warm-up lets the first periodic
 source check establish the exact target of each projector. Use the same
 warm-up and measurement window on both revisions. Each iteration measures
 two idle minutes across both replicas to cover one full projector pull.

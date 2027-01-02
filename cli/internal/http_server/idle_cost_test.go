@@ -22,8 +22,30 @@ import (
 // one full projector pull without clients, followed by two scrapes of each replica.
 func BenchmarkIdleCommunity(b *testing.B) {
 	const idleMinutes = 2
-	for _, messages := range []int{0, 1000} {
-		b.Run(fmt.Sprintf("%d_messages", messages), func(b *testing.B) {
+	for _, fixture := range []struct {
+		name     string
+		messages int
+		liveKit  bool
+	}{
+		{name: "0_messages"},
+		{name: "1000_messages", messages: 1000},
+		{name: "0_messages_livekit", liveKit: true},
+	} {
+		b.Run(fixture.name, func(b *testing.B) {
+			var cfg config.LiveKitConfig
+			var lists atomic.Uint64
+			if fixture.liveKit {
+				mux := http.NewServeMux()
+				mux.HandleFunc("POST /twirp/livekit.RoomService/ListRooms", func(w http.ResponseWriter, _ *http.Request) {
+					lists.Add(1)
+					// An empty protobuf ListRoomsResponse has no bytes.
+					w.Header().Set("Content-Type", "application/protobuf")
+					w.WriteHeader(http.StatusOK)
+				})
+				srv := httptest.NewServer(mux)
+				b.Cleanup(srv.Close)
+				cfg = config.LiveKitConfig{Enabled: true, URL: srv.URL, APIKey: "idle", APISecret: "idle-benchmark"}
+			}
 			ns, first := testutil.StartNATS(b)
 			second, err := nats.Connect(nats.DefaultURL, nats.InProcessServer(ns))
 			require.NoError(b, err)
@@ -34,6 +56,7 @@ func BenchmarkIdleCommunity(b *testing.B) {
 			for _, nc := range conns {
 				c, err := core.NewChattoCore(b.Context(), nc, config.CoreConfig{SkipSetupWizard: true, SecretKey: "idle-benchmark", Assets: config.AssetsConfig{SigningSecret: "idle-benchmark"}})
 				require.NoError(b, err)
+				require.NoError(b, c.ConfigureLiveKitCalls(cfg))
 				startCoreServices(b, c)
 				replicas = append(replicas, c)
 				s := &HTTPServer{core: c, nc: nc}
@@ -41,7 +64,7 @@ func BenchmarkIdleCommunity(b *testing.B) {
 				require.NoError(b, err)
 				handlers = append(handlers, metrics.Handler)
 			}
-			if messages > 0 {
+			if fixture.messages > 0 {
 				c := replicas[0]
 				ctx := b.Context()
 				user, err := c.CreateUser(ctx, core.SystemActorID, "idlebench", "Benchmark", "password123")
@@ -50,7 +73,7 @@ func BenchmarkIdleCommunity(b *testing.B) {
 				require.NoError(b, err)
 				_, err = c.JoinRoom(ctx, user.Id, core.KindChannel, user.Id, room.Id)
 				require.NoError(b, err)
-				for i := range messages {
+				for i := range fixture.messages {
 					_, err := c.Messages().PostMessage(ctx, core.MessagePostInput{ActorID: user.Id, RoomID: room.Id, Body: fmt.Sprintf("history %d", i)})
 					require.NoError(b, err)
 				}
@@ -75,10 +98,20 @@ func BenchmarkIdleCommunity(b *testing.B) {
 				}
 			})
 			require.NoError(b, err)
+			var failedLists atomic.Uint64
+			if fixture.liveKit {
+				_, err = observer.Subscribe("$KV.MEMORY_CACHE.livekit.reconciliation.list_failures", func(msg *nats.Msg) {
+					if len(msg.Data) > 0 {
+						failedLists.Add(1)
+					}
+				})
+				require.NoError(b, err)
+			}
 			require.NoError(b, observer.Flush())
 			var idle idleCost
 			var scrapes [2]idleCost
 			var elapsed [2]time.Duration
+			initialLists := lists.Load()
 			for b.Loop() {
 				before := sampleIdleCost(b, ns, conns)
 				time.Sleep(idleMinutes * time.Minute)
@@ -100,6 +133,12 @@ func BenchmarkIdleCommunity(b *testing.B) {
 			}
 			minutes := b.N * idleMinutes
 			idle.report(b, minutes, "min")
+			if fixture.liveKit {
+				count := lists.Load() - initialLists
+				require.Positive(b, count)
+				require.Zero(b, failedLists.Load(), "LiveKit reconciliation failed")
+				b.ReportMetric(float64(count)/float64(minutes), "livekit-lists/min")
+			}
 			b.ReportMetric(float64(renewals.Load())/float64(minutes), "lease-renewals/min")
 			for i, unit := range []string{"first-scrape", "repeat-scrape"} {
 				n := b.N * len(handlers)
