@@ -647,14 +647,23 @@ describe('MessageComposer', () => {
   });
 
   describe('explicit Reply focus on touch devices', () => {
+    async function renderReplyHarness(props: ComponentProps<typeof ReplyFocusTestHarness>) {
+      const rendered = await render(ReplyFocusTestHarness, { props });
+      // Exercise the real asynchronous sheet teardown without paying the full
+      // 240 ms animation cost on each open and close.
+      rendered.container.style.setProperty('--motion-duration-pane', '60ms');
+      return rendered;
+    }
+
     it.each(['visual', 'markdown'] as const)(
       'focuses the %s editor after sheet teardown, including repeated replies and thread replies',
       async (kind) => {
         mockTouchPrimaryPointer();
         userPreferences.composerEditor = kind;
         for (const threadRootEventId of [null, 'thread-root']) {
-          const rendered = await render(ReplyFocusTestHarness, {
-            props: { event: postedMessageEvent('reply-target'), threadRootEventId }
+          const rendered = await renderReplyHarness({
+            event: postedMessageEvent('reply-target'),
+            threadRootEventId
           });
           const editor = await findEditor(
             rendered.container,
@@ -693,8 +702,9 @@ describe('MessageComposer', () => {
       async (kind) => {
         mockTouchPrimaryPointer();
         userPreferences.composerEditor = kind;
-        const rendered = await render(ReplyFocusTestHarness, {
-          props: { event: postedMessageEvent('quoted-target'), quote: 'Selected quote' }
+        const rendered = await renderReplyHarness({
+          event: postedMessageEvent('quoted-target'),
+          quote: 'Selected quote'
         });
         const editor = await findEditor(rendered.container);
         await page.getByRole('button', { name: 'Open message actions' }).click();
@@ -1182,6 +1192,15 @@ describe('MessageComposer', () => {
           const selection = window.getSelection();
           const anchorNode = selection?.anchorNode;
           const anchorOffset = selection?.anchorOffset;
+          // Width changes use CSS container queries. Check the mounted editor
+          // directly instead of waiting for initial autofocus at every width.
+          function expectEditorPreserved() {
+            expect(q(container, '[data-testid="message-input"]')).toBe(editor);
+            expect(editor.contains(document.activeElement)).toBe(true);
+            expect(selection?.anchorNode).toBe(anchorNode);
+            expect(selection?.anchorOffset).toBe(anchorOffset);
+            if (draft) expect(editor.textContent).toContain('A readable message');
+          }
           for (const width of [200, 320, 390, 399, 400, 480, 520, 559, 560, 800, 320]) {
             // The outer composer adds 8 px padding on each side of its query box.
             container.style.width = `${width + 16}px`;
@@ -1248,14 +1267,11 @@ describe('MessageComposer', () => {
               if (icon) expect(icon.getBoundingClientRect().width).toBe(largeTargets ? 20 : 15);
             }
             expect(surface.scrollWidth).toBeLessThanOrEqual(surface.clientWidth);
-            expect(await findEditor(container)).toBe(editor);
-            expect(
-              editor.contains(document.activeElement) || document.activeElement === editor
-            ).toBe(true);
-            expect(selection?.anchorNode).toBe(anchorNode);
-            expect(selection?.anchorOffset).toBe(anchorOffset);
-            if (draft) expect(editor.textContent).toContain('A readable message');
+            expectEditorPreserved();
           }
+          // Check again after pending resize and focus callbacks have run.
+          await settleEditorFocus();
+          expectEditorPreserved();
         }
       }
     );
@@ -1843,14 +1859,27 @@ describe('MessageComposer', () => {
     });
   });
 
+  // Keep the browser's real animation frames for focus and selection.
+  function usePreviewTimers() {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  }
+
+  async function advancePreviewDebounce() {
+    // Let the editor effect schedule detection before crossing the 500 ms debounce.
+    await tick();
+    await vi.advanceTimersByTimeAsync(600);
+  }
+
   describe('angle-bracket link preview suppression', () => {
+    beforeEach(usePreviewTimers);
+
     it('suppresses previews and posts the autolink from the visual editor', async () => {
       const body = '<https://example.com/visual';
       const { container, roomId } = await renderMessageComposer({ roomId: 'visual-autolink' });
       const editor = await findEditor(container);
 
       await typeEditorLiteralText(editor, body);
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      await advancePreviewDebounce();
 
       expect(fetchLinkPreviewConnectMock).not.toHaveBeenCalled();
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
@@ -1869,7 +1898,7 @@ describe('MessageComposer', () => {
       const editor = await findEditor(container);
 
       await typeEditorKeys(editor, body);
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      await advancePreviewDebounce();
 
       expect(fetchLinkPreviewConnectMock).not.toHaveBeenCalled();
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
@@ -5220,6 +5249,8 @@ describe('MessageComposer', () => {
   });
 
   describe('link preview composer behavior', () => {
+    beforeEach(usePreviewTimers);
+
     it('detects links in a restored draft without an editor input event', async () => {
       const url = 'https://example.com/restored';
       mockLinkPreview(url);
@@ -5230,7 +5261,8 @@ describe('MessageComposer', () => {
       );
 
       await findEditor(container);
-      await vi.waitFor(() => expect(fetchLinkPreviewConnectMock).toHaveBeenCalledOnce());
+      await advancePreviewDebounce();
+      expect(fetchLinkPreviewConnectMock).toHaveBeenCalledOnce();
       await expect
         .element(q(container, '[data-testid="composer-link-preview"]'))
         .toBeInTheDocument();
@@ -5243,7 +5275,7 @@ describe('MessageComposer', () => {
       await typeInEditor(editor, 'https://example.com/unmounted');
       await rendered.unmount();
 
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      await advancePreviewDebounce();
       expect(fetchLinkPreviewConnectMock).not.toHaveBeenCalled();
       expect(sessionStorage.getItem(`chatto:draft:${rendered.roomId}`)).toBe(
         'https://example.com/unmounted'
@@ -5276,7 +5308,8 @@ describe('MessageComposer', () => {
         const { container } = await renderMessageComposer({ roomId: 'room_456' });
         const editor = await findEditor(container);
         await typeInEditor(editor, `Look ${url}`);
-        await vi.waitFor(() => expect(fetchLinkPreviewConnectMock).toHaveBeenCalledOnce());
+        await advancePreviewDebounce();
+        expect(fetchLinkPreviewConnectMock).toHaveBeenCalledOnce();
         const send = q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement;
         send.click();
         await vi.waitFor(() => expect(mutationMock).toHaveBeenCalledOnce());
@@ -5318,9 +5351,8 @@ describe('MessageComposer', () => {
 
       await typeInEditor(editor, `Look ${url}`);
 
-      await vi.waitFor(() => expect(fetchLinkPreviewConnectMock).toHaveBeenCalledOnce(), {
-        timeout: 1000
-      });
+      await advancePreviewDebounce();
+      expect(fetchLinkPreviewConnectMock).toHaveBeenCalledOnce();
       await expect
         .element(q(container, '[data-testid="composer-link-preview"]'))
         .toBeInTheDocument();
@@ -5338,9 +5370,8 @@ describe('MessageComposer', () => {
       const editor = await findEditor(container);
 
       await typeInEditor(editor, `Dismiss ${url}`);
-      await vi.waitFor(() => expect(fetchLinkPreviewConnectMock).toHaveBeenCalledOnce(), {
-        timeout: 1000
-      });
+      await advancePreviewDebounce();
+      expect(fetchLinkPreviewConnectMock).toHaveBeenCalledOnce();
       (q(container, 'button[aria-label="Dismiss preview"]') as HTMLButtonElement).click();
 
       (q(container, 'button[aria-label="Send: Send message"]') as HTMLButtonElement).click();
