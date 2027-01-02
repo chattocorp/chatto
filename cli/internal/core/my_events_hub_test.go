@@ -18,6 +18,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/nats-io/nats-server/v2/server"
 	"github.com/nats-io/nats.go"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 )
@@ -455,20 +456,50 @@ func TestMyEventsHubRegistersAfterMembershipBacklog(t *testing.T) {
 	}
 }
 
-func TestMyEventsHubSnapshotReadsOnePosition(t *testing.T) {
-	// Run only the content view to apply the initial RBAC facts without
-	// unrelated background traffic on the measured connection.
-	c, nc := newTestCore(t)
-	projector := c.contentView.projector
+func TestMyEventsHubSnapshotWithPendingInvitation(t *testing.T) {
+	ns, nc := testutil.StartNATS(t)
+	writer := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	sender := mustCreateUser(t, ctx, writer, SystemActorID, "sender", "Sender", "")
+	viewer := mustCreateUser(t, ctx, writer, SystemActorID, "viewer", "Viewer", "")
+	room, err := writer.CreateRoom(ctx, sender.Id, KindChannel, "", "invited", "")
+	require.NoError(t, err)
+	_, err = writer.JoinRoom(ctx, sender.Id, KindChannel, sender.Id, room.Id)
+	require.NoError(t, err)
+	require.NoError(t, writer.GrantUserRoomPermission(ctx, SystemActorID, room.Id, sender.Id, PermRoomInvite))
+	invite, err := writer.RoomInvitations().Create(ctx, sender.Id, room.Id, viewer.Id, false)
+	require.NoError(t, err)
+
+	// Start only the reads needed by the directory on the measured connection.
+	reader, err := NewChattoCore(ctx, nc, testCoreConfig())
+	require.NoError(t, err)
+	projector := reader.contentView.projector
 	testutil.StartService(t, "content view", projector.Run, projector.WaitForStartup)
+	boundaries := reader.notificationBoundaries
+	testutil.StartService(t, "notification boundaries", boundaries.run, boundaries.waitReady)
+	hub := reader.myEventsModel.hub
 	before := nc.Stats().OutMsgs
-	_, _, _, err := c.myEventsModel.hub.captureVisibilitySnapshot(testContext(t), "viewer")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := nc.Stats().OutMsgs - before; got != 1 {
-		t.Fatalf("snapshot sent %d requests, want one EVT position", got)
-	}
+	members, visible, _, err := hub.captureVisibilitySnapshot(ctx, viewer.Id)
+	require.NoError(t, err)
+	require.NotContains(t, members, room.Id)
+	require.Contains(t, visible, room.Id)
+	require.Equal(t, uint64(1), nc.Stats().OutMsgs-before)
+
+	// A later permission change cannot apply until this read releases the
+	// barrier. The invitation must still use the captured permission here.
+	require.NoError(t, reader.ReadServerContentView(ctx, func(readCtx context.Context, _ uint64) error {
+		require.NoError(t, writer.DenyUserRoomPermission(ctx, SystemActorID, room.Id, sender.Id, PermRoomInvite))
+		bounded, cancel := context.WithTimeout(readCtx, time.Second)
+		defer cancel()
+		_, err := hub.captureVisibleRooms(bounded, viewer.Id)
+		require.NoError(t, err)
+		allowed, err := reader.RoomInvitations().CanAccept(bounded, viewer.Id, invite)
+		require.True(t, allowed)
+		return err
+	}))
+	allowed, err := reader.RoomInvitations().CanAccept(ctx, viewer.Id, invite)
+	require.NoError(t, err)
+	require.False(t, allowed)
 }
 
 func TestMyEventsHubSnapshotIncludesOrdinaryRoomTraffic(t *testing.T) {

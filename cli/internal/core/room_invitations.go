@@ -137,15 +137,17 @@ func (m *RoomInvitationModel) eligible(ctx context.Context, sender, recipient, r
 	if sender == recipient {
 		return invalidArgument("cannot invite yourself")
 	}
+	// Eligibility needs only projected account flags. Hydrating a profile
+	// here could wait for a key provider under the content-view barrier.
 	for _, id := range []string{sender, recipient} {
-		user, err := c.userModel.GetUser(ctx, id)
-		if err != nil {
-			return err
+		bot, _, exists := c.userModel.isBotAndOwner(id)
+		if !exists {
+			return ErrNotFound
 		}
-		if user.GetIsBot() {
+		if bot {
 			return invalidArgument("room invitations require human accounts")
 		}
-		if user.GetDeactivated() {
+		if c.userModel.deactivated(id) {
 			return invalidArgument("deactivated accounts cannot receive invitations")
 		}
 	}
@@ -185,7 +187,15 @@ func (m *RoomInvitationModel) CanAccept(ctx context.Context, actorID string, v R
 	if actorID != v.RecipientID || !v.pending(time.Now()) {
 		return false, nil
 	}
-	err := m.core.authorization.authorizeAtStableInputs(ctx, func() error { return m.eligible(ctx, v.SenderID, v.RecipientID, v.RoomID, v.IncludeHistory) })
+	check := func() error { return m.eligible(ctx, v.SenderID, v.RecipientID, v.RoomID, v.IncludeHistory) }
+	var err error
+	if active, ok := ctx.Value(serverContentViewReadContextKey{}).(serverContentViewReadContext); ok && active.view == m.core.contentView {
+		// Directory snapshots already hold all authorization inputs stable.
+		// Waiting for a newer position would block its application.
+		err = check()
+	} else {
+		err = m.core.authorization.authorizeAtStableInputs(ctx, check)
+	}
 	if errors.Is(err, ErrPermissionDenied) || errors.Is(err, ErrNotFound) || errors.Is(err, ErrRoomArchived) || errors.Is(err, ErrInvalidArgument) {
 		return false, nil
 	}
