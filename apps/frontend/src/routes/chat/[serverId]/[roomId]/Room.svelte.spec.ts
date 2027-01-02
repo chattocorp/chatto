@@ -111,7 +111,8 @@ vi.mock('$app/navigation', () => ({
   replaceState: mocks.replaceState
 }));
 
-vi.mock('$app/paths', () => ({
+vi.mock('$app/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('$app/paths')>()),
   resolve: (path: string, params?: Record<string, string>) =>
     path
       .replace('[serverId]', params?.serverId ?? '')
