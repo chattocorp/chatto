@@ -454,7 +454,8 @@ function ownerRuns(jobName, groups) {
     ])
   );
   return runInNewContext(workflow.jobs[jobName].if.replace(/^\$\{\{|\}\}$/g, '').trim(), {
-    needs: { changes: { outputs } }
+    needs: { changes: { outputs } },
+    always: () => true
   });
 }
 
@@ -490,6 +491,41 @@ test('development checks run beside Go tests and still block publication on fail
   verify(false, 'skipped');
   for (const result of ['failure', 'cancelled', 'skipped']) {
     assert.throws(() => verify(true, result));
+  }
+});
+
+test('Storybook builds independently and the required workspace check waits for both tasks', () => {
+  const job = workflow.jobs['check-workspace-tasks'];
+  assert.equal(job.needs, 'changes');
+  assert.equal(job.strategy['fail-fast'], false);
+  assert.deepEqual(job.strategy.matrix.task, ['code', 'storybook']);
+  const commands = (task) =>
+    job.steps
+      .filter((step) => step.run && runInNewContext(step.if, { matrix: { task } }))
+      .map((step) => step.run);
+  assert.deepEqual(commands('code'), [
+    'pnpm run check',
+    'pnpm run lint',
+    'pnpm turbo run build --filter=@chatto/example-web-app'
+  ]);
+  assert.deepEqual(commands('storybook'), ['pnpm run build:storybook']);
+
+  const gate = workflow.jobs['check-workspace'];
+  assert.deepEqual(gate.needs, ['changes', 'check-workspace-tasks']);
+  assert.ok(workflow.jobs.release.needs.includes('check-workspace'));
+  assert.ok(workflow.jobs['publish-main-image'].needs.includes('check-workspace'));
+  for (const group of ['web', 'desktop', 'docs']) {
+    const expected = group !== 'docs';
+    assert.equal(ownerRuns('check-workspace-tasks', [group]), expected);
+    assert.equal(ownerRuns('check-workspace', [group]), expected);
+  }
+  const [step] = gate.steps;
+  assert.equal(step.env.CHECKS_RESULT, '${{ needs.check-workspace-tasks.result }}');
+  const verify = (result) =>
+    execFileSync('bash', ['-eu', '-c', step.run], { env: { CHECKS_RESULT: result } });
+  verify('success');
+  for (const result of ['failure', 'cancelled', 'skipped']) {
+    assert.throws(() => verify(result));
   }
 });
 
