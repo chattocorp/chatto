@@ -455,7 +455,23 @@ func TestMyEventsHubRegistersAfterMembershipBacklog(t *testing.T) {
 	}
 }
 
-func TestMyEventsHubVisibilityTailIgnoresOrdinaryRoomTraffic(t *testing.T) {
+func TestMyEventsHubSnapshotReadsOnePosition(t *testing.T) {
+	// Run only the content view to apply the initial RBAC facts without
+	// unrelated background traffic on the measured connection.
+	c, nc := newTestCore(t)
+	projector := c.contentView.projector
+	testutil.StartService(t, "content view", projector.Run, projector.WaitForStartup)
+	before := nc.Stats().OutMsgs
+	_, _, _, err := c.myEventsModel.hub.captureVisibilitySnapshot(testContext(t), "viewer")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := nc.Stats().OutMsgs - before; got != 1 {
+		t.Fatalf("snapshot sent %d requests, want one EVT position", got)
+	}
+}
+
+func TestMyEventsHubSnapshotIncludesOrdinaryRoomTraffic(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 	user, err := core.CreateUser(ctx, SystemActorID, "tail-author", "Tail Author", "password123")
@@ -470,19 +486,25 @@ func TestMyEventsHubVisibilityTailIgnoresOrdinaryRoomTraffic(t *testing.T) {
 		t.Fatalf("JoinRoom: %v", err)
 	}
 	hub := core.myEventsModel.hub
-	before, beforeTail, err := hub.roomVisibilityTails(ctx)
-	if err != nil {
-		t.Fatalf("roomVisibilityTails before message: %v", err)
-	}
 	if _, err := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "ordinary traffic", nil, "", "", nil, false); err != nil {
 		t.Fatalf("PostMessage: %v", err)
 	}
-	after, afterTail, err := hub.roomVisibilityTails(ctx)
+	tail, err := core.contentView.projector.CurrentTargetSeq(ctx)
 	if err != nil {
-		t.Fatalf("roomVisibilityTails after message: %v", err)
+		t.Fatal(err)
 	}
-	if before != after || beforeTail != afterTail {
-		t.Fatalf("visibility tail changed for ordinary room traffic: before=%v/%d after=%v/%d", before, beforeTail, after, afterTail)
+	members, visible, seq, err := hub.captureVisibilitySnapshot(ctx, user.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if seq < tail {
+		t.Fatalf("snapshot sequence %d precedes the message at %d", seq, tail)
+	}
+	if _, ok := members[room.Id]; !ok {
+		t.Fatal("snapshot omitted joined room")
+	}
+	if _, ok := visible[room.Id]; !ok {
+		t.Fatal("snapshot omitted visible room")
 	}
 }
 

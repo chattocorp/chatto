@@ -50,17 +50,20 @@ work before session fanout:
 5. Fan the same immutable decoded event envelope out to that user's independent
    session queues.
 
-New sessions hydrate visibility without holding the dispatcher lock. Before
-the read, the hub records the authoritative EVT tails for room-visibility and
-RBAC facts, waits for the owning projections, and verifies that those tails
-remained stable through hydration. Ordinary messages, reactions, and call facts
-therefore cannot starve admission. Registration then crosses a dispatcher-owned
-channel after draining the ingress messages already received by the process. If a
-visibility-changing fact was processed while the snapshot was being built,
-registration retries; if a pre-snapshot fact arrives late from another NATS
-publisher or route, its EVT stream sequence identifies it as already reflected
-and prevents it from mutating the newer cache. Correctness therefore does not
-depend on global NATS publication order.
+For a new principal, the hub waits for the server content view to reach the
+current EVT position. It then reads membership, room visibility and the exact
+applied sequence together under the view’s read barrier. The wait is outside
+the barrier so that the projector can advance. The hub holds no dispatcher
+lock during either step. Ordinary messages, reactions and call facts cannot
+force admission to start again.
+
+Registration crosses a dispatcher-owned channel after the dispatcher drains
+the ingress messages already received by the process. If the dispatcher
+processed a visibility change during capture, registration retries. The hub
+skips room events through the captured sequence, so a delayed join cannot
+undo a later departure. This also skips ordinary room messages through that
+sequence. The WebSocket handler plans replay after registration, so the
+replay boundary covers those messages (ADR-091).
 
 The dispatcher remains ordered. In particular, RBAC facts wait for the RBAC
 projection and refresh every connected user's shared visibility state before a

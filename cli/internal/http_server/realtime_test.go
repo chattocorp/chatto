@@ -507,6 +507,53 @@ func TestRealtimeWebSocketSnapshotLifecycle(t *testing.T) {
 	}
 }
 
+func TestRealtimeWebSocketReplaysRoomMessageBeforeVisibilitySnapshot(t *testing.T) {
+	env := setupWebSocketTestServer(t)
+	ctx := env.ctx
+	viewer, err := env.core.CreateUser(ctx, core.SystemActorID, "resume-viewer", "Viewer", "password123")
+	require.NoError(t, err)
+	token, err := env.core.CreateAuthToken(ctx, viewer.Id)
+	require.NoError(t, err)
+	room, err := env.core.CreateRoom(ctx, viewer.Id, core.KindChannel, "", "resume-room", "")
+	require.NoError(t, err)
+	_, err = env.core.JoinRoom(ctx, viewer.Id, core.KindChannel, viewer.Id, room.Id)
+	require.NoError(t, err)
+	plan, err := env.core.PlanRealtimeReplay(ctx, viewer.Id, "", nil)
+	require.NoError(t, err)
+	post := func(body string) string {
+		t.Helper()
+		message, err := env.core.PostMessage(ctx, core.KindChannel, room.Id, viewer.Id, body, nil, "", "", nil, false)
+		require.NoError(t, err)
+		return message.Id
+	}
+
+	// The first message precedes registration and is covered by the hub's
+	// snapshot. It must arrive once in replay and never again in live delivery.
+	first := post("before registration")
+	conn := env.dialRealtime(t)
+	subscribeRealtime(t, conn, token, realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_LIVE_ONLY, plan.BoundaryCursor)
+	var messages []string
+	for {
+		frame, ok := readRealtimeServerFrame(t, conn, 5*time.Second)
+		require.True(t, ok)
+		if frame.GetCaughtUp() != nil {
+			break
+		}
+		if frame.GetEvent().GetMessagePosted() != nil {
+			messages = append(messages, frame.GetEvent().Id)
+		}
+	}
+	require.Equal(t, []string{first}, messages)
+	second := post("after registration")
+	for {
+		event := readPublicRealtimeEvent(t, conn)
+		if event.GetMessagePosted() != nil {
+			require.Equal(t, second, event.Id)
+			break
+		}
+	}
+}
+
 func TestRealtimeWebSocketCatchUpOnly(t *testing.T) {
 	env := setupWebSocketTestServer(t)
 	viewer, err := env.core.CreateUser(env.ctx, core.SystemActorID, "poll-viewer", "Poll Viewer", "password123")
