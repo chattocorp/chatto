@@ -228,7 +228,6 @@ func (m *pushSubscriptionCleanupModel) reconcileDeletedAccountPushState(ctx cont
 		subscriptionsDeleted += deletedCount
 		if err != nil {
 			cleanupErrors = append(cleanupErrors, fmt.Errorf("reconcile deleted account after owner removal: %w", err))
-			continue
 		}
 	}
 

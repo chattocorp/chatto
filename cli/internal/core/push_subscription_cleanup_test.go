@@ -354,6 +354,16 @@ func TestPushReconciliationRequiresDeletionFact(t *testing.T) {
 		_, err = c.storage.runtimeStateKV.Get(ctx, key)
 		require.ErrorIs(t, err, jetstream.ErrKeyNotFound)
 	}
+
+	// A damaged late write still contains credentials. Erase it, report the
+	// decode error, and let the next pass confirm that cleanup is complete.
+	key := pushSubscriptionKey(other, otherEndpoint)
+	_, err = c.storage.runtimeStateKV.Put(ctx, key, []byte{0xff})
+	require.NoError(t, err)
+	require.ErrorContains(t, c.pushSubscriptionCleanup.reconcileDeletedAccountPushState(ctx), "decode push subscription")
+	_, err = c.storage.runtimeStateKV.Get(ctx, key)
+	require.ErrorIs(t, err, jetstream.ErrKeyNotFound)
+	require.NoError(t, c.pushSubscriptionCleanup.reconcileDeletedAccountPushState(ctx))
 }
 
 func TestPushReconciliationRequiresCompleteSnapshots(t *testing.T) {
