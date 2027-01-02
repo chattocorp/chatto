@@ -105,7 +105,7 @@
       });
       const resumedReturnNavigation = await completeOriginAuthentication();
       if (!resumedReturnNavigation) {
-        goto(resolve(redirectPath as '/'), { replaceState: true });
+        goto(resolve(redirectPath as '/'), { replace: true });
       }
     } catch (err) {
       actionError = errorMessage(err, m('auth.sso.create_failed'));
@@ -139,7 +139,7 @@
         return;
       }
       await flowAPI.confirmLink(data.token);
-      goto(resolve(redirectPath as '/'), { replaceState: true });
+      goto(resolve(redirectPath as '/'), { replace: true });
     } catch (err) {
       actionError = errorMessage(err, m('auth.sso.link_failed'));
     } finally {
@@ -157,7 +157,7 @@
     }
     const returnURL = new URL(pending?.redirectPath || '/login', window.location.origin);
     goto(resolve((returnURL.pathname + returnURL.search + returnURL.hash) as '/login'), {
-      replaceState: true
+      replace: true
     });
   }
 </script>

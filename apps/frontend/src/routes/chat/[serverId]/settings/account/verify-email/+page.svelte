@@ -71,7 +71,7 @@
       if (isCurrentEmailContext(scope)) pendingEmail = '';
       if (!isCurrentEmailAction(scope)) return;
       toast.success(m('settings.account.email.verified'));
-      await goto(accountPath, { replaceState: true });
+      await goto(accountPath, { replace: true });
     } catch (reason) {
       if (!isCurrentEmailContext(scope)) return;
       error = errorMessage(reason, m('settings.account.email.confirm_failed'));

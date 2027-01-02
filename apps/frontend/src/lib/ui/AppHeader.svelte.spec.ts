@@ -100,7 +100,7 @@ vi.mock('$app/paths', () => ({
   resolve: (path: string, params?: Record<string, string>) =>
     params?.serverId ? path.replace('[serverId]', params.serverId) : path
 }));
-vi.mock('$app/environment', () => ({ version: '0.5.0-dev+f7b4e515c998' }));
+vi.mock('$app/env', () => ({ version: '0.5.0-dev+f7b4e515c998' }));
 vi.mock('$lib/state/activeServer.svelte', () => ({
   getActiveServer: () => mocks.activeServer
 }));

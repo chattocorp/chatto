@@ -285,7 +285,7 @@ describe('room route layout access handling', () => {
     await tick();
     expect(mocks.getMessage).toHaveBeenCalledOnce();
     await vi.waitFor(() =>
-      expect(mocks.goto).toHaveBeenCalledWith('/chat/-/room-1', { replaceState: true })
+      expect(mocks.goto).toHaveBeenCalledWith('/chat/-/room-1', { replace: true })
     );
   });
 
@@ -298,7 +298,7 @@ describe('room route layout access handling', () => {
     expect(mocks.getMessage).toHaveBeenCalledOnce();
     await vi.waitFor(() =>
       expect(mocks.goto).toHaveBeenCalledExactlyOnceWith('/chat/-/user/peer', {
-        replaceState: true
+        replace: true
       })
     );
   });
@@ -317,7 +317,7 @@ describe('room route layout access handling', () => {
       mocks.realtimeSync!.markCaughtUp('later');
       await tick();
       if (leave) expect(mocks.goto).not.toHaveBeenCalled();
-      else expect(mocks.goto).toHaveBeenCalledWith('/chat/-/user/peer', { replaceState: true });
+      else expect(mocks.goto).toHaveBeenCalledWith('/chat/-/user/peer', { replace: true });
     }
   );
   it('redirects a DM message link with query and fragment to its partner page', async () => {
@@ -356,7 +356,7 @@ describe('room route layout access handling', () => {
     await vi.waitFor(() =>
       expect(mocks.goto).toHaveBeenCalledWith(
         '/chat/-/user/deleted-peer/thread/m/message?from=bookmark#fragment',
-        { replaceState: true }
+        { replace: true }
       )
     );
   });

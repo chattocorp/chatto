@@ -42,7 +42,7 @@ export async function signOutOfServer(
       hardRedirectAfterSignOut(href);
     } else {
       // Replace the confirmation entry so Back cannot reopen a completed sign-out.
-      await goto(href, { replaceState: true });
+      await goto(href, { replace: true });
     }
   } catch (error) {
     // HTTP rejection messages contain diagnostic status codes, so use the

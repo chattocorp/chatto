@@ -846,7 +846,7 @@ describe('room management page identity and realtime authority', () => {
       expect(mocks.goto).toHaveBeenCalledWith(
         '/chat/server-a.example.test/manage/rooms/shared-room/members',
         {
-          replaceState: true
+          replace: true
         }
       )
     );

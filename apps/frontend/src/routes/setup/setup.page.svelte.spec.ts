@@ -90,7 +90,7 @@ describe('first-run wizard', () => {
     const view = renderSetup();
     await submitValidForm(view);
     await vi.waitFor(() =>
-      expect(mocks.goto).toHaveBeenCalledWith('/login', { invalidateAll: true })
+      expect(mocks.goto).toHaveBeenCalledWith('/login', { refreshAll: true })
     );
     expect(mocks.completeAuthentication).not.toHaveBeenCalled();
     // The installer's manual sign-in in this tab still receives the welcome.

@@ -120,7 +120,7 @@
     const target = selected;
     const id = prepareShare(target.store, target.roomId, share, target.value);
     try {
-      await goto(target.path, { replaceState: true, state: { incomingShare: id } });
+      await goto(target.path, { replace: true, state: { incomingShare: id } });
     } catch {
       discardOtherShares();
       opening = false;
@@ -138,7 +138,7 @@
       size="icon"
       variant="ghost"
       label={m('common.cancel')}
-      onclick={() => goto(resolve('/chat'), { replaceState: true })}
+      onclick={() => goto(resolve('/chat'), { replace: true })}
     >
       <span aria-hidden="true" class="iconify icon-[uil--times] size-5"></span>
     </Button>

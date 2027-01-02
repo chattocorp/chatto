@@ -29,7 +29,7 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
   stores: new Map<string, ReturnType<typeof makeStore>>()
 }));
-vi.mock('$app/environment', () => ({
+vi.mock('$app/env', () => ({
   browser: true,
   building: false,
   version: 'test',

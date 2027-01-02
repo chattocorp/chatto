@@ -24,7 +24,7 @@ an identity without a click.
 
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { base, resolve } from '$app/paths';
+  import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { replaceState } from '$app/navigation';
   import { REVERIFIED_PARAM } from '$lib/auth/freshAuthReverification';
@@ -37,7 +37,7 @@ an identity without a click.
   } = $props();
 
   onMount(() => {
-    const url = new URL(page.url);
+    const url = new URL(page.url.href);
     const subjectHash = url.searchParams.get(IDENTITY_PARAM) ?? '';
     if (!subjectHash) return;
     const userId = url.searchParams.get(USER_PARAM) ?? '';
@@ -45,7 +45,7 @@ an identity without a click.
     for (const name of [IDENTITY_PARAM, USER_PARAM, REVERIFIED_PARAM, 'error'])
       url.searchParams.delete(name);
     replaceState(
-      resolve((url.pathname.slice(base.length) + url.search + url.hash) as '/'),
+      resolve((url.pathname.slice(resolve('/').length - 1) + url.search + url.hash) as '/'),
       page.state
     );
     ondisconnect(subjectHash, userId, errorCode);

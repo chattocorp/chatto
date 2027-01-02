@@ -210,7 +210,7 @@
       if (!current()) return;
       toast.error(m('common.action_unavailable'));
     }
-    await goto(resolve('/share'), { replaceState: true, state: { incomingShare: id } });
+    await goto(resolve('/share'), { replace: true, state: { incomingShare: id } });
   }
 
   let expandedDraft = $state(false);

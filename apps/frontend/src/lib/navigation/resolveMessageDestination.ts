@@ -27,9 +27,9 @@ export async function resolveAndRedirect(
         ? target.event.threadRootEventId || (target.event.threadExists ? target.id : null)
         : null;
     pendingHighlights.set(roomId, threadId, messageId);
-    void goto(destination(threadId ?? undefined), { replaceState: true });
+    void goto(destination(threadId ?? undefined), { replace: true });
   } catch {
     if (!isCurrent()) return;
-    void goto(destination(), { replaceState: true });
+    void goto(destination(), { replace: true });
   }
 }

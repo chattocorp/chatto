@@ -182,7 +182,7 @@
         serverId: serverSegment,
         groupId
       }),
-      { replaceState: true }
+      { replace: true }
     );
   });
   provideRoomGroupManagement({

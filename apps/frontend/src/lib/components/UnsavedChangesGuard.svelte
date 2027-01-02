@@ -1,8 +1,8 @@
 <!-- @component Protects unsaved settings during navigation; permission loss disables the guard. -->
 <script lang="ts">
   import { beforeNavigate, goto } from '$app/navigation';
-  import type { BeforeNavigate } from '@sveltejs/kit';
-  import { base, resolve } from '$app/paths';
+  import type { BeforeNavigate } from '$app/navigation';
+  import { resolve } from '$app/paths';
   import { ConfirmDialog } from '$lib/ui';
   import { m } from '$lib/i18n/messages';
 
@@ -58,7 +58,7 @@
       try {
         const { pathname, search, hash } = navigation.to.url;
         // Resolve the app-relative path; the captured URL already includes the deployment base.
-        const path = pathname.slice(base.length) || '/';
+        const path = pathname.slice(resolve('/').length - 1) || '/';
         await goto(resolve(`${path}${search}${hash}` as '/'));
       } catch {
         // Another navigation guard can still cancel. Keep this page's drafts intact.

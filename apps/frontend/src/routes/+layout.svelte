@@ -129,7 +129,7 @@
       return false;
     const redirect = page.url.searchParams.get('redirect');
     if (!isSafeInternalPath(redirect)) return false;
-    const target = new URL(redirect, page.url).pathname;
+    const target = new URL(redirect, page.url.href).pathname;
     return (
       target === '/oauth/authorize' || target === '/oauth/consent' || isIdentityLinkPath(target)
     );

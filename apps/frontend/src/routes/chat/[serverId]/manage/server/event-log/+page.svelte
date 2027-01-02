@@ -133,7 +133,7 @@
     draftActorText = filter.actorId;
   });
 
-  function filterFromUrl(url: URL): AdminEventLogFilter {
+  function filterFromUrl(url: typeof page.url): AdminEventLogFilter {
     return {
       eventType: url.searchParams.get('eventType') ?? '',
       actorId: url.searchParams.get('actorId') ?? '',
@@ -208,7 +208,7 @@
           serverId: serverIdToSegment(activeServerId)
         }
       ),
-      { keepFocus: true, noScroll: true }
+      { reset: false }
     );
   }
 

@@ -74,7 +74,7 @@
     if (userId) {
       const destination =
         `${userPath(activeServerId, userId, { threadId: page.params.threadId, messageId: page.params.messageId })}${page.url.search}${page.url.hash}` as ResolvedPathname;
-      void goto(destination, { replaceState: true });
+      void goto(destination, { replace: true });
     }
   });
 </script>

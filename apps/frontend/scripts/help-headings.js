@@ -8,7 +8,7 @@ export function helpHeadings() {
    * @typedef {{type: string, value?: string, alt?: string, depth?: number,
    * children?: MarkdownNode[], data?: {hProperties?: Record<string, unknown>}}} MarkdownNode
    * @param {MarkdownNode} tree
-   * @param {{data: {fm?: Record<string, unknown>}}} file
+   * @param {{data: Record<string, unknown> & {fm?: Record<string, unknown>}}} file
    */
   return (tree, file) => {
     const used = new Set();

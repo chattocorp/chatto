@@ -67,7 +67,7 @@ use it. Render it inside a menu context: a `ContextMenu`, or a host that calls
   });
   const adminUserHref = $derived(
     serverScope.store.permissions.loaded && serverScope.store.permissions.canAdminViewUsers
-      ? resolve('/chat/[serverId]/manage/server/members/[userId]', {
+      ? resolve('/chat/[serverId]/manage/server/members/[userId]/(sections)', {
           serverId: serverIdToSegment(serverScope.serverId),
           userId: user.id
         })

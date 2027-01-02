@@ -624,7 +624,7 @@ describe('ServerSidebarEntry', () => {
 
     await vi.waitFor(() => {
       expect(mocks.signOutCurrentServer).toHaveBeenCalledWith('remote', undefined);
-      expect(mocks.goto).toHaveBeenCalledWith('/chat/remote.example.com', { replaceState: true });
+      expect(mocks.goto).toHaveBeenCalledWith('/chat/remote.example.com', { replace: true });
     });
     expect(mocks.hardRedirectAfterSignOut).not.toHaveBeenCalled();
   });
@@ -673,7 +673,7 @@ describe('ServerSidebarEntry', () => {
     await vi.waitFor(() =>
       expect(mocks.signOutCurrentServer).toHaveBeenCalledWith('remote', undefined)
     );
-    expect(mocks.goto).toHaveBeenCalledWith('/chat/remote.example.com', { replaceState: true });
+    expect(mocks.goto).toHaveBeenCalledWith('/chat/remote.example.com', { replace: true });
     expect(mocks.hardRedirectAfterSignOut).not.toHaveBeenCalled();
   });
 

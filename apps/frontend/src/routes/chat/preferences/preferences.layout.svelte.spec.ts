@@ -31,7 +31,7 @@ vi.mock('$app/state', () => ({
     }
   }
 }));
-vi.mock('$app/environment', () => ({ browser: true, version: '' }));
+vi.mock('$app/env', () => ({ browser: true, version: '' }));
 vi.mock('$app/navigation', () => ({ goto: mocks.goto, pushState: vi.fn() }));
 vi.mock('$lib/state/activeServer.svelte', () => ({ getActiveServer: () => '' }));
 
@@ -113,7 +113,7 @@ describe('App Preferences layout', () => {
     const { container } = render(AppPreferencesLayout);
 
     await expect.poll(() => mocks.goto.mock.calls.length).toBe(1);
-    expect(mocks.goto).toHaveBeenCalledWith(destination, { replaceState: true });
+    expect(mocks.goto).toHaveBeenCalledWith(destination, { replace: true });
     expect(container.querySelector('[data-testid="server-sidebar"]')).toBeNull();
   });
 

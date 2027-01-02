@@ -8,7 +8,7 @@ import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript-eslint';
-import svelteConfig from './svelte.config.js';
+import svelteConfig from './svelte-options.js';
 import { reactiveEscapeHatchesConfig } from './eslint/no-reactive-escape-hatches.js';
 import reactiveEscapeHatchesBaseline from './eslint/reactive-escape-hatches.json' with { type: 'json' };
 

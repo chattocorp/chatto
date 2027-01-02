@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 import { handoffHost } from '$lib/serverUrl';
 import { segmentToServerId, serverIdToSegment } from '$lib/navigation';
 import { getLastRoom } from '$lib/storage/lastRoom';

@@ -15,12 +15,12 @@ import {
 import { TimeFormat } from '@chatto/api-types/api/v1/viewer_pb';
 import { getToasts, toast } from '$lib/ui/toast';
 import { NotificationStore } from '@chatto/client/server/notifications';
-import { page as routePage } from '$app/state';
-
-vi.mock('$app/state', async () => {
+const { routeUrl } = await vi.hoisted(async () => {
   const { SvelteURL } = await import('svelte/reactivity');
-  return { page: { url: new SvelteURL('https://chat.example.test/chat/notifications') } };
+  return { routeUrl: new SvelteURL('https://chat.example.test/chat/notifications') };
 });
+
+vi.mock('$app/state', () => ({ page: { url: routeUrl } }));
 
 const { mocks } = vi.hoisted(() => ({
   mocks: {
@@ -163,9 +163,9 @@ function retainProjection(
 describe('notifications page', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    routePage.url.href = 'https://chat.example.test/chat/notifications';
+    routeUrl.href = 'https://chat.example.test/chat/notifications';
     mocks.goto.mockImplementation(async (target: string) => {
-      routePage.url.href = new URL(target, routePage.url).href;
+      routeUrl.href = new URL(target, routeUrl).href;
     });
     toast.clear();
     await loadLocaleMessages('en-GB');
@@ -243,7 +243,7 @@ describe('notifications page', () => {
   });
 
   it('reads direct-entry filters and preserves unrelated query parameters when changing them', async () => {
-    routePage.url.href =
+    routeUrl.href =
       'https://chat.example.test/chat/-/notifications?status=unread&type=mentions&other=keep';
     const screen = render(NotificationsPage);
     await expect.element(screen.getByRole('radio', { name: 'Unread', exact: true })).toBeChecked();
@@ -255,11 +255,10 @@ describe('notifications page', () => {
       .getByRole('radio', { name: 'All', exact: true })
       .click();
     expect(mocks.goto).toHaveBeenLastCalledWith('/chat/-/notifications?type=mentions&other=keep', {
-      replaceState: true,
-      keepFocus: true,
-      noScroll: true
+      replace: true,
+      reset: false
     });
-    routePage.url.search = '?status=unknown&type=unknown';
+    routeUrl.search = '?status=unknown&type=unknown';
     await expect
       .element(
         screen

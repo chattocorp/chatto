@@ -32,7 +32,7 @@
 
   // All server- and resource-scoped management screens share one shell.
   const serverManagementPrefix = $derived(
-    resolve('/chat/[serverId]/manage/server', { serverId: serverSegment })
+    resolve('/chat/[serverId]/manage/server/general', { serverId: serverSegment }).slice(0, -'/general'.length)
   );
   const managementPrefix = $derived(serverManagementPrefix.slice(0, -'/server'.length));
   const isManageMode = $derived(

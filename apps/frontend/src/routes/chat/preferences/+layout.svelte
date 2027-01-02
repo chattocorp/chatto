@@ -4,7 +4,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { browser } from '$app/environment';
+  import { browser } from '$app/env';
   import ServerSidebar from '$lib/components/ServerSidebar.svelte';
   import SettingsSidebar from '$lib/components/settings/SettingsSidebar.svelte';
   import { getActiveServer } from '$lib/state/activeServer.svelte';
@@ -34,7 +34,7 @@
 
   $effect(() => {
     if (!browser || !canonicalPreferencePath) return;
-    void goto(resolve(canonicalPreferencePath as '/'), { replaceState: true });
+    void goto(resolve(canonicalPreferencePath as '/'), { replace: true });
   });
 </script>
 

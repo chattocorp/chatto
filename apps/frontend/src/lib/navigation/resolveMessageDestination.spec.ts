@@ -86,7 +86,7 @@ describe('message link resolver', () => {
     expect(getMessage).toHaveBeenCalledWith({ roomId: 'room-1', eventId: 'message-1' });
     expect(goto).toHaveBeenCalledWith(
       `/chat/remote.example/room-1${threadId ? `/${threadId}` : ''}`,
-      { replaceState: true }
+      { replace: true }
     );
     expect(highlights.peek('room-1', threadId)).toEqual({
       roomId: 'room-1',
@@ -111,21 +111,21 @@ describe('message link resolver', () => {
       'room-1',
       'message-1'
     );
-    expect(goto).toHaveBeenCalledWith('/chat/-/user/peer/root-1', { replaceState: true });
+    expect(goto).toHaveBeenCalledWith('/chat/-/user/peer/root-1', { replace: true });
     expect(highlights.peek('room-1', 'root-1')?.eventId).toBe('message-1');
   });
 
   it('keeps the room highlight fallback for a missing target', async () => {
     getMessage.mockResolvedValue(null);
     await resolveAndRedirect({ getMessage }, highlights, destination('-'), 'room-1', 'message-1');
-    expect(goto).toHaveBeenCalledWith('/chat/-/room-1', { replaceState: true });
+    expect(goto).toHaveBeenCalledWith('/chat/-/room-1', { replace: true });
     expect(highlights.peek('room-1', null)?.eventId).toBe('message-1');
   });
 
   it('returns to the room without a highlight when the request fails', async () => {
     getMessage.mockRejectedValue(new Error('Request failed'));
     await resolveAndRedirect({ getMessage }, highlights, destination('-'), 'room-1', 'message-1');
-    expect(goto).toHaveBeenCalledWith('/chat/-/room-1', { replaceState: true });
+    expect(goto).toHaveBeenCalledWith('/chat/-/room-1', { replace: true });
     expect(highlights.peek('room-1', null)).toBeNull();
   });
 

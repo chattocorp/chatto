@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-  import { version } from '$app/environment';
+  import { version } from '$app/env';
   import { m } from '$lib/i18n/messages';
   import { Dialog } from '$lib/ui';
 

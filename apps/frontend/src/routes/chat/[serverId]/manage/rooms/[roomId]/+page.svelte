@@ -51,7 +51,7 @@ change the settings goes to the Members section instead.
         serverId: serverIdToSegment(serverScope.serverId),
         roomId: detail.roomId
       }),
-      { replaceState: true }
+      { replace: true }
     );
   });
 

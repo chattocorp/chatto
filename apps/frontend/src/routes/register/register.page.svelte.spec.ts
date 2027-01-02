@@ -178,7 +178,7 @@ describe('invite-only registration', () => {
       externalIdentityToken: 'verified-flow'
     });
     expect(navigation.goto).toHaveBeenCalledWith('/sso/confirm?token=admitted-flow', {
-      replaceState: true
+      replace: true
     });
     await expect.element(page.getByLabelText('Email')).not.toBeInTheDocument();
   });

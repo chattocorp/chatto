@@ -266,9 +266,8 @@ describe('job queue list', () => {
     expect(mocks.listJobs.mock.calls[0][0]).toMatchObject({ status: JobStatus.UNSPECIFIED });
     await screen.getByRole('radio', { name: 'Failed' }).click();
     expect(mocks.goto).toHaveBeenCalledExactlyOnceWith('/chat/-/manage/server/jobs?status=failed', {
-      replaceState: true,
-      keepFocus: true,
-      noScroll: true
+      replace: true,
+      reset: false
     });
   });
 
@@ -280,9 +279,8 @@ describe('job queue list', () => {
     expect(mocks.listJobs.mock.calls[0][0]).toMatchObject({ status: JobStatus.FAILED });
     await screen.getByRole('radio', { name: 'All' }).click();
     expect(mocks.goto).toHaveBeenCalledExactlyOnceWith('/chat/-/manage/server/jobs', {
-      replaceState: true,
-      keepFocus: true,
-      noScroll: true
+      replace: true,
+      reset: false
     });
   });
 

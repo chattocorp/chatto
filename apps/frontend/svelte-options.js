@@ -8,7 +8,10 @@ import { readFileSync } from 'node:fs';
 
 const precompress = process.env.CHATTO_FRONTEND_PRECOMPRESS === '1';
 
-/** Returns CSP hashes for hand-written inline scripts in the app template. */
+/**
+ * Returns CSP hashes for hand-written inline scripts in the app template.
+ * @returns {Array<`sha256-${string}`>}
+ */
 function appTemplateScriptHashes() {
   const template = readFileSync(new URL('./src/app.html', import.meta.url), 'utf8');
   return [...template.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(
@@ -50,7 +53,7 @@ function gitShortHash() {
   }
 }
 
-/** @type {import('@sveltejs/kit').Config} */
+/** @type {import('@sveltejs/kit/vite').Config} */
 const config = {
   // Consult https://svelte.dev/docs/kit/integrations
   // for more information about preprocessors
@@ -65,7 +68,6 @@ const config = {
       remarkPlugins: [helpHeadings]
     })
   ],
-  kit: {
     adapter: adapter({
       fallback: '200.html',
       precompress
@@ -104,7 +106,7 @@ const config = {
       // Check for new version every 60 seconds
       pollInterval: 60000
     }
-  },
+  ,
   compilerOptions: {
     fragments: 'tree',
     experimental: {

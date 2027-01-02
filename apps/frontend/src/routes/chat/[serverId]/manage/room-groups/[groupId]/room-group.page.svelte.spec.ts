@@ -693,7 +693,7 @@ describe('room-group management query lifecycle', () => {
     await settle();
     expect(container.textContent).not.toContain('Layout');
     expect(mocks.goto).toHaveBeenCalledWith(expect.stringContaining('/permissions'), {
-      replaceState: true
+      replace: true
     });
   });
   it('denies Layout without group access', async () => {
@@ -723,7 +723,7 @@ describe('room-group management query lifecycle', () => {
     ).toBe(false);
     expect(mocks.goto).toHaveBeenCalledWith(
       expect.stringContaining('/room-groups/group-a/permissions'),
-      { replaceState: true }
+      { replace: true }
     );
   });
 
@@ -814,7 +814,7 @@ describe('room-group management query lifecycle', () => {
     await vi.waitFor(() => expect(container.querySelector('#room-group-settings-name')).toBeNull());
     // The guard unmounts with General. Its old beforeNavigate callback is no longer registered.
     expect(mocks.goto).toHaveBeenCalledWith(expect.stringContaining('/permissions'), {
-      replaceState: true
+      replace: true
     });
     expect(document.querySelector('dialog[open]')).toBeNull();
   });

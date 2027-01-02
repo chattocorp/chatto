@@ -39,7 +39,7 @@ export function accountManagementHref(
     });
   }
   if (!viewer.permissions.canAdminViewUsers) return null;
-  return resolve('/chat/[serverId]/manage/server/members/[userId]', {
+  return resolve('/chat/[serverId]/manage/server/members/[userId]/(sections)', {
     serverId: serverIdToSegment(serverId),
     userId: account.id
   });

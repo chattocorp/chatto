@@ -69,7 +69,7 @@ describe('existing-account provider confirmation', () => {
     mocks.cancel.mockRejectedValue(new Error('Network unavailable'));
     const { getByRole } = render(ConfirmPage, { props: { data: data as never } });
     await getByRole('button', { name: 'Cancel', exact: true }).click();
-    expect(mocks.goto).toHaveBeenCalledWith('/chat/room', { replaceState: true });
+    expect(mocks.goto).toHaveBeenCalledWith('/chat/room', { replace: true });
     expect(mocks.startLink).not.toHaveBeenCalled();
   });
 });

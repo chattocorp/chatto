@@ -46,7 +46,7 @@ When `clickable` is set, each row links to the member's Server Admin page.
   const serverScope = useServerScope();
 
   function memberHref(user: User) {
-    return resolve('/chat/[serverId]/manage/server/members/[userId]', {
+    return resolve('/chat/[serverId]/manage/server/members/[userId]/(sections)', {
       serverId: serverIdToSegment(serverScope.serverId),
       userId: user.id
     });

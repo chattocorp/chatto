@@ -207,7 +207,7 @@ describe('message destination load', () => {
       parent: async () => ({ conversationRoomId: Promise.resolve('dm') })
     } as never);
     await vi.waitFor(() =>
-      expect(mocks.goto).toHaveBeenCalledWith('/chat/-/user/recipient', { replaceState: true })
+      expect(mocks.goto).toHaveBeenCalledWith('/chat/-/user/recipient', { replace: true })
     );
   });
 });

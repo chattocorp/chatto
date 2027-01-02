@@ -57,7 +57,7 @@
   const jobActions = createJobActions(scope, {
     onDeleted: (deletedId) => {
       // Replace the entry, so Back does not return to the deleted job.
-      if (deletedId === id) void goto(backHref, { replaceState: true });
+      if (deletedId === id) void goto(backHref, { replace: true });
     }
   });
   let confirmingDelete = $state(false);

@@ -198,7 +198,7 @@
   $effect.pre(() => {
     if (room.roomData === null) {
       clearLastRoom(activeServerId);
-      goto(resolve('/chat/[serverId]', { serverId: serverSegment }), { replaceState: true });
+      goto(resolve('/chat/[serverId]', { serverId: serverSegment }), { replace: true });
     }
   });
 
@@ -274,7 +274,7 @@
       view: callRoomConversationView(callRoom, targetThreadId)
     });
     try {
-      replaceState(path, page.state);
+      await replaceState(path, page.state);
     } catch (error) {
       console.warn('Failed to remove the highlight parameter:', error);
     }

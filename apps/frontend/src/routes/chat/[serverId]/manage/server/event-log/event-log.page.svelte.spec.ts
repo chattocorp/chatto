@@ -284,7 +284,7 @@ describe('server admin event log filters', () => {
 
     expect(mocks.goto).toHaveBeenCalledWith(
       '/chat/-/manage/server/event-log?eventType=UserJoinedRoomEvent',
-      { keepFocus: true, noScroll: true }
+      { reset: false }
     );
   });
 
