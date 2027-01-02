@@ -953,13 +953,16 @@ func userPositionReads(t *testing.T, nc *nats.Conn, read func()) []string {
 
 func TestViewerAccountPositionReads(t *testing.T) {
 	for _, tc := range []struct {
-		name     string
-		provider config.AuthProviderConfig
+		name              string
+		provider          config.AuthProviderConfig
+		bot               bool
+		wantIdentityReads bool
 	}{
-		{"unmanaged", config.AuthProviderConfig{}},
-		{"managed username", config.AuthProviderConfig{ManageUsernames: true}},
-		{"managed display name", config.AuthProviderConfig{ManageDisplayNames: true}},
-		{"both managed", config.AuthProviderConfig{ManageUsernames: true, ManageDisplayNames: true}},
+		{name: "unmanaged"},
+		{name: "managed username", provider: config.AuthProviderConfig{ManageUsernames: true}, wantIdentityReads: true},
+		{name: "managed display name", provider: config.AuthProviderConfig{ManageDisplayNames: true}, wantIdentityReads: true},
+		{name: "both managed", provider: config.AuthProviderConfig{ManageUsernames: true, ManageDisplayNames: true}, wantIdentityReads: true},
+		{name: "bot", provider: config.AuthProviderConfig{ManageUsernames: true, ManageDisplayNames: true}, bot: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ns, nc := testutil.StartNATS(t)
@@ -969,12 +972,20 @@ func TestViewerAccountPositionReads(t *testing.T) {
 			ctx := testContext(t)
 			user := mustCreateUser(t, ctx, c, SystemActorID, "viewer", "Viewer", "")
 			id := user.GetId()
-			got := userPositionReads(t, nc, func() {
-				_, err := c.GetViewerAccount(ctx, id)
+			if tc.bot {
+				allowBotCreation(t, ctx, c, id)
+				bot, err := c.CreateBot(ctx, id, "viewer_bot", "Viewer Bot")
 				require.NoError(t, err)
+				id = bot.User.GetId()
+			}
+			got := userPositionReads(t, nc, func() {
+				account, err := c.GetViewerAccount(ctx, id)
+				require.NoError(t, err)
+				require.False(t, account.UsernameManaged)
+				require.False(t, account.DisplayNameManaged)
 			})
 			want := append(userPasswordAuthSubjects(id), evtstream.UserAggregate(id).AllEventsFilter())
-			if tc.provider.ManageUsernames || tc.provider.ManageDisplayNames {
+			if tc.wantIdentityReads {
 				want = append(want, userExternalIdentityAuthSubjects(id)...)
 			}
 			slices.Sort(got)
@@ -1022,17 +1033,22 @@ func TestViewerAccountWaitsForOtherReplica(t *testing.T) {
 	require.False(t, account.DisplayNameManaged)
 
 	// The Users projection must also catch up before returning the profile.
-	err := checkWhileHeld(t, second.userModel.users.Projector(), func() {
-		deleted := &evtv1.Event{Event: &evtv1.Event_UserAccountDeleted{
-			UserAccountDeleted: &evtv1.UserAccountDeletedEvent{UserId: id},
-		}}
-		_, err := first.appendUserEvent(ctx, id, newEvent(SystemActorID, deleted), "", nil)
-		require.NoError(t, err)
-	}, func() error {
-		_, err := second.GetViewerAccount(ctx, id)
-		return err
-	})
-	require.ErrorIs(t, err, ErrNotFound)
+	for name, remove := range accountRemovalEvents() {
+		t.Run(name, func(t *testing.T) {
+			ctx := testContext(t)
+			login := "viewer-" + strings.ReplaceAll(name, " ", "-")
+			id := mustCreateUser(t, ctx, first, SystemActorID, login, "Viewer", "").GetId()
+			require.NoError(t, second.WaitForProjectionsCurrent(ctx))
+			err := checkWhileHeld(t, second.userModel.users.Projector(), func() {
+				_, err := first.appendUserEvent(ctx, id, newEvent(SystemActorID, remove(id)), "", nil)
+				require.NoError(t, err)
+			}, func() error {
+				_, err := second.GetViewerAccount(ctx, id)
+				return err
+			})
+			require.ErrorIs(t, err, ErrNotFound)
+		})
+	}
 }
 
 // Bot API key authentication runs for every bot request, so its cost in
