@@ -754,7 +754,9 @@ jobs:
           - name: frontend client 2/2
             shard: '2/2'
             playwright: true
-          - name: frontend server and Storybook
+          - name: frontend server
+            playwright: false
+          - name: frontend Storybook
             playwright: true
           - name: packages
             playwright: false
@@ -783,12 +785,16 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: pnpm turbo run test:focused --concurrency=1 --filter=chatto-frontend -- --project=client "--shard=$SHARD"
 
-      - name: Run frontend server, Storybook and tooling tests
-        if: matrix.playwright && !matrix.shard
-        run: pnpm turbo run test:non-client --concurrency=1 --filter=chatto-frontend
+      - name: Run frontend server and tooling tests
+        if: matrix.name == 'frontend server'
+        run: pnpm turbo run test:server-and-tooling --concurrency=1 --filter=chatto-frontend
+
+      - name: Run Storybook tests
+        if: matrix.name == 'frontend Storybook'
+        run: pnpm turbo run test:focused --concurrency=1 --filter=chatto-frontend -- --project=storybook
 
       - name: Run workspace unit tests
-        if: ${{ !matrix.playwright }}
+        if: matrix.name == 'packages'
         run: >-
           pnpm turbo run test --concurrency=1 '--filter=!chatto-frontend' '--filter=!./experimental/*'
           '--filter=!@chatto/translatto' '--filter=!runling' '--filter=!@chatto/runling-bot'
@@ -797,7 +803,7 @@ jobs:
       # The client npm package test packs and installs the tarball outside
       # the workspace.
       - name: Test the Chatto client npm package
-        if: ${{ !matrix.playwright }}
+        if: matrix.name == 'packages'
         run: pnpm --filter @chatto/client test:package
 
   test-workspace:

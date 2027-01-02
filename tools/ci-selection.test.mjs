@@ -532,33 +532,46 @@ test('Storybook builds independently and the required workspace check waits for 
 test('frontend runners partition the local suite and keep browser setup', () => {
   const job = workflow.jobs['test-workspace-packages'];
   const tasks = job.steps.filter((step) => step.run?.startsWith('pnpm turbo run '));
+  const pack = job.steps.find((item) => item.run === 'pnpm --filter @chatto/client test:package');
   const runs = job.strategy.matrix.include.map((matrix) => {
     const selected = tasks.filter((step) =>
       runInNewContext(step.if.replace(/^\${{ | }}$/g, ''), { matrix })
     );
     assert.equal(selected.length, 1, matrix.name);
     const [step] = selected;
-    if (!matrix.playwright) {
+    assert.equal(runInNewContext(pack.if, { matrix }), matrix.name === 'packages');
+    if (matrix.name === 'packages') {
+      assert.equal(matrix.playwright, false);
       assert.equal(step.name, 'Run workspace unit tests');
       return 'packages';
     }
     assert.match(step.run, /--filter=chatto-frontend/);
+    if (matrix.name === 'frontend server') {
+      assert.equal(matrix.playwright, false);
+      assert.match(step.run, /turbo run test:server-and-tooling /);
+      return 'server';
+    }
+    assert.equal(matrix.playwright, true);
     if (!matrix.shard) {
-      assert.match(step.run, /turbo run test:non-client /);
-      return 'non-client';
+      assert.match(step.run, /turbo run test:focused .* -- --project=storybook$/);
+      return 'storybook';
     }
     assert.equal(step.env.SHARD, '${{ matrix.shard }}');
     assert.match(step.run, /turbo run test:focused .* -- --project=client "--shard=\$SHARD"/);
     return matrix.shard;
   });
-  assert.deepEqual(runs.sort(), ['1/2', '2/2', 'non-client', 'packages']);
+  assert.deepEqual(runs.sort(), ['1/2', '2/2', 'packages', 'server', 'storybook']);
   assert.deepEqual(testGraph(['chatto-frontend'], 'test:focused'), ['chatto-frontend']);
   const { scripts } = JSON.parse(
     readFileSync(path.join(root, 'apps/frontend/package.json'), 'utf8')
   );
   assert.equal(
     scripts['test:unit:run'],
-    `${scripts['test:focused']} --project=client && pnpm run test:non-client`
+    `${scripts['test:focused']} --project=client && pnpm run test:server-and-tooling && ${scripts['test:focused']} --project=storybook`
+  );
+  assert.equal(
+    scripts['test:server-and-tooling'],
+    'vitest --run --project=server && pnpm run test:performance-comparison && pnpm run test:e2e-sharding && pnpm run test:lint-rules'
   );
 });
 
@@ -576,7 +589,10 @@ test('expanded unit task graph preserves previous coverage with exactly one owne
   const step = job.steps.find((step) => step.name === 'Run workspace unit tests');
   const filters = [...step.run.matchAll(/--filter=([^\s'"\n]+)/g)].map((match) => match[1]);
   // The split frontend suite has one logical owner across the matrix.
-  const graph = [...testGraph(filters), ...testGraph(['chatto-frontend'], 'test:non-client')];
+  const graph = [
+    ...testGraph(filters),
+    ...testGraph(['chatto-frontend'], 'test:server-and-tooling')
+  ];
   assert.deepEqual(
     [...graph].sort(),
     before.filter((name) => !suiteOwners.some(([suite]) => suite === name)).sort()
@@ -679,11 +695,6 @@ test('extra product checks retain their previous selection and unit prerequisite
     (step) => step.run === 'mise x -- pnpm --filter runling build:runtime'
   );
   assert.ok(prerequisite && !prerequisite.if);
-  assert.ok(
-    workflow.jobs['test-workspace-packages'].steps.some(
-      (step) => step.run === 'pnpm --filter @chatto/client test:package'
-    )
-  );
 });
 
 test('stable workspace gate waits for all suite owners and rejects non-success', () => {
