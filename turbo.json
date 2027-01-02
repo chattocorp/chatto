@@ -44,7 +44,7 @@
     "lint": { "dependsOn": ["^build"], "cache": false },
     "lint:changed": { "dependsOn": ["^build"], "cache": false },
     "test": { "dependsOn": ["^build"], "cache": false },
-    "chatto-frontend#test:non-client": { "dependsOn": ["^build"], "cache": false },
+    "chatto-frontend#test:server-and-tooling": { "dependsOn": ["^build"], "cache": false },
     "test:focused": { "dependsOn": ["^build"], "cache": false },
     "prepare": { "dependsOn": ["^build"], "cache": false },
     "build-storybook": { "dependsOn": ["^build"], "cache": false },
