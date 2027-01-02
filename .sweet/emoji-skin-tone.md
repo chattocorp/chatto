@@ -1,5 +1,0 @@
----
-type: feature
----
-
-Choose an emoji skin tone once. Chatto uses it for messages, reactions and status emoji across servers in this browser. Change it in App Preferences → Composer.
