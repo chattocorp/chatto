@@ -24,6 +24,8 @@ frames, events, and enums.
 
 ## Connection lifecycle
 
+The diagram and steps below show a live subscription.
+
 <div style="margin-block:1.5rem;overflow-x:auto" set:html={realtimeSequence} />
 
 1. Open a WebSocket to `wss://chat.example.com/api/realtime`.
@@ -43,14 +45,34 @@ Treat the stream as live only after `caught_up`. Its `recovery` field is
 `RESUMED`. If you sent a cursor but receive `LIVE_ONLY`, the server did not
 recover the gap. Read current state if your integration needs it.
 
+## Catch up once
+
+To check an inactive server, set `catch_up_only` to `true` in
+`RealtimeSubscribe`. Choose the same `initial_state` fallback as for a live
+connection. With `LIVE_ONLY` and no usable cursor, you get a boundary cursor
+without any past events.
+
+Check `caught_up.catch_up_only` to see what the server accepted.
+
+- If true, the server skips live delivery and closes the WebSocket with code
+  1000 after `caught_up`. It sends no `RealtimeClose` message on success.
+- If false or absent, the server continues live. Older servers do this.
+  Close the socket after catch-up unless you need live events.
+
+Finish processing all frames through `caught_up` and reconcile your resources
+before saving the cursor, even if the socket has closed. A normal close
+without `caught_up` does not confirm recovery. Use the saved cursor for the
+next poll or a new live subscription. Only durable events can replay.
+
 ## Choose snapshot or live-only startup
 
 - `LIVE_ONLY` is for a bot that wants new events and reads resources through
   ConnectRPC. Without a usable cursor, the server starts at the current
-  boundary and sends no old events or resources.
+  boundary and sends no old events or resources. The bundled frontend uses
+  this mode.
 - `SNAPSHOT` is for a client that keeps a local copy of server state. Without a
   usable cursor, the server sends an exact snapshot at boundary `E`, then
-  `caught_up(E)`. The bundled frontend uses this mode.
+  `caught_up(E)`.
 
 With a usable cursor, both modes resume. The server replays the events after
 the cursor and then sends `caught_up`. A cursor becomes unusable when it is

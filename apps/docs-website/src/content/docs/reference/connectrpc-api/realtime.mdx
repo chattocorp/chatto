@@ -34,14 +34,16 @@ These messages and enums control the WebSocket lifecycle, snapshots, recovery, l
 
 ### RealtimeCaughtUp
 
-Confirms that recovery is complete and live delivery has begun.
+Confirms that recovery is complete. Live delivery follows unless
+catch_up_only is true.
 
 Clients can retain `cursor` after they apply every preceding event.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `cursor` | `string` | Opaque cursor at the recovery-to-live handoff boundary. |
+| `cursor` | `string` | Opaque cursor at the recovery boundary. |
 | `recovery` | [`RealtimeRecovery`](#chatto-realtime-v1-RealtimeRecovery) | Actual recovery result, including a successful replay with no events. |
+| `catch_up_only` | `bool` | True only when the server honored catch_up_only. No live events follow. The server closes with WebSocket code 1000 without a RealtimeClose frame. A normal close alone does not confirm recovery. To go live, open a new subscription from the last safely applied cursor. |
 
 <a id="chatto-realtime-v1-RealtimeClose"></a>
 
@@ -77,7 +79,7 @@ Server-to-client frame for Chatto's protobuf WebSocket realtime protocol.
 | `frame.event` | [`RealtimeEvent`](#chatto-realtime-v1-RealtimeEvent) | One authorized public event copy. |
 | `frame.heartbeat` | [`RealtimeHeartbeat`](#chatto-realtime-v1-RealtimeHeartbeat) | Application-level heartbeat used for liveness checks. |
 | `frame.close` | [`RealtimeClose`](#chatto-realtime-v1-RealtimeClose) | Server-requested close with reconnect guidance. |
-| `frame.caught_up` | [`RealtimeCaughtUp`](#chatto-realtime-v1-RealtimeCaughtUp) | Confirms that recovery reached the live-stream boundary. |
+| `frame.caught_up` | [`RealtimeCaughtUp`](#chatto-realtime-v1-RealtimeCaughtUp) | Confirms completion of recovery. |
 | `frame.snapshot` | [`RealtimeSnapshot`](#chatto-realtime-v1-RealtimeSnapshot) | One exact authorized server-content snapshot. |
 
 <a id="chatto-realtime-v1-RealtimeSnapshot"></a>
@@ -119,6 +121,7 @@ client does not send more application messages on the socket.
 | `bearer_token` | `optional string` | Optional bearer token. When present, it takes precedence over cookie auth. |
 | `resume_cursor` | `optional string` | Opaque cursor from a previously received replayable event or `caught_up` frame. A usable cursor receives bounded authorized events after that position. Cursors expire 15 minutes after issue. |
 | `initial_state` | [`RealtimeInitialState`](#chatto-realtime-v1-RealtimeInitialState) | Required fallback when the cursor is absent or cannot resume safely. |
+| `catch_up_only` | `bool` | Request recovery without live delivery. The initial_state fallback still applies. Older servers ignore this field and continue live. Check caught_up.catch_up_only before relying on live delivery. |
 
 
 
@@ -156,7 +159,7 @@ Startup behavior when a subscription cannot resume from its cursor.
 
 ### RealtimeRecovery
 
-How the server reached the live-delivery boundary.
+How the server reached the recovery boundary.
 
 | Name | Number | Description |
 | --- | --- | --- |

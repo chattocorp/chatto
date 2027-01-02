@@ -58,9 +58,9 @@ func realtimeStreamIdentity(identity string) [16]byte {
 }
 
 // RealtimeReplayPlan is a bounded, authorized durable replay ending at one
-// stable EVT boundary. The caller starts live delivery before requesting the
-// plan, buffers that stream while replay is sent, and discards buffered EVT
-// events through BoundarySequence before continuing live.
+// stable EVT boundary. A poll stops there. A live caller subscribes before
+// requesting the plan, buffers that stream during replay, and discards
+// buffered EVT events through BoundarySequence before continuing live.
 type RealtimeReplayPlan struct {
 	// Reset requires the transport to use the requested current-state fallback.
 	Reset bool

@@ -408,6 +408,20 @@ recovery start a new catch-up for each inactive server at once. They discard a
 catch-up that started before the wake and clear its failure status. A page
 reload starts without a cursor and performs new resource reads.
 
+[`EventBusManager`](../src/server/realtimeTransport.ts) sets `catch_up_only`
+when it sends a poll subscription. The server may close as soon as it sends
+`caught_up`. The client processes queued frames and required reads before it
+handles that close. A close alone cannot advance the cursor. A failed frame
+stops the queue, so a later `caught_up` cannot hide the failure. A successful
+poll keeps its cursor but does not make the projection live.
+
+If the user selects the server before the socket opens, the client sends a
+live subscription. After it sends a poll, it waits for `caught_up`. If the
+server echoes `catch_up_only`, the client finishes the poll and opens a live
+subscription from the new cursor. Only that subscription can become ready.
+An older server ignores the flag and continues live. In that case the client
+keeps the socket and completes any reads that the poll skipped.
+
 The frontend keeps its resource view during access-token rotation, cookie-session
 renewal, server switches, network reconnects, and tab wake. It replaces the
 socket and sends the same cursor. The server closes the connection when a

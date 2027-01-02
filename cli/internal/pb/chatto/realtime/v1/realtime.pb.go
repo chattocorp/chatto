@@ -77,7 +77,7 @@ func (RealtimeInitialState) EnumDescriptor() ([]byte, []int) {
 	return file_chatto_realtime_v1_realtime_proto_rawDescGZIP(), []int{0}
 }
 
-// How the server reached the live-delivery boundary.
+// How the server reached the recovery boundary.
 type RealtimeRecovery int32
 
 const (
@@ -229,7 +229,11 @@ type RealtimeSubscribe struct {
 	// that position. Cursors expire 15 minutes after issue.
 	ResumeCursor *string `protobuf:"bytes,3,opt,name=resume_cursor,json=resumeCursor,proto3,oneof" json:"resume_cursor,omitempty"`
 	// Required fallback when the cursor is absent or cannot resume safely.
-	InitialState  RealtimeInitialState `protobuf:"varint,4,opt,name=initial_state,json=initialState,proto3,enum=chatto.realtime.v1.RealtimeInitialState" json:"initial_state,omitempty"`
+	InitialState RealtimeInitialState `protobuf:"varint,4,opt,name=initial_state,json=initialState,proto3,enum=chatto.realtime.v1.RealtimeInitialState" json:"initial_state,omitempty"`
+	// Request recovery without live delivery. The initial_state fallback
+	// still applies. Older servers ignore this field and continue live.
+	// Check caught_up.catch_up_only before relying on live delivery.
+	CatchUpOnly   bool `protobuf:"varint,5,opt,name=catch_up_only,json=catchUpOnly,proto3" json:"catch_up_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -290,6 +294,13 @@ func (x *RealtimeSubscribe) GetInitialState() RealtimeInitialState {
 		return x.InitialState
 	}
 	return RealtimeInitialState_REALTIME_INITIAL_STATE_UNSPECIFIED
+}
+
+func (x *RealtimeSubscribe) GetCatchUpOnly() bool {
+	if x != nil {
+		return x.CatchUpOnly
+	}
+	return false
 }
 
 // Server-to-client frame for Chatto's protobuf WebSocket realtime protocol.
@@ -409,7 +420,7 @@ type RealtimeServerFrame_Close struct {
 }
 
 type RealtimeServerFrame_CaughtUp struct {
-	// Confirms that recovery reached the live-stream boundary.
+	// Confirms completion of recovery.
 	CaughtUp *RealtimeCaughtUp `protobuf:"bytes,4,opt,name=caught_up,json=caughtUp,proto3,oneof"`
 }
 
@@ -520,15 +531,21 @@ func (x *RealtimeSnapshot) GetActiveCalls() []*v1.ActiveCall {
 	return nil
 }
 
-// Confirms that recovery is complete and live delivery has begun.
+// Confirms that recovery is complete. Live delivery follows unless
+// catch_up_only is true.
 //
 // Clients can retain `cursor` after they apply every preceding event.
 type RealtimeCaughtUp struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Opaque cursor at the recovery-to-live handoff boundary.
+	// Opaque cursor at the recovery boundary.
 	Cursor string `protobuf:"bytes,1,opt,name=cursor,proto3" json:"cursor,omitempty"`
 	// Actual recovery result, including a successful replay with no events.
-	Recovery      RealtimeRecovery `protobuf:"varint,2,opt,name=recovery,proto3,enum=chatto.realtime.v1.RealtimeRecovery" json:"recovery,omitempty"`
+	Recovery RealtimeRecovery `protobuf:"varint,2,opt,name=recovery,proto3,enum=chatto.realtime.v1.RealtimeRecovery" json:"recovery,omitempty"`
+	// True only when the server honored catch_up_only. No live events
+	// follow. The server closes with WebSocket code 1000 without a RealtimeClose
+	// frame. A normal close alone does not confirm recovery. To go live, open
+	// a new subscription from the last safely applied cursor.
+	CatchUpOnly   bool `protobuf:"varint,3,opt,name=catch_up_only,json=catchUpOnly,proto3" json:"catch_up_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -575,6 +592,13 @@ func (x *RealtimeCaughtUp) GetRecovery() RealtimeRecovery {
 		return x.Recovery
 	}
 	return RealtimeRecovery_REALTIME_RECOVERY_UNSPECIFIED
+}
+
+func (x *RealtimeCaughtUp) GetCatchUpOnly() bool {
+	if x != nil {
+		return x.CatchUpOnly
+	}
+	return false
 }
 
 // One authorized public event with its optional cursor.
@@ -1794,12 +1818,13 @@ var File_chatto_realtime_v1_realtime_proto protoreflect.FileDescriptor
 
 const file_chatto_realtime_v1_realtime_proto_rawDesc = "" +
 	"\n" +
-	"!chatto/realtime/v1/realtime.proto\x12\x12chatto.realtime.v1\x1a$chatto/api/v1/member_directory.proto\x1a\"chatto/api/v1/room_directory.proto\x1a\x1achatto/api/v1/server.proto\x1a\x1fchatto/api/v1/voice_calls.proto\x1a\x1fchatto/realtime/v1/events.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x82\x02\n" +
+	"!chatto/realtime/v1/realtime.proto\x12\x12chatto.realtime.v1\x1a$chatto/api/v1/member_directory.proto\x1a\"chatto/api/v1/room_directory.proto\x1a\x1achatto/api/v1/server.proto\x1a\x1fchatto/api/v1/voice_calls.proto\x1a\x1fchatto/realtime/v1/events.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa6\x02\n" +
 	"\x11RealtimeSubscribe\x12)\n" +
 	"\x10protocol_version\x18\x01 \x01(\rR\x0fprotocolVersion\x12&\n" +
 	"\fbearer_token\x18\x02 \x01(\tH\x00R\vbearerToken\x88\x01\x01\x12(\n" +
 	"\rresume_cursor\x18\x03 \x01(\tH\x01R\fresumeCursor\x88\x01\x01\x12M\n" +
-	"\rinitial_state\x18\x04 \x01(\x0e2(.chatto.realtime.v1.RealtimeInitialStateR\finitialStateB\x0f\n" +
+	"\rinitial_state\x18\x04 \x01(\x0e2(.chatto.realtime.v1.RealtimeInitialStateR\finitialState\x12\"\n" +
+	"\rcatch_up_only\x18\x05 \x01(\bR\vcatchUpOnlyB\x0f\n" +
 	"\r_bearer_tokenB\x10\n" +
 	"\x0e_resume_cursor\"\xe4\x02\n" +
 	"\x13RealtimeServerFrame\x129\n" +
@@ -1815,10 +1840,11 @@ const file_chatto_realtime_v1_realtime_proto_rawDesc = "" +
 	"\vroom_groups\x18\x03 \x03(\v2\x18.chatto.api.v1.RoomGroupR\n" +
 	"roomGroups\x124\n" +
 	"\x05users\x18\x04 \x03(\v2\x1e.chatto.api.v1.DirectoryMemberR\x05users\x12<\n" +
-	"\factive_calls\x18\x05 \x03(\v2\x19.chatto.api.v1.ActiveCallR\vactiveCalls\"l\n" +
+	"\factive_calls\x18\x05 \x03(\v2\x19.chatto.api.v1.ActiveCallR\vactiveCalls\"\x90\x01\n" +
 	"\x10RealtimeCaughtUp\x12\x16\n" +
 	"\x06cursor\x18\x01 \x01(\tR\x06cursor\x12@\n" +
-	"\brecovery\x18\x02 \x01(\x0e2$.chatto.realtime.v1.RealtimeRecoveryR\brecovery\"\x883\n" +
+	"\brecovery\x18\x02 \x01(\x0e2$.chatto.realtime.v1.RealtimeRecoveryR\brecovery\x12\"\n" +
+	"\rcatch_up_only\x18\x03 \x01(\bR\vcatchUpOnly\"\x883\n" +
 	"\rRealtimeEvent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x129\n" +
 	"\n" +

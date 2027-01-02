@@ -128,7 +128,8 @@ export class RealtimeProjectionSyncState {
   markCaughtUp(
     cursor: string | undefined,
     authorizationRefreshGeneration = 0,
-    recovery?: RealtimeRecovery
+    recovery?: RealtimeRecovery,
+    live = true
   ): void {
     const gap =
       (this.#caughtUpGeneration > 0 || this.#deliveredEvents) &&
@@ -139,7 +140,8 @@ export class RealtimeProjectionSyncState {
       authorizationRefreshGeneration
     );
     const authorizationCurrent = !this.authorizationRefreshRequired;
-    this.phase = authorizationCurrent ? 'ready' : 'stale';
+    // A completed poll retains a usable view without authorizing absence.
+    this.phase = live && authorizationCurrent ? 'ready' : 'stale';
     this.isRecoveringSnapshot = false;
     this.lastCaughtUpAt = authorizationCurrent ? Date.now() : null;
     this.#caughtUpGeneration++;

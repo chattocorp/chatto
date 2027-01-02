@@ -1,7 +1,7 @@
 # FDR-045: Realtime Event Stream
 
 **Status:** Experimental
-**Last reviewed:** 2026-11-28
+**Last reviewed:** 2027-01-02
 
 ## Overview
 
@@ -51,8 +51,8 @@ the stream to build and maintain its local server projection.
   signals, and other cursorless activity are live-only. ConnectRPC supplies
   current state when clients need it.
 - A recently disconnected client can reconnect with its last safe cursor. The
-  server sends authorized replayable events after that cursor before it
-  continues live.
+  server sends authorized replayable events after that cursor. Live delivery
+  follows unless the server confirms `catch_up_only` in `caught_up`.
 - A missing, invalid, expired, unsafe, or expensive cursor uses the requested
   safe fallback. It does not cause partial or unlimited historical playback.
 - The recovery result explicitly distinguishes successful resume, replacement
@@ -136,8 +136,8 @@ current state through ConnectRPC.
 
 ### 4. Both initial states use the same event boundary
 
-**Decision:** The WebSocket replica registers for live delivery and captures
-EVT boundary `E`. On fallback, only snapshot clients receive an atomic
+**Decision:** For a live subscription, the WebSocket replica registers for live
+delivery before it captures EVT boundary `E`. On fallback, only snapshot clients receive an atomic
 `snapshot` frame at `E`. Both modes receive `caught_up(E)`. Buffered durable
 events after `E` follow in order.
 The snapshot reuses canonical `chatto.api.v1` resource messages.
@@ -148,6 +148,18 @@ state, the viewer's directory member resource, and users referenced by snapshot
 resources. It does not contain the complete user directory, timelines, search
 results, files, pins, notifications, presence, read markers, or account-security
 state.
+
+For an inactive server, the app requests `catch_up_only`. This skips live
+registration and buffering. The same authorization and fallback rules apply.
+Credential checks remain active during recovery. The poll cannot receive
+live signals such as `SessionTerminated` after the boundary. The next
+connection authenticates again.
+
+If the user selects this server during a poll, the app finishes recovery.
+When the server confirms the flag, the app opens a live subscription with
+the confirmed cursor. This lets it recover later durable events without
+competing for the same catch-up slot. Older servers ignore the flag and
+the app can keep the existing connection.
 
 **Why:** The same replica owns the snapshot and event handoff. This removes the
 cross-replica bootstrap race and the client-driven second catch-up interval.
@@ -235,7 +247,9 @@ that must process every transition after a long outage.
 more application messages on that socket. The server can send `snapshot`,
 `event`, `caught_up`, `heartbeat`, and `close`. A `close` frame reports all
 terminal protocol and session results. WebSocket control frames provide
-transport ping and pong behavior.
+transport ping and pong behavior. After a successful catch-up-only response,
+the server sends a normal WebSocket close (1000) without a `close` frame.
+Only a processed `caught_up` and successful resource reads complete the poll.
 **Why:** The former hello, subscribed, error, and application pong frames did
 not change the subscription result. The existing completion frame reports
 whether the server selected snapshot, replay, or live-only startup. An empty

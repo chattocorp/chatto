@@ -6,7 +6,7 @@ icon: icon-[lucide--radio]
 
 The app talks to the server in two ways. It sends requests through the public API. It receives changes through one WebSocket, which is a network connection that stays open so that the server can send data at any time.
 
-When Chatto commits a fact, such as a new message, each server process gets a copy of it. The process waits until its own state includes the fact. Then, for each connection, it checks that the user is permitted to see the event, and sends a public event.
+When Chatto commits a fact, such as a new message, each server process gets a copy of it. The process waits until its own state includes the fact. Then, for each live connection, it checks that the user is permitted to see the event, and sends a public event.
 
 ## Two transports, one contract
 
@@ -67,7 +67,7 @@ server to client:  snapshot | event | caught_up | heartbeat | close
 
 ## Resume after a reconnect
 
-Each replayable event has a cursor: an encrypted token that the client must not read (ADR-091). A client that reconnects sends its last cursor. The server sends the authorized events after that position, and then continues live.
+Each replayable event has a cursor: an encrypted token that the client must not read (ADR-091). A client that reconnects sends its last cursor. The server sends the authorized events after that position, and normally continues live.
 
 Resume repairs a short gap. A cursor expires 15 minutes after the server issues it. The server also limits the range of the log that it reads and the number of events that it sends.
 
@@ -77,6 +77,8 @@ When the cursor is missing, expired, or too expensive, the server uses the fallb
 - `LIVE_ONLY`: the server starts at the current position and sends no past events. The bundled app uses this mode. It reads current data through ConnectRPC at the position in `caught_up`.
 
 The `caught_up` frame reports the result: `RESUMED`, `SNAPSHOT`, or `LIVE_ONLY`. The server does not create a JetStream consumer for a client. It reads the range of `EVT` directly (ADR-091).
+
+For an inactive server, the app asks to catch up once. The server skips the live queue and closes the connection after `caught_up`. If you select that server during the check, the app can start a live connection from the new cursor (FDR-045).
 
 Typing and other transient signals have no cursor, and the server does not replay them. A client can get an event two times, so it uses the event ID to discard the copy (FDR-045).
 

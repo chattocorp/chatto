@@ -26,6 +26,10 @@ message RealtimeSubscribe {
   optional string resume_cursor = 3;
   // Required fallback when the cursor is absent or cannot resume safely.
   RealtimeInitialState initial_state = 4;
+  // Request recovery without live delivery. The initial_state fallback
+  // still applies. Older servers ignore this field and continue live.
+  // Check caught_up.catch_up_only before relying on live delivery.
+  bool catch_up_only = 5;
 }
 
 // Server-to-client frame for Chatto's protobuf WebSocket realtime protocol.
@@ -37,7 +41,7 @@ message RealtimeServerFrame {
     RealtimeHeartbeat heartbeat = 2;
     // Server-requested close with reconnect guidance.
     RealtimeClose close = 3;
-    // Confirms that recovery reached the live-stream boundary.
+    // Confirms completion of recovery.
     RealtimeCaughtUp caught_up = 4;
     // One exact authorized server-content snapshot.
     RealtimeSnapshot snapshot = 5;
@@ -78,17 +82,23 @@ message RealtimeSnapshot {
   repeated chatto.api.v1.ActiveCall active_calls = 5;
 }
 
-// Confirms that recovery is complete and live delivery has begun.
+// Confirms that recovery is complete. Live delivery follows unless
+// catch_up_only is true.
 //
 // Clients can retain `cursor` after they apply every preceding event.
 message RealtimeCaughtUp {
-  // Opaque cursor at the recovery-to-live handoff boundary.
+  // Opaque cursor at the recovery boundary.
   string cursor = 1;
   // Actual recovery result, including a successful replay with no events.
   RealtimeRecovery recovery = 2;
+  // True only when the server honored catch_up_only. No live events
+  // follow. The server closes with WebSocket code 1000 without a RealtimeClose
+  // frame. A normal close alone does not confirm recovery. To go live, open
+  // a new subscription from the last safely applied cursor.
+  bool catch_up_only = 3;
 }
 
-// How the server reached the live-delivery boundary.
+// How the server reached the recovery boundary.
 enum RealtimeRecovery {
   // Invalid value. The server always supplies a recovery result.
   REALTIME_RECOVERY_UNSPECIFIED = 0;
