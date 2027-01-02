@@ -249,9 +249,9 @@ func (c *ChattoCore) pushNow() time.Time {
 // completion and on interruption, so it cannot distinguish a complete list
 // from a partial one. Cleanup callers must not acknowledge physical erasure
 // after seeing only a prefix of the matching keys.
-func listPushRuntimeStateKeys(ctx context.Context, kv jetstream.KeyValue, filters ...string) ([]string, error) {
+func listPushRuntimeStateKeys(ctx context.Context, kv jetstream.KeyValue, filter string) ([]string, error) {
 	var keys []string
-	err := visitRuntimeStateSnapshot(ctx, kv, filters, func(entry jetstream.KeyValueEntry) error {
+	err := VisitKVSnapshot(ctx, kv, filter, func(entry jetstream.KeyValueEntry) error {
 		keys = append(keys, entry.Key())
 		return nil
 	}, jetstream.MetaOnly())
@@ -612,49 +612,69 @@ func (c *ChattoCore) DeletePushSubscriptionByCapability(ctx context.Context, end
 // and registration prune subscriptions of devices that stopped using Chatto.
 // Authorization: Caller must verify userID matches authenticated user.
 func (c *ChattoCore) GetUserPushSubscriptions(ctx context.Context, userID string) ([]PushSubscriptionRecord, error) {
-	keys, err := listPushRuntimeStateKeys(ctx, c.storage.runtimeStateKV, pushSubscriptionKeyFilter(userID))
+	// Finish the watch before making owner requests or pruning anything.
+	var entries []jetstream.KeyValueEntry
+	err := VisitKVSnapshot(ctx, c.storage.runtimeStateKV, pushSubscriptionKeyFilter(userID), func(entry jetstream.KeyValueEntry) error {
+		entries = append(entries, entry)
+		return nil
+	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to list push subscription keys: %w", err)
+		return nil, fmt.Errorf("list push subscriptions: %w", err)
 	}
 
 	now := c.pushNow()
 	var subscriptions []PushSubscriptionRecord
-	for _, key := range keys {
-		entry, err := c.storage.runtimeStateKV.Get(ctx, key)
-		if errors.Is(err, jetstream.ErrKeyNotFound) {
-			continue
-		}
-		if err != nil {
-			return nil, fmt.Errorf("failed to get push subscription %s: %w", key, err)
-		}
-
-		var sub runtimestatev1.PushSubscription
-		if err := proto.Unmarshal(entry.Value(), &sub); err != nil {
-			return nil, fmt.Errorf("failed to unmarshal push subscription %s: %w", key, err)
-		}
-		record := PushSubscriptionRecord{PushSubscription: &sub, revision: entry.Revision()}
-		if pushSubscriptionExpired(&sub, now) {
-			// Never deliver an expired record, even when its removal fails. A
-			// later read retries the removal.
-			if err := c.DeletePushSubscriptionRevision(ctx, userID, record); err != nil {
-				c.logger.Warn("Failed to remove expired push subscription",
-					"user_id", userID,
-					"endpoint_hash", hashEndpoint(sub.GetEndpoint()),
-					"error", err)
-			}
-			continue
-		}
-		owned, err := c.pushSubscriptionRevisionOwnedByUser(ctx, userID, sub.GetEndpoint(), entry.Revision())
+	for _, entry := range entries {
+		record, err := c.currentPushSubscription(ctx, userID, entry, now)
 		if err != nil {
 			return nil, err
 		}
-		if !owned {
-			continue
+		if record != nil {
+			subscriptions = append(subscriptions, *record)
 		}
-		subscriptions = append(subscriptions, record)
+	}
+	return subscriptions, nil
+}
+
+// A matching leader claim confirms the snapshot revision. A different
+// revision for the same user can mean the device just renewed. Check that
+// key once through the leader, also before pruning or reporting bad data.
+func (c *ChattoCore) currentPushSubscription(ctx context.Context, userID string, entry jetstream.KeyValueEntry, now time.Time) (*PushSubscriptionRecord, error) {
+	var sub runtimestatev1.PushSubscription
+	if err := proto.Unmarshal(entry.Value(), &sub); err == nil && !pushSubscriptionExpired(&sub, now) {
+		owner, err := c.getPushEndpointOwner(ctx, sub.GetEndpoint())
+		if err != nil || owner == nil || owner.UserID != userID {
+			return nil, err
+		}
+		if owner.SubscriptionRevision == entry.Revision() {
+			return &PushSubscriptionRecord{PushSubscription: &sub, revision: entry.Revision()}, nil
+		}
 	}
 
-	return subscriptions, nil
+	current, err := c.storage.runtimeStateKV.Get(ctx, entry.Key())
+	if errors.Is(err, jetstream.ErrKeyNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("refresh push subscription: %w", err)
+	}
+	if err := proto.Unmarshal(current.Value(), &sub); err != nil {
+		return nil, fmt.Errorf("decode push subscription: %w", err)
+	}
+	record := PushSubscriptionRecord{PushSubscription: &sub, revision: current.Revision()}
+	if pushSubscriptionExpired(&sub, now) {
+		// Skip expired records even if removal must retry on a later read.
+		if err := c.DeletePushSubscriptionRevision(ctx, userID, record); err != nil {
+			c.logger.Warn("Failed to remove expired push subscription",
+				"user_id", userID, "endpoint_hash", hashEndpoint(sub.GetEndpoint()), "error", err)
+		}
+		return nil, nil
+	}
+	owned, err := c.pushSubscriptionRevisionOwnedByUser(ctx, userID, sub.GetEndpoint(), record.revision)
+	if err != nil || !owned {
+		return nil, err
+	}
+	return &record, nil
 }
 
 // DeletePushSubscriptionRevision removes a gone or expired record at the revision

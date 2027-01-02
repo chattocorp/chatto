@@ -18,6 +18,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
+	"github.com/chattocorp/chatto/cli/internal/core"
 	"github.com/chattocorp/chatto/cli/internal/natsresources"
 	cachestatev1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/cache_state/v1"
 	evtv1 "github.com/chattocorp/chatto/cli/internal/pb/chatto/core/evt/v1"
@@ -222,53 +223,29 @@ func (s *Server) presenceSnapshot(ctx context.Context) (map[string]int, error) {
 	if s.memoryKV == nil {
 		return nil, fmt.Errorf("MEMORY_CACHE KV bucket is not open")
 	}
-	lister, err := s.memoryKV.ListKeysFiltered(ctx, "presence.>")
+	// The metric counts live heartbeat records. Keep one status per key
+	// until the watcher confirms the snapshot is complete.
+	statuses := make(map[string]cachestatev1.UserPresenceStatus)
+	err := core.VisitKVSnapshot(ctx, s.memoryKV, "presence.>", func(entry jetstream.KeyValueEntry) error {
+		var presence cachestatev1.UserPresence
+		if err := proto.Unmarshal(entry.Value(), &presence); err != nil {
+			return err
+		}
+		statuses[entry.Key()] = presence.GetStatus()
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-
 	counts := map[string]int{
 		"online":         0,
 		"away":           0,
 		"do_not_disturb": 0,
 	}
-
-	keys, err := uniqueListedKeys(lister)
-	if err != nil {
-		return nil, err
-	}
-	for _, key := range keys {
-		// Presence metrics are advisory; any replica may answer.
-		entry, err := s.memoryKV.GetAnyReplica(ctx, key)
-		if err != nil {
-			if errors.Is(err, jetstream.ErrKeyNotFound) {
-				continue
-			}
-			return nil, err
-		}
-		var presence cachestatev1.UserPresence
-		if err := proto.Unmarshal(entry.Value(), &presence); err != nil {
-			return nil, err
-		}
-		counts[presenceStatusLabel(presence.GetStatus())]++
+	for _, status := range statuses {
+		counts[presenceStatusLabel(status)]++
 	}
 	return counts, nil
-}
-
-func uniqueListedKeys(lister jetstream.KeyLister) ([]string, error) {
-	seen := make(map[string]struct{})
-	keys := make([]string, 0)
-	for key := range lister.Keys() {
-		if _, ok := seen[key]; ok {
-			continue
-		}
-		seen[key] = struct{}{}
-		keys = append(keys, key)
-	}
-	if err := lister.Stop(); err != nil {
-		return nil, err
-	}
-	return keys, nil
 }
 
 func presenceStatusLabel(status cachestatev1.UserPresenceStatus) string {

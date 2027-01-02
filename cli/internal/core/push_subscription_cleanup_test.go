@@ -299,6 +299,55 @@ func TestSavePushSubscriptionRejectsCommittedAccountDeletion(t *testing.T) {
 	}
 }
 
+func TestPushLookupReadsOnlyOwnersAfterSnapshot(t *testing.T) {
+	c, nc := newTestCore(t)
+	ctx := testContext(t)
+	const user = "subscriber"
+	for i := range 8 {
+		_, err := c.SavePushSubscription(ctx, user, fmt.Sprintf("https://push.example.com/%d", i), "key", "auth", "browser")
+		require.NoError(t, err)
+	}
+	_, err := c.SavePushSubscription(ctx, "other", "https://push.example.com/0", "key", "auth", "browser")
+	require.NoError(t, err)
+	before := nc.Stats().OutMsgs
+	rows, err := c.GetUserPushSubscriptions(ctx, user)
+	require.NoError(t, err)
+	require.Len(t, rows, 7)
+	require.Equal(t, uint64(2+8), nc.Stats().OutMsgs-before)
+}
+
+func TestPushLookupRechecksStaleSnapshot(t *testing.T) {
+	c, _ := newTestCore(t)
+	ctx := testContext(t)
+	const user, endpoint = "subscriber", "https://push.example.com/renewed"
+	kv := c.storage.runtimeStateKV
+	now := time.Now()
+	setNow := setPushClock(c, now)
+	_, err := c.SavePushSubscription(ctx, user, endpoint, "old", "auth", "browser")
+	require.NoError(t, err)
+	key := pushSubscriptionKey(user, endpoint)
+	old, err := kv.Get(ctx, key)
+	require.NoError(t, err)
+	setNow(now.Add(time.Hour))
+	_, err = c.SavePushSubscription(ctx, user, endpoint, "new", "auth", "browser")
+	require.NoError(t, err)
+	current, err := kv.Get(ctx, key)
+	require.NoError(t, err)
+	listing := &partialKeyListingKV{KeyValue: kv, filter: pushSubscriptionKeyFilter(user), entries: []jetstream.KeyValueEntry{old}}
+	c.storage.runtimeStateKV = bindTestKeyValue(t, c.js, listing)
+	_, err = c.GetUserPushSubscriptions(ctx, user)
+	require.ErrorContains(t, err, "ended before completion")
+	listing.entries = append(listing.entries, nil)
+	for _, at := range []time.Time{now.Add(time.Hour), now.Add(PushSubscriptionLifetime)} {
+		setNow(at)
+		rows, err := c.GetUserPushSubscriptions(ctx, user)
+		require.NoError(t, err)
+		require.Len(t, rows, 1)
+		require.Equal(t, current.Revision(), rows[0].revision)
+		require.Equal(t, "new", rows[0].GetP256Dh())
+	}
+}
+
 func TestPushReconciliationHealthyRequestCost(t *testing.T) {
 	// No services run on this connection. The pass reads two snapshots and,
 	// only when there are subscriptions, the latest account deletion.

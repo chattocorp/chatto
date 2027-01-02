@@ -664,7 +664,7 @@ func InvalidateIncompleteRestoredUploads(ctx context.Context, js jetstream.JetSt
 		return err
 	}
 
-	return visitRuntimeStateSnapshot(ctx, kv, []string{assetUploadKeyPrefix + "*"}, func(entry jetstream.KeyValueEntry) error {
+	return VisitKVSnapshot(ctx, kv, assetUploadKeyPrefix+"*", func(entry jetstream.KeyValueEntry) error {
 		var session AssetUploadSession
 		if err := json.Unmarshal(entry.Value(), &session); err != nil {
 			// A malformed transfer cannot resume. Never use partially decoded keys.

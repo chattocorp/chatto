@@ -35,7 +35,7 @@ func (c *ChattoCore) cleanDeletedAccountCredentials(ctx context.Context, deliver
 	// Remove renewal authorities before their access records. Both stored
 	// credential formats carry the same user_id, including older records.
 	for _, prefix := range []string{renewableSessionKeyPrefix, authTokenKeyPrefix} {
-		err := visitRuntimeStateSnapshot(ctx, c.storage.runtimeStateKV, []string{prefix + "*"}, func(entry jetstream.KeyValueEntry) error {
+		err := VisitKVSnapshot(ctx, c.storage.runtimeStateKV, prefix+"*", func(entry jetstream.KeyValueEntry) error {
 			var owner struct {
 				UserID string `json:"user_id"`
 			}
