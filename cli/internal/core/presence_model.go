@@ -49,6 +49,9 @@ func (s *PresenceModel) Subscribe(ctx context.Context) (*PresenceSubscription, e
 
 // GetUserPresences returns watcher-backed presence for bulk read hydration.
 func (s *PresenceModel) GetUserPresences(ctx context.Context, userIDs []string) (map[string]string, error) {
+	if len(userIDs) == 0 {
+		return map[string]string{}, nil
+	}
 	if err := s.waitPreferencesCurrent(ctx); err != nil {
 		return nil, err
 	}

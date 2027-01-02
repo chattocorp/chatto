@@ -6,10 +6,26 @@ import (
 
 	"github.com/charmbracelet/log"
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stretchr/testify/require"
+
+	"github.com/chattocorp/chatto/pkg/events"
 
 	"github.com/chattocorp/chatto/cli/internal/config"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 )
+
+func TestAssetProcessingRuntimeChecksUnchangedStreamOnce(t *testing.T) {
+	c, nc := newTestCore(t)
+	ctx := testContext(t)
+	worker, err := NewAssetProcessingRuntime(ctx, nc, c.js, c.config, testCoreLogger())
+	require.NoError(t, err)
+	// Exercise the same source checks as the periodic tick without a timer.
+	projector := worker.assets.Projector()
+	require.NoError(t, events.WaitForProjectionsCurrent(ctx, projector))
+	before := nc.Stats().OutMsgs
+	require.NoError(t, events.WaitForProjectionsCurrent(ctx, projector))
+	require.Equal(t, uint64(1), nc.Stats().OutMsgs-before)
+}
 
 func TestAssetProcessingRuntimeDoesNotEnableVideoUploads(t *testing.T) {
 	_, nc := testutil.StartNATS(t)

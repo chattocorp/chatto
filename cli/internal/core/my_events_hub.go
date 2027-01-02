@@ -312,29 +312,14 @@ func (h *MyEventsHub) Subscribe(ctx context.Context, userID string) (*myEventsSu
 		state, existingUser := h.users[principal]
 		needsVisibleRooms := state == nil || state.visibleRooms == nil
 		h.mu.Unlock()
-		if existingUser {
-			var visibleRooms map[string]struct{}
-			if needsVisibleRooms {
-				var err error
-				visibleRooms, err = h.captureVisibleRooms(authCtx, userID)
-				if err != nil {
-					return nil, err
-				}
-			}
-			sub := newMyEventsSubscription(principal)
-			if err := h.registerAtIngressBoundary(ctx, sub, nil, visibleRooms, 0, visibilityVersion); err != nil {
-				if errors.Is(err, errMyEventsIngressChanged) {
-					continue
-				}
-				return nil, err
-			}
-			return sub, nil
+		var memberRooms, visibleRooms map[string]struct{}
+		var roomSnapshotSeq uint64
+		var err error
+		if !existingUser {
+			memberRooms, visibleRooms, roomSnapshotSeq, err = h.captureVisibilitySnapshot(authCtx, userID)
+		} else if needsVisibleRooms {
+			visibleRooms, err = h.captureVisibleRooms(authCtx, userID)
 		}
-		memberRooms, roomSnapshotSeq, err := h.captureVisibilitySnapshot(authCtx, userID)
-		if err != nil {
-			return nil, err
-		}
-		visibleRooms, err := h.captureVisibleRooms(authCtx, userID)
 		if err != nil {
 			return nil, err
 		}
@@ -1035,51 +1020,30 @@ func (h *MyEventsHub) refreshMemberRooms(ctx context.Context) error {
 	return nil
 }
 
-// captureVisibilitySnapshot returns a membership snapshot tied to a stable
-// authoritative EVT tail. A second tail read detects facts committed while the
-// projections were being read; callers retry until the read is stable.
-func (h *MyEventsHub) captureVisibilitySnapshot(ctx context.Context, userID string) (map[string]struct{}, uint64, error) {
-	for {
-		roomSeqs, roomTail, err := h.roomVisibilityTails(ctx)
-		if err != nil {
-			return nil, 0, err
-		}
-		rbacPos, err := h.model.core.EventPublisher.LastSubjectPosition(ctx, evtstream.RBACSubjectFilter())
-		if err != nil {
-			return nil, 0, fmt.Errorf("read RBAC visibility tail: %w", err)
-		}
-		if roomTail > 0 {
-			if err := h.model.core.roomModel.waitForDirectory(ctx, events.SubjectPosition(evtstream.RoomSubjectFilter(), roomTail)); err != nil {
-				return nil, 0, fmt.Errorf("wait for room visibility snapshot: %w", err)
-			}
-		}
-		if !rbacPos.IsZero() {
-			if err := h.model.core.rbacModel.waitFor(ctx, rbacPos); err != nil {
-				return nil, 0, fmt.Errorf("wait for RBAC visibility snapshot: %w", err)
-			}
-		}
-
-		memberRooms := make(map[string]struct{})
-		if err := h.model.populateMemberRoomsCache(ctx, userID, memberRooms); err != nil {
-			return nil, 0, err
-		}
-
-		verifiedRoomSeqs, verifiedRoomTail, err := h.roomVisibilityTails(ctx)
-		if err != nil {
-			return nil, 0, err
-		}
-		rbacTail, err := h.model.core.EventPublisher.LastSubjectSeq(ctx, evtstream.RBACSubjectFilter())
-		if err != nil {
-			return nil, 0, fmt.Errorf("verify RBAC visibility tail: %w", err)
-		}
-		if roomSeqs == verifiedRoomSeqs && rbacTail == rbacPos.Seq {
-			return memberRooms, verifiedRoomTail, nil
-		}
+// captureVisibilitySnapshot reads membership and visibility at one applied EVT
+// sequence. Wait before taking the read barrier so the projector can advance.
+// The hub ignores room events through this sequence, including ordinary
+// messages. Realtime plans replay after registration, covering that interval.
+func (h *MyEventsHub) captureVisibilitySnapshot(ctx context.Context, userID string) (memberRooms, visibleRooms map[string]struct{}, roomSnapshotSeq uint64, err error) {
+	c := h.model.core
+	if err := c.roomModel.waitForContentCurrent(ctx); err != nil {
+		return nil, nil, 0, fmt.Errorf("wait for room visibility snapshot: %w", err)
 	}
+	err = c.ReadServerContentView(ctx, func(readCtx context.Context, seq uint64) error {
+		roomSnapshotSeq = seq
+		memberRooms = make(map[string]struct{})
+		if err := h.model.populateMemberRoomsCache(readCtx, userID, memberRooms); err != nil {
+			return err
+		}
+		var readErr error
+		visibleRooms, readErr = h.captureVisibleRooms(readCtx, userID)
+		return readErr
+	})
+	return memberRooms, visibleRooms, roomSnapshotSeq, err
 }
 
 func (h *MyEventsHub) captureVisibleRooms(ctx context.Context, userID string) (map[string]struct{}, error) {
-	rooms, err := h.model.core.RoomDirectoryReads().ListRooms(ctx, userID, RoomDirectoryListOptions{
+	rooms, err := h.model.core.RoomDirectoryReads().visibleRoomCandidates(ctx, userID, RoomDirectoryListOptions{
 		IncludeChannels: true,
 		IncludeDMs:      true,
 		IncludeEmptyDMs: true,
@@ -1089,43 +1053,9 @@ func (h *MyEventsHub) captureVisibleRooms(ctx context.Context, userID string) (m
 	}
 	visibleRooms := make(map[string]struct{}, len(rooms))
 	for _, room := range rooms {
-		if room != nil && room.Room != nil {
-			visibleRooms[room.Room.Id] = struct{}{}
-		}
+		visibleRooms[room.Id] = struct{}{}
 	}
 	return visibleRooms, nil
-}
-
-type roomVisibilitySeqs [12]uint64
-
-func (h *MyEventsHub) roomVisibilityTails(ctx context.Context) (roomVisibilitySeqs, uint64, error) {
-	filters := [...]string{
-		evtstream.RoomEventTypeFilter(evtstream.EventRoomCreated),
-		evtstream.RoomEventTypeFilter(evtstream.EventRoomDeleted),
-		evtstream.RoomEventTypeFilter(evtstream.EventRoomUniversalChanged),
-		evtstream.RoomEventTypeFilter(evtstream.EventUserJoinedRoom),
-		evtstream.RoomEventTypeFilter(evtstream.EventUserLeftRoom),
-		evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberAdded),
-		evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberRemoved),
-		evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberBanned),
-		evtstream.RoomEventTypeFilter(evtstream.EventRoomMemberUnbanned),
-		evtstream.RoomEventTypeFilter(evtstream.EventRoomInvitationCreated),
-		evtstream.RoomEventTypeFilter(evtstream.EventRoomInvitationAccepted),
-		evtstream.RoomEventTypeFilter(evtstream.EventRoomInvitationDeclined),
-	}
-	var seqs roomVisibilitySeqs
-	var tail uint64
-	for i, filter := range filters {
-		seq, err := h.model.core.EventPublisher.LastSubjectSeq(ctx, filter)
-		if err != nil {
-			return roomVisibilitySeqs{}, 0, fmt.Errorf("read room visibility tail for %s: %w", filter, err)
-		}
-		seqs[i] = seq
-		if seq > tail {
-			tail = seq
-		}
-	}
-	return seqs, tail, nil
 }
 
 func (h *MyEventsHub) beginGeneration() {

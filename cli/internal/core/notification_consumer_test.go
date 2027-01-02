@@ -289,13 +289,16 @@ func TestNotificationRemovalWaitsForOtherReplicas(t *testing.T) {
 	author, room, members := badgeTestRoom(t, first, "late-removal", 1)
 	_, err = first.NotificationPolicy().SetRoomNotificationMode(ctx, members[0].Id, room.Id, notificationTestSignalRoomMessage, evtv1.NotificationDeliveryMode_NOTIFICATION_DELIVERY_MODE_IN_APP_NOTIFICATION)
 	require.NoError(t, err)
+	// Warm the second replica's source check before the write. Its
+	// projectors have not started, so a stale target would let removal
+	// succeed without seeing the new occurrence.
+	second, err := NewChattoCore(ctx, newReplicaConn(t, ns), testCoreConfig())
+	require.NoError(t, err)
+	require.NoError(t, second.NotificationOccurrences().WaitCurrent(ctx))
 	_, err = first.PostMessage(ctx, KindChannel, room.Id, author.Id, "before", nil, "", "", nil, false)
 	require.NoError(t, err)
 	require.Len(t, testNotificationOccurrences(t, first, members[0].Id), 1)
 
-	// The projections of this replica do not run yet.
-	second, err := NewChattoCore(ctx, newReplicaConn(t, ns), testCoreConfig())
-	require.NoError(t, err)
 	early, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
 	defer cancel()
 	_, err = second.NotificationOccurrences().RemoveRoomForUser(early, members[0].Id, room.Id, 0)

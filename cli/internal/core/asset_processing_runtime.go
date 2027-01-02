@@ -61,6 +61,7 @@ func NewAssetProcessingRuntime(
 	assets, err := evtstream.NewProjectionHandle(js, evt, projection, events.ProjectorOptions{
 		Logger:              logbridge.Slog(logger.WithPrefix("AssetsProjector")),
 		ConsumerName:        "asset_processing",
+		SourceChecks:        events.NewProjectionSourceChecks(evtstream.IdentityFromInfo),
 		ConsumerDescription: "Asset processing worker state",
 	})
 	if err != nil {

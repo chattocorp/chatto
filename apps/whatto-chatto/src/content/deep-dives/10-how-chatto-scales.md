@@ -51,12 +51,12 @@ Chatto does not do this. Each process has one hub with one subscription (ADR-049
 1. It reads the subject and discards facts that no client can get, such as encrypted message bodies, before it decodes them.
 2. It decodes the event one time.
 3. It waits one time for the projections that authorization needs.
-4. It checks the permissions of each connected user. The connections of one user share one cache of the rooms that the user can see.
+4. It checks the permissions of each connected user. Connections of the same user share a room cache when they have the same privileged mode and selected roles.
 5. It gives the same decoded event to each permitted connection.
 
 For a message post, the hub also decrypts the body one time and gives the result to all permitted connections.
 
-Thus, the work for NATS grows with the number of processes, not with the number of clients. The work for each connection is only the permission check and the write to the WebSocket.
+For each live event, NATS sends one copy to each process. The server still checks permissions and writes to each permitted WebSocket. When the hub first builds a room cache, it reads the visible room IDs without assembling the full room directory.
 
 Each connection has a queue with a limit for the number of events and a limit for bytes. A slow client that goes over a limit loses its connection. The other clients do not wait for it. The disconnected client connects again and gets the current state.
 

@@ -141,6 +141,11 @@ func (s *PresenceModel) SetPresenceWithOptions(ctx context.Context, userID strin
 	if _, err := s.syncPreference(ctx, userID); err != nil {
 		return err
 	}
+	return s.writeLiveStatus(ctx, userID, status, manuallySet)
+}
+
+// writeLiveStatus requires a fresh preference check by the caller.
+func (s *PresenceModel) writeLiveStatus(ctx context.Context, userID, status string, manuallySet bool) error {
 	presence := &cachestatev1.UserPresence{
 		Status:      presenceStatusFromString(status),
 		ManuallySet: manuallySet && status != PresenceStatusOnline,

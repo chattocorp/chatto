@@ -43,7 +43,7 @@ type PresenceSubscription struct {
 // choice watcher in RUNTIME_STATE. Each process has one hub, independent of
 // the number of connected users and rooms.
 type PresenceHub struct {
-	// beforeLiveRead catches up private choices before processing shared liveness.
+	// beforeLiveRead catches up private choices before a liveness transition.
 	// It runs outside mu and reads the current runtime choice.
 	beforeLiveRead func(context.Context, string) error
 	memoryCacheKV  jetstream.KeyValue
@@ -275,17 +275,11 @@ func (h *PresenceHub) Run(ctx context.Context) error {
 					h.logger.Debug("Presence hub sync complete", "entries", entries)
 					continue
 				}
-				if h.beforeLiveRead != nil {
-					userID, valid := parsePresenceKey(entry.Key())
-					if valid {
-						if err := h.beforeLiveRead(ctx, userID); err != nil {
-							watcher.Stop()
-							preferences.Stop()
-							return fmt.Errorf("presence privacy readiness: %w", err)
-						}
-					}
+				if err := h.applyWatcherEntry(ctx, entry, syncComplete); err != nil {
+					watcher.Stop()
+					preferences.Stop()
+					return fmt.Errorf("presence privacy readiness: %w", err)
 				}
-				h.applyWatcherEntry(entry, syncComplete)
 			}
 		}
 		watcher.Stop()
@@ -298,10 +292,10 @@ func (h *PresenceHub) Resync(ctx context.Context) error {
 	return requestResync(ctx, h.resyncRequests)
 }
 
-func (h *PresenceHub) applyWatcherEntry(entry jetstream.KeyValueEntry, fanOut bool) {
+func (h *PresenceHub) applyWatcherEntry(ctx context.Context, entry jetstream.KeyValueEntry, fanOut bool) error {
 	userID, ok := parsePresenceKey(entry.Key())
 	if !ok {
-		return
+		return nil
 	}
 
 	status := PresenceStatusOffline
@@ -309,9 +303,25 @@ func (h *PresenceHub) applyWatcherEntry(entry jetstream.KeyValueEntry, fanOut bo
 		var presence cachestatev1.UserPresence
 		if err := proto.Unmarshal(entry.Value(), &presence); err != nil {
 			h.logger.Warn("Presence hub: failed to unmarshal", "error", err, "user_id", userID)
-			return
+			return nil
 		}
 		status = presenceStatusToString(presence.Status)
+	}
+
+	// An identical heartbeat only extends the TTL. It cannot change public
+	// state. The independent preference watcher still applies choice changes.
+	// Compare raw liveness even for hidden users. Resync and choice removal
+	// clear it, so the first report always checks the leader again.
+	h.mu.Lock()
+	unchanged := h.live[userID] == status
+	h.mu.Unlock()
+	if unchanged {
+		return nil
+	}
+	if h.beforeLiveRead != nil {
+		if err := h.beforeLiveRead(ctx, userID); err != nil {
+			return err
+		}
 	}
 
 	h.mu.Lock()
@@ -322,6 +332,7 @@ func (h *PresenceHub) applyWatcherEntry(entry jetstream.KeyValueEntry, fanOut bo
 		h.live[userID] = status
 	}
 	h.updatePublicLocked(userID, fanOut)
+	return nil
 }
 
 func (h *PresenceHub) updatePublicLocked(userID string, fanOut bool) {

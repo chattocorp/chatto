@@ -42,7 +42,7 @@ The registered [Moderation projection](../../cli/internal/core/message_reports.g
 
 - `asset_processing`: a private `AssetProjection` of the asset-processing
   runtime ([`asset_processing_runtime.go`](../../cli/internal/core/asset_processing_runtime.go)).
-  No snapshots.
+  It checks stream metadata independently of the registered projectors. No snapshots.
 - `message_search`: the Bleve index of the search runtime unit
   ([`projection.go`](../../cli/internal/search/bleve/projection.go)). The
   [unit](../../cli/internal/search/bleve/unit.go) checks stream metadata

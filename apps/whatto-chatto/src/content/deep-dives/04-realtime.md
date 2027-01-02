@@ -38,6 +38,8 @@ Each server process has one hub with one NATS subscription to `live.>`, which co
 4. It authorizes the event for each connected user.
 5. It puts the same decoded event in the queue of each session of that user.
 
+When the hub first builds a session’s room list, it reads membership and visibility at the same position in `EVT`. It ignores earlier room events that arrive late. For example, a delayed join cannot put a user back into a room they left. The server plans replay after it registers the session, so a client that resumes can still get messages up to that position (ADR-049, ADR-091).
+
 Each session queue has a limit for the number of events and for their size. The hub disconnects a session that exceeds a limit, and the other sessions continue (ADR-049).
 
 The wait in step 3 is necessary because authorization reads the projections. A new member must be in the membership state before the server decides who gets the first message.

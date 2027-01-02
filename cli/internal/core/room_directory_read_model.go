@@ -201,14 +201,9 @@ type RoomDirectoryPage struct {
 // ListRoomsPage filters and orders room identities before hydrating the page.
 // Complete internal snapshots continue to use ListRooms.
 func (s *RoomDirectoryReadModel) ListRoomsPage(ctx context.Context, actorID string, opts RoomDirectoryListOptions, limit, offset int) (*RoomDirectoryPage, error) {
-	if err := requireAuthenticatedActor(actorID); err != nil {
+	candidates, err := s.visibleRoomCandidates(ctx, actorID, opts)
+	if err != nil {
 		return nil, err
-	}
-	if err := s.rooms.waitForContentCurrent(ctx); err != nil {
-		return nil, err
-	}
-	if opts.ArchiveFilter < RoomArchiveActive || opts.ArchiveFilter > RoomArchiveAll {
-		return nil, invalidArgument("unknown room archive filter")
 	}
 	if limit <= 0 {
 		limit = 50
@@ -218,6 +213,31 @@ func (s *RoomDirectoryReadModel) ListRoomsPage(ctx context.Context, actorID stri
 	}
 	if offset < 0 {
 		offset = 0
+	}
+	sort.Slice(candidates, func(i, j int) bool { return candidates[i].Id < candidates[j].Id })
+	selected, total, more := paginateCoreSlice(candidates, limit, offset)
+	result := &RoomDirectoryPage{Rooms: make([]*DirectoryRoom, 0, len(selected)), TotalCount: total, HasMore: more}
+	for _, room := range selected {
+		entry, err := s.directoryRoom(ctx, actorID, room)
+		if err != nil {
+			return nil, err
+		}
+		result.Rooms = append(result.Rooms, entry)
+	}
+	return result, nil
+}
+
+// visibleRoomCandidates selects the visible rooms before ordering, paging
+// or assembling viewer state. The live hub only needs their IDs.
+func (s *RoomDirectoryReadModel) visibleRoomCandidates(ctx context.Context, actorID string, opts RoomDirectoryListOptions) ([]*readmodel.Room, error) {
+	if err := requireAuthenticatedActor(actorID); err != nil {
+		return nil, err
+	}
+	if err := s.rooms.waitForContentCurrent(ctx); err != nil {
+		return nil, err
+	}
+	if opts.ArchiveFilter < RoomArchiveActive || opts.ArchiveFilter > RoomArchiveAll {
+		return nil, invalidArgument("unknown room archive filter")
 	}
 	var candidates []*readmodel.Room
 	if opts.IncludeChannels {
@@ -265,17 +285,7 @@ func (s *RoomDirectoryReadModel) ListRoomsPage(ctx context.Context, actorID stri
 			candidates = append(candidates, room)
 		}
 	}
-	sort.Slice(candidates, func(i, j int) bool { return candidates[i].Id < candidates[j].Id })
-	selected, total, more := paginateCoreSlice(candidates, limit, offset)
-	result := &RoomDirectoryPage{Rooms: make([]*DirectoryRoom, 0, len(selected)), TotalCount: total, HasMore: more}
-	for _, room := range selected {
-		entry, err := s.directoryRoom(ctx, actorID, room)
-		if err != nil {
-			return nil, err
-		}
-		result.Rooms = append(result.Rooms, entry)
-	}
-	return result, nil
+	return candidates, nil
 }
 
 func (s *RoomDirectoryReadModel) ListRoomGroups(ctx context.Context, actorID string, opts RoomDirectoryGroupOptions) ([]*DirectoryRoomGroup, error) {

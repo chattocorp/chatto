@@ -18,6 +18,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/nats-io/nats-server/v2/server"
 	"github.com/nats-io/nats.go"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 )
@@ -455,7 +456,66 @@ func TestMyEventsHubRegistersAfterMembershipBacklog(t *testing.T) {
 	}
 }
 
-func TestMyEventsHubVisibilityTailIgnoresOrdinaryRoomTraffic(t *testing.T) {
+func TestMyEventsHubSnapshotWithPendingInvitation(t *testing.T) {
+	ns, nc := testutil.StartNATS(t)
+	writer := startReplica(t, ns, testCoreConfig())
+	ctx := testContext(t)
+	sender := mustCreateUser(t, ctx, writer, SystemActorID, "sender", "Sender", "")
+	viewer := mustCreateUser(t, ctx, writer, SystemActorID, "viewer", "Viewer", "")
+	room, err := writer.CreateRoom(ctx, sender.Id, KindChannel, "", "invited", "")
+	require.NoError(t, err)
+	_, err = writer.JoinRoom(ctx, sender.Id, KindChannel, sender.Id, room.Id)
+	require.NoError(t, err)
+	require.NoError(t, writer.GrantUserRoomPermission(ctx, SystemActorID, room.Id, sender.Id, PermRoomInvite))
+	invite, err := writer.RoomInvitations().Create(ctx, sender.Id, room.Id, viewer.Id, false)
+	require.NoError(t, err)
+	dm, _, err := writer.FindOrCreateDM(ctx, viewer.Id, []string{sender.Id})
+	require.NoError(t, err)
+
+	// Start only the reads needed by the directory on the measured connection.
+	reader, err := NewChattoCore(ctx, nc, testCoreConfig())
+	require.NoError(t, err)
+	projector := reader.contentView.projector
+	testutil.StartService(t, "content view", projector.Run, projector.WaitForStartup)
+	boundaries := reader.notificationBoundaries
+	testutil.StartService(t, "notification boundaries", boundaries.run, boundaries.waitReady)
+	hub := reader.myEventsModel.hub
+	before := nc.Stats().OutMsgs
+	members, visible, _, err := hub.captureVisibilitySnapshot(ctx, viewer.Id)
+	require.NoError(t, err)
+	require.NotContains(t, members, room.Id)
+	require.Contains(t, visible, room.Id)
+	require.Contains(t, members, dm.Id)
+	require.Contains(t, visible, dm.Id)
+	require.Equal(t, uint64(1), nc.Stats().OutMsgs-before)
+
+	// A later permission change cannot apply until this read releases the
+	// barrier. The invitation must still use the captured permission here.
+	require.NoError(t, reader.ReadServerContentView(ctx, func(readCtx context.Context, _ uint64) error {
+		require.NoError(t, writer.DenyUserRoomPermission(ctx, SystemActorID, room.Id, sender.Id, PermRoomInvite))
+		bounded, cancel := context.WithTimeout(readCtx, time.Second)
+		defer cancel()
+		// The full directory also assembles invitation actions. The hub
+		// should see exactly its room IDs without doing that work.
+		rooms, err := reader.RoomDirectoryReads().ListRooms(bounded, viewer.Id, RoomDirectoryListOptions{
+			IncludeChannels: true, IncludeDMs: true, IncludeEmptyDMs: true,
+		})
+		require.NoError(t, err)
+		require.Len(t, rooms, len(visible))
+		for _, entry := range rooms {
+			require.Contains(t, visible, entry.Room.Id)
+			if entry.Room.Id == room.Id {
+				require.True(t, entry.ViewerState.CanAcceptInvitation)
+			}
+		}
+		return nil
+	}))
+	allowed, err := reader.RoomInvitations().CanAccept(ctx, viewer.Id, invite)
+	require.NoError(t, err)
+	require.False(t, allowed)
+}
+
+func TestMyEventsHubSnapshotIncludesOrdinaryRoomTraffic(t *testing.T) {
 	core, _ := setupTestCore(t)
 	ctx := testContext(t)
 	user, err := core.CreateUser(ctx, SystemActorID, "tail-author", "Tail Author", "password123")
@@ -470,19 +530,25 @@ func TestMyEventsHubVisibilityTailIgnoresOrdinaryRoomTraffic(t *testing.T) {
 		t.Fatalf("JoinRoom: %v", err)
 	}
 	hub := core.myEventsModel.hub
-	before, beforeTail, err := hub.roomVisibilityTails(ctx)
-	if err != nil {
-		t.Fatalf("roomVisibilityTails before message: %v", err)
-	}
 	if _, err := core.PostMessage(ctx, KindChannel, room.Id, user.Id, "ordinary traffic", nil, "", "", nil, false); err != nil {
 		t.Fatalf("PostMessage: %v", err)
 	}
-	after, afterTail, err := hub.roomVisibilityTails(ctx)
+	tail, err := core.contentView.projector.CurrentTargetSeq(ctx)
 	if err != nil {
-		t.Fatalf("roomVisibilityTails after message: %v", err)
+		t.Fatal(err)
 	}
-	if before != after || beforeTail != afterTail {
-		t.Fatalf("visibility tail changed for ordinary room traffic: before=%v/%d after=%v/%d", before, beforeTail, after, afterTail)
+	members, visible, seq, err := hub.captureVisibilitySnapshot(ctx, user.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if seq < tail {
+		t.Fatalf("snapshot sequence %d precedes the message at %d", seq, tail)
+	}
+	if _, ok := members[room.Id]; !ok {
+		t.Fatal("snapshot omitted joined room")
+	}
+	if _, ok := visible[room.Id]; !ok {
+		t.Fatal("snapshot omitted visible room")
 	}
 }
 

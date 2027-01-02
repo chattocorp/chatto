@@ -21,6 +21,18 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 )
 
+func TestNotificationWaitChecksUnchangedStreamOnce(t *testing.T) {
+	// No background workers or writes. The first wait establishes the four
+	// subject positions, the second needs only fresh stream metadata.
+	c, nc := newTestCore(t)
+	ctx := testContext(t)
+	model := c.NotificationOccurrences()
+	require.NoError(t, model.WaitCurrent(ctx))
+	before := nc.Stats().OutMsgs
+	require.NoError(t, model.WaitCurrent(ctx))
+	require.Equal(t, uint64(1), nc.Stats().OutMsgs-before)
+}
+
 func TestNotificationOccurrenceLifecycleUsesStreamFacts(t *testing.T) {
 	// The alert worker consumes the signal concurrently. This recipient has no
 	// visible room, so the worker resolves the alert as undelivered before any
