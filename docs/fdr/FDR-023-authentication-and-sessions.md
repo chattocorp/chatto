@@ -277,6 +277,9 @@ linking from account settings.
 
 **Verified email matching:** A provider with `match_by_verified_email = true`
 can link an unknown identity at sign-in after the provider group check.
+Operators must request email access with `request_email = true` or include an
+email scope in the explicit scope list. An explicit list replaces the defaults.
+Startup and `chatto config check` reject matching without email access.
 The provider must verify an address that the active human account has already
 verified. Optional `match_email_domains` limits this fallback to exact domains.
 It does not restrict provisioning, explicit links or later sign-ins. The
@@ -284,7 +287,8 @@ fallback never applies to re-verification. It works with `auto_provision` off.
 
 Chatto checks email ownership and identity uniqueness on each user OCC attempt.
 It refuses another subject from the same issuer namespace, including a possible
-match with a legacy OIDC link that has no issuer metadata. A match records a
+match with a legacy OIDC link that has no issuer metadata. The login page
+asks the member to use the original sign-in method. A match records a
 system link and continues normal sign-in. Accounts never merge.
 
 This lets operators use a common directory across providers. It also trusts

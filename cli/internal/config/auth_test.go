@@ -410,6 +410,49 @@ func TestChattoConfig_Validate_AuthProviders(t *testing.T) {
 		}
 	}
 
+	for _, providerType := range []string{AuthProviderTypeOpenIDConnect, AuthProviderTypeDiscord, AuthProviderTypeGoogle, AuthProviderTypeGitHub} {
+		t.Run("email matching/"+providerType, func(t *testing.T) {
+			scope := "email"
+			if providerType == AuthProviderTypeGitHub {
+				scope = "user:email"
+			}
+			for _, tc := range []struct {
+				name    string
+				request *bool
+				scopes  []string
+				valid   bool
+			}{
+				{"unset", nil, nil, false},
+				{"disabled", new(false), nil, false},
+				{"default scopes", new(true), nil, true},
+				{"explicit scope", new(false), []string{scope}, true},
+				{"overridden defaults", new(true), []string{"profile"}, false},
+				{"combined entry", nil, []string{"openid " + scope}, false},
+				{"github user", nil, []string{"user"}, providerType == AuthProviderTypeGitHub},
+				{"google URL", nil, []string{"https://www.googleapis.com/auth/userinfo.email"}, providerType == AuthProviderTypeGoogle},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					cfg := baseConfig()
+					cfg.Auth.Providers = []AuthProviderConfig{{
+						ID: "login", Type: providerType, ClientID: "id", ClientSecret: "secret", IssuerURL: "https://issuer.example",
+						MatchByVerifiedEmail: true, RequestEmail: tc.request, Scopes: tc.scopes,
+					}}
+					err := cfg.Validate()
+					if tc.valid && err != nil {
+						t.Fatal(err)
+					}
+					if !tc.valid && (err == nil || !strings.Contains(err.Error(), "match_by_verified_email requires email access") || !strings.Contains(err.Error(), scope)) {
+						t.Fatalf("expected scope error for %s, got %v", scope, err)
+					}
+					cfg.Auth.Providers[0].MatchByVerifiedEmail = false
+					if err := cfg.Validate(); err != nil {
+						t.Fatal(err)
+					}
+				})
+			}
+		})
+	}
+
 	t.Run("accepts curated providers", func(t *testing.T) {
 		cfg := baseConfig()
 		cfg.Auth.Providers = []AuthProviderConfig{
@@ -539,8 +582,8 @@ func TestChattoConfig_Validate_AuthProviders(t *testing.T) {
 		{"group role owner", AuthProviderConfig{Type: AuthProviderTypeOpenIDConnect, GroupRoles: "admins:owner"}, "must not map to the owner role"},
 		{"group role everyone", AuthProviderConfig{Type: AuthProviderTypeOpenIDConnect, GroupRoles: "all:everyone"}, "must not map to the everyone role"},
 		{"unsupported email", AuthProviderConfig{Type: AuthProviderTypeGitLab, MatchByVerifiedEmail: true}, "requires a provider"},
-		{"empty domains", AuthProviderConfig{Type: AuthProviderTypeOpenIDConnect, MatchByVerifiedEmail: true, MatchEmailDomains: []string{}}, "must list exact domains"},
-		{"wildcard", AuthProviderConfig{Type: AuthProviderTypeOpenIDConnect, MatchByVerifiedEmail: true, MatchEmailDomains: []string{"*.example.org"}}, "must list exact domains"},
+		{"empty domains", AuthProviderConfig{Type: AuthProviderTypeOpenIDConnect, MatchByVerifiedEmail: true, RequestEmail: new(true), MatchEmailDomains: []string{}}, "must list exact domains"},
+		{"wildcard", AuthProviderConfig{Type: AuthProviderTypeOpenIDConnect, MatchByVerifiedEmail: true, RequestEmail: new(true), MatchEmailDomains: []string{"*.example.org"}}, "must list exact domains"},
 		{"domains without matching", AuthProviderConfig{Type: AuthProviderTypeOpenIDConnect, MatchEmailDomains: []string{"example.org"}}, "requires match_by_verified_email"},
 		{"oidc groups", AuthProviderConfig{Type: AuthProviderTypeOpenIDConnect, AllowedGroups: []string{"chat-users"}, GroupsClaim: "roles"}, ""},
 		{"groups on github", AuthProviderConfig{Type: AuthProviderTypeGitHub, AllowedGroups: []string{"chat-users"}}, "only supported for OIDC"},

@@ -302,6 +302,10 @@ func addAuthProviderExamples(tomlText string) string {
 # client_id = 'chatto'
 # client_secret = 'replace-me'
 # request_email = true
+# # Enable only if you trust this provider with matching accounts, including owners.
+# match_by_verified_email = false
+# # Optional when matching is enabled. Omit to allow all domains.
+# # match_email_domains = ['example.org']
 #
 # [[auth.providers]]
 # id = 'github'

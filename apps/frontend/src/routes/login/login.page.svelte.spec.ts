@@ -301,6 +301,20 @@ describe('origin sign-in page', () => {
       .toHaveAccessibleDescription('Nur für bestehende Konten');
   });
 
+  it('directs members to their original sign-in method after an email match conflict', async () => {
+    const { getByText } = await render(LoginPage, {
+      props: { data: { ...standaloneData, loginErrorCode: 'provider_email_conflict' } }
+    });
+
+    await expect
+      .element(
+        getByText(
+          'We could not link this sign-in to the account with that email address. Sign in with your original method.'
+        )
+      )
+      .toBeVisible();
+  });
+
   it('explains provider restriction denials without naming the rule', async () => {
     const { getByText } = await render(LoginPage, {
       props: { data: { ...standaloneData, loginErrorCode: 'provider_access_denied' } }

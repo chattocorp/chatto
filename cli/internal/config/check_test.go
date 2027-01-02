@@ -97,6 +97,15 @@ func TestCheckConfigENVOnlyAndFilePolicy(t *testing.T) {
 	if err := CheckConfig(""); err != nil {
 		t.Fatal(err)
 	}
+	t.Setenv("CHATTO_AUTH_PROVIDERS_0_MATCH_BY_VERIFIED_EMAIL", "true")
+	t.Setenv("CHATTO_AUTH_PROVIDERS_0_MATCH_EMAIL_DOMAINS", "example.org")
+	if err := CheckConfig(""); err == nil {
+		t.Fatal("matching without email access accepted")
+	}
+	t.Setenv("CHATTO_AUTH_PROVIDERS_0_REQUEST_EMAIL", "true")
+	if err := CheckConfig(""); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("CHATTO_AUTH_PROVIDERS_2_ID", "gap")
 	if err := CheckConfig(""); err == nil {
 		t.Fatal("provider index gap accepted")

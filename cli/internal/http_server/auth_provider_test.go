@@ -34,6 +34,19 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
+func TestProviderScopesEmailMatchingDoesNotChangeRequests(t *testing.T) {
+	for provider, scope := range map[string]string{"github": "user:email", "google": "email", "discord": "email", "oidc": "email"} {
+		t.Run(provider, func(t *testing.T) {
+			cfg := config.AuthProviderConfig{Type: provider, MatchByVerifiedEmail: true}
+			require.NotContains(t, providerScopes(cfg), scope)
+			cfg.RequestEmail = new(true)
+			require.Contains(t, providerScopes(cfg), scope)
+			cfg.Scopes = []string{"profile"}
+			require.NotContains(t, providerScopes(cfg), scope)
+		})
+	}
+}
+
 func TestProviderScopesForOIDC(t *testing.T) {
 	t.Run("default keeps openid profile", func(t *testing.T) {
 		scopes := providerScopes(config.AuthProviderConfig{Type: config.AuthProviderTypeOpenIDConnect})
@@ -1337,7 +1350,7 @@ func TestOIDCVerifiedEmailMatch(t *testing.T) {
 			require.Equal(t, "/chat", location)
 			require.Equal(t, user.Id, linked.Id)
 			require.Equal(t, "/chat", login("new", "", "staff", false))
-			require.Equal(t, "/login?error=external_identity_conflict", login("replacement", email, "staff", true))
+			require.Equal(t, "/login?error=provider_email_conflict", login("replacement", email, "staff", true))
 			other, err := c.GetUserByExternalIdentity(ctx, issuer.URL(), "replacement")
 			require.NoError(t, err)
 			require.Nil(t, other)

@@ -31,7 +31,7 @@ func TestReadConfig_AuthProvidersFromEnv(t *testing.T) {
 	t.Setenv("CHATTO_AUTH_PROVIDERS_0_CLIENT_ID", "chatto")
 	t.Setenv("CHATTO_AUTH_PROVIDERS_0_CLIENT_SECRET", "secret")
 	t.Setenv("CHATTO_AUTH_PROVIDERS_0_TOKEN_ENDPOINT_AUTH_METHOD", "client_secret_post")
-	t.Setenv("CHATTO_AUTH_PROVIDERS_0_SCOPES", "openid, profile, groups")
+	t.Setenv("CHATTO_AUTH_PROVIDERS_0_SCOPES", "openid, profile, groups, email")
 	t.Setenv("CHATTO_AUTH_PROVIDERS_0_REQUEST_EMAIL", "false")
 	t.Setenv("CHATTO_AUTH_PROVIDERS_0_MATCH_BY_VERIFIED_EMAIL", "true")
 	t.Setenv("CHATTO_AUTH_PROVIDERS_0_MATCH_EMAIL_DOMAINS", "example.com, Example.org")
@@ -72,7 +72,7 @@ func TestReadConfig_AuthProvidersFromEnv(t *testing.T) {
 	if got := cfg.Auth.Providers[0]; got.AutoProvision == nil || !*got.AutoProvision {
 		t.Fatalf("Auth.Providers[0].AutoProvision = %v, want true", got.AutoProvision)
 	}
-	if got := strings.Join(cfg.Auth.Providers[0].Scopes, ","); got != "openid,profile,groups" {
+	if got := strings.Join(cfg.Auth.Providers[0].Scopes, ","); got != "openid,profile,groups,email" {
 		t.Fatalf("Auth.Providers[0].Scopes = %q", got)
 	}
 	if got := cfg.Auth.Providers[0].GroupRoles; got != "chat-mods:moderator it-ops:admin" {

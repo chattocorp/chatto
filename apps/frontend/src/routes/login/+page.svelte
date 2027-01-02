@@ -55,6 +55,8 @@ login page when the server allows direct login.
         return m('auth.login.error.authentication_required');
       case 'external_identity_unlinked':
         return m('auth.login.error.external_identity_unlinked');
+      case 'provider_email_conflict':
+        return m('auth.login.error.provider_email_conflict');
       case 'external_identity_conflict':
         return m('auth.login.error.external_identity_conflict');
       case 'invalid_invitation':
