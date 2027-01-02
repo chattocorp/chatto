@@ -48,6 +48,63 @@ func TestPresenceHeartbeatReadsRemotePreferenceOnce(t *testing.T) {
 	require.Equal(t, uint64(3), nc.Stats().OutMsgs-before)
 }
 
+func TestPresenceHeartbeatUsesWatchedRevision(t *testing.T) {
+	ns, nc := testutil.StartNATS(t)
+	ctx := testContext(t)
+	c, err := NewChattoCore(ctx, nc, testCoreConfig())
+	require.NoError(t, err)
+	writer := startReplica(t, ns, testCoreConfig())
+	s := c.presenceModel
+	key := presenceKey("user")
+	require.NoError(t, s.SetPresence(ctx, "user", PresenceStatusOnline))
+	saved, err := c.SetPresencePreference(ctx, "user", apiv1.PresenceStatus_PRESENCE_STATUS_OFFLINE, "")
+	require.NoError(t, err)
+	// Feed the watcher by hand to control the exact revision it has seen.
+	for range 2 {
+		entry, err := s.memoryCacheKV.Get(ctx, key)
+		require.NoError(t, err)
+		require.NoError(t, s.hub.applyWatcherEntry(ctx, entry, true))
+		require.Empty(t, s.hub.snapshot)
+		before := nc.Stats().OutMsgs
+		got, err := c.ReportPresenceHeartbeat(ctx, "user")
+		require.NoError(t, err)
+		require.Equal(t, saved, got)
+		// One private choice read and one conditional write, even after an identical report.
+		require.Equal(t, uint64(2), nc.Stats().OutMsgs-before)
+	}
+
+	// A concurrent manual update supersedes the watched revision. The
+	// heartbeat must read it after the conflict and leave it alone.
+	require.NoError(t, writer.SetPresenceWithOptions(ctx, "user", PresenceStatusAway, true))
+	manual, err := s.memoryCacheKV.Get(ctx, key)
+	require.NoError(t, err)
+	_, err = c.ReportPresenceHeartbeat(ctx, "user")
+	require.NoError(t, err)
+	current, err := s.memoryCacheKV.Get(ctx, key)
+	require.NoError(t, err)
+	require.Equal(t, manual.Revision(), current.Revision())
+	require.NoError(t, s.hub.applyWatcherEntry(ctx, current, true))
+	require.Zero(t, s.hub.heartbeatRevision("user"))
+	require.Empty(t, s.hub.snapshot)
+}
+
+func TestPresenceHeartbeatRecreatesMissingLiveness(t *testing.T) {
+	c, _ := newTestCore(t)
+	ctx := testContext(t)
+	s := c.presenceModel
+	key := presenceKey("user")
+	require.NoError(t, s.SetPresence(ctx, "user", PresenceStatusOnline))
+	entry, err := s.memoryCacheKV.Get(ctx, key)
+	require.NoError(t, err)
+	require.NoError(t, s.hub.applyWatcherEntry(ctx, entry, true))
+	require.NoError(t, s.memoryCacheKV.Delete(ctx, key))
+	_, err = c.ReportPresenceHeartbeat(ctx, "user")
+	require.NoError(t, err)
+	current, err := s.memoryCacheKV.Get(ctx, key)
+	require.NoError(t, err)
+	require.Greater(t, current.Revision(), entry.Revision())
+}
+
 func TestPresenceWatcherSkipsOnlyIdenticalHeartbeats(t *testing.T) {
 	c, nc := newTestCore(t)
 	ctx := testContext(t)
@@ -63,7 +120,7 @@ func TestPresenceWatcherSkipsOnlyIdenticalHeartbeats(t *testing.T) {
 		before := nc.Stats().OutMsgs
 		require.NoError(t, h.applyWatcherEntry(ctx, entry, true))
 		require.Equal(t, wantReads, nc.Stats().OutMsgs-before)
-		require.Equal(t, status, h.live["user"])
+		require.Equal(t, status, h.live["user"].status)
 		require.Empty(t, h.snapshot)
 	}
 	report(PresenceStatusOnline, 1)
@@ -132,7 +189,7 @@ func TestInvisiblePresenceHasNoPublicRefreshOrExpiryEvents(t *testing.T) {
 
 func TestPresencePreferenceRejectsDelayedReadsAndClearsDeletedState(t *testing.T) {
 	h := NewPresenceHub(nil, nil, nil)
-	h.live["user"] = PresenceStatusOnline
+	h.live["user"] = livePresence{status: PresenceStatusOnline}
 	h.applyPreference("user", &apiv1.PresencePreference{Status: apiv1.PresenceStatus_PRESENCE_STATUS_OFFLINE, Revision: "choice"}, 2)
 	h.applyPreference("user", &apiv1.PresencePreference{Status: apiv1.PresenceStatus_PRESENCE_STATUS_ONLINE, Revision: "old"}, 1)
 	require.Empty(t, h.snapshot)

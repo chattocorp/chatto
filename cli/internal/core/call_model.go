@@ -34,9 +34,11 @@ const (
 	callReconcileLeaseName            = "livekit_reconciler"
 	callReconcileLeaseTTL             = 45 * time.Second
 	callReconcileLeaseRenewEvery      = 15 * time.Second
-	callReconcileLeaseRetryEvery      = 5 * time.Second
-	liveKitReconcileFailureKey        = "livekit.reconciliation.list_failures"
-	callKeyCleanupRetryDelay          = 30 * time.Second
+	// One read per follower per interval. With a 45-second lease, a
+	// crashed reconciler normally has a replacement within a minute.
+	callReconcileLeaseRetryEvery = 15 * time.Second
+	liveKitReconcileFailureKey   = "livekit.reconciliation.list_failures"
+	callKeyCleanupRetryDelay     = 30 * time.Second
 )
 
 type liveKitParticipantSnapshot struct {
@@ -962,6 +964,14 @@ func (s *CallModel) recordLiveKitListFailure(ctx context.Context) (int, error) {
 func (s *CallModel) resetLiveKitListFailures(ctx context.Context) error {
 	if s.memoryCacheKV == nil {
 		return nil
+	}
+	// A blind delete writes a replicated tombstone on every healthy pass.
+	// Read through the leader, including after a handoff. A success clears
+	// all failures recorded before the reset, even a concurrent increment.
+	if _, err := s.memoryCacheKV.Get(ctx, liveKitReconcileFailureKey); errors.Is(err, jetstream.ErrKeyNotFound) {
+		return nil
+	} else if err != nil {
+		return err
 	}
 	if err := s.memoryCacheKV.Delete(ctx, liveKitReconcileFailureKey); err != nil && !errors.Is(err, jetstream.ErrKeyNotFound) {
 		return err

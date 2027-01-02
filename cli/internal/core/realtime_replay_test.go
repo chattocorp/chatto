@@ -17,6 +17,7 @@ import (
 	"github.com/chattocorp/chatto/cli/internal/publiccursor"
 	"github.com/chattocorp/chatto/cli/internal/testutil"
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 )
@@ -197,6 +198,38 @@ func TestRealtimeCursorPreservesFullSequenceRange(t *testing.T) {
 			t.Fatalf("sequence %d: round trip = %d, error %v, size %d", sequence, claims.Sequence, err, len(cursor))
 		}
 	}
+}
+
+func TestWaitForRealtimeCursorAppliedBoundaryNeedsNoStreamRead(t *testing.T) {
+	c, nc := setupTestCore(t)
+	ctx := testContext(t)
+	const viewer = "cursor-viewer"
+	plan, err := c.PlanRealtimeReplay(ctx, viewer, "", nil)
+	require.NoError(t, err)
+	require.Positive(t, plan.BoundarySequence)
+	identity, err := evtstream.Identity(c.storage.serverEvtStream)
+	require.NoError(t, err)
+	other, err := c.encodeRealtimeCursor(viewer, "evt-incarnation-v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", plan.BoundarySequence)
+	require.NoError(t, err)
+	expired, err := c.encodeRealtimeCursorAt(viewer, identity, plan.BoundarySequence, time.Now().Add(-2*realtimeCursorLifetime))
+	require.NoError(t, err)
+	sub, err := nc.SubscribeSync("$JS.API.STREAM.INFO.EVT")
+	require.NoError(t, err)
+	defer sub.Unsubscribe()
+	require.NoError(t, c.WaitForRealtimeCursor(ctx, viewer, plan.BoundaryCursor))
+	require.NoError(t, c.WaitForRealtimeCursor(ctx, viewer, expired))
+	require.ErrorIs(t, c.WaitForRealtimeCursor(ctx, viewer, other), ErrRealtimeCursorInvalid)
+	require.ErrorIs(t, c.WaitForRealtimeCursor(ctx, "other", plan.BoundaryCursor), ErrRealtimeCursorInvalid)
+
+	// A valid token ahead of this replica still needs an authoritative
+	// upper bound. Only this call should read EVT metadata.
+	future, err := c.encodeRealtimeCursor(viewer, identity, plan.BoundarySequence+1000)
+	require.NoError(t, err)
+	require.ErrorIs(t, c.WaitForRealtimeCursor(ctx, viewer, future), ErrRealtimeCursorInvalid)
+	require.NoError(t, nc.Flush())
+	pending, _, err := sub.Pending()
+	require.NoError(t, err)
+	require.Equal(t, 1, pending)
 }
 
 func TestWaitForRealtimeCursorWaitsOnlyForRequestedContentBoundary(t *testing.T) {

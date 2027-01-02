@@ -23,6 +23,8 @@ import (
 	jobqueue "github.com/chattocorp/chatto/pkg/jobs"
 	jwt "github.com/golang-jwt/jwt/v5"
 	"github.com/livekit/protocol/livekit"
+	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stretchr/testify/require"
 	"github.com/twitchtv/twirp"
 )
 
@@ -2315,6 +2317,36 @@ func TestCallState_ReconcileWithLiveKitErrorReportsCleanupFailure(t *testing.T) 
 	if _, ok := core.callModel.activeCall(roomID); ok {
 		t.Fatal("Expected active call to clear even when key shredding fails")
 	}
+}
+
+func TestCallState_ReconcileHealthyLiveKitAvoidsDeleteMarkers(t *testing.T) {
+	c, _ := newTestCore(t)
+	ctx := testContext(t)
+	m := c.callModel
+	m.livekit = fakeLiveKitParticipantLister{}
+	latest := func() uint64 {
+		entry, err := c.storage.memoryCacheKV.Latest(ctx, liveKitReconcileFailureKey)
+		if errors.Is(err, jetstream.ErrKeyNotFound) {
+			return 0
+		}
+		require.NoError(t, err)
+		return entry.Revision()
+	}
+	require.NoError(t, m.ReconcileWithLiveKit(ctx))
+	require.Zero(t, latest())
+	for i := 1; i <= 2; i++ {
+		count, err := m.recordLiveKitListFailure(ctx)
+		require.NoError(t, err)
+		require.Equal(t, i, count)
+	}
+	require.NoError(t, m.ReconcileWithLiveKit(ctx))
+	marker := latest()
+	require.Positive(t, marker)
+	require.NoError(t, m.ReconcileWithLiveKit(ctx))
+	require.Equal(t, marker, latest())
+	count, err := m.recordLiveKitListFailure(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, count)
 }
 
 func TestCallState_ReconcileWithLiveKitSuccessResetsListFailureCounter(t *testing.T) {

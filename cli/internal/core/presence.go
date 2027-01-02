@@ -156,7 +156,18 @@ func (s *PresenceModel) writeLiveStatus(ctx context.Context, userID, status stri
 		return fmt.Errorf("failed to marshal presence: %w", err)
 	}
 
-	return s.writePresence(ctx, presenceKey(userID), data, manuallySet)
+	key := presenceKey(userID)
+	if !manuallySet && status == PresenceStatusOnline {
+		// A delayed watcher cannot overwrite a manual choice. On conflict
+		// read the latest value and apply the normal overwrite rules.
+		if revision := s.hub.heartbeatRevision(userID); revision != 0 {
+			_, err := s.putWithTTL(ctx, key, data, revision)
+			if !jetstreamutil.IsSequenceConflict(err) {
+				return err
+			}
+		}
+	}
+	return s.writePresence(ctx, key, data, manuallySet)
 }
 
 // refreshPresence reads the current presence value from KV and re-puts it

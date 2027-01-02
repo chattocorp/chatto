@@ -366,10 +366,9 @@ func TestProjectionSnapshotWorkersDoNotOverlapPassesAndReleaseLease(t *testing.T
 	}
 	close(firstRelease)
 	require.Eventually(t, func() bool {
-		acquired, err := secondLease.TryAcquire(context.Background())
+		acquired, err := secondLease.TryRun(context.Background(), secondLease.CheckOwnership)
 		return err == nil && acquired
 	}, time.Second, 10*time.Millisecond, "snapshot lease was not released after the pass")
-	require.NoError(t, secondLease.Release(context.Background()))
 	cancel()
 	for range workers {
 		if err := <-done; !errors.Is(err, context.Canceled) {

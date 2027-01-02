@@ -10,6 +10,10 @@ When the app checks an inactive server, it requests `catch_up_only`. The server 
 
 The server makes fewer JetStream requests when the app connects for live updates, refreshes presence, or reads the signed-in user’s profile and account settings.
 
+If the local content view has already applied a realtime cursor, the server can satisfy the minimum cursor on a resource request without asking JetStream for the stream bounds. Realtime replay still checks the current stream.
+
+Servers with LiveKit enabled send fewer requests and make fewer replicated writes while idle. Standby replicas check for the reconciliation lease every 15 seconds instead of every 5 seconds. After a crash, another replica can normally take over within 60 seconds instead of 50. The 30-second reconciliation interval stays the same.
+
 Notification reads and standalone asset workers also make fewer requests when their streams are quiet. When a stream changes, they make one extra metadata request before checking the event filters.
 
 Prometheus now reports the highest event sequence each projection has seen. Check `chatto_projection_last_source_check_timestamp_seconds` and `chatto_ready` for stream health. The projection scrape error now reports a timeout shared with the readiness check. Entry counts and memory estimates can be up to five minutes old. The administration view still requests current values.

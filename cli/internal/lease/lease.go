@@ -88,8 +88,15 @@ type Lease struct {
 	logger     Logger
 }
 
+// A claim belongs to one run. Each acknowledged write supplies the only
+// revision that run may renew, release or extend for cooldown.
+type claim struct {
+	revision   uint64
+	acquiredAt time.Time
+}
+
 // New validates the lease configuration. It does not contact NATS; acquisition
-// happens lazily in TryAcquire/Run. kv is the bucket that stores the lease
+// happens lazily when a worker runs. kv is the bucket that stores the lease
 // record. Use an ephemeral bucket such as MEMORY_CACHE: a lease must not
 // survive a full NATS restart or a backup and restore.
 func New(kv *jetstreamutil.KeyValue, opts Options) (*Lease, error) {
@@ -154,49 +161,32 @@ func (l *Lease) OwnerID() string {
 	return l.ownerID
 }
 
-// TryAcquire attempts to create the lease record atomically. If this owner
-// already owns the visible record, it refreshes that record and treats the lease
-// as reacquired; this supports retry loops after transient renewal errors.
-func (l *Lease) TryAcquire(ctx context.Context) (bool, error) {
-	return l.tryAcquire(ctx, true)
-}
-
 // Read first so a follower needs only one request while the lease is held.
 // Create and renewal still use the server's revision check to decide races.
-func (l *Lease) tryAcquire(ctx context.Context, renewOwned bool) (bool, error) {
+func (l *Lease) tryAcquire(ctx context.Context, renewOwned bool) (*claim, error) {
 	entry, err := l.kv.Get(ctx, l.key)
 	if errors.Is(err, jetstream.ErrKeyNotFound) {
 		return l.tryCreate(ctx)
 	}
 	if err != nil {
-		return false, fmt.Errorf("read lease %s: %w", l.name, err)
+		return nil, fmt.Errorf("read lease %s: %w", l.name, err)
 	}
 	if !renewOwned {
-		return false, nil
+		return nil, nil
 	}
 	record, err := DecodeRecord(entry.Value())
 	if err != nil || record.OwnerID != l.ownerID {
-		return false, nil
+		return nil, nil
 	}
-	if err := l.renewAtRevision(ctx, entry.Revision(), record.AcquiredAt); err != nil {
+	held := &claim{revision: entry.Revision(), acquiredAt: record.AcquiredAt}
+	if err := l.renew(ctx, held); err != nil {
 		if errors.Is(err, ErrLost) {
-			return false, nil
+			return nil, nil
 		}
-		return false, err
+		return nil, err
 	}
 	l.logDebug("lease reacquired by existing owner")
-	return true, nil
-}
-
-// Renew refreshes the lease TTL only if the current KV entry is still owned by
-// this process. It returns ErrLost when the lease was deleted, expired, or taken
-// over by another owner.
-func (l *Lease) Renew(ctx context.Context) error {
-	entry, record, err := l.currentOwnedEntry(ctx)
-	if err != nil {
-		return err
-	}
-	return l.renewAtRevision(ctx, entry.Revision(), record.AcquiredAt)
+	return held, nil
 }
 
 // CheckOwnership verifies that the visible lease record still belongs to this
@@ -204,21 +194,25 @@ func (l *Lease) Renew(ctx context.Context) error {
 // fencing token; durable writes must remain safe if ownership changes
 // immediately afterward.
 func (l *Lease) CheckOwnership(ctx context.Context) error {
-	_, _, err := l.currentOwnedEntry(ctx)
-	return err
+	entry, err := l.kv.Get(ctx, l.key)
+	if err != nil {
+		if errors.Is(err, jetstream.ErrKeyNotFound) {
+			return ErrLost
+		}
+		return fmt.Errorf("read lease %s: %w", l.name, err)
+	}
+	record, err := DecodeRecord(entry.Value())
+	if err != nil {
+		return fmt.Errorf("decode lease %s: %w", l.name, err)
+	}
+	if record.OwnerID != l.ownerID {
+		return ErrLost
+	}
+	return nil
 }
 
-// Release deletes the lease only when this owner still owns the current KV
-// revision. Releasing an already-lost lease is a successful no-op.
-func (l *Lease) Release(ctx context.Context) error {
-	entry, _, err := l.currentOwnedEntry(ctx)
-	if err != nil {
-		if errors.Is(err, ErrLost) {
-			return nil
-		}
-		return err
-	}
-	if err := l.kv.Delete(ctx, l.key, jetstream.LastRevision(entry.Revision())); err != nil {
+func (l *Lease) release(ctx context.Context, held *claim) error {
+	if err := l.kv.Delete(ctx, l.key, jetstream.LastRevision(held.revision)); err != nil {
 		if errors.Is(err, jetstream.ErrKeyNotFound) || jetstreamutil.IsSequenceConflict(err) {
 			return nil
 		}
@@ -265,11 +259,11 @@ func (l *Lease) TryRun(ctx context.Context, work func(context.Context) error) (b
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	acquired, err := l.TryAcquire(ctx)
-	if err != nil || !acquired {
+	held, err := l.tryAcquire(ctx, true)
+	if err != nil || held == nil {
 		return false, err
 	}
-	return true, l.runAsLeader(ctx, work, 0)
+	return true, l.runAsLeader(ctx, held, work, 0)
 }
 
 // TryRunWithCooldown atomically claims work only when no live record exists.
@@ -281,12 +275,12 @@ func (l *Lease) TryRunWithCooldown(ctx context.Context, work func(context.Contex
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	acquired, err := l.tryCreate(ctx)
-	if err != nil || !acquired {
-		return acquired, err
+	held, err := l.tryCreate(ctx)
+	if err != nil || held == nil {
+		return false, err
 	}
 	if err := work(ctx); err != nil {
-		l.releaseBestEffort()
+		l.releaseBestEffort(held)
 		return true, err
 	}
 	return true, nil
@@ -302,14 +296,14 @@ func (l *Lease) TryRunPeriodic(ctx context.Context, cooldown time.Duration, work
 	if cooldown <= 0 {
 		return false, fmt.Errorf("lease cooldown must be positive")
 	}
-	acquired, err := l.tryAcquire(ctx, false)
-	if err != nil || !acquired {
+	held, err := l.tryAcquire(ctx, false)
+	if err != nil || held == nil {
 		return false, err
 	}
-	return true, l.runAsLeader(ctx, work, cooldown)
+	return true, l.runAsLeader(ctx, held, work, cooldown)
 }
 
-func (l *Lease) runAsLeader(ctx context.Context, work func(context.Context) error, cooldown time.Duration) error {
+func (l *Lease) runAsLeader(ctx context.Context, held *claim, work func(context.Context) error, cooldown time.Duration) error {
 	leaderCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
@@ -331,7 +325,7 @@ func (l *Lease) runAsLeader(ctx context.Context, work func(context.Context) erro
 		select {
 		case err = <-errCh:
 		case <-ticker.C:
-			if err := l.Renew(ctx); err != nil {
+			if err := l.renew(ctx, held); err != nil {
 				cancel()
 				<-errCh
 				return ErrLost
@@ -345,72 +339,55 @@ func (l *Lease) runAsLeader(ctx context.Context, work func(context.Context) erro
 			}
 		}
 		if err != nil || cooldown == 0 {
-			l.releaseBestEffort()
+			l.releaseBestEffort(held)
 			return err
 		}
-		return l.startCooldown(cooldown)
+		return l.startCooldown(held, cooldown)
 	}
 }
 
 // Renewals have stopped. Extend the owned revision even during shutdown.
 // Never release on an ambiguous acknowledgement. The value receiver keeps
 // the longer TTL local to this write.
-func (l Lease) startCooldown(cooldown time.Duration) error {
+func (l Lease) startCooldown(held *claim, cooldown time.Duration) error {
 	ctx, cancel := context.WithTimeout(context.Background(), defaultReleaseWait)
 	defer cancel()
 	l.ttl = cooldown
-	return l.Renew(ctx)
+	return l.renew(ctx, held)
 }
 
-func (l *Lease) renewAtRevision(ctx context.Context, revision uint64, acquiredAt time.Time) error {
+func (l *Lease) renew(ctx context.Context, held *claim) error {
 	now := time.Now().UTC()
-	data, err := l.marshalRecord(acquiredAt, now)
+	data, err := l.marshalRecord(held.acquiredAt, now)
 	if err != nil {
 		return err
 	}
 	// Renewal must refresh the TTL and stay conditional on the current
 	// revision; lease safety depends on both. UpdateWithTTL does both.
-	_, err = l.kv.UpdateWithTTL(ctx, l.key, data, revision, l.ttl)
+	next, err := l.kv.UpdateWithTTL(ctx, l.key, data, held.revision, l.ttl)
 	if err != nil {
 		if jetstreamutil.IsSequenceConflict(err) || errors.Is(err, jetstream.ErrKeyNotFound) {
 			return ErrLost
 		}
 		return fmt.Errorf("renew lease %s: %w", l.name, err)
 	}
+	held.revision = next
 	return nil
 }
 
-func (l *Lease) currentOwnedEntry(ctx context.Context) (jetstream.KeyValueEntry, Record, error) {
-	entry, err := l.kv.Get(ctx, l.key)
-	if err != nil {
-		if errors.Is(err, jetstream.ErrKeyNotFound) {
-			return nil, Record{}, ErrLost
-		}
-		return nil, Record{}, fmt.Errorf("read lease %s: %w", l.name, err)
-	}
-	record, err := DecodeRecord(entry.Value())
-	if err != nil {
-		return nil, Record{}, fmt.Errorf("decode lease %s: %w", l.name, err)
-	}
-	if record.OwnerID != l.ownerID {
-		return nil, Record{}, ErrLost
-	}
-	return entry, record, nil
-}
-
-func (l *Lease) tryCreate(ctx context.Context) (bool, error) {
+func (l *Lease) tryCreate(ctx context.Context) (*claim, error) {
 	now := time.Now().UTC()
 	data, err := l.marshalRecord(now, now)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	if _, err := l.kv.Create(ctx, l.key, data, jetstream.KeyTTL(l.ttl)); err == nil {
+	if revision, err := l.kv.Create(ctx, l.key, data, jetstream.KeyTTL(l.ttl)); err == nil {
 		l.logDebug("lease acquired")
-		return true, nil
+		return &claim{revision: revision, acquiredAt: now}, nil
 	} else if jetstreamutil.IsSequenceConflict(err) {
-		return false, nil
+		return nil, nil
 	} else {
-		return false, fmt.Errorf("create lease %s: %w", l.name, err)
+		return nil, fmt.Errorf("create lease %s: %w", l.name, err)
 	}
 }
 
@@ -437,10 +414,10 @@ func DecodeRecord(data []byte) (Record, error) {
 	return record, nil
 }
 
-func (l *Lease) releaseBestEffort() {
+func (l *Lease) releaseBestEffort(held *claim) {
 	ctx, cancel := context.WithTimeout(context.Background(), defaultReleaseWait)
 	defer cancel()
-	if err := l.Release(ctx); err != nil {
+	if err := l.release(ctx, held); err != nil {
 		l.logWarn("lease release failed", "error", err)
 	}
 }

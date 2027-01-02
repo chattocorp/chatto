@@ -53,8 +53,8 @@ type PresenceHub struct {
 	mu                      sync.Mutex
 	subscribers             map[uint64]*PresenceSubscription
 	nextID                  uint64
-	snapshot                map[string]string // current presence state (built during init sync)
-	live                    map[string]string // heartbeat state, never exposed without the saved choice
+	snapshot                map[string]string       // current presence state (built during init sync)
+	live                    map[string]livePresence // heartbeat state, never exposed without the saved choice
 	preferences             map[string]*apiv1.PresencePreference
 	preferenceRevisions     map[string]uint64 // prevents delayed reads from replacing newer KV values
 	preferenceWatchRevision uint64            // advanced only by the ordered preference watcher
@@ -62,6 +62,19 @@ type PresenceHub struct {
 	ready                   chan struct{}     // closed when initial sync is complete
 	readyOnce               sync.Once         // ensures ready is closed exactly once
 	resyncRequests          chan chan error
+}
+
+// livePresence is the raw heartbeat state. A nonzero revision permits
+// an automatic heartbeat to refresh this exact version without a read.
+type livePresence struct {
+	status            string
+	automaticRevision uint64
+}
+
+func (h *PresenceHub) heartbeatRevision(userID string) uint64 {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.live[userID].automaticRevision
 }
 
 // NewPresenceHub creates a PresenceHub. Call Run() to start it.
@@ -72,7 +85,7 @@ func NewPresenceHub(memoryCacheKV, runtimeStateKV jetstream.KeyValue, logger *lo
 		logger:              logger,
 		subscribers:         make(map[uint64]*PresenceSubscription),
 		snapshot:            make(map[string]string),
-		live:                make(map[string]string),
+		live:                make(map[string]livePresence),
 		preferences:         make(map[string]*apiv1.PresencePreference),
 		preferenceRevisions: make(map[string]uint64),
 		preferenceChanged:   make(chan struct{}),
@@ -218,7 +231,7 @@ func (h *PresenceHub) Run(ctx context.Context) error {
 			case pendingResync = <-resyncRequests:
 				h.mu.Lock()
 				h.snapshot = make(map[string]string)
-				h.live = make(map[string]string)
+				h.live = make(map[string]livePresence)
 				h.preferences = make(map[string]*apiv1.PresencePreference)
 				h.preferenceRevisions = make(map[string]uint64)
 				h.preferenceWatchRevision = 0
@@ -298,14 +311,17 @@ func (h *PresenceHub) applyWatcherEntry(ctx context.Context, entry jetstream.Key
 		return nil
 	}
 
-	status := PresenceStatusOffline
+	live := livePresence{status: PresenceStatusOffline}
 	if entry.Operation() != jetstream.KeyValueDelete && entry.Operation() != jetstream.KeyValuePurge {
 		var presence cachestatev1.UserPresence
 		if err := proto.Unmarshal(entry.Value(), &presence); err != nil {
 			h.logger.Warn("Presence hub: failed to unmarshal", "error", err, "user_id", userID)
 			return nil
 		}
-		status = presenceStatusToString(presence.Status)
+		live.status = presenceStatusToString(presence.Status)
+		if !presence.ManuallySet && presence.Status == cachestatev1.UserPresenceStatus_USER_PRESENCE_STATUS_ONLINE {
+			live.automaticRevision = entry.Revision()
+		}
 	}
 
 	// An identical heartbeat only extends the TTL. It cannot change public
@@ -313,11 +329,13 @@ func (h *PresenceHub) applyWatcherEntry(ctx context.Context, entry jetstream.Key
 	// Compare raw liveness even for hidden users. Resync and choice removal
 	// clear it, so the first report always checks the leader again.
 	h.mu.Lock()
-	unchanged := h.live[userID] == status
-	h.mu.Unlock()
-	if unchanged {
+	if h.live[userID].status == live.status {
+		// Even an identical report advances the revision.
+		h.live[userID] = live
+		h.mu.Unlock()
 		return nil
 	}
+	h.mu.Unlock()
 	if h.beforeLiveRead != nil {
 		if err := h.beforeLiveRead(ctx, userID); err != nil {
 			return err
@@ -326,17 +344,17 @@ func (h *PresenceHub) applyWatcherEntry(ctx context.Context, entry jetstream.Key
 
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if status == PresenceStatusOffline {
+	if live.status == PresenceStatusOffline {
 		delete(h.live, userID)
 	} else {
-		h.live[userID] = status
+		h.live[userID] = live
 	}
 	h.updatePublicLocked(userID, fanOut)
 	return nil
 }
 
 func (h *PresenceHub) updatePublicLocked(userID string, fanOut bool) {
-	status := h.effectiveStatusLocked(userID, h.live[userID])
+	status := h.effectiveStatusLocked(userID, h.live[userID].status)
 	previous, hadPrevious := h.snapshot[userID]
 	if status == PresenceStatusOffline {
 		delete(h.snapshot, userID)
