@@ -1,5 +1,6 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/sveltekit';
+  import { within } from 'storybook/test';
   import PreviewToolbar from './PreviewToolbar.svelte';
   import AttachmentActions from './AttachmentActions.svelte';
   import PreviewAction from './PreviewAction.svelte';
@@ -10,6 +11,15 @@
   import FullscreenVideoOverlay from '$lib/components/chat/FullscreenVideoOverlay.svelte';
   import clip from '$lib/test-utils/fixtures/wide-preview.mp4?url';
   import coast from '../../../e2e/fixtures/brighton.jpg?url';
+
+  // Keep the identically named player regions in separate frames on the docs page.
+  const videoParameters = { docs: { story: { inline: false } } };
+
+  // Vidstack registers its custom elements after mount. Wait for the player
+  // so the accessibility check includes its controls.
+  async function waitForPlayer({ canvasElement }: { canvasElement: HTMLElement }) {
+    await within(canvasElement).findByRole('region');
+  }
 
   /**
    * Preview actions: every preview puts its actions in one corner pill.
@@ -109,25 +119,31 @@
   </PreviewToolbar>
 </Story>
 
-<Story name="Video controls" asChild>
+{#snippet videoControls(width: number)}
   <FullscreenVideoOverlay />
-  <div class="flex max-w-full flex-wrap items-start gap-6">
-    {#each [480, 240, 180] as width (width)}
-      <div style:width={`${width}px`} class="max-w-full">
-        <VideoPlayer
-          status={VideoProcessingStatus.Completed}
-          filename="Coast.mp4"
-          fallbackUrl={clip}
-          width={1280}
-          height={720}
-        >
-          {#snippet actions()}
-            <AttachmentActions editLabel="Edit description" onEdit={() => {}} onDelete={() => {}} />
-          {/snippet}
-        </VideoPlayer>
-      </div>
-    {/each}
+  <div style:width={`${width}px`} class="max-w-full">
+    <VideoPlayer
+      status={VideoProcessingStatus.Completed}
+      filename="Coast.mp4"
+      fallbackUrl={clip}
+      width={1280}
+      height={720}
+    >
+      {#snippet actions()}
+        <AttachmentActions editLabel="Edit description" onEdit={() => {}} onDelete={() => {}} />
+      {/snippet}
+    </VideoPlayer>
   </div>
+{/snippet}
+
+<Story name="Video controls" parameters={videoParameters} play={waitForPlayer} asChild>
+  {@render videoControls(480)}
+</Story>
+<Story name="Video controls at 240px" parameters={videoParameters} play={waitForPlayer} asChild>
+  {@render videoControls(240)}
+</Story>
+<Story name="Video controls at 180px" parameters={videoParameters} play={waitForPlayer} asChild>
+  {@render videoControls(180)}
 </Story>
 
 <Story name="GIF preview" asChild>
