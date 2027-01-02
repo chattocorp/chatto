@@ -76,6 +76,20 @@ func (c *ChattoCore) GetPresencePreference(ctx context.Context, userID string) (
 	return c.presenceModel.hub.preference(userID), nil
 }
 
+// ReportPresenceHeartbeat refreshes liveness and returns the private choice
+// checked for this heartbeat. The caller must enforce self-only access.
+// A concurrent choice change is delivered separately and never overwritten.
+func (c *ChattoCore) ReportPresenceHeartbeat(ctx context.Context, userID string) (*apiv1.PresencePreference, error) {
+	choice, err := c.GetPresencePreference(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.presenceModel.writeLiveStatus(ctx, userID, PresenceStatusOnline, false); err != nil {
+		return nil, err
+	}
+	return choice, nil
+}
+
 // forgetUser removes the current private choice on account deletion. The KV
 // purge also removes the stored value; watchers clear their local copy.
 func (s *PresenceModel) forgetUser(ctx context.Context, userID string) error {

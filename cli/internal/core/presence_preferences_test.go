@@ -19,6 +19,62 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
+func TestEmptyPresenceReadSkipsPrivacyLookup(t *testing.T) {
+	c, nc := newTestCore(t)
+	before := nc.Stats().OutMsgs
+	got, err := c.GetUserPresences(testContext(t), nil)
+	require.NoError(t, err)
+	require.NotNil(t, got)
+	require.Empty(t, got)
+	require.Equal(t, before, nc.Stats().OutMsgs)
+}
+
+func TestPresenceHeartbeatReadsRemotePreferenceOnce(t *testing.T) {
+	ns, nc := testutil.StartNATS(t)
+	ctx := testContext(t)
+	// Leave the receiving replica's watchers stopped. Only the heartbeat
+	// can learn the other replica's new choice.
+	reader, err := NewChattoCore(ctx, nc, testCoreConfig())
+	require.NoError(t, err)
+	writer := startReplica(t, ns, testCoreConfig())
+	require.NoError(t, writer.SetPresence(ctx, "user", PresenceStatusOnline))
+	saved, err := writer.SetPresencePreference(ctx, "user", apiv1.PresenceStatus_PRESENCE_STATUS_OFFLINE, "")
+	require.NoError(t, err)
+	before := nc.Stats().OutMsgs
+	got, err := reader.ReportPresenceHeartbeat(ctx, "user")
+	require.NoError(t, err)
+	require.Equal(t, saved, got)
+	// One choice read, one liveness read and one revision-checked TTL update.
+	require.Equal(t, uint64(3), nc.Stats().OutMsgs-before)
+}
+
+func TestPresenceWatcherSkipsOnlyIdenticalHeartbeats(t *testing.T) {
+	c, nc := newTestCore(t)
+	ctx := testContext(t)
+	s := c.presenceModel
+	h := s.hub
+	_, err := c.SetPresencePreference(ctx, "user", apiv1.PresenceStatus_PRESENCE_STATUS_OFFLINE, "")
+	require.NoError(t, err)
+	report := func(status string, wantReads uint64) {
+		t.Helper()
+		require.NoError(t, s.SetPresence(ctx, "user", status))
+		entry, err := s.memoryCacheKV.Get(ctx, presenceKey("user"))
+		require.NoError(t, err)
+		before := nc.Stats().OutMsgs
+		require.NoError(t, h.applyWatcherEntry(ctx, entry, true))
+		require.Equal(t, wantReads, nc.Stats().OutMsgs-before)
+		require.Equal(t, status, h.live["user"])
+		require.Empty(t, h.snapshot)
+	}
+	report(PresenceStatusOnline, 1)
+	report(PresenceStatusOnline, 0)
+	report(PresenceStatusAway, 1)
+	require.NoError(t, s.forgetUser(ctx, "user"))
+	_, err = c.SetPresencePreference(ctx, "user", apiv1.PresenceStatus_PRESENCE_STATUS_OFFLINE, "")
+	require.NoError(t, err)
+	report(PresenceStatusAway, 1)
+}
+
 func TestPresencePreferenceOverridesEveryDevice(t *testing.T) {
 	c, _ := setupTestCore(t)
 	ctx := context.Background()

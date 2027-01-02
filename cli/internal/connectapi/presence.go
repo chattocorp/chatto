@@ -42,10 +42,7 @@ func (s *accountService) RefreshPresence(ctx context.Context, req *connect.Reque
 	if err != nil {
 		return nil, err
 	}
-	if err := s.api.core.SetPresence(ctx, caller.UserID, core.PresenceStatusOnline); err != nil {
-		return nil, err
-	}
-	p, err := s.api.core.GetPresencePreference(ctx, caller.UserID)
+	p, err := s.api.core.ReportPresenceHeartbeat(ctx, caller.UserID)
 	if err != nil {
 		return nil, err
 	}
