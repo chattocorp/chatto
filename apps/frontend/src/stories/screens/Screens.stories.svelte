@@ -7,11 +7,11 @@
   import RoomScreen from './RoomScreen.svelte';
   import SearchScreen from './SearchScreen.svelte';
   import ThreadsScreen from './ThreadsScreen.svelte';
-  import { mockRoute } from './fixtures';
+  import { mockRoute, screenParameters } from './fixtures';
 
   const { Story } = defineMeta({
     title: 'Screens/App',
-    parameters: { layout: 'fullscreen', docs: { story: { inline: false } } }
+    parameters: screenParameters
   });
 
   const providers = ['GitHub', 'GitLab'].map((label) => ({

@@ -14,11 +14,11 @@
   import RolesScreen from './RolesScreen.svelte';
   import SettingsScreen from './SettingsScreen.svelte';
   import SystemScreen from './SystemScreen.svelte';
-  import { mockRoute, waitForTextEditor } from './fixtures';
+  import { mockRoute, screenParameters, waitForTextEditor } from './fixtures';
 
   const { Story } = defineMeta({
     title: 'Screens/Administration',
-    parameters: { layout: 'fullscreen', docs: { story: { inline: false } } }
+    parameters: screenParameters
   });
 </script>
 

@@ -93,6 +93,12 @@ export const navigation = {
   isRoomMember: (id: string) => rooms.some((room) => room.id === id && room.viewerIsMember)
 };
 
+// Each screen needs its own SvelteKit route state on the docs page.
+export const screenParameters = {
+  layout: 'fullscreen',
+  docs: { story: { inline: false } }
+} as const;
+
 /** Create a Storybook beforeEach hook that makes `$app/state` report the given route as the current page. */
 export function mockRoute(id: string, params: Record<string, string> = {}) {
   const allParams = { ...(id.includes('[serverId]') && { serverId: '-' }), ...params };

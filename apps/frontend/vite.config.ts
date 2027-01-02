@@ -18,7 +18,6 @@ import {
 const backendTarget =
   process.env.CHATTO_BACKEND_URL ||
   `http://localhost:${process.env.CHATTO_WEBSERVER_PORT || '4000'}`;
-const tiptapDeps = ['@tiptap/pm/state', '@tiptap/pm/history'];
 const highlightLanguageMetadataModule = 'virtual:chatto-highlight-language-metadata';
 const resolvedHighlightLanguageMetadataModule = `\0${highlightLanguageMetadataModule}`;
 
@@ -182,29 +181,32 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
   // rate and makes no sound.
   const launchOptions = { args: ['--disable-audio-output'] };
   // Vitest writes the project name into the instance, so each project needs its own.
-  const browserOptions = () => ({
-    enabled: true,
-    // Keep partial label matching unless a test requests an exact match.
-    locators: { exact: false },
-    headless: !process.env.SHOW_BROWSER,
-    instances: [{ browser: 'chromium' as const }]
+  const browserProject = (name: 'client' | 'storybook') => ({
+    name,
+    // Keep browser tests on localhost so they cannot open another checkout's
+    // server on the same port over IPv6 on macOS.
+    api: { host: 'localhost' },
+    browser: {
+      enabled: true,
+      // Keep partial label matching unless a test requests an exact match.
+      locators: { exact: false },
+      headless: !process.env.SHOW_BROWSER,
+      instances: [{ browser: 'chromium' as const }],
+      provider: playwright({
+        launchOptions,
+        // Avoid measuring text contrast during motion-aware entrance transitions.
+        contextOptions: name === 'storybook' ? { reducedMotion: 'reduce' } : undefined
+      })
+    }
   });
 
   return {
-    // Do not inherit `server.host`. On macOS, a server on all addresses can
-    // share its port with a server of another checkout on `::1`. The browser
-    // then opens the page of that server, and the run stops without tests.
-    api: { host: 'localhost' },
     expect: { requireAssertions: true },
     projects: [
       {
         extends: './vite.config.ts',
         test: {
-          name: 'client',
-          browser: {
-            ...browserOptions(),
-            provider: playwright({ launchOptions })
-          },
+          ...browserProject('client'),
           include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
           exclude: ['src/lib/server/**'],
           setupFiles: ['./vitest-setup-client.ts'],
@@ -232,14 +234,7 @@ async function createTestConfig(): Promise<NonNullable<UserConfig['test']>> {
             configDir: fileURLToPath(new URL('./.storybook', import.meta.url))
           })
         ],
-        test: {
-          name: 'storybook',
-          browser: {
-            ...browserOptions(),
-            // Avoid measuring text contrast during motion-aware entrance transitions.
-            provider: playwright({ launchOptions, contextOptions: { reducedMotion: 'reduce' } })
-          }
-        }
+        test: browserProject('storybook')
       }
     ]
   };
@@ -299,7 +294,7 @@ export default defineConfig(async ({ command }) => {
     optimizeDeps: {
       // Prepare the lazy worker dependency before a first diagram can trigger
       // a Vite reload. This affects development/tests, not production loading.
-      include: [...tiptapDeps, 'pele']
+      include: ['@tiptap/pm/state', '@tiptap/pm/history', 'pele']
     },
     server: {
       // Proxy some URL routes to the Go backend process in development.

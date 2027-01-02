@@ -12,11 +12,11 @@
   import VoicePage from '../../routes/chat/[serverId]/settings/voice/+page.svelte';
   import AccountScreen from './AccountScreen.svelte';
   import SettingsScreen from './SettingsScreen.svelte';
-  import { mockRoute, waitForTextEditor } from './fixtures';
+  import { mockRoute, screenParameters, waitForTextEditor } from './fixtures';
 
   const { Story } = defineMeta({
     title: 'Screens/Settings',
-    parameters: { layout: 'fullscreen', docs: { story: { inline: false } } }
+    parameters: screenParameters
   });
 </script>
 
