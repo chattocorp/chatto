@@ -528,6 +528,13 @@ has no issuer information, sign in through that link first to update it.
 For other conflicts, sign in with the original method and check the linked
 providers in account settings.
 
+If the original sign-in method no longer works, verify the member's identity
+independently of the email address. The address might have a new owner.
+Use [the operator CLI](/guides/operations/operator-cli/#manage-external-sign-in-identities)
+to add the new identity with `chatto operator user identity link`. Ask the
+member to check that sign-in opens the original account. Only then remove
+the old identity with `chatto operator user identity unlink`.
+
 Changing the email address or disabling matching leaves existing links in place.
 If a member disconnects a provider while matching is on, the next sign-in can
 link it again.
