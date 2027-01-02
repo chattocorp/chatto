@@ -153,8 +153,8 @@ synthetic historical event.
 ### Resume is bounded session recovery
 
 An authenticated client can reconnect with its last safe cursor. A usable
-cursor resumes a recent connection gap in global EVT order and then joins live
-delivery. Resume is not arbitrary historical playback and is not a public
+cursor resumes a recent connection gap in global EVT order. By default, live
+delivery follows. Resume is not arbitrary historical playback and is not a public
 audit log.
 
 The cursor is an authenticated, encrypted token bound to the viewer and
@@ -189,7 +189,7 @@ only when an event can affect their viewer's permissions. The server does not
 force every client to reconnect for every RBAC fact. Direct-user permission
 events contain no private decisions and go only to that viewer.
 
-Resume uses the existing handoff pattern:
+A live subscription uses this handoff:
 
 1. Register the connection with the process-wide live hub.
 2. Capture a stable EVT boundary.
@@ -198,6 +198,13 @@ Resume uses the existing handoff pattern:
 5. Map authorized public events and send them in order.
 6. Mark the boundary as caught up.
 7. Drop buffered duplicates through the boundary and continue live.
+
+A subscription with `catch_up_only` skips steps 1 and 7. An inactive client
+only needs a safe cursor and current resources. It would discard any events
+that the hub buffered. The server applies the same admission, authorization
+and fallback rules, releases the catch-up slot before `caught_up`, and echoes
+the flag in that frame. A client that now needs live delivery can resume
+from this boundary. Earlier servers ignore the flag and continue live.
 
 Realtime resume does not create a JetStream consumer for the client. Age,
 sequence-span, event-count, concurrency, and time limits are operational

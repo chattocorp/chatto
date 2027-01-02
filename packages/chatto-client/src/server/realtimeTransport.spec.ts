@@ -291,6 +291,7 @@ describe('eventBusManager realtime transport', () => {
     expect(sockets[0].sent).toHaveLength(1);
     const subscribe = RealtimeSubscribe.fromBinary(sockets[0].sent[0]);
     expect(subscribe.protocolVersion).toBe(4);
+    expect(subscribe.catchUpOnly).toBe(false);
     expect(subscribe.bearerToken).toBe('token-1');
     expect(subscribe.initialState).toBe(2);
     expect(fake.status).toBe('connecting');
@@ -452,6 +453,107 @@ describe('eventBusManager realtime transport', () => {
       expect(sync.resumeCursor).toBe('repaired');
       expect(fake.status).toBe('connected');
     });
+
+    function startPoll(reads = vi.fn().mockResolvedValue(undefined)) {
+      const fake = new FakeServerConnection();
+      const sync = new RealtimeProjectionSyncState();
+      sync.markCaughtUp('safe');
+      sync.markStale();
+      const controller = eventBusManager.ensureBus({
+        serverId: TEST_SERVER,
+        connection: fake as unknown as ServerConnection,
+        projectionSupported: true,
+        sync,
+        projectionHandler: vi.fn(),
+        completeProjectionCatchUp: reads
+      });
+      const poll = controller.pollOnce();
+      const socket = sockets[0];
+      const end = serverFrame({
+        case: 'caughtUp',
+        value: new RealtimeCaughtUp({
+          catchUpOnly: true,
+          cursor: 'poll',
+          recovery: RealtimeRecovery.RESUMED
+        })
+      });
+      return { controller, fake, sync, poll, socket, end };
+    }
+
+    it.each([1000, 1006])('finishes queued poll reads after a %i close', async (code) => {
+      const pending = deferred<void>();
+      const reads = vi.fn().mockReturnValue(pending.promise);
+      const { sync, poll, socket, end, fake } = startPoll(reads);
+      socket.open();
+      expect(RealtimeSubscribe.fromBinary(socket.sent[0]).catchUpOnly).toBe(true);
+      const received = socket.receive(end);
+      socket.serverClose(code);
+      await received;
+      expect(reads).toHaveBeenCalledWith('poll', undefined, true);
+      expect(sync.resumeCursor).toBe('safe');
+      pending.resolve();
+      await expect(poll).resolves.toBe(true);
+      expect(sync.resumeCursor).toBe('poll');
+      expect(sync.phase).toBe('stale');
+      expect(fake.status).toBe('dormant');
+    });
+
+    it.each(['missing marker', 'bad frame', 'failed read'])(
+      'keeps the previous cursor after normal poll close with %s',
+      async (failure) => {
+        const reads = vi.fn().mockRejectedValue(new Error('read failed'));
+        const { sync, poll, socket, end } = startPoll(reads);
+        socket.open();
+        if (failure === 'bad frame') void socket.receiveBytes(new Uint8Array([0xff]));
+        if (failure !== 'missing marker') void socket.receive(end);
+        socket.serverClose(1000);
+        await expect(poll).resolves.toBe(false);
+        expect(sync.resumeCursor).toBe('safe');
+        expect(reads).toHaveBeenCalledTimes(failure === 'failed read' ? 1 : 0);
+      }
+    );
+
+    it('sends a live subscription when promoted before open', async () => {
+      const { controller, socket, fake } = startPoll();
+      controller.setMode('live');
+      socket.open();
+      expect(RealtimeSubscribe.fromBinary(socket.sent[0]).catchUpOnly).toBe(false);
+      await socket.receive(caughtUp('live', RealtimeRecovery.RESUMED));
+      expect(fake.status).toBe('connected');
+      expect(sockets).toHaveLength(1);
+    });
+
+    it.each(['before', 'during'])(
+      'goes live from a poll promoted %s reconciliation',
+      async (when) => {
+        const pending = deferred<void>();
+        const reads = vi.fn().mockReturnValueOnce(pending.promise).mockResolvedValue(undefined);
+        const { controller, sync, socket, end, fake } = startPoll(reads);
+        socket.open();
+        if (when === 'before') controller.setMode('live');
+        await socket.receive(end);
+        socket.serverClose(1000);
+        expect(reads).toHaveBeenCalledWith('poll', undefined, true);
+        if (when === 'during') controller.setMode('live');
+        expect(sockets).toHaveLength(1);
+        expect(fake.status).toBe('connecting');
+        pending.resolve();
+        await flushPromises();
+        expect(sockets).toHaveLength(2);
+        expect(sync.phase).toBe('stale');
+        expect(fake.status).toBe('connecting');
+        const live = sockets[1];
+        live.open();
+        expect(RealtimeSubscribe.fromBinary(live.sent[0])).toMatchObject({
+          catchUpOnly: false,
+          resumeCursor: 'poll'
+        });
+        await live.receive(caughtUp('live', RealtimeRecovery.RESUMED));
+        expect(reads).toHaveBeenLastCalledWith('live', undefined, false);
+        expect(fake.status).toBe('connected');
+        expect(sync.resumeCursor).toBe('live');
+      }
+    );
 
     it('leaves a failed inactive poll dormant', async () => {
       vi.useFakeTimers();

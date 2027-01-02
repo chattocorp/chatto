@@ -55,7 +55,7 @@ export const IDEAS: TourItem[] = [
   {
     icon: 'icon-[lucide--radio]',
     title: 'Changes arrive live',
-    text: 'Each connected app keeps one WebSocket open. The server sends each new event that the user is permitted to see.',
+    text: 'The app keeps one WebSocket open for the active server. It checks other servers at intervals. The server sends each new event that the user is permitted to see.',
     refs: ['ADR-042', 'FDR-045'],
     more: 'realtime'
   }
@@ -101,7 +101,7 @@ export const JOURNEY: TourItem[] = [
   {
     icon: 'icon-[lucide--radio]',
     title: 'Everyone gets the message',
-    text: 'JetStream publishes each committed fact again on a live subject. One hub in each server process receives it. For each connection, the server checks that the user is permitted to see the event, and then sends it through the WebSocket.',
+    text: 'JetStream publishes each committed fact again on a live subject. One hub in each server process receives it. For each live connection, the server checks that the user is permitted to see the event, and then sends it through the WebSocket.',
     refs: ['ADR-049', 'ADR-093', 'FDR-045'],
     more: 'realtime'
   }

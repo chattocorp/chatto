@@ -420,11 +420,16 @@ func (s *HTTPServer) serveRealtimeWebSocket(parent context.Context, conn *websoc
 		}
 	}
 
-	events, err := s.core.StreamMyEventsWithOptions(ctx, user.Id, core.StreamMyEventsOptions{TouchPresence: false})
-	if err != nil {
-		writeClose(realtimev1.RealtimeCloseCode_REALTIME_CLOSE_CODE_TEMPORARILY_UNAVAILABLE, "failed to start realtime event stream", true, time.Second)
-		_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseInternalServerErr, "subscribe failed"), time.Now().Add(time.Second))
-		return
+	// Live delivery must buffer events before we capture the replay
+	// boundary. A poll ends at that boundary and needs no live subscriber.
+	var events <-chan core.EventEnvelope
+	if !subscribe.GetCatchUpOnly() {
+		events, err = s.core.StreamMyEventsWithOptions(ctx, user.Id, core.StreamMyEventsOptions{TouchPresence: false})
+		if err != nil {
+			writeClose(realtimev1.RealtimeCloseCode_REALTIME_CLOSE_CODE_TEMPORARILY_UNAVAILABLE, "failed to start realtime event stream", true, time.Second)
+			_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseInternalServerErr, "subscribe failed"), time.Now().Add(time.Second))
+			return
+		}
 	}
 	replayPlan, err := s.core.PlanRealtimeReplay(catchUpCtx, user.Id, resumeCursor, func() error {
 		if admissionErr := s.realtimeCatchUps.consumeReplayToken(user.Id); admissionErr != nil {
@@ -498,12 +503,22 @@ func (s *HTTPServer) serveRealtimeWebSocket(parent context.Context, conn *websoc
 	// authorization work, and finishCatchUp is idempotent on write failure.
 	finishCatchUp()
 	if err := writeCatchUpFrame(&realtimev1.RealtimeServerFrame{Frame: &realtimev1.RealtimeServerFrame_CaughtUp{
-		CaughtUp: &realtimev1.RealtimeCaughtUp{Cursor: boundaryCursor, Recovery: recovery},
+		CaughtUp: &realtimev1.RealtimeCaughtUp{
+			Cursor: boundaryCursor, Recovery: recovery, CatchUpOnly: subscribe.GetCatchUpOnly(),
+		},
 	}}); err != nil {
 		handleCatchUpWriteError(err)
 		return
 	}
 	cancelCatchUp()
+	if subscribe.GetCatchUpOnly() {
+		// A credential watcher that cancelled the context owns its close.
+		if ctx.Err() != nil {
+			return
+		}
+		_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""), time.Now().Add(time.Second))
+		return
+	}
 
 	for {
 		select {

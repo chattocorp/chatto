@@ -135,7 +135,7 @@ ownership in its Go doc comment.
 ## Realtime
 
 - [`MyEventsModel`](../../cli/internal/core/my_events_model.go): authorized
-  live delivery for each connection.
+  live delivery for subscriptions that continue after catch-up.
 - [Realtime boundary](../../cli/internal/http_server/realtime.go): snapshots,
   public event mapping, and bounded replay. See
   [realtime delivery](INDEX.md#realtime-delivery).

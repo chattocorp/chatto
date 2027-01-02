@@ -46,7 +46,7 @@ proto3.util.setEnumType(RealtimeInitialState, "chatto.realtime.v1.RealtimeInitia
 ]);
 
 /**
- * How the server reached the live-delivery boundary.
+ * How the server reached the recovery boundary.
  *
  * @generated from enum chatto.realtime.v1.RealtimeRecovery
  */
@@ -211,6 +211,15 @@ export class RealtimeSubscribe extends Message<RealtimeSubscribe> {
    */
   initialState = RealtimeInitialState.UNSPECIFIED;
 
+  /**
+   * Request recovery without live delivery. The initial_state fallback
+   * still applies. Older servers ignore this field and continue live.
+   * Check caught_up.catch_up_only before relying on live delivery.
+   *
+   * @generated from field: bool catch_up_only = 5;
+   */
+  catchUpOnly = false;
+
   constructor(data?: PartialMessage<RealtimeSubscribe>) {
     super();
     proto3.util.initPartial(data, this);
@@ -223,6 +232,7 @@ export class RealtimeSubscribe extends Message<RealtimeSubscribe> {
     { no: 2, name: "bearer_token", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
     { no: 3, name: "resume_cursor", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
     { no: 4, name: "initial_state", kind: "enum", T: proto3.getEnumType(RealtimeInitialState) },
+    { no: 5, name: "catch_up_only", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RealtimeSubscribe {
@@ -277,7 +287,7 @@ export class RealtimeServerFrame extends Message<RealtimeServerFrame> {
     case: "close";
   } | {
     /**
-     * Confirms that recovery reached the live-stream boundary.
+     * Confirms completion of recovery.
      *
      * @generated from field: chatto.realtime.v1.RealtimeCaughtUp caught_up = 4;
      */
@@ -409,7 +419,8 @@ export class RealtimeSnapshot extends Message<RealtimeSnapshot> {
 }
 
 /**
- * Confirms that recovery is complete and live delivery has begun.
+ * Confirms that recovery is complete. Live delivery follows unless
+ * catch_up_only is true.
  *
  * Clients can retain `cursor` after they apply every preceding event.
  *
@@ -417,7 +428,7 @@ export class RealtimeSnapshot extends Message<RealtimeSnapshot> {
  */
 export class RealtimeCaughtUp extends Message<RealtimeCaughtUp> {
   /**
-   * Opaque cursor at the recovery-to-live handoff boundary.
+   * Opaque cursor at the recovery boundary.
    *
    * @generated from field: string cursor = 1;
    */
@@ -430,6 +441,16 @@ export class RealtimeCaughtUp extends Message<RealtimeCaughtUp> {
    */
   recovery = RealtimeRecovery.UNSPECIFIED;
 
+  /**
+   * True only when the server honored catch_up_only. No live events
+   * follow. The server closes with WebSocket code 1000 without a RealtimeClose
+   * frame. A normal close alone does not confirm recovery. To go live, open
+   * a new subscription from the last safely applied cursor.
+   *
+   * @generated from field: bool catch_up_only = 3;
+   */
+  catchUpOnly = false;
+
   constructor(data?: PartialMessage<RealtimeCaughtUp>) {
     super();
     proto3.util.initPartial(data, this);
@@ -440,6 +461,7 @@ export class RealtimeCaughtUp extends Message<RealtimeCaughtUp> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "cursor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "recovery", kind: "enum", T: proto3.getEnumType(RealtimeRecovery) },
+    { no: 3, name: "catch_up_only", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RealtimeCaughtUp {

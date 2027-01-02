@@ -64,7 +64,7 @@ application messages. The server sends only these frame types:
 - `snapshot`, as one atomic bounded content value when snapshot fallback is
   needed;
 - `event`, for one authorized public event;
-- `caught_up`, for the recovery-to-live boundary;
+- `caught_up`, for the recovery boundary, after which live delivery is optional;
 - `heartbeat`, for liveness and safe cursor progress; and
 - `close`, for all terminal protocol and session results.
 

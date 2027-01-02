@@ -507,6 +507,105 @@ func TestRealtimeWebSocketSnapshotLifecycle(t *testing.T) {
 	}
 }
 
+func TestRealtimeWebSocketCatchUpOnly(t *testing.T) {
+	env := setupWebSocketTestServer(t)
+	viewer, err := env.core.CreateUser(env.ctx, core.SystemActorID, "poll-viewer", "Poll Viewer", "password123")
+	require.NoError(t, err)
+	token, err := env.core.CreateAuthToken(env.ctx, viewer.Id)
+	require.NoError(t, err)
+	poll := func(cursor string, initial realtimev1.RealtimeInitialState) *websocket.Conn {
+		t.Helper()
+		conn := env.dialRealtime(t)
+		sendRealtimeSubscribeMessage(t, conn, &realtimev1.RealtimeSubscribe{
+			ProtocolVersion: realtimeProtocolVersion, BearerToken: new(token),
+			ResumeCursor: new(cursor), InitialState: initial, CatchUpOnly: true,
+		})
+		return conn
+	}
+	finish := func(conn *websocket.Conn, recovery realtimev1.RealtimeRecovery) string {
+		t.Helper()
+		frame, ok := readRealtimeServerFrame(t, conn, 5*time.Second)
+		require.True(t, ok)
+		end := frame.GetCaughtUp()
+		require.True(t, end.GetCatchUpOnly())
+		require.Empty(t, env.httpServer.realtimeCatchUps.global)
+		require.Equal(t, recovery, end.GetRecovery())
+		require.NotEmpty(t, end.GetCursor())
+		_, _, err := conn.ReadMessage()
+		require.True(t, websocket.IsCloseError(err, websocket.CloseNormalClosure), "expected normal close, got %v", err)
+		return end.GetCursor()
+	}
+
+	conn := poll("invalid", realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_SNAPSHOT)
+	frame, ok := readRealtimeServerFrame(t, conn, 5*time.Second)
+	require.True(t, ok)
+	require.NotNil(t, frame.GetSnapshot())
+	cursor := finish(conn, realtimev1.RealtimeRecovery_REALTIME_RECOVERY_SNAPSHOT)
+	const liveOnly = realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_LIVE_ONLY
+	finish(poll("", liveOnly), realtimev1.RealtimeRecovery_REALTIME_RECOVERY_LIVE_ONLY)
+	cursor = finish(poll(cursor, liveOnly), realtimev1.RealtimeRecovery_REALTIME_RECOVERY_RESUMED)
+
+	// A later poll must replay a change after the previous boundary.
+	_, err = env.core.UpdateUserBio(env.ctx, viewer.Id, "after the poll")
+	require.NoError(t, err)
+	conn = poll(cursor, liveOnly)
+	require.Equal(t, viewer.Id, readPublicRealtimeEvent(t, conn).GetUserProfileChanged().GetUserId())
+	cursor = finish(conn, realtimev1.RealtimeRecovery_REALTIME_RECOVERY_RESUMED)
+
+	// Go live from the last poll, including events committed in the gap.
+	_, err = env.core.UpdateUserBio(env.ctx, viewer.Id, "before going live")
+	require.NoError(t, err)
+	conn = env.dialRealtime(t)
+	subscribeRealtime(t, conn, token, liveOnly, cursor)
+	require.Equal(t, viewer.Id, readPublicRealtimeEvent(t, conn).GetUserProfileChanged().GetUserId())
+	end := readRealtimeCaughtUp(t, conn)
+	require.False(t, end.GetCatchUpOnly())
+	require.Equal(t, realtimev1.RealtimeRecovery_REALTIME_RECOVERY_RESUMED, end.GetRecovery())
+	_, err = env.core.UpdateUserBio(env.ctx, viewer.Id, "live")
+	require.NoError(t, err)
+	require.Equal(t, viewer.Id, readPublicRealtimeEvent(t, conn).GetUserProfileChanged().GetUserId())
+}
+
+func TestRealtimePollRevokedDuringReplayPlanning(t *testing.T) {
+	env := setupWebSocketTestServer(t)
+	viewer, err := env.core.CreateUser(env.ctx, core.SystemActorID, "poll-account", "Poll Account", "password123")
+	require.NoError(t, err)
+	manager, err := env.core.CreateUser(env.ctx, core.SystemActorID, "poll-manager", "Poll Manager", "password123")
+	require.NoError(t, err)
+	require.NoError(t, env.core.GrantUserPermission(env.ctx, core.SystemActorID, manager.Id, core.PermUserManageAccounts))
+	token, err := env.core.CreateAuthToken(env.ctx, viewer.Id)
+	require.NoError(t, err)
+
+	// An invalid cursor charges the replay budget after general admission.
+	// Pause there, while a live request would already have a hub stream.
+	planning, release := make(chan struct{}, 1), make(chan struct{})
+	defer close(release)
+	env.httpServer.realtimeCatchUps = newRealtimeCatchUpAdmissionWithLimits(1, 3, time.Minute, func() time.Time {
+		if env.httpServer.metrics.realtimeCatchUps.Load() != 0 {
+			planning <- struct{}{}
+			<-release
+		}
+		return time.Now()
+	})
+	conn := env.dialRealtime(t)
+	sendRealtimeSubscribeMessage(t, conn, &realtimev1.RealtimeSubscribe{
+		ProtocolVersion: realtimeProtocolVersion, BearerToken: new(token),
+		InitialState: realtimev1.RealtimeInitialState_REALTIME_INITIAL_STATE_SNAPSHOT,
+		ResumeCursor: new("invalid"), CatchUpOnly: true,
+	})
+	select {
+	case <-planning:
+	case <-time.After(5 * time.Second):
+		t.Fatal("poll did not reach replay admission")
+	}
+	require.Zero(t, env.core.MyEventsMetrics().ActiveStreams)
+	require.NoError(t, env.core.SetUserDeactivated(env.ctx, manager.Id, viewer.Id, true))
+	frame, ok := readRealtimeServerFrame(t, conn, 5*time.Second)
+	require.True(t, ok)
+	require.Equal(t, realtimev1.RealtimeCloseCode_REALTIME_CLOSE_CODE_AUTHENTICATION_REQUIRED, frame.GetClose().GetCode())
+	require.False(t, frame.GetClose().GetReconnect())
+}
+
 func TestRealtimeWebSocketReportsActualRecoveryIncludingEmptyResume(t *testing.T) {
 	env := setupWebSocketTestServer(t)
 	viewer, err := env.core.CreateUser(env.ctx, core.SystemActorID, "recovery-viewer", "Recovery Viewer", "password123")

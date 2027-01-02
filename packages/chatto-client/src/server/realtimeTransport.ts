@@ -124,13 +124,15 @@ async function messageDataToBytes(data: RealtimeMessageEvent['data']): Promise<U
 function subscribeFrame(
   token: string | null,
   resumeCursor: string | null,
-  initialState: RealtimeInitialState
+  initialState: RealtimeInitialState,
+  catchUpOnly: boolean
 ): Uint8Array {
   return new RealtimeSubscribe({
     protocolVersion: REALTIME_PROTOCOL_VERSION,
     bearerToken: token ?? undefined,
     resumeCursor: resumeCursor ?? undefined,
-    initialState
+    initialState,
+    catchUpOnly
   }).toBinary();
 }
 
@@ -401,13 +403,24 @@ export class EventBusManager {
       nextSocket.binaryType = 'arraybuffer';
       socket = nextSocket;
 
-      const failReconciliation = (error: unknown) => {
-        if (reconciliationFailed || stopped || socket !== nextSocket) return;
-        reconciliationFailed = true;
-        // Disable persistence immediately; WebSocket close delivery is asynchronous.
+      let requestedPoll = false;
+      let failed = false;
+      const obsolete = () => stopped || socket !== nextSocket || failed;
+
+      // A server can close immediately after caught_up. Stop frames already
+      // queued behind a bad one even if close() cannot trigger another event.
+      const failSocket = (reason: string) => {
+        if (obsolete()) return;
+        failed = true;
         sync.markStale();
+        nextSocket.close(FATAL_REALTIME_CLOSE_CODE, reason);
+      };
+
+      const failReconciliation = (error: unknown) => {
+        if (obsolete()) return;
+        reconciliationFailed = true;
         console.error(`[eventBus:${serverId}] resource reconciliation failed`, error);
-        nextSocket.close(FATAL_REALTIME_CLOSE_CODE, 'resource reconciliation failed');
+        failSocket('resource reconciliation failed');
       };
 
       // A replacement discards the old cursor before any recovery reads.
@@ -428,39 +441,46 @@ export class EventBusManager {
           return;
         }
         cursorReconciliation = cursorReconciliation.then(async () => {
-          if (stopped || socket !== nextSocket) return;
+          if (obsolete()) return;
           await waitForProjectionReconciliation();
           // Event reads alone cannot complete a replacement.
-          if (stopped || socket !== nextSocket || (resetApplied && !catchUpComplete)) return;
+          if (obsolete() || (resetApplied && !catchUpComplete)) return;
           sync.acceptProjectionEvent(cursor, false);
         });
         void cursorReconciliation.catch(failReconciliation);
       };
 
       nextSocket.onopen = () => {
-        if (stopped || socket !== nextSocket) return;
+        if (obsolete()) return;
+        requestedPoll = mode === 'polling';
         nextSocket.send(
-          subscribeFrame(serverConnection.bearerToken, sync.resumeCursor, this.#initialState)
+          subscribeFrame(
+            serverConnection.bearerToken,
+            sync.resumeCursor,
+            this.#initialState,
+            requestedPoll
+          )
         );
       };
 
       nextSocket.onmessage = (message) => {
-        if (stopped || socket !== nextSocket) return;
+        if (obsolete()) return;
         // Measure server liveness even while catch-up reads block frame processing.
         lastEventAt = Date.now();
         frameProcessing = frameProcessing
           .then(async () => {
-            if (stopped || socket !== nextSocket) return;
+            if (obsolete()) return;
             let frame: RealtimeServerFrame;
             try {
               frame = RealtimeServerFrame.fromBinary(await messageDataToBytes(message.data));
+              if (obsolete()) return;
               applyPresentableDisplayNames(frame);
             } catch (error) {
               console.error(`[eventBus:${serverId}] failed to decode realtime frame`, error);
               // Never continue past a frame we could not understand: a later
               // caught_up boundary would otherwise make the missing mutation
               // permanent in the retained projection.
-              nextSocket.close(1003, 'invalid realtime frame');
+              failSocket('invalid realtime frame');
               return;
             }
 
@@ -480,7 +500,7 @@ export class EventBusManager {
                 const snapshot = frame.frame.value;
                 const server = snapshot.server;
                 if (resetApplied || !server) {
-                  nextSocket.close(FATAL_REALTIME_CLOSE_CODE, 'invalid snapshot frame');
+                  failSocket('invalid snapshot frame');
                   return;
                 }
                 try {
@@ -513,7 +533,7 @@ export class EventBusManager {
                   });
                 } catch (error) {
                   console.error(`[eventBus:${serverId}] snapshot reducer failed`, error);
-                  nextSocket.close(FATAL_REALTIME_CLOSE_CODE, 'snapshot reducer failed');
+                  failSocket('snapshot reducer failed');
                 }
                 return;
               }
@@ -524,8 +544,7 @@ export class EventBusManager {
                   sync.recordDelivery();
                 } catch (error) {
                   console.error(`[eventBus:${serverId}] projection reducer failed`, error);
-                  sync.markStale();
-                  nextSocket.close(FATAL_REALTIME_CLOSE_CODE, 'projection reducer failed');
+                  failSocket('projection reducer failed');
                   return;
                 }
                 if (sync.resetGeneration !== resetGeneration) {
@@ -543,9 +562,14 @@ export class EventBusManager {
                 return;
               }
               case 'caughtUp': {
+                const { catchUpOnly } = frame.frame.value;
+                if (catchUpOnly && !requestedPoll) {
+                  failSocket('unexpected poll completion');
+                  return;
+                }
                 try {
                   await cursorReconciliation;
-                  if (stopped || socket !== nextSocket) return;
+                  if (obsolete()) return;
                   // LIVE_ONLY sends no snapshot on fallback, even for an
                   // erasure on 0.6.x. Only confirmed replay can skip repair.
                   if (
@@ -554,9 +578,9 @@ export class EventBusManager {
                     frame.frame.value.recovery !== RealtimeRecovery.RESUMED
                   ) {
                     batch(resetProjection);
-                    if (stopped || socket !== nextSocket) return;
+                    if (obsolete()) return;
                   }
-                  const inactivePoll = mode === 'polling';
+                  const inactivePoll = catchUpOnly || mode === 'polling';
                   if (
                     privilegeRefreshGeneration !== undefined &&
                     privilegeRefreshGeneration === authorizationRefreshGeneration &&
@@ -576,32 +600,37 @@ export class EventBusManager {
                       inactivePoll
                     );
                   }
-                  // A promotion during the catch-up of a poll keeps this socket.
-                  // Complete the reads that the inactive catch-up skipped.
-                  if (inactivePoll && mode === 'live' && !stopped && socket === nextSocket) {
+                  // Older servers continue live. If promoted during these reads,
+                  // complete the resources skipped by the inactive poll.
+                  if (!catchUpOnly && inactivePoll && mode === 'live' && !obsolete()) {
                     await completeProjectionCatchUp?.(frame.frame.value.cursor);
                   }
                 } catch (error) {
                   failReconciliation(error);
                   return;
                 }
-                if (stopped || socket !== nextSocket) return;
+                if (obsolete()) return;
                 reconnectAttempts = 0;
                 catchUpComplete = true;
-                caughtUpSocket = nextSocket;
+                const live = !catchUpOnly && mode === 'live';
+                if (live) caughtUpSocket = nextSocket;
                 sync.markCaughtUp(
                   frame.frame.value.cursor,
                   authorizationRefreshGeneration,
-                  frame.frame.value.recovery
+                  frame.frame.value.recovery,
+                  live
                 );
+                if (obsolete()) return;
                 resolvePoll(true);
                 if (mode === 'polling') {
                   mode = 'dormant';
                   detachSocket(true, 'caught_up');
-                  // The projection is usable, but the closed transport means
-                  // absence stops being authoritative immediately.
-                  sync.markStale();
                   serverConnection.setRealtimeConnectionStatus('dormant');
+                } else if (catchUpOnly) {
+                  // The poll released its admission slot before caught_up.
+                  // Only the replacement can establish live authority.
+                  detachSocket(true, 'poll complete');
+                  connect('poll promoted');
                 } else if (mode === 'live') {
                   serverConnection.setRealtimeConnectionStatus('connected');
                 }
@@ -663,13 +692,13 @@ export class EventBusManager {
                 return;
               case undefined:
                 console.error(`[eventBus:${serverId}] unsupported realtime server frame`);
-                nextSocket.close(1003, 'unsupported realtime frame');
+                failSocket('unsupported realtime frame');
                 return;
             }
           })
           .catch((error) => {
             console.error(`[eventBus:${serverId}] realtime frame processing failed`, error);
-            nextSocket.close(FATAL_REALTIME_CLOSE_CODE, 'frame processing failed');
+            failSocket('frame processing failed');
           });
       };
 
@@ -677,7 +706,7 @@ export class EventBusManager {
         console.error(`[eventBus:${serverId}] realtime socket error`, event);
       };
 
-      nextSocket.onclose = (event) => {
+      const handleClose = (event: RealtimeCloseEvent) => {
         if (stopped || socket !== nextSocket) return;
         socket = null;
         sync.endTransport();
@@ -700,6 +729,13 @@ export class EventBusManager {
           resolvePoll(false);
           serverConnection.setRealtimeConnectionStatus('disconnected');
         }
+      };
+
+      nextSocket.onclose = (event) => {
+        // A poll's final frame may still be reconciling resources. Even
+        // a normal close cannot complete the poll without that frame.
+        if (requestedPoll) void frameProcessing.then(() => handleClose(event));
+        else handleClose(event);
       };
     };
 
@@ -808,9 +844,8 @@ export class EventBusManager {
           return;
         }
         if (mode === 'live') return;
-        // Promotion transfers the existing socket to live ownership. Settle
-        // the old polling promise and cancel its timeout so it cannot later
-        // demote this active controller or close a replacement socket.
+        // Finish an in-flight recovery before opening another one. The
+        // server confirms at caught_up whether this socket can stay live.
         resolvePoll(false);
         mode = 'live';
         serverConnection.setRealtimeConnectionStatus(
